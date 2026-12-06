@@ -83,7 +83,7 @@ src/
 
 - **English route paths and code; Turkish only in UI text (src/i18n).**
 - Views end in `View.vue`; components are PascalCase; composables `useX`.
-- UI strings live in `src/i18n/tr.ts` and `en.ts` (same keys), not inline in templates. Route meta: `public`, `layout`, `providerOnly`, `guestOnly`.
+- UI strings live in `src/i18n/tr.ts` and `en.ts` (same keys), not inline in templates. Turkish sentences address the user as **siz**; buttons stay short commands ("Giriş yap"). Route meta: `public`, `layout`, `providerOnly`, `guestOnly`.
 
 ## Run
 
