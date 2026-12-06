@@ -1,0 +1,221 @@
+<script setup lang="ts">
+/**
+ * The one site header, on public pages and in the provider panel: wordmark, Kurs ara, the side's links,
+ * language and the account menu. A provider manager sees "Kurum paneli" and the "Kurumlar / için" lockup.
+ */
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import AppIcon from '@/components/ui/AppIcon.vue'
+import NavLink from '@/components/ui/NavLink.vue'
+import LanguageSwitch from '@/components/LanguageSwitch.vue'
+import { session } from '@/auth/session'
+import { t } from '@/i18n'
+
+const route = useRoute()
+const menuOpen = ref(false)
+const accountMenu = ref<HTMLDetailsElement | null>(null)
+
+const loggedIn = session.isAuthenticated
+const isManager = computed(() => loggedIn.value && session.isProviderManager.value)
+// The panel routes are flat, so mark "Kurum paneli" on every page under /panel.
+const inPanel = computed(() => route.path === '/panel' || route.path.startsWith('/panel/'))
+function closeAccountMenu(): void {
+  if (accountMenu.value) accountMenu.value.open = false
+}
+
+function onDocumentClick(e: MouseEvent): void {
+  const el = accountMenu.value
+  if (el?.open && e.target instanceof Node && !el.contains(e.target)) el.open = false
+}
+
+function onDocumentKey(e: KeyboardEvent): void {
+  if (e.key !== 'Escape') return
+  const el = accountMenu.value
+  if (el?.open) {
+    el.open = false
+    el.querySelector('summary')?.focus()
+  } else if (menuOpen.value) {
+    menuOpen.value = false
+  }
+}
+
+onMounted(() => {
+  document.addEventListener('click', onDocumentClick)
+  document.addEventListener('keydown', onDocumentKey)
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('click', onDocumentClick)
+  document.removeEventListener('keydown', onDocumentKey)
+})
+
+// Both menus close after every navigation.
+watch(
+  () => route.fullPath,
+  () => {
+    menuOpen.value = false
+    closeAccountMenu()
+  },
+)
+
+async function logout(): Promise<void> {
+  closeAccountMenu()
+  menuOpen.value = false
+  await session.logout()
+}
+</script>
+
+<template>
+<header class="site-header">
+  <div class="header-inner">
+    <!-- For a provider manager the wordmark carries "Kurumlar / için" on two lines: one lockup -->
+    <RouterLink to="/" class="brand">
+      <span>{{ t.brand }}</span>
+      <span v-if="isManager" class="side-tag"><span>{{ t.panel.brandTagTop }}</span> <span>{{ t.panel.brandTagBottom }}</span></span>
+    </RouterLink>
+    <button
+      type="button"
+      class="menu-toggle"
+      :aria-expanded="menuOpen"
+      aria-controls="site-menu"
+      @click="menuOpen = !menuOpen"
+    >
+      <AppIcon :name="menuOpen ? 'close' : 'menu'" />
+      {{ t.nav.menu }}
+    </button>
+    <div id="site-menu" :class="['site-menu', { open: menuOpen }]">
+      <nav :aria-label="t.a11y.mainNav" class="main-nav">
+        <ul>
+          <li><NavLink to="/courses">{{ t.nav.search }}</NavLink></li>
+          <!-- The account type decides the side: managers get the panel, users their own lists -->
+          <li v-if="isManager"><NavLink to="/panel" :current="inPanel">{{ t.nav.panel }}</NavLink></li>
+          <template v-else-if="loggedIn">
+            <li><NavLink to="/my-courses">{{ t.nav.myCourses }}</NavLink></li>
+            <li><NavLink to="/applications">{{ t.nav.applications }}</NavLink></li>
+            <li><NavLink to="/messages">{{ t.nav.messages }}</NavLink></li>
+          </template>
+        </ul>
+      </nav>
+      <div class="actions">
+        <LanguageSwitch />
+        <details v-if="loggedIn" ref="accountMenu" class="account">
+          <summary>
+            <AppIcon name="user" />
+            {{ t.nav.account }}
+            <AppIcon name="chevron-down" />
+          </summary>
+          <ul class="account-list" :aria-label="t.a11y.accountMenu">
+            <li><NavLink to="/account">{{ t.nav.myAccount }}</NavLink></li>
+            <li v-if="!isManager"><NavLink to="/saved">{{ t.nav.saved }}</NavLink></li>
+            <li><button type="button" @click="logout">{{ t.nav.logout }}</button></li>
+          </ul>
+        </details>
+        <template v-else>
+          <RouterLink to="/login" class="btn secondary">{{ t.nav.login }}</RouterLink>
+          <RouterLink to="/register" class="btn">{{ t.nav.register }}</RouterLink>
+        </template>
+      </div>
+    </div>
+  </div>
+</header>
+</template>
+
+<style scoped>
+.site-header { border-bottom: 1px solid var(--line); }
+.header-inner {
+  max-width: var(--w-site);
+  margin: 0 auto;
+  padding: var(--s3) var(--s4);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2) var(--s5);
+}
+.brand { text-decoration: none; min-height: var(--target); display: inline-flex; align-items: center; gap: var(--s2); }
+/* Two short lines, together about the wordmark's height, in the same colour: it reads as one name */
+.side-tag {
+  display: inline-flex;
+  flex-direction: column;
+  font-size: var(--fs-tag);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: 0;
+  color: var(--primary);
+}
+
+.menu-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: var(--target);
+  padding: 0 var(--s3);
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.menu-toggle:hover { background: var(--sunk); }
+
+/* Narrow: links and account sit in a panel under the header, opened by "Menü" */
+.site-menu { display: none; flex-basis: 100%; padding-bottom: var(--s3); }
+.site-menu.open { display: block; }
+.main-nav ul, .account-list { list-style: none; margin: 0; padding: 0; }
+.main-nav :deep(a), .account-list :deep(a), .account-list button {
+  display: flex;
+  align-items: center;
+  min-height: var(--target);
+  padding: 0 var(--s2);
+  color: var(--ink);
+  text-decoration: none;
+  font: inherit;
+  background: transparent;
+  border: 0;
+  width: 100%;
+  text-align: start;
+  cursor: pointer;
+}
+.main-nav :deep(a:hover), .account-list :deep(a:hover), .account-list button:hover { background: var(--sunk); }
+.main-nav :deep(a[aria-current='page']), .account-list :deep(a[aria-current='page']) { color: var(--primary); font-weight: 700; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); padding-top: var(--s2); }
+
+.account summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: var(--target);
+  padding: 0 var(--s3);
+  cursor: pointer;
+  list-style: none;
+  font-weight: 600;
+  color: var(--ink);
+  border-radius: var(--radius);
+}
+.account summary:hover, .account[open] summary { background: var(--sunk); }
+.account summary::-webkit-details-marker { display: none; }
+.account-list { margin-top: var(--s1); }
+
+
+
+@media (min-width: 900px) {
+  .menu-toggle { display: none; }
+  /* Wordmark on the left; the links sit together on the right, next to language and account */
+  .site-menu { display: flex; flex: 1; align-items: center; justify-content: flex-end; gap: var(--s5); flex-basis: auto; padding-bottom: 0; }
+  .main-nav ul { display: flex; gap: var(--s2); }
+  .main-nav :deep(a) { width: auto; padding: 0 var(--s3); }
+  .actions { padding-top: 0; position: relative; }
+  .account { position: relative; }
+  .account-list {
+    position: absolute;
+    right: 0;
+    z-index: 5;
+    min-width: var(--w-dropdown);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: var(--s1);
+  }
+}
+</style>

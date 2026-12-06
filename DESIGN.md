@@ -75,6 +75,36 @@ All text colours reach 4.5:1 on their background and `--control` reaches 3:1, in
 9. Photos are the only colour besides cobalt. No illustrations or stock photos of children.
 10. Icons only where a word alone is slow (map, phone, save), from **our own small outline set** drawn as inline SVG in `AppIcon` (24 box, `currentColor`, 1.75 stroke, no icon library, no new dependency). Decorative by default; give `label` when an icon stands alone.
 11. Accessibility: visible focus, everything works with the keyboard, contrast as above, larger text settings must not break layouts.
+12. **Two sides, decided by the account type** (decided 2026-12-06, API doc 01 option A). The words follow the side: a user *applies* ("Başvurularım"), a provider *receives* ("Başvurular").
+
+| | User (Kullanıcı) | Provider manager (Kurum yöneticisi) |
+|---|---|---|
+| After sign-in | home page | `/panel` |
+| Web header | Kurs ara, Kurslarım, Başvurularım, Mesajlar | Kurs ara, **Kurum paneli** |
+| Web account menu | Profilim, Kaydettiklerim, Çıkış yap | Profilim, Çıkış yap |
+| Web wordmark | kursbul | kursbul + **Kurumlar / için** on two lines (one lockup); goes to the main page |
+| Web panel | – | the same site header on top; the panel menu on the left below it |
+| Mobile tab bar | Keşfet (search), Kurslarım, Başvurularım, Mesajlar, Profilim | Özet, Kurslar, Başvurular, Mesajlar, Kurum |
+
+**The provider panel (Kurum paneli)** (decided 2026-12-06). Everything the provider adds, edits or deletes is inside the panel. Outside it there are only **Kurs ara** (look at other courses like anyone) and **Profilim** (the person's own account, not the provider's); on the web they stay in the site header, which is the same on every page, panel included.
+
+| Menu | Route | What you do there |
+|---|---|---|
+| Genel bakış | `/panel` | what is new today |
+| Kurslar | `/panel/courses` | add, edit and delete courses; one course has tabs across the top: Bilgiler, Program ve ücret, Başvurular, Üyeler, Kurs alanı |
+| Başvurular | `/panel/applications` | all applications to all courses, with filters; accept or decline |
+| Mesajlar | `/panel/messages` | conversations with parents and students |
+| İstatistikler | `/panel/stats` | views and application numbers |
+| **Kurum** | `/panel/provider` | the provider itself, five pages shown under it while one is open: |
+| ↳ Bilgiler | `/panel/provider` | name, logo, about, contact |
+| ↳ Konumlar | `/panel/provider/locations` | add or remove addresses |
+| ↳ Ekip | `/panel/provider/team` | invite or remove managers (doc 15) |
+| ↳ Üyelik | `/panel/provider/membership` | Başlangıç or Profesyonel plan |
+| ↳ Ayarlar | `/panel/provider/settings` | deactivate or delete the provider |
+
+On the phone the Kurum tab opens a list of its pages, with İstatistikler added to that list so the bar keeps five tabs. Staff who are not the owner see the Kurum pages read-only. The old addresses (`/panel/locations` and so on) redirect to the new ones.
+
+User-side pages (`meta.userOnly`) send a manager to the panel. Admins get a third side, `/admin` ([docs/admin-panel.md](docs/admin-panel.md)).
 
 ## 7. Left out on purpose
 
@@ -86,7 +116,8 @@ Built in UI step 1. Use these instead of writing new ones; look at all of them o
 
 | Part | File |
 |---|---|
-| Public frame (header, footer, language switch) | `src/layouts/PublicLayout.vue` |
+| Public frame (content, footer) | `src/layouts/PublicLayout.vue` |
+| Site header (wordmark, links, language, account menu), shared by the public frame and the panel | `src/components/SiteHeader.vue` |
 | Provider panel frame (left menu) | `src/layouts/PanelLayout.vue` |
 | Sign-in card frame | `src/layouts/AuthLayout.vue` |
 | Field with label, hint, error | `src/components/ui/FormField.vue` |

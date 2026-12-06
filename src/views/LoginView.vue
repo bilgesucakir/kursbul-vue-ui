@@ -21,7 +21,7 @@ async function submit(): Promise<void> {
   busy.value = true
   try {
     await session.login(email.value.trim(), password.value)
-    await router.replace(session.isVerified.value ? '/' : '/verify-email')
+    await router.replace(session.isVerified.value ? await session.homePath() : '/verify-email')
   } catch (e) {
     error.value = errorMessage(e)
   } finally {
