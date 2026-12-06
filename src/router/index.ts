@@ -1,6 +1,9 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory, START_LOCATION } from 'vue-router'
+import type { RouteRecordRaw } from 'vue-router'
+import { nextTick, ref } from 'vue'
 import { session } from '@/auth/session'
 import { pendingSignup } from '@/auth/pendingSignup'
+import type { Strings } from '@/i18n'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -8,38 +11,90 @@ declare module 'vue-router' {
     guestOnly?: boolean
     /** Needs a login but not a verified email (the verify page). */
     allowUnverified?: boolean
+    /** Anyone can open it without logging in. */
+    public?: boolean
+    /** Which frame the page sits in. Default: public. */
+    layout?: 'public' | 'panel' | 'auth'
+    /** Only for PROVIDER_MANAGER accounts. UX only: the API still decides. */
+    providerOnly?: boolean
   }
 }
 
-export const router = createRouter({
-  history: createWebHistory(),
-  routes: [
-    { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue'), meta: { guestOnly: true } },
-    { path: '/register', name: 'register', component: () => import('@/views/RegisterView.vue'), meta: { guestOnly: true } },
-    {
-      path: '/forgot-password',
-      name: 'forgotPassword',
-      component: () => import('@/views/ForgotPasswordView.vue'),
-      meta: { guestOnly: true },
-    },
-    {
-      path: '/social-signup',
-      name: 'socialSignup',
-      component: () => import('@/views/SocialSignupView.vue'),
-      meta: { guestOnly: true },
-    },
-    {
-      path: '/verify-email',
-      name: 'verifyEmail',
-      component: () => import('@/views/VerifyEmailView.vue'),
-      meta: { allowUnverified: true },
-    },
-    { path: '/', name: 'home', component: () => import('@/views/HomeView.vue') },
-    { path: '/:pathMatch(.*)*', redirect: '/' },
-  ],
+/** True while a navigation is waiting (lazy page chunk, guards). Drives the thin loading bar. */
+export const navigating = ref(false)
+
+const placeholder = (page: keyof Strings['pages']) => ({
+  component: () => import('@/views/PlaceholderView.vue'),
+  props: { page },
 })
 
-router.beforeEach((to) => {
+const auth = { layout: 'auth' } as const
+const panel = { layout: 'panel', providerOnly: true } as const
+const open = { layout: 'public', public: true } as const
+const signedIn = { layout: 'public' } as const
+
+const routes: RouteRecordRaw[] = [
+  { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue'), meta: { ...auth, guestOnly: true } },
+  { path: '/register', name: 'register', component: () => import('@/views/RegisterView.vue'), meta: { ...auth, guestOnly: true } },
+  {
+    path: '/forgot-password',
+    name: 'forgotPassword',
+    component: () => import('@/views/ForgotPasswordView.vue'),
+    meta: { ...auth, guestOnly: true },
+  },
+  {
+    path: '/social-signup',
+    name: 'socialSignup',
+    component: () => import('@/views/SocialSignupView.vue'),
+    meta: { ...auth, guestOnly: true },
+  },
+  {
+    path: '/verify-email',
+    name: 'verifyEmail',
+    component: () => import('@/views/VerifyEmailView.vue'),
+    meta: { ...auth, allowUnverified: true },
+  },
+
+  // Public site
+  { path: '/', name: 'home', component: () => import('@/views/HomeView.vue'), meta: open },
+  { path: '/courses', name: 'courses', ...placeholder('courses'), meta: open },
+  { path: '/saved', name: 'saved', ...placeholder('saved'), meta: signedIn },
+  { path: '/applications', name: 'applications', ...placeholder('applications'), meta: signedIn },
+  { path: '/messages', name: 'messages', ...placeholder('messages'), meta: signedIn },
+  { path: '/account', name: 'account', component: () => import('@/views/AccountView.vue'), meta: signedIn },
+
+  // Provider panel
+  { path: '/panel', name: 'panelOverview', ...placeholder('panelOverview'), meta: panel },
+  { path: '/panel/courses', name: 'panelCourses', ...placeholder('panelCourses'), meta: panel },
+  { path: '/panel/applications', name: 'panelApplications', ...placeholder('panelApplications'), meta: panel },
+  { path: '/panel/messages', name: 'panelMessages', ...placeholder('panelMessages'), meta: panel },
+  { path: '/panel/locations', name: 'panelLocations', ...placeholder('panelLocations'), meta: panel },
+  { path: '/panel/team', name: 'panelTeam', ...placeholder('panelTeam'), meta: panel },
+  { path: '/panel/membership', name: 'panelMembership', ...placeholder('panelMembership'), meta: panel },
+  { path: '/panel/settings', name: 'panelSettings', ...placeholder('panelSettings'), meta: panel },
+  { path: '/panel/new', name: 'panelNew', ...placeholder('panelNew'), meta: panel },
+]
+
+// The parts page exists only in development builds.
+if (import.meta.env.DEV) {
+  routes.push({ path: '/design', name: 'design', component: () => import('@/views/DesignView.vue'), meta: open })
+}
+
+routes.push({
+  path: '/:pathMatch(.*)*',
+  name: 'notFound',
+  component: () => import('@/views/NotFoundView.vue'),
+  meta: open,
+})
+
+export const router = createRouter({
+  history: createWebHistory(),
+  routes,
+  scrollBehavior: (to, from, saved) => saved ?? (to.path === from.path ? false : { top: 0 }),
+})
+
+router.beforeEach(async (to) => {
+  navigating.value = true
   const loggedIn = session.isAuthenticated.value
   if (to.meta.guestOnly) {
     if (loggedIn) return session.isVerified.value ? '/' : '/verify-email'
@@ -47,8 +102,29 @@ router.beforeEach((to) => {
     if (to.name === 'socialSignup' && !pendingSignup.signupToken) return '/login'
     return true
   }
+  if (to.meta.public) return true
   if (!loggedIn) return '/login'
   if (!session.isVerified.value && !to.meta.allowUnverified) return '/verify-email'
   if (session.isVerified.value && to.name === 'verifyEmail') return '/'
+  if (to.meta.providerOnly) {
+    await session.ensureAccount()
+    if (!session.isProviderManager.value) return '/'
+  }
   return true
+})
+
+router.afterEach((to, from, failure) => {
+  navigating.value = false
+  // Move focus to the page title after a real page change (not on first load, not for query-only changes).
+  if (failure || from === START_LOCATION || to.path === from.path) return
+  void nextTick(() => {
+    const h1 = document.querySelector<HTMLElement>('main h1')
+    if (!h1) return
+    if (!h1.hasAttribute('tabindex')) h1.setAttribute('tabindex', '-1')
+    h1.focus({ preventScroll: true })
+  })
+})
+
+router.onError(() => {
+  navigating.value = false
 })

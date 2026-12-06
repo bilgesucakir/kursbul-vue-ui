@@ -3,7 +3,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { accountApi } from '@/api/auth'
 import { ApiError } from '@/api/client'
-import FormAlert from '@/components/FormAlert.vue'
+import PageMessage from '@/components/ui/PageMessage.vue'
 import { session } from '@/auth/session'
 import { RESEND_COOLDOWN_SECONDS } from '@/constants'
 import { errorMessage, t } from '@/i18n'
@@ -71,8 +71,8 @@ async function logout(): Promise<void> {
   <section class="card">
     <h1>{{ t.verify.title }}</h1>
     <p>{{ t.verify.intro }}</p>
-    <FormAlert kind="error" :message="error" />
-    <FormAlert kind="ok" :message="info" />
+    <PageMessage kind="error" :message="error" />
+    <PageMessage kind="success" :message="info" />
     <form @submit.prevent="confirm">
       <label class="field">
         <span>{{ t.common.code }}</span>
@@ -87,11 +87,11 @@ async function logout(): Promise<void> {
           required
         />
       </label>
-      <button class="btn" type="submit" :disabled="busy || code.trim().length !== 6">{{ t.verify.submit }}</button>
+      <button class="btn block" type="submit" :disabled="busy || code.trim().length !== 6">{{ t.verify.submit }}</button>
     </form>
-    <button class="btn secondary" type="button" :disabled="countdown > 0" @click="resend">
+    <button class="btn secondary block" type="button" :disabled="countdown > 0" @click="resend">
       {{ countdown > 0 ? t.verify.resendIn(countdown) : t.verify.resend }}
     </button>
-    <button class="btn secondary" type="button" @click="logout">{{ t.verify.logout }}</button>
+    <button class="btn secondary block" type="button" @click="logout">{{ t.verify.logout }}</button>
   </section>
 </template>

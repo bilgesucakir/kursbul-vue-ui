@@ -73,7 +73,7 @@ async function click(): Promise<void> {
 
 <template>
   <span class="apple-wrap" :title="tooltip">
-    <button type="button" class="btn dark" :disabled="disabled" :aria-describedby="onLocalhost ? 'apple-note' : undefined" @click="click">
+    <button type="button" class="btn dark block" :disabled="disabled" :aria-describedby="onLocalhost ? 'apple-note' : undefined" @click="click">
       {{ t.login.apple }}
     </button>
   </span>

@@ -7,7 +7,7 @@ import type { AccountType } from '@/api/types'
 import AccountTypeSelect from '@/components/AccountTypeSelect.vue'
 import BirthDateSelect from '@/components/BirthDateSelect.vue'
 import ConsentCheckboxes from '@/components/ConsentCheckboxes.vue'
-import FormAlert from '@/components/FormAlert.vue'
+import PageMessage from '@/components/ui/PageMessage.vue'
 import { clearPendingSignup, pendingSignup } from '@/auth/pendingSignup'
 import { session } from '@/auth/session'
 import { PRIVACY_VERSION, TERMS_VERSION } from '@/constants'
@@ -76,7 +76,7 @@ async function submit(): Promise<void> {
   <section class="card">
     <h1>{{ t.social.title }}</h1>
     <p>{{ t.social.intro }}</p>
-    <FormAlert kind="error" :message="error" />
+    <PageMessage kind="error" :message="error" />
     <form novalidate @submit.prevent="submit">
       <p class="muted">{{ t.common.email }}: {{ email }}</p>
       <label class="field">
@@ -97,7 +97,7 @@ async function submit(): Promise<void> {
       </BirthDateSelect>
       <AccountTypeSelect v-model="accountType" />
       <ConsentCheckboxes v-model:terms="terms" v-model:privacy="privacy" />
-      <button class="btn" type="submit" :disabled="busy || !terms || !privacy">{{ t.social.submit }}</button>
+      <button class="btn block" type="submit" :disabled="busy || !terms || !privacy">{{ t.social.submit }}</button>
     </form>
     <div class="links">
       <RouterLink to="/login">{{ t.common.back }}</RouterLink>

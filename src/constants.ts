@@ -12,3 +12,5 @@ export const RESEND_COOLDOWN_SECONDS = 60
 
 /** Apple Sign in only works on a registered domain, never on localhost. */
 export const APPLE_ALLOWED_HOST = 'kursbul.app'
+
+export const SUPPORT_EMAIL = 'support@kursbul.app'

@@ -36,6 +36,7 @@ The API is started from its own repo with the `local` profile (it listens on `lo
 | `npm run build` | Type check (`vue-tsc -b`) then production build into `dist/` |
 | `npm run preview` | Serves the production build locally |
 | `npm run typecheck` | Type check only |
+| `npm test` | Unit tests (Vitest, jsdom), files `src/**/*.test.ts` |
 
 ## Deploy
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import FormAlert from '@/components/FormAlert.vue'
+import PageMessage from '@/components/ui/PageMessage.vue'
 import SocialButtons from '@/components/SocialButtons.vue'
 import { session } from '@/auth/session'
 import { errorMessage, t } from '@/i18n'
@@ -29,7 +29,7 @@ async function submit(): Promise<void> {
 <template>
   <section class="card">
     <h1>{{ t.login.title }}</h1>
-    <FormAlert kind="error" :message="error" />
+    <PageMessage kind="error" :message="error" />
     <form @submit.prevent="submit">
       <label class="field">
         <span>{{ t.common.email }}</span>
@@ -39,7 +39,7 @@ async function submit(): Promise<void> {
         <span>{{ t.common.password }}</span>
         <input v-model="password" type="password" autocomplete="current-password" required />
       </label>
-      <button class="btn" type="submit" :disabled="busy">{{ t.login.submit }}</button>
+      <button class="btn block" type="submit" :disabled="busy">{{ t.login.submit }}</button>
     </form>
     <SocialButtons />
     <div class="links">

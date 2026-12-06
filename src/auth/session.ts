@@ -5,9 +5,9 @@
  *  - the account id comes from the login response (no /me endpoints).
  */
 import { reactive, computed } from 'vue'
-import { authApi } from '@/api/auth'
+import { accountApi, authApi } from '@/api/auth'
 import { ApiError, setAuthHandlers } from '@/api/client'
-import type { AuthResponse } from '@/api/types'
+import type { Account, AuthResponse } from '@/api/types'
 
 const REFRESH_KEY = 'kursbul.rt'
 /** Refresh a little before the token really expires. */
@@ -16,6 +16,8 @@ const EXPIRY_MARGIN_MS = 30_000
 const state = reactive({
   accountId: null as string | null,
   emailVerified: false,
+  /** USER or PROVIDER_MANAGER, from the account (UX only: the API decides access). null until loaded. */
+  accountType: null as Account['accountType'] | null,
   accessToken: null as string | null,
   /** epoch ms */
   expiresAt: 0,
@@ -54,12 +56,33 @@ function setFromAuth(r: AuthResponse): void {
 function clear(): void {
   state.accountId = null
   state.emailVerified = false
+  state.accountType = null
   state.accessToken = null
   state.expiresAt = 0
   refreshTokenMemo = null
   writeRefreshToken(null)
 }
 
+
+let inflightAccount: Promise<void> | null = null
+
+/** Reads the account once to learn its type (USER or PROVIDER_MANAGER). Errors are ignored: the type just stays unknown. */
+function loadAccount(): Promise<void> {
+  if (inflightAccount) return inflightAccount
+  const id = state.accountId
+  if (!id) return Promise.resolve()
+  inflightAccount = (async () => {
+    try {
+      const account = await accountApi.get(id)
+      if (state.accountId === id) state.accountType = account.accountType
+    } catch {
+      // not fatal; the next ensureAccount() tries again
+    } finally {
+      inflightAccount = null
+    }
+  })()
+  return inflightAccount
+}
 /** One refresh at a time: concurrent callers wait for the same promise. */
 function refresh(): Promise<boolean> {
   if (inflightRefresh) return inflightRefresh
@@ -97,22 +120,31 @@ export const session = {
   state,
   isAuthenticated: computed(() => state.accountId !== null),
   isVerified: computed(() => state.emailVerified),
+  isProviderManager: computed(() => state.accountType === 'PROVIDER_MANAGER'),
+
+  /** Makes sure the account type is known (one read, shared). Used by the router guard for the panel. */
+  async ensureAccount(): Promise<void> {
+    if (state.accountId && state.accountType === null) await loadAccount()
+  },
 
   /** Call once at start: turns a stored refresh token into a live session. */
   async restore(): Promise<void> {
-    if (refreshTokenMemo) await refresh()
+    if (refreshTokenMemo && (await refresh())) await loadAccount()
   },
 
   async login(email: string, password: string): Promise<void> {
     setFromAuth(await authApi.login(email, password))
+    await loadAccount()
   },
 
   start(r: AuthResponse): void {
     setFromAuth(r)
+    void loadAccount()
   },
 
   markVerified(): void {
     state.emailVerified = true
+    void loadAccount()
   },
 
   /** Normal logout: tell the API (best effort), then forget everything locally. */
