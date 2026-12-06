@@ -42,6 +42,10 @@ Wrangler is **not** in `package.json`; Cloudflare's build runs `npx wrangler dep
 - Plan: Workers free plan. Static asset requests do not count towards the Worker request limits; check the current numbers on Cloudflare's pricing page, they change.
 - To change a build variable: edit it, then trigger a new build (push a commit or "Retry build").
 
+## Branch and pull-request previews (2026-12-06)
+
+Cloudflare builds every branch and pull request too and runs `npx wrangler preview` (its "Worker Previews"), shown as the "Workers Builds" check on the PR. That needs the `"previews": {}` block in `wrangler.jsonc`; without it the build passes and the deploy step fails (PR #24). A preview has its own address on workers.dev; sign-in with Google and Apple and API calls may not work there (origins and CORS are set for kursbul.app and localhost only), so use previews for looking at pages, not for testing sign-in.
+
 ## If something fails
 
 | Symptom | Likely cause |

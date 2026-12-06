@@ -24,6 +24,7 @@ export const tr = {
   },
   validation: {
     fixFields: 'Lütfen işaretli alanları düzeltin.',
+    consentRequired: 'Devam etmek için Kullanım Koşulları ve Aydınlatma Metni kutularını işaretleyin.',
     nameRequired: 'Bu alan boş bırakılamaz.',
     nameTooLong: 'En fazla 100 karakter olabilir.',
     nameInvalid: 'Harfle başlamalı; yalnızca harf, boşluk, kesme işareti (’), tire (-) ve nokta içerebilir.',
@@ -277,8 +278,6 @@ export const tr = {
   },
   notFound: {
     title: 'Sayfa bulunamadı',
-    text: 'Aradığınız sayfa yok ya da başka bir adrese taşınmış olabilir.',
-    home: 'Ana sayfaya dön',
   },
   ui: {
     optional: '(isteğe bağlı)',

@@ -19,6 +19,20 @@ No `/me` endpoints: the `accountId` comes from the login response and is kept in
 
 **Register:** the API answers 202 for new and existing emails alike. If the automatic login then fails (e.g. the email already existed with another password) the screen says so and points to the login page.
 
+## Form rules (checked in the browser before sending)
+
+Same rules as the API (`src/validation.ts`, tested in `src/validation.test.ts`). The API checks again; these only give a clear message under the field first. On submit every field is checked, the wrong ones get a red message under them, and the page shows "Lütfen işaretli alanları düzeltin."
+
+| Field | Rule |
+|---|---|
+| Ad, Soyad | required, at most 100 characters, starts with a letter; then letters of any language, spaces, apostrophes, hyphens and dots. Repeated spaces are collapsed |
+| E-posta | required, at most 254 characters, one @, no spaces, a dot in the domain |
+| Şifre (new) | 10 to 128 characters, at least one letter and one digit |
+| Doğum tarihi | a full, real date (no 31 Şubat), not in the future, not before 1900, and **18 or older** |
+| Kullanım Koşulları, Aydınlatma Metni | both boxes must be ticked. **The register button stays disabled until both are ticked**, on `/register` and `/social-signup`; if the form is still submitted (for example with Enter), it stops with "Devam etmek için Kullanım Koşulları ve Aydınlatma Metni kutularını işaretleyin." |
+
+While a request is running the button is disabled, so a double click sends one request.
+
 **Terms / privacy versions** sent at sign-up are constants in `src/constants.ts` (`"2026-12-01"` for now).
 
 ## Token storage decision

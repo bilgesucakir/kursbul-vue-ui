@@ -38,6 +38,11 @@ async function submit(): Promise<void> {
     return
   }
   error.value = null
+  // The button is disabled until both boxes are ticked; this guards Enter and other ways to submit.
+  if (!terms.value || !privacy.value) {
+    error.value = t.validation.consentRequired
+    return
+  }
   errs.value = {
     firstName: checkName(firstName.value),
     lastName: checkName(lastName.value),
