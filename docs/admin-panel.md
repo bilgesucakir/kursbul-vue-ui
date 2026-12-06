@@ -102,6 +102,7 @@ Counts only, no names:
   - **Bilgiler** (all fields and selected options), **Başvurular** (this course's applications), **Üyeler** (accepted members), **Mesajlar** (this course's conversations; opening one shows the whole thread, logged).
 - **Actions:**
   - **Düzenle** (edit) every field: NEW `PATCH /admin/courses/{id}` with a note.
+  - This includes the course's **İndirim** (discount: percent or amount, end date), with the same rules as the kurum's own form ([tabs/panel-courses.md](tabs/panel-courses.md) section 3a). İndirim belongs to the course; it is **not** a Kampanya (sponsor promotions, section 3.11), and the two never share a page, a field or a word.
   - **Yayından kaldır** (unpublish + admin hold): `POST /admin/courses/{id}/unpublish` with a note the provider sees.
   - **Askıyı kaldır** (release the hold): `POST /admin/courses/{id}/release-hold`. The provider then publishes again itself.
   - **Kursu sil** (delete course, red, confirmation): NEW `DELETE /admin/courses/{id}` with a note.
