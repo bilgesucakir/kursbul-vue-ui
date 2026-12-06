@@ -45,7 +45,8 @@ onMounted(() => {
 <style scoped>
 .site-main { padding-block: var(--s6) var(--s7); width: 100%; }
 .site-footer { border-top: 1px solid var(--line); background: var(--sunk); padding-block: var(--s5); color: var(--muted); }
-.footer-inner { display: grid; gap: var(--s3); justify-items: start; }
+/* One line: legal links on the left, © and support on the right; wraps on narrow screens */
+.footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s5); }
 .footer-links { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s5); list-style: none; margin: 0; padding: 0; }
 .footer-links a, .footer-line a { display: inline-flex; align-items: center; min-height: var(--target); }
 .footer-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s5); margin: 0; }
