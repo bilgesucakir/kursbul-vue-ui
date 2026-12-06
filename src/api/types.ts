@@ -60,3 +60,23 @@ export interface Account {
   hasPassword: boolean
   createdAt: string
 }
+
+/** The part of a provider the shell needs (the full answer has many more fields). */
+export interface ProviderSummary {
+  id: string
+  name: string
+}
+
+export interface LegalText {
+  version: string
+  urlTr: string
+  urlEn: string
+}
+
+export interface LegalVersions {
+  terms: LegalText
+  privacy: LegalText
+  healthConsent: LegalText
+  guardian: LegalText
+  cookies: LegalText
+}

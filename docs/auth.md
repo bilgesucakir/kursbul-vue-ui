@@ -11,11 +11,11 @@ The API side is described in the API repo: `docs/13-auth.md`. This page covers w
 | `/verify-email` | Email verification (6-digit code) | `POST /api/v1/accounts/{accountId}/email-verification/confirm` and `/resend` (60 s countdown) |
 | `/forgot-password` | Forgot password | `POST /api/v1/auth/password-reset/request` (same message always), then `/confirm` (email + code + new password) |
 | `/social-signup` | Finish a Google / Apple sign-up | `POST /api/v1/auth/social/complete` |
-| `/` | Home (protected) | `GET /api/v1/accounts/{accountId}`; logout (`POST /auth/logout`); "Tüm cihazlardan çıkış" (`POST /accounts/{accountId}/sessions/revoke-all`) |
+| `/account` | Account (protected; the old home page, UI 2 replaces it) | `GET /api/v1/accounts/{accountId}`; logout (`POST /auth/logout`); "Tüm cihazlardan çıkış" (`POST /accounts/{accountId}/sessions/revoke-all`) |
 
 No `/me` endpoints: the `accountId` comes from the login response and is kept in the session store.
 
-**Router guards** (UX only; the API enforces access): not logged in goes to `/login`; logged in but email not verified goes to `/verify-email`; logged in on a login / register page goes to `/`. `/social-signup` without a pending social sign-in goes to `/login`.
+**Router guards** (UX only; the API enforces access): pages with route meta `public` (home, course search, the not-found page) open without a login; any other page without a login goes to `/login`; `/panel/**` (`providerOnly`) is only for `PROVIDER_MANAGER` accounts, everyone else goes to `/` (the account type comes from `GET /api/v1/accounts/{accountId}`); logged in but email not verified goes to `/verify-email`; logged in on a login / register page goes to `/`. `/social-signup` without a pending social sign-in goes to `/login`.
 
 **Register:** the API answers 202 for new and existing emails alike. If the automatic login then fails (e.g. the email already existed with another password) the screen says so and points to the login page.
 

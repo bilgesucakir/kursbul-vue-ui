@@ -50,6 +50,12 @@
   --w-site: 1200px;
   --w-form: 560px;
   --w-text: 680px;
+  --w-menu: 15rem;         /* provider panel side menu */
+  --icon: 1.25rem;         /* AppIcon size */
+  --bar: 3px;              /* route loading bar */
+  --w-thumb: 7rem;         /* skeleton photo */
+  --w-dropdown: 14rem;     /* account menu */
+  --backdrop: rgb(0 0 0 / 0.45); /* behind a dialog */
   --shadow-dialog: 0 8px 24px rgb(0 0 0 / 0.12); /* dialogs only */
 }
 

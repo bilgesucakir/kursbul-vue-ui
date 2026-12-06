@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { authApi } from '@/api/auth'
-import FormAlert from '@/components/FormAlert.vue'
+import PageMessage from '@/components/ui/PageMessage.vue'
 import { PASSWORD_MAX, PASSWORD_MIN } from '@/constants'
 import { errorMessage, t } from '@/i18n'
 
@@ -46,8 +46,8 @@ async function confirm(): Promise<void> {
 <template>
   <section class="card">
     <h1>{{ step === 'request' ? t.forgot.title : t.forgot.confirmTitle }}</h1>
-    <FormAlert kind="error" :message="error" />
-    <FormAlert kind="ok" :message="info" />
+    <PageMessage kind="error" :message="error" />
+    <PageMessage kind="success" :message="info" />
 
     <form v-if="step === 'request'" @submit.prevent="request">
       <p>{{ t.forgot.requestIntro }}</p>
@@ -55,8 +55,8 @@ async function confirm(): Promise<void> {
         <span>{{ t.common.email }}</span>
         <input v-model="email" type="email" autocomplete="username" required />
       </label>
-      <button class="btn" type="submit" :disabled="busy">{{ t.forgot.requestSubmit }}</button>
-      <button class="btn secondary" type="button" @click="step = 'confirm'">{{ t.forgot.confirmTitle }}</button>
+      <button class="btn block" type="submit" :disabled="busy">{{ t.forgot.requestSubmit }}</button>
+      <button class="btn secondary block" type="button" @click="step = 'confirm'">{{ t.forgot.confirmTitle }}</button>
     </form>
 
     <form v-else-if="step === 'confirm'" @submit.prevent="confirm">
@@ -90,10 +90,10 @@ async function confirm(): Promise<void> {
         />
         <p id="pw-rule" class="hint">{{ t.register.passwordRule }}</p>
       </label>
-      <button class="btn" type="submit" :disabled="busy">{{ t.forgot.confirmSubmit }}</button>
+      <button class="btn block" type="submit" :disabled="busy">{{ t.forgot.confirmSubmit }}</button>
     </form>
 
-    <FormAlert v-else kind="ok" :message="t.forgot.done" />
+    <PageMessage v-else kind="success" :message="t.forgot.done" />
 
     <div class="links">
       <RouterLink to="/login">{{ t.common.back }}</RouterLink>

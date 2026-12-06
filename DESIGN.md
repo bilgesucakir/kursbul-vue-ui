@@ -54,7 +54,7 @@ All text colours reach 4.5:1 on their background and `--control` reaches 3:1, in
 
 - **Buttons:** one primary per screen; secondary for other choices; a quiet underlined button for “Vazgeç”; red only for deleting. While working the button says so (“Gönderiliyor…”).
 - **Fields:** label above, “(isteğe bağlı)” on optional ones, hint or error under the field. Errors say how to fix it.
-- **Messages:** info (soft cobalt), success (green outline), error (red outline), warning (amber background).
+- **Messages:** info (soft cobalt), success (green outline), error (red outline), warning (amber background). **No toasts:** nothing floats or disappears by itself. A message sits at the top of the content area, is announced to screen readers, and stays until the next action.
 - **Statuses:** always a word, with a small outline icon; colour only helps (Kabul edildi green, Reddedildi / Geri çekildi grey).
 - **Delete confirmation:** one dialog that names the item and what goes with it, “Bu işlem geri alınamaz.”
 - **Empty states:** say why it's empty and offer the one next step as a button.
@@ -71,9 +71,30 @@ All text colours reach 4.5:1 on their background and `--control` reaches 3:1, in
 7. Loading lists show grey placeholder rows; buttons show what they are doing.
 8. Search filters are kept in the address, so back and shared links work.
 9. Photos are the only colour besides cobalt. No illustrations or stock photos of children.
-10. Icons only where a word alone is slow (map, phone, save), from one outline set. Which set is still to be chosen (a dependency: ask first).
+10. Icons only where a word alone is slow (map, phone, save), from **our own small outline set** drawn as inline SVG in `AppIcon` (24 box, `currentColor`, 1.75 stroke, no icon library, no new dependency). Decorative by default; give `label` when an icon stands alone.
 11. Accessibility: visible focus, everything works with the keyboard, contrast as above, larger text settings must not break layouts.
 
 ## 7. Left out on purpose
 
 Gradients, violet, neon on dark, cream with rust, pill badges, a colour per course type, rounded cards with soft shadows everywhere, all-capital labels, emoji, stock photos, and the fonts design generators pick by default (Inter, Plus Jakarta Sans, Bricolage Grotesque).
+
+## 8. Shared parts (code)
+
+Built in UI step 1. Use these instead of writing new ones; look at all of them on `/design` (development builds only, not in production).
+
+| Part | File |
+|---|---|
+| Public frame (header, footer, language switch) | `src/layouts/PublicLayout.vue` |
+| Provider panel frame (left menu) | `src/layouts/PanelLayout.vue` |
+| Sign-in card frame | `src/layouts/AuthLayout.vue` |
+| Field with label, hint, error | `src/components/ui/FormField.vue` |
+| Message (replaces toasts) | `src/components/ui/PageMessage.vue` |
+| Status word + icon | `src/components/ui/StatusText.vue` |
+| Delete dialog | `src/components/ui/ConfirmDialog.vue` |
+| Empty state, error state with "Tekrar dene" | `src/components/ui/EmptyState.vue`, `ErrorState.vue` |
+| Tabs, paging, current link | `src/components/ui/TabNav.vue`, `PagerNav.vue`, `NavLink.vue` |
+| Loading rows | `src/components/ui/SkeletonRows.vue` |
+| Icons | `src/components/ui/AppIcon.vue` |
+| Language switch (TR / EN) | `src/components/LanguageSwitch.vue` |
+
+Buttons are CSS classes in `main.css`: `.btn` (primary), `.secondary`, `.danger`, `.quiet`, `.small`, `.block` (full width; a button is not full width by default), `.btn-row` for a row of buttons.

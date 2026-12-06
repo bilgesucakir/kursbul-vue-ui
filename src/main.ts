@@ -15,7 +15,10 @@ async function start() {
   // If a refresh token survived in sessionStorage (page reload), get a new access token first
   // so the router guard knows whether we are logged in.
   await session.restore()
-  createApp(App).use(router).mount('#app')
+  const app = createApp(App).use(router)
+  // Wait for the first route, so the right layout is drawn from the start.
+  await router.isReady()
+  app.mount('#app')
 }
 
 void start()

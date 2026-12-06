@@ -35,7 +35,7 @@ Adapted from the API repo's CLAUDE.md and the owner's [everything-mds](https://g
 ### Security
 - **No `v-html`** (and no `innerHTML`) with anything that is not a constant we wrote. Vue's `{{ }}` escaping is the XSS defence; keep it.
 - **No tokens in URLs, logs, error messages or `console.*`.** Never put them in query strings or route params. Never log request bodies.
-- Access token in memory only; refresh token in `sessionStorage` only (see [docs/auth.md](docs/auth.md)). Don't add other places that store tokens or personal data (no `localStorage`, no cookies written by JS).
+- Access token in memory only; refresh token in `sessionStorage` only (see [docs/auth.md](docs/auth.md)). Don't add other places that store tokens or personal data. The only `localStorage` key is `kursbul.lang` (the language choice; the cookie policy lists it); no cookies written by JS.
 - A strict Content-Security-Policy is required in production (suggestion in docs/auth.md). Don't add inline scripts, `eval` or new third-party script origins without asking.
 - Anything with a `VITE_` prefix is public in the bundle. Never put secrets there.
 - Don't trust the client for access control: the API decides. Router guards are only UX.
@@ -66,10 +66,15 @@ Adapted from the API repo's CLAUDE.md and the owner's [everything-mds](https://g
 src/
   api/        fetch wrapper (client.ts), endpoint functions (auth.ts), types (types.ts)
   auth/       session store (session.ts), social sign-in helpers, pending social sign-up, script loader
-  components/ small reusable components (alerts, social buttons, form parts)
+  components/ small reusable components (social buttons, form parts, language switch)
+  components/ui/ shared building blocks (FormField, PageMessage, StatusText, ConfirmDialog, EmptyState, ErrorState, TabNav, PagerNav, NavLink, SkeletonRows, AppIcon); see DESIGN.md section 8
+  layouts/    the three frames: PublicLayout, PanelLayout, AuthLayout (chosen by route meta `layout`)
+  panel/      current provider store for the provider panel
+  legal/      addresses of the legal texts for the footer
+  composables/ small shared functions (usePage)
   views/      one file per screen (route)
   router/     routes + guards
-  i18n/       Turkish strings (tr.ts), error-code mapping (index.ts); English later
+  i18n/       Turkish strings (tr.ts), English (en.ts, same shape, typed), active language and error-code mapping (index.ts)
   styles/     plain CSS
   constants.ts  legal text versions, password rule, cooldowns
 ```
@@ -78,7 +83,7 @@ src/
 
 - **English route paths and code; Turkish only in UI text (src/i18n).**
 - Views end in `View.vue`; components are PascalCase; composables `useX`.
-- UI strings live in `src/i18n/tr.ts`, not inline in templates.
+- UI strings live in `src/i18n/tr.ts` and `en.ts` (same keys), not inline in templates. Route meta: `public`, `layout`, `providerOnly`, `guestOnly`.
 
 ## Run
 
@@ -88,6 +93,7 @@ cp .env.example .env.local
 npm run dev        # http://localhost:5173, proxies /api to localhost:8080
 npm run typecheck
 npm run build
+npm test           # Vitest unit tests (src/**/*.test.ts)
 ```
 
-Run the API from its repo with the `local` profile. Before finishing a change: `npm run typecheck`, `npm run build` and `npm audit` must be clean.
+Run the API from its repo with the `local` profile. Before finishing a change: `npm run typecheck`, `npm test`, `npm run build` and `npm audit` must be clean.

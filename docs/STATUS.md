@@ -29,6 +29,8 @@ _Last updated: 2026-12-06_
 | 2026-12-03 | Worker renamed to `kursbul-vue-ui` to match the Cloudflare project (`c6e2608`); guide updated |
 | 2026-12-03 | **Live:** Cloudflare Worker `kursbul-vue-ui` built from `main` (Workers Builds, own API token), custom domain `kursbul.app`; build variables `VITE_API_BASE_URL`, `VITE_GOOGLE_CLIENT_ID`, `VITE_APPLE_CLIENT_ID`, `VITE_APPLE_REDIRECT_URI`, `NODE_VERSION=22` set in Cloudflare |
 | 2026-12-06 | **Design system decided** ([DESIGN.md](../DESIGN.md)): cobalt on white and neutral greys, Alegreya Sans at 18px, 4px corners, dark theme following the device, course rows with a photo, provider panel with a left menu. Values in `src/styles/tokens.css`; the existing screens use them. Font self-hosted from `@fontsource/alegreya-sans` 5.3.0 (OFL; 5.3.1 skipped: published the same day), licence in `public/licenses/`; `npm audit` 0 vulnerabilities |
+| 2026-12-06 | **UI 1 built (except tests):** public, panel and sign-in frames; public home (`/`) and `/account`; panel menu with provider from `GET /accounts/{accountId}/provider`; placeholder pages for every planned route; shared parts in `src/components/ui/` (see [DESIGN.md](../DESIGN.md) section 8); own SVG icons; English strings (`src/i18n/en.ts`, choice saved in `localStorage` key `kursbul.lang`); not-found page, loading bar, focus to the page title; `/design` parts page in dev only |
+| 2026-12-06 | **Tests:** Vitest 5.1.1 + @vue/test-utils 2.6.0 + jsdom 29.1.1 (dev only; `npm test`). jsdom 31 needs Node 22.22+, so 29.1.1 until local Node is updated. `overrides` pin minimatch 11.0.10 and glob 15.0.0 (moderate advisories in a test-only dependency of @vue/test-utils). First tests: strings TR / EN have the same keys, FormField label and error wiring, statuses as words, empty state. npm 10.9 needs `--legacy-peer-deps` to add vitest (npm bug with optional peers); `npm ci` works without it |
 
 ## 3. UI steps (web)
 
@@ -36,7 +38,7 @@ The API is finished first (API steps 1–9 in the API repo's `docs/STATUS.md`). 
 
 | # | Step | Needs API step | Status |
 |---|---|---|---|
-| UI 1 | **App shell and building blocks:** layout and navigation, form components, error and loading states, toasts, responsive design, accessibility, English strings file, test runner choice | – | ⏳ Open |
+| UI 1 | **App shell and building blocks:** layout and navigation, form components, error and loading states, no toasts (messages at the top of the page), responsive design, accessibility, English strings file, test runner choice | – | ✅ Built (2026-12-06), checked in the browser; tests with Vitest |
 | UI 2 | **Account:** profile, change password, linked logins (Google / Apple link and unlink), log out everywhere, delete account; real terms / privacy texts and versions | Auth (done) | ⏳ Open |
 | UI 3 | **Providers:** create and edit the provider page, managers (owner / staff, invites), locations with accessibility and a map, service areas | 1, 2 | ⏳ Open |
 | UI 4 | **Courses (provider side):** create and edit courses with the type rules (Eğitim grades, sports-only fields), schedule, fees, equipment, publish | 1, 3 | ⏳ Open |
