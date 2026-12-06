@@ -63,6 +63,7 @@ All text colours reach 4.5:1 on their background and `--control` reaches 3:1, in
 ## 6. How screens behave
 
 1. Turkish first; English is a translation and never sets the layout. UI text in `src/i18n`.
+   Turkish addresses the user as **siz** (decided 2026-12-06): sentences use the polite form ("Hesabınız yok mu?", "Lütfen tekrar deneyin."). Button and menu labels stay short commands, as Turkish services do ("Giriş yap", "Kaydet", "Tekrar dene"). The API's emails already use siz.
 2. Lists are lists, tables are tables. No grids of identical cards.
 3. One column forms.
 4. One main action per screen.
