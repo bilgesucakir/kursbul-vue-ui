@@ -1,6 +1,6 @@
 # Tab: Kurum (the kurum itself)
 
-**Used by:** [provider side](../sides/provider.md) only (panel menu; phone tab "Kurum"). Five pages, shown under "Kurum" in the menu while one is open. Owners edit; staff read (provider.md section 5). **UI step 3** (Üyelik with the store work).
+**Used by:** [provider side](../sides/provider.md) only (panel menu; phone tab "Kurum"). Five pages, shown under "Kurum" in the menu while one is open. **Owners and staff both edit Bilgiler and Konumlar**; Ekip and Üyelik are owner only, Ayarlar is hidden from staff (provider.md section 5). **UI step 3** (Üyelik with the store work).
 
 API: doc 15 (providers, locations, members, invitations, deletion), doc 27 (membership), doc 25 (images), doc 02 (fields and rules).
 

@@ -10,6 +10,7 @@ The public frame: the shared `SiteHeader`, the page in the 960px frame, the foot
 kursbul            Kurs ara  Kurslarım  Başvurularım  Mesajlar   TR EN  (o) Hesap v
                                                                            Profilim
                                                                            Kaydettiklerim
+                                                                           Kampanyalar
                                                                            Çıkış yap
 ```
 
@@ -27,14 +28,16 @@ kursbul            Kurs ara  Kurslarım  Başvurularım  Mesajlar   TR EN  (o) H
 | Header | `/messages` | [messages.md](../tabs/messages.md) (user section) | **shared page with a provider section** |
 | Hesap menu | `/account` | [profile.md](../tabs/profile.md) | the person's own account; **shared with the provider side** |
 | Hesap menu | `/saved` | [saved.md](../tabs/saved.md) | courses saved with the heart |
+| Hesap menu | `/promotions` | [promotions.md](../tabs/promotions.md) | sponsor deals for Kursbul users (planned, not certain) |
 
 The course page (`/courses/:id`) and the provider page are not tabs; they are described in [course-search.md](../tabs/course-search.md) section 4.
 
 ## 3. Phone app (for the mobile team)
 
-Tab bar: **Keşfet** (search), **Kurslarım**, **Başvurularım**, **Mesajlar**, **Profilim**. Kaydettiklerim is inside Profilim.
+Tab bar: **Keşfet** (search), **Kurslarım**, **Başvurularım**, **Mesajlar**, **Profilim**. Kaydettiklerim and Kampanyalar are inside Profilim.
 
 ## 4. Maps and promotions
 
 - Maps: [provider.md](provider.md) section 8 (web MapLibre with our own OpenStreetMap basemap, iOS MapKit, Android Google Maps).
-- Promotions (planned, not certain): a course with a Kursbul promotion shows one line on its search row and a short box on its course page. See [course-search.md](../tabs/course-search.md) section 5 and `kursbul-api/docs/28-promotions.md`.
+- Course discounts (İndirim, planned): set by the kurum; the old price struck through on search rows and the course page, and an "İndirimli kurslar" filter. See [course-search.md](../tabs/course-search.md).
+- Promotions (planned, not certain): sponsor deals with a code to copy, on their own page. See [promotions.md](../tabs/promotions.md).

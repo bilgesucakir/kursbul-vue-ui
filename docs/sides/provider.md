@@ -40,7 +40,8 @@ So the panel opens on what is waiting, not on numbers, and the rarely used thing
 
 - **Header:** the same `SiteHeader` as the public site. For managers the wordmark is the lockup "kursbul **Kurumlar / için**" and goes to the main page; "Kurum paneli" is marked on every panel page.
 - **Side menu (15rem):** the kurum's name on top (a switcher if the person ever manages more than one; today `UNIQUE(account_id)` makes it one). Then the six items. The **Kurum** pages show under it only while one of them is open.
-- **Counts** sit at the right end of a menu line, as a plain number in the primary colour: new applications on Başvurular, unread threads on Mesajlar, drafts on Kurslar. No red bubbles: a number is enough and stays calm.
+- **Counts** sit at the right end of a menu line, as a plain number in the primary colour: "Başvurular 5" = 5 applications nobody in the kurum has opened yet, "Mesajlar 2" = 2 threads with unread messages. No red bubbles: a number is enough and stays calm.
+- **Read state is shared by the whole kurum and kept simple (owner, 2026-12-06):** an application or a thread counts as new until **any** manager opens it; opening it clears it for everyone. Who opened it is not stored or shown. (API change needed: API STATUS section 4 item 5.)
 - **Content:** page title (h1, `--fs-title`) on the left, the page's one main action on the right of the same line. Under 900px the menu becomes wrapping rows above the content (today's behaviour); the phone app has its own tab bar (section 7).
 
 ## 3. Design plan
@@ -53,8 +54,9 @@ Kursbul's system is already decided (DESIGN.md): cobalt `--primary`, Alegreya Sa
 3. **Status is a word with a small mark, not a pill.** "Yayında", "Taslak", "Arşivde", "Bekliyor", "Kabul edildi", shown with `StatusText` (a 0.5em square in the status colour + the word). The colour never carries meaning alone.
 4. **One main button per page**, top right ("Kurs ekle", "Konum ekle", "Davet gönder"). Everything else is a quiet button or a link.
 5. **Forms are one column, 560px**, in sections with an h2 each. Long forms (a course) keep a save bar at the bottom of the window while there are unsaved changes: "Kaydedilmemiş değişiklikler var · [Vazgeç] [Kaydet]".
-6. **Empty pages invite the next step** in one sentence and one button, never "Nothing here yet".
-7. **Motion only answers an action:** a row that changed status fades its new status in (120ms), a saved form shows its message at the top. Nothing moves on page load. `prefers-reduced-motion` turns even that off.
+6. **Every list can be sorted** by the person: date newest / oldest, name A–Z / Z–A, and status where there is one. The sort is a small select at the right of the filter row ("Sırala: En yeni") and lives in the address with the filters. (API change needed for courses and applications.)
+7. **Empty pages invite the next step** in one sentence and one button, never "Nothing here yet".
+8. **Motion only answers an action:** a row that changed status fades its new status in (120ms), a saved form shows its message at the top. Nothing moves on page load. `prefers-reduced-motion` turns even that off.
 
 ### 3.2 Parts (existing, `DESIGN.md` section 8, plus three new)
 - Existing: `PageMessage` (messages at the top of the page, no toasts), `StatusText`, `EmptyState`, `ErrorState`, `SkeletonRows`, `ConfirmDialog`, `FormField`, `PagerNav`, `NavLink`.
@@ -85,15 +87,17 @@ Also outside the menu: **Kurs ara** ([course-search.md](../tabs/course-search.md
 
 ## 5. Who can do what
 
+Owner decision 2026-12-06: an owner may open the account and hand the daily work to a teacher or coach as staff, so **staff can do almost everything**.
+
 | | Owner (`OWNER`) | Staff (`STAFF`) |
 |---|---|---|
-| Genel bakış, Kurslar, Başvurular, Mesajlar, İstatistikler | everything | everything |
-| Kurum › Bilgiler, Konumlar | edit | read only |
-| Kurum › Ekip | invite, change roles, remove | read only |
-| Kurum › Üyelik | buy, change | read only |
+| Genel bakış, Kurslar (create, edit, delete), Başvurular, Mesajlar, İstatistikler | yes | yes |
+| Kurum › Bilgiler, Konumlar (edit) | yes | **yes** (API change needed: today `OWNER_ONLY`) |
+| Kurum › Ekip (invite, change roles, remove) | yes | read only |
+| Kurum › Üyelik (buy, change) | yes | read only |
 | Kurum › Ayarlar (delete the kurum) | yes | hidden |
 
-The API decides (403 `FORBIDDEN`); the UI only hides what would fail. Read-only pages show the values as text, without empty form fields.
+The API decides (403); the UI only hides what would fail. Read-only pages show the values as text, without empty form fields.
 
 ## 6. First time: a manager without a kurum
 
@@ -120,9 +124,11 @@ Venue pins on Kurum › Konumlar and the public map use OpenStreetMap data, sugg
 - **iOS app:** Apple MapKit. **Android app:** Google Maps SDK.
 - Every map shows "© OpenStreetMap contributors" (the web basemap is OSM data).
 
-## 9. Promotions (planned, not certain)
+## 9. Discounts and promotions
 
-Kursbul may arrange discounts for people who come through the app. If a course has an active promotion, its page in the panel shows it under **Kurslar › course › Bilgiler** as read-only text ("Kursbul kullanıcılarına %10 indirim, 31 Ocak'a kadar"). Promotions are made by the Kursbul admin with the provider's agreement, not by the provider. API structure: `kursbul-api/docs/28-promotions.md`.
+- **İndirim (course discount, planned):** the kurum sets percent or amount off a course's price on Kurslar › course › Program ve ücret ([panel-courses.md](../tabs/panel-courses.md) section 3a). Users see it on search rows and the course page and can filter "İndirimli kurslar". Display only.
+
+- **Kampanya (promotion):** sponsor deals for users (for example a brand's discount code), made by the Kursbul admin. They have nothing to do with kurums or courses and do not appear in the panel. See [../tabs/promotions.md](../tabs/promotions.md).
 
 ## 10. Build order (UI steps in [../STATUS.md](../STATUS.md))
 
