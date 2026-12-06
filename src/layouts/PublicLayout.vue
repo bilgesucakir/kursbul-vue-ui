@@ -123,7 +123,7 @@ async function logout(): Promise<void> {
   </header>
 
   <main id="main" tabindex="-1" class="site-main container">
-    <div :class="route.meta.wide ? 'page-wide' : 'page'"><slot /></div>
+    <slot />
   </main>
 
   <footer class="site-footer">
@@ -144,7 +144,7 @@ async function logout(): Promise<void> {
 .header-inner {
   max-width: var(--w-site);
   margin: 0 auto;
-  padding: var(--s2) var(--s4);
+  padding: var(--s3) var(--s4);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -208,8 +208,6 @@ async function logout(): Promise<void> {
 .account-list { margin-top: var(--s1); }
 
 .site-main { padding-block: var(--s6) var(--s7); width: 100%; }
-/* Ordinary pages sit in one centred column; the header and footer keep the full site width */
-.page { max-width: var(--w-page); margin-inline: auto; }
 
 .site-footer { border-top: 1px solid var(--line); background: var(--sunk); padding-block: var(--s5); color: var(--muted); }
 .footer-inner { display: grid; gap: var(--s3); justify-items: start; }
@@ -219,7 +217,8 @@ async function logout(): Promise<void> {
 
 @media (min-width: 900px) {
   .menu-toggle { display: none; }
-  .site-menu { display: flex; flex: 1; align-items: center; justify-content: space-between; flex-basis: auto; padding-bottom: 0; }
+  /* Wordmark on the left; the links sit together on the right, next to language and account */
+  .site-menu { display: flex; flex: 1; align-items: center; justify-content: flex-end; gap: var(--s5); flex-basis: auto; padding-bottom: 0; }
   .main-nav ul { display: flex; gap: var(--s2); }
   .main-nav :deep(a) { width: auto; padding: 0 var(--s3); }
   .actions { padding-top: 0; position: relative; }

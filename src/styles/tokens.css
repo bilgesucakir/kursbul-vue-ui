@@ -47,9 +47,8 @@
   /* Shape and size */
   --radius: 4px;
   --target: 44px;          /* minimum height of anything you tap */
-  --w-site: 1040px;
+  --w-site: 960px;         /* one frame for header, page and footer: they share the same left and right edges */
   --w-form: 560px;
-  --w-page: 760px;         /* centred column of ordinary pages (account, placeholders, home) */
   --w-auth: 448px;         /* sign-in card: 400px inside, the widest Google's button gets */
   --w-text: 680px;
   --w-menu: 15rem;         /* provider panel side menu */
