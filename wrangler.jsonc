@@ -7,5 +7,7 @@
     "directory": "./dist",
     // Unknown paths (e.g. /login on reload) get index.html; vue-router takes over.
     "not_found_handling": "single-page-application"
-  }
+  },
+  // Branch and pull-request builds run "npx wrangler preview", which needs this block (even empty).
+  "previews": {}
 }
