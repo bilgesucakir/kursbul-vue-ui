@@ -45,7 +45,8 @@ All text colours reach 4.5:1 on their background and `--control` reaches 3:1, in
 
 - Spacing steps 4, 8, 12, 16, 24, 32, 48px (`--s1` … `--s7`).
 - Corners **4px** on fields, buttons and panels; nothing fully round. 1px dividers; a shadow only on dialogs.
-- Widths: site 1200px, forms 560px, reading text 680px. Anything tappable is at least 44px tall.
+- Widths: site 1040px, forms 560px, sign-in card 448px (every control in it 400px wide, the widest Google draws its button), reading text 680px. Fields fill their column. Anything tappable is at least 44px tall.
+- The language switch is plain words (TR EN) in the header, the active one in ink; the account button and the phone menu button have no border. In dark mode field borders use the dimmer `--control` (#5f6873, still 3:1).
 - **Public site:** header with the wordmark and a few links; phones first.
 - **Provider panel:** a **left side menu** (wordmark, provider name, Genel bakış, Kurslar, Başvurular, Mesajlar, Konumlar, Ekip, Üyelik, Ayarlar, with counts), which becomes a row at the top on narrow screens.
 - **Course lists:** rows divided by lines, **with a photo** on the left (4:3), title, provider and district with distance, type · format · age · days, price on the right.

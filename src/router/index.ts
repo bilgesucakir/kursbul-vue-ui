@@ -61,7 +61,17 @@ const routes: RouteRecordRaw[] = [
   { path: '/saved', name: 'saved', ...placeholder('saved'), meta: signedIn },
   { path: '/applications', name: 'applications', ...placeholder('applications'), meta: signedIn },
   { path: '/messages', name: 'messages', ...placeholder('messages'), meta: signedIn },
-  { path: '/account', name: 'account', component: () => import('@/views/AccountView.vue'), meta: signedIn },
+  {
+    path: '/account',
+    component: () => import('@/views/account/AccountShellView.vue'),
+    meta: signedIn,
+    children: [
+      { path: '', name: 'account', component: () => import('@/views/account/AccountProfileView.vue') },
+      { path: 'security', name: 'accountSecurity', component: () => import('@/views/account/AccountSecurityView.vue') },
+      { path: 'logins', name: 'accountLogins', component: () => import('@/views/account/AccountLoginsView.vue') },
+      { path: 'data', name: 'accountData', component: () => import('@/views/account/AccountDataView.vue') },
+    ],
+  },
 
   // Provider panel
   { path: '/panel', name: 'panelOverview', ...placeholder('panelOverview'), meta: panel },

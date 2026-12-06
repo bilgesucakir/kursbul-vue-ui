@@ -74,7 +74,7 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <section class="card">
+  <section class="card auth">
     <h1>{{ t.register.title }}</h1>
     <PageMessage kind="error" :message="error" />
     <form novalidate @submit.prevent="submit">

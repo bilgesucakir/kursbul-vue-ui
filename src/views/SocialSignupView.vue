@@ -73,7 +73,7 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <section class="card">
+  <section class="card auth">
     <h1>{{ t.social.title }}</h1>
     <p>{{ t.social.intro }}</p>
     <PageMessage kind="error" :message="error" />

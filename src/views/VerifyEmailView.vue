@@ -68,7 +68,7 @@ async function logout(): Promise<void> {
 </script>
 
 <template>
-  <section class="card">
+  <section class="card auth">
     <h1>{{ t.verify.title }}</h1>
     <p>{{ t.verify.intro }}</p>
     <PageMessage kind="error" :message="error" />

@@ -84,7 +84,8 @@ async function toError(res: Response): Promise<ApiError> {
   return new ApiError(res.status, code, message, Number.isFinite(ra) && ra > 0 ? ra : null)
 }
 
-export async function api<T = void>(path: string, opts: RequestOptions = {}): Promise<T> {
+/** Sends the request with the token, retries once after a refresh, throws ApiError for a non-2xx answer. */
+async function request(path: string, opts: RequestOptions): Promise<Response> {
   const useAuth = opts.auth !== false
   let token = useAuth && handlers ? await handlers.getAccessToken() : null
   let res = await send(path, opts, token)
@@ -97,7 +98,20 @@ export async function api<T = void>(path: string, opts: RequestOptions = {}): Pr
   }
 
   if (!res.ok) throw await toError(res)
+  return res
+}
+
+export async function api<T = void>(path: string, opts: RequestOptions = {}): Promise<T> {
+  const res = await request(path, opts)
   if (res.status === 204) return undefined as T
   const text = await res.text()
   return (text ? JSON.parse(text) : undefined) as T
+}
+
+/**
+ * GET that returns the body as a Blob (the data export). The token travels in the Authorization header,
+ * never in the address; the caller turns the Blob into a file (see src/account/download.ts).
+ */
+export async function apiBlob(path: string): Promise<Blob> {
+  return (await request(path, {})).blob()
 }
