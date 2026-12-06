@@ -17,8 +17,6 @@ declare module 'vue-router' {
     layout?: 'public' | 'panel' | 'auth'
     /** Only for PROVIDER_MANAGER accounts. UX only: the API still decides. */
     providerOnly?: boolean
-    /** Public frame only: use the full site width (search with a map) instead of the centred page column. */
-    wide?: boolean
   }
 }
 

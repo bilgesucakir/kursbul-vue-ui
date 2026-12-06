@@ -40,6 +40,8 @@ a:hover { color: var(--primary-hover); }
 .card h1 { margin: 0 0 var(--s4); font-size: var(--fs-section); }
 .card p { margin: 0 0 var(--s4); }
 .muted { color: var(--muted); font-size: var(--fs-small); }
+/* Paragraphs keep a readable line length inside the wide frame */
+main p { max-width: var(--w-text); }
 
 /* Fields: label above, hint or error under the field */
 .field { display: block; margin-bottom: var(--s4); }
