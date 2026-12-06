@@ -27,7 +27,7 @@ API reference: `kursbul-api/docs/23-api-admin.md` (admin routes), doc 11 (activi
 | Görseller | `/admin/images` | newest pictures, for spotting bad uploads |
 | Üyelikler | `/admin/memberships` | plans, free periods, store purchases |
 | Branşlar | `/admin/branches` | every course type (kurs tipi) with its categories, branches and sub-branches, and the names providers typed as "Diğer" |
-| Kampanyalar | `/admin/promotions` | discounts Kursbul arranges for app users (planned, not certain; section 3.11) |
+| Kampanyalar | `/admin/promotions` | sponsor deals for Kursbul users, entered by the admin (planned, not certain; section 3.11) |
 | Etkinlik kaydı | `/admin/activity` | the whole activity log with filters |
 
 Messages have no tab of their own. The admin reads them **inside a course** (Kurslar › course › Mesajlar) or **inside a provider** (Kurumlar › provider › Mesajlar), and through reports (owner decision 2026-12-06, section 8 A5).
@@ -111,7 +111,7 @@ Counts only, no names:
 ### 3.6 Başvurular
 - **List:** NEW `GET /admin/applications?status=&courseId=&providerId=&type=&from=&to=&page=`, newest first. Columns: date, course, provider, applicant name, status. No email or phone in the list.
 - **Application page:** NEW `GET /admin/applications/{id}` (logged): every answer and the status history.
-  - **Health data** (height, weight, support needs) stays hidden even here, behind decision A6 (section 8).
+  - **Health data** (height, weight, support needs) is never shown here (A6).
 - **Actions:** none that change the decision: accepting or declining is the provider's job. A wrong or abusive application is handled through Şikayetler.
 
 ### 3.7 Görseller
@@ -136,8 +136,9 @@ Counts only, no names:
 - Each row: time, who (role and a link to the account), action as Turkish words (the same wording as the provider history), target with a link, and the details.
 
 ### 3.11 Kampanyalar (planned, not certain)
-- If Kursbul arranges discounts for app users, the admin adds them here, with the provider's agreement: provider, one course or all its courses, title and text (TR and EN), kind (percent, amount, other), value, optional code, start and end, state. Shown on the course page and search row (`docs/tabs/course-search.md` section 5).
-- API structure: `kursbul-api/docs/28-promotions.md` (NEW routes under `/admin/promotions`).
+- **Only the admin enters promotions.** They are sponsor deals (owner's example: a sports brand gives Kursbul users 10% off on its website for a week, with a code). They are **not** tied to kurums or courses; kurums can't create them.
+- **List:** sponsor, title, dates, state (Taslak, Yayında, Bitti), newest first. **Form:** sponsor name, optional logo, title and text (TR and EN), code (optional), sponsor link (https), start and end, order on the page. Actions: Kaydet (draft), Yayınla, Bitir, Sil (drafts only).
+- Users see them on their Kampanyalar page ([tabs/promotions.md](tabs/promotions.md)). API structure: `kursbul-api/docs/28-promotions.md`.
 
 ## 4. Delete buttons: rules for all of them
 
@@ -178,7 +179,7 @@ Counts only, no names:
 | A3 | Membership actions? | **Only** switching the plan between Başlangıç and Profesyonel, to fix a problem |
 | A4 | Two-factor sign-in for admins before live use? | **Yes** |
 | A5 | Can the admin read conversations outside reports? | **Yes**, per course and per provider. Needs first: API doc 06 and doc 07 changed ("only the two sides and the admin for a report" no longer holds), and the **Aydınlatma Metni** must say that Kursbul staff can read messages for support and safety. Every thread opened is logged |
-| A6 | Health data (height, weight, support needs) on the admin's application page? | **Open.** Suggestion: keep it hidden. It is special-category data under KVKK, and moderation does not need it |
+| A6 | Health data (height, weight, support needs) on the admin's application page? | **No**, never shown to the admin |
 | A7 | Edit by admin? | **Yes**, everything the provider or the person can edit, except the email; with a note, logged, and shown to the provider's team for provider and course edits |
 
 ## 9. API work needed first (one API step)

@@ -34,7 +34,8 @@ Mesajlar
 ## 3. Provider side
 
 - The other side is the user's name and the course. A filter by course sits above the list ("Tüm kurslar v").
-- **Each manager has their own read marks** (doc 21): one manager reading a thread does not clear a colleague's count.
+- **One read mark for the whole kurum** (owner, 2026-12-06): when any manager opens a thread, it is read for everyone. Who read it is not shown. (API change needed: today doc 21 keeps one mark per manager.)
+- **Sırala:** en yeni / en eski.
 - A thread can be started from an application in Başvurular (`POST /providers/{id}/applications/{applicationId}/conversation`).
 
 ## 4. States

@@ -17,7 +17,9 @@ Deniz Ak              Kız Voleybol Okulu      ■ Seçme 12 Ara   3 gün önce
 ───────────────────────────────────────────────────────────────────────
 ```
 
-Default filter is **Yeni** (`SUBMITTED`), oldest first, so nobody waits longest. Other filters newest first.
+- **Yeni** = not yet opened by anyone in the kurum. Opening an application marks it seen for everyone; the menu count goes down. Who opened it is not stored. Its status does not change by opening.
+- Default filter is **Yeni**, oldest first, so nobody waits longest.
+- **Sırala:** en yeni / en eski, ada göre A–Z / Z–A, duruma göre (in the address with the filters; API `sort` needed).
 
 ## 2. One application
 
@@ -30,7 +32,7 @@ Left: the applicant (the person applied for, their age or grade, the account hol
 | Seçme (`TRYOUT_PENDING`) | Kabul et · Kabul etme (reason "Seçmeye gelmedi" etc.) |
 | Kabul edildi (`ACCEPTED`) | Kurstan çıkar |
 
-- **Opening a new application does not change its status**; "İncelemeye al" is a choice.
+- **Opening an application marks it seen** but does not change its status; "İncelemeye al" is a choice.
 - "Seçmeye çağır" asks date and time (future), place and a note; the person sees them.
 - "Kabul etme" and "Kurstan çıkar" ask an optional reason and note, and say clearly that **the person will see them**.
 - Every action sends `version`; a colleague's earlier change shows "Bu başvuru başka bir yönetici tarafından güncellendi." and the new state.

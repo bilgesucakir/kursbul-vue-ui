@@ -32,13 +32,14 @@ Moda havuzu için tam adres yok, haritada görünmüyor   Düzelt
 
 - Three groups, each shown only when it has a line. When nothing waits: "Bekleyen bir şey yok." and the next upcoming event, if any.
 - Each line: the fact in words on the left, one link on the right. No big numbers, no cards, no charts.
+- "5 yeni başvuru" = applications **no one in the kurum has opened yet**; "3 okunmamış mesaj" = threads with unread messages. Opening one clears it for the whole kurum (provider.md section 2).
 - The kurum's own page link sits under the title: "Kurum sayfanızı görün" (the public provider page, new tab).
 
 ## 2. Sources (API)
 
-- New applications: `GET /providers/{id}/applications?status=SUBMITTED&size=1` (`total`).
+- New applications: not yet seen by the kurum (`provider_seen_at` empty; API change needed, until then `status=SUBMITTED`).
 - Tryouts this week: `GET /providers/{id}/applications?status=TRYOUT_PENDING` (date from each).
-- Unread messages: `GET /conversations` unread counts (doc 21, per manager).
+- Unread messages: `GET /conversations` unread counts (one shared mark per kurum after the API change; today per manager, doc 21).
 - Drafts and closed courses: `GET /providers/{id}/courses?status=DRAFT` and `accepting=false` rows.
 - Locations without a pin: `GET /providers/{id}/locations` (`hasCoordinates`).
 - Membership: `GET /providers/{id}/membership` (doc 27).
