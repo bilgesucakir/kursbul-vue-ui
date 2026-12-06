@@ -104,7 +104,7 @@ All text colours reach 4.5:1 on their background and `--control` reaches 3:1, in
 
 On the phone the Kurum tab opens a list of its pages, with İstatistikler added to that list so the bar keeps five tabs. Staff who are not the owner see the Kurum pages read-only. The old addresses (`/panel/locations` and so on) redirect to the new ones.
 
-User-side pages (`meta.userOnly`) send a manager to the panel. Admins get a third side, `/admin` ([docs/admin-panel.md](docs/admin-panel.md)).
+User-side pages (`meta.userOnly`) send a manager to the panel. Each side has its own page with every tab and the panel's design plan: [docs/sides/user.md](docs/sides/user.md), [docs/sides/provider.md](docs/sides/provider.md); each tab has its own page in [docs/tabs/](docs/tabs/). Admins get a third side, `/admin` ([docs/admin-panel.md](docs/admin-panel.md)).
 
 ## 7. Left out on purpose
 

@@ -26,6 +26,7 @@ export const en: Strings = {
   },
   validation: {
     fixFields: 'Please fix the marked fields.',
+    consentRequired: 'To continue, tick the Terms of Use and Privacy Notice boxes.',
     nameRequired: 'This field cannot be empty.',
     nameTooLong: 'It can be at most 100 characters.',
     nameInvalid: 'It must start with a letter and can only contain letters, spaces, apostrophes (’), hyphens (-) and full stops.',
@@ -279,8 +280,6 @@ export const en: Strings = {
   },
   notFound: {
     title: 'Page not found',
-    text: 'The page you are looking for does not exist or may have moved.',
-    home: 'Back to the home page',
   },
   ui: {
     optional: '(optional)',
