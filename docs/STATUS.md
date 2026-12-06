@@ -2,7 +2,7 @@
 
 Kursbul web client (Vue). **Read this first if you're new.** It says what's done, what's next and how to contribute. Updated in the same change as the work it describes.
 
-_Last updated: 2026-12-03_
+_Last updated: 2026-12-06_
 
 ## 1. Where we are
 
@@ -28,6 +28,7 @@ _Last updated: 2026-12-03_
 | 2026-12-03 | Birth date picked as Gün / Ay / Yıl dropdowns (`BirthDateSelect`) instead of the browser date box, which showed mm/dd/yyyy in an English browser; years start 18 years back; impossible dates (31 Şubat) flagged |
 | 2026-12-03 | Worker renamed to `kursbul-vue-ui` to match the Cloudflare project (`c6e2608`); guide updated |
 | 2026-12-03 | **Live:** Cloudflare Worker `kursbul-vue-ui` built from `main` (Workers Builds, own API token), custom domain `kursbul.app`; build variables `VITE_API_BASE_URL`, `VITE_GOOGLE_CLIENT_ID`, `VITE_APPLE_CLIENT_ID`, `VITE_APPLE_REDIRECT_URI`, `NODE_VERSION=22` set in Cloudflare |
+| 2026-12-06 | **Design system decided** ([DESIGN.md](../DESIGN.md)): cobalt on white and neutral greys, Alegreya Sans at 18px, 4px corners, dark theme following the device, course rows with a photo, provider panel with a left menu. Values in `src/styles/tokens.css`; the existing screens use them. Font self-hosted from `@fontsource/alegreya-sans` 5.3.0 (OFL; 5.3.1 skipped: published the same day), licence in `public/licenses/`; `npm audit` 0 vulnerabilities |
 
 ## 3. UI steps (web)
 

@@ -1,0 +1,75 @@
+/*
+ * Kursbul design tokens. The only place colours, sizes and spacing are defined.
+ * Decisions and rules: DESIGN.md. The iOS and Android apps use the same values.
+ * Light is the default; dark follows the device setting (prefers-color-scheme).
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* Colours, light */
+  --bg: #ffffff;            /* page background */
+  --sunk: #f4f5f7;          /* table headers, quiet areas */
+  --surface: #ffffff;       /* panels, inputs */
+  --ink: #1a1f26;           /* text */
+  --muted: #56606c;         /* secondary text */
+  --line: #dde1e6;          /* dividers (decorative) */
+  --control: #7d8691;       /* borders of fields, checkboxes (3:1) */
+  --primary: #1f448c;       /* cobalt: actions, links, selected */
+  --primary-hover: #183770;
+  --on-primary: #ffffff;    /* text on a primary button */
+  --primary-soft: #eaf0fa;  /* current menu item, info message */
+  --error: #b3261e;         /* errors, deleting */
+  --success: #1b6e3a;       /* accepted, saved */
+  --warning: #7a4f00;       /* warning text */
+  --warning-soft: #fff4db;  /* warning background */
+  --focus: var(--primary);
+
+  /* Type: Alegreya Sans looks small, so the base is 18px */
+  --font: 'Alegreya Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --fs-base: 18px;
+  --fs-title: 2rem;      /* page title */
+  --fs-section: 1.55rem; /* section heading */
+  --fs-item: 1.2rem;     /* list item title */
+  --fs-small: 0.85rem;   /* notes, captions */
+  --lh: 1.5;
+  --lh-heading: 1.2;
+
+  /* Spacing steps */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+
+  /* Shape and size */
+  --radius: 4px;
+  --target: 44px;          /* minimum height of anything you tap */
+  --w-site: 1200px;
+  --w-form: 560px;
+  --w-text: 680px;
+  --shadow-dialog: 0 8px 24px rgb(0 0 0 / 0.12); /* dialogs only */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121519;
+    --sunk: #0d1013;
+    --surface: #1a1e24;
+    --ink: #e8ebef;
+    --muted: #a3acb7;
+    --line: #2c323a;
+    --control: #7d8691;
+    --primary: #9db8f0;
+    --primary-hover: #b9cdf5;
+    --on-primary: #0e1f40;
+    --primary-soft: #1c2a45;
+    --error: #f2b8b5;
+    --success: #8fd19e;
+    --warning: #e8c06a;
+    --warning-soft: #33280f;
+    --shadow-dialog: 0 8px 24px rgb(0 0 0 / 0.5);
+  }
+}
