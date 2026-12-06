@@ -56,7 +56,7 @@ watch(value, (v) => (model.value = v))
 </template>
 
 <style scoped>
-.date-select { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
-.date-select legend { font-weight: 600; margin-bottom: 4px; padding: 0; }
-.row { display: grid; grid-template-columns: 1fr 1.6fr 1.2fr; gap: 8px; }
+.date-select { border: 0; padding: 0; margin: 0 0 var(--s4); min-width: 0; }
+.date-select legend { font-weight: 600; margin-bottom: var(--s1); padding: 0; }
+.row { display: grid; grid-template-columns: 1fr 1.6fr 1.2fr; gap: var(--s2); }
 </style>
