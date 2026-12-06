@@ -11,6 +11,9 @@ body {
   color: var(--ink);
   background: var(--bg);
 }
+/* The footer sits at the bottom of short pages: the page is a column and main takes the free height */
+#app { min-height: 100vh; display: flex; flex-direction: column; }
+#app > main { flex: 1; }
 
 h1, h2, h3, h4 { line-height: var(--lh-heading); font-weight: 700; margin: 0 0 0.4em; text-wrap: balance; }
 h1 { font-size: var(--fs-title); }
@@ -56,6 +59,8 @@ input[type='tel'], input[type='number'], input[type='search'], select, textarea 
   background: var(--surface);
   color: var(--ink);
 }
+/* A field fills its column (forms are one column); the narrow day / month / year selects size themselves */
+.field > input, .field > select, .field > textarea, .field input:not([type='checkbox']):not([type='radio']) { width: 100%; }
 select { padding-inline: 10px 4px; } /* room for the arrow in narrow day / month / year pickers */
 textarea { min-height: 96px; resize: vertical; }
 input[type='checkbox'], input[type='radio'] { accent-color: var(--primary); width: 18px; height: 18px; }
@@ -110,10 +115,13 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--primary); widt
 
 .divider { text-align: center; color: var(--muted); margin: var(--s4) 0; }
 .links { display: flex; justify-content: space-between; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s4); font-size: var(--fs-small); }
-.social { display: grid; gap: var(--s3); justify-items: center; }
+.social { display: grid; gap: var(--s3); }
 .social-google { min-height: var(--target); }
 .code-input { letter-spacing: 0.4em; text-align: center; font-size: 1.4rem; }
-.apple-wrap { display: block; width: 100%; max-width: 320px; }
+.apple-wrap { display: block; width: 100%; }
+
+/* Sign-in pages: one narrow card, every control the same width */
+.card.auth { max-width: var(--w-auth); }
 
 /* Page title takes focus after each navigation (not an interactive control: no ring) */
 h1[tabindex='-1']:focus { outline: none; }

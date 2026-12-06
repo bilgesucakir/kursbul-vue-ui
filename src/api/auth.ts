@@ -1,11 +1,19 @@
-import { api } from './client'
+import { DEVICE_LABEL } from '@/constants'
+import { api, apiBlob } from './client'
 import type {
   Account,
   AppleSignInRequest,
   AuthResponse,
+  ChangePasswordRequest,
+  DeleteAccountRequest,
+  EmailChangeRequest,
+  Identity,
+  LinkAppleRequest,
   RegisterRequest,
   SocialCompleteRequest,
+  SessionInfo,
   SocialSignInResponse,
+  UpdateProfileRequest,
 } from './types'
 
 const enc = encodeURIComponent
@@ -14,9 +22,9 @@ export const authApi = {
   register: (body: RegisterRequest) =>
     api('/api/v1/auth/register', { method: 'POST', body, auth: false }),
   login: (email: string, password: string) =>
-    api<AuthResponse>('/api/v1/auth/login', { method: 'POST', body: { email, password }, auth: false }),
+    api<AuthResponse>('/api/v1/auth/login', { method: 'POST', body: { email, password, deviceLabel: DEVICE_LABEL }, auth: false }),
   refresh: (refreshToken: string) =>
-    api<AuthResponse>('/api/v1/auth/refresh', { method: 'POST', body: { refreshToken }, auth: false }),
+    api<AuthResponse>('/api/v1/auth/refresh', { method: 'POST', body: { refreshToken, deviceLabel: DEVICE_LABEL }, auth: false }),
   logout: (refreshToken: string) =>
     api('/api/v1/auth/logout', { method: 'POST', body: { refreshToken } }),
   requestPasswordReset: (email: string) =>
@@ -28,11 +36,15 @@ export const authApi = {
       auth: false,
     }),
   google: (idToken: string) =>
-    api<SocialSignInResponse>('/api/v1/auth/google', { method: 'POST', body: { idToken }, auth: false }),
+    api<SocialSignInResponse>('/api/v1/auth/google', { method: 'POST', body: { idToken, deviceLabel: DEVICE_LABEL }, auth: false }),
   apple: (body: AppleSignInRequest) =>
-    api<SocialSignInResponse>('/api/v1/auth/apple', { method: 'POST', body, auth: false }),
+    api<SocialSignInResponse>('/api/v1/auth/apple', { method: 'POST', body: { ...body, deviceLabel: DEVICE_LABEL }, auth: false }),
   socialComplete: (body: SocialCompleteRequest) =>
-    api<SocialSignInResponse>('/api/v1/auth/social/complete', { method: 'POST', body, auth: false }),
+    api<SocialSignInResponse>('/api/v1/auth/social/complete', {
+      method: 'POST',
+      body: { ...body, deviceLabel: DEVICE_LABEL },
+      auth: false,
+    }),
 }
 
 export const accountApi = {
@@ -41,6 +53,43 @@ export const accountApi = {
     api(`/api/v1/accounts/${enc(accountId)}/email-verification/confirm`, { method: 'POST', body: { code } }),
   resendEmailCode: (accountId: string) =>
     api(`/api/v1/accounts/${enc(accountId)}/email-verification/resend`, { method: 'POST' }),
+  updateProfile: (accountId: string, body: UpdateProfileRequest) =>
+    api<Account>(`/api/v1/accounts/${enc(accountId)}/profile`, { method: 'PUT', body }),
+
+  /** 204. The API ends every session (this one too): the caller clears the session. */
+  changePassword: (accountId: string, body: ChangePasswordRequest) =>
+    api(`/api/v1/accounts/${enc(accountId)}/password`, { method: 'PUT', body }),
+
+  /** Email change, step 0 (accounts without a password only): a code goes to the CURRENT address. 202. */
+  sendEmailChangeCode: (accountId: string) =>
+    api(`/api/v1/accounts/${enc(accountId)}/email-change/code`, { method: 'POST' }),
+  /** Step 1: re-authenticate; a code goes to the NEW address. 202, the same answer for a taken address. */
+  requestEmailChange: (accountId: string, body: EmailChangeRequest) =>
+    api(`/api/v1/accounts/${enc(accountId)}/email-change`, { method: 'POST', body }),
+  /** Step 2: the code from the new address. 204; every other session ends. */
+  confirmEmailChange: (accountId: string, code: string) =>
+    api(`/api/v1/accounts/${enc(accountId)}/email-change/confirm`, { method: 'POST', body: { code } }),
+
+  sessions: (accountId: string) => api<SessionInfo[]>(`/api/v1/accounts/${enc(accountId)}/sessions`),
+  endSession: (accountId: string, sessionId: string) =>
+    api(`/api/v1/accounts/${enc(accountId)}/sessions/${enc(sessionId)}`, { method: 'DELETE' }),
   revokeAllSessions: (accountId: string) =>
     api(`/api/v1/accounts/${enc(accountId)}/sessions/revoke-all`, { method: 'POST' }),
+
+  identities: (accountId: string) => api<Identity[]>(`/api/v1/accounts/${enc(accountId)}/identities`),
+  linkGoogle: (accountId: string, idToken: string) =>
+    api<Identity>(`/api/v1/accounts/${enc(accountId)}/identities/google`, { method: 'POST', body: { idToken } }),
+  linkApple: (accountId: string, body: LinkAppleRequest) =>
+    api<Identity>(`/api/v1/accounts/${enc(accountId)}/identities/apple`, { method: 'POST', body }),
+  unlinkIdentity: (accountId: string, identityId: string) =>
+    api(`/api/v1/accounts/${enc(accountId)}/identities/${enc(identityId)}`, { method: 'DELETE' }),
+
+  /** Accounts without a password only (409 PASSWORD_REAUTH_REQUIRED otherwise). 202. */
+  sendDeletionCode: (accountId: string) =>
+    api(`/api/v1/accounts/${enc(accountId)}/deletion-code`, { method: 'POST' }),
+  deleteAccount: (accountId: string, body: DeleteAccountRequest) =>
+    api(`/api/v1/accounts/${enc(accountId)}`, { method: 'DELETE', body }),
+
+  /** "Download my data": the JSON file as a Blob (max 5 a day). */
+  exportData: (accountId: string) => apiBlob(`/api/v1/accounts/${enc(accountId)}/data-export`),
 }

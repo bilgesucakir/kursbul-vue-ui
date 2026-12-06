@@ -99,6 +99,7 @@ async function logout(): Promise<void> {
           </ul>
         </nav>
         <div class="actions">
+          <LanguageSwitch />
           <details v-if="loggedIn" ref="accountMenu" class="account">
             <summary>
               <AppIcon name="user" />
@@ -106,7 +107,7 @@ async function logout(): Promise<void> {
               <AppIcon name="chevron-down" />
             </summary>
             <ul class="account-list" :aria-label="t.a11y.accountMenu">
-              <li><NavLink to="/account" exact>{{ t.nav.myAccount }}</NavLink></li>
+              <li><NavLink to="/account">{{ t.nav.myAccount }}</NavLink></li>
               <li v-if="session.isProviderManager.value"><NavLink to="/panel">{{ t.nav.panel }}</NavLink></li>
               <li><button type="button" @click="logout">{{ t.nav.logout }}</button></li>
             </ul>
@@ -133,7 +134,6 @@ async function logout(): Promise<void> {
         <span>{{ t.footer.rights }}</span>
         <span>{{ t.footer.support }} <a :href="`mailto:${SUPPORT_EMAIL}`">{{ SUPPORT_EMAIL }}</a></span>
       </p>
-      <LanguageSwitch />
     </div>
   </footer>
 </template>
@@ -160,12 +160,13 @@ async function logout(): Promise<void> {
   padding: 0 var(--s3);
   font: inherit;
   font-weight: 600;
-  color: var(--primary);
+  color: var(--ink);
   background: transparent;
-  border: 1px solid var(--primary);
+  border: 0;
   border-radius: var(--radius);
   cursor: pointer;
 }
+.menu-toggle:hover { background: var(--sunk); }
 
 /* Narrow: links and account sit in a panel under the header, opened by "Menü" */
 .site-menu { display: none; flex-basis: 100%; padding-bottom: var(--s3); }
@@ -198,20 +199,20 @@ async function logout(): Promise<void> {
   cursor: pointer;
   list-style: none;
   font-weight: 600;
-  color: var(--primary);
-  border: 1px solid var(--control);
+  color: var(--ink);
   border-radius: var(--radius);
 }
+.account summary:hover, .account[open] summary { background: var(--sunk); }
 .account summary::-webkit-details-marker { display: none; }
 .account-list { margin-top: var(--s1); }
 
-.site-main { padding-block: var(--s5) var(--s7); min-height: 60vh; }
+.site-main { padding-block: var(--s6) var(--s7); width: 100%; }
 
 .site-footer { border-top: 1px solid var(--line); background: var(--sunk); padding-block: var(--s5); color: var(--muted); }
 .footer-inner { display: grid; gap: var(--s3); justify-items: start; }
 .footer-links { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s5); list-style: none; margin: 0; padding: 0; }
 .footer-links a, .footer-line a { display: inline-flex; align-items: center; min-height: var(--target); }
-.footer-line { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s5); margin: 0; }
+.footer-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s5); margin: 0; }
 
 @media (min-width: 900px) {
   .menu-toggle { display: none; }

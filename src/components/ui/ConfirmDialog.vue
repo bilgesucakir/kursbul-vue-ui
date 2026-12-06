@@ -14,8 +14,10 @@ const props = withDefaults(
     text: string
     confirmLabel?: string
     busy?: boolean
+    /** Undoable actions (unlinking a login) leave out the "cannot be undone" line. */
+    undoable?: boolean
   }>(),
-  { confirmLabel: undefined, busy: false },
+  { confirmLabel: undefined, busy: false, undoable: false },
 )
 const emit = defineEmits<{ confirm: []; cancel: [] }>()
 
@@ -60,7 +62,7 @@ function onClick(e: MouseEvent): void {
     <div class="confirm-body">
     <h2 :id="titleId" class="confirm-title">{{ title }}</h2>
     <p :id="textId">{{ text }}</p>
-    <p class="confirm-warning">{{ t.dialog.irreversible }}</p>
+    <p v-if="!undoable" class="confirm-warning">{{ t.dialog.irreversible }}</p>
     <div class="btn-row confirm-actions">
       <button type="button" class="btn danger" :disabled="busy" @click="emit('confirm')">
         {{ confirmLabel ?? t.dialog.delete }}

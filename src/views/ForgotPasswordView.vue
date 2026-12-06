@@ -44,7 +44,7 @@ async function confirm(): Promise<void> {
 </script>
 
 <template>
-  <section class="card">
+  <section class="card auth">
     <h1>{{ step === 'request' ? t.forgot.title : t.forgot.confirmTitle }}</h1>
     <PageMessage kind="error" :message="error" />
     <PageMessage kind="success" :message="info" />

@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import PageMessage from '@/components/ui/PageMessage.vue'
 import SocialButtons from '@/components/SocialButtons.vue'
+import { flashText, takeFlash } from '@/auth/flash'
 import { session } from '@/auth/session'
 import { errorMessage, t } from '@/i18n'
 
@@ -10,6 +11,9 @@ const router = useRouter()
 const email = ref('')
 const password = ref('')
 const error = ref<string | null>(null)
+// After a password change or "sign out everywhere" the person lands here once with a message.
+const flashKey = takeFlash()
+const info = flashKey ? flashText(flashKey) : null
 const busy = ref(false)
 
 async function submit(): Promise<void> {
@@ -27,8 +31,9 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <section class="card">
+  <section class="card auth">
     <h1>{{ t.login.title }}</h1>
+    <PageMessage kind="info" :message="info" />
     <PageMessage kind="error" :message="error" />
     <form @submit.prevent="submit">
       <label class="field">

@@ -65,14 +65,15 @@ Adapted from the API repo's CLAUDE.md and the owner's [everything-mds](https://g
 ```
 src/
   api/        fetch wrapper (client.ts), endpoint functions (auth.ts), types (types.ts)
+  account/    what the account pages share (context.ts: account + the message at the top) and the file-saving helper (download.ts)
   auth/       session store (session.ts), social sign-in helpers, pending social sign-up, script loader
-  components/ small reusable components (social buttons, form parts, language switch)
+  components/ small reusable components (social buttons, form parts, language switch); components/account/ holds the parts of the account sections
   components/ui/ shared building blocks (FormField, PageMessage, StatusText, ConfirmDialog, EmptyState, ErrorState, TabNav, PagerNav, NavLink, SkeletonRows, AppIcon); see DESIGN.md section 8
   layouts/    the three frames: PublicLayout, PanelLayout, AuthLayout (chosen by route meta `layout`)
   panel/      current provider store for the provider panel
   legal/      addresses of the legal texts for the footer
   composables/ small shared functions (usePage)
-  views/      one file per screen (route)
+  views/      one file per screen (route); views/account/ is the account area (/account, /account/security, /account/logins, /account/data)
   router/     routes + guards
   i18n/       Turkish strings (tr.ts), English (en.ts, same shape, typed), active language and error-code mapping (index.ts)
   styles/     plain CSS

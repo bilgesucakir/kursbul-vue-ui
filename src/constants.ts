@@ -14,3 +14,6 @@ export const RESEND_COOLDOWN_SECONDS = 60
 export const APPLE_ALLOWED_HOST = 'kursbul.app'
 
 export const SUPPORT_EMAIL = 'support@kursbul.app'
+
+/** Coarse label the API shows in the session list (no user agent is parsed, no IP is stored). */
+export const DEVICE_LABEL = 'Web'
