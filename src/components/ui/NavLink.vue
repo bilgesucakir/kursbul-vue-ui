@@ -6,7 +6,8 @@
  */
 import type { RouteLocationRaw } from 'vue-router'
 
-defineProps<{ to: RouteLocationRaw; exact?: boolean; current?: boolean }>()
+// current must stay undefined when not given: Vue would otherwise turn a missing boolean prop into false.
+withDefaults(defineProps<{ to: RouteLocationRaw; exact?: boolean; current?: boolean }>(), { current: undefined })
 </script>
 
 <template>

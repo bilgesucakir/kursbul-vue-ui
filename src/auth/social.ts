@@ -7,7 +7,7 @@ import { setPendingSignup } from './pendingSignup'
 export async function handleSocialResult(r: SocialSignInResponse, router: Router): Promise<void> {
   if (r.result === 'SESSION') {
     session.start(r)
-    await router.replace(r.emailVerified ? '/' : '/verify-email')
+    await router.replace(r.emailVerified ? await session.homePath() : '/verify-email')
     return
   }
   setPendingSignup(r)

@@ -64,7 +64,7 @@ async function submit(): Promise<void> {
   }
   try {
     await session.login(mail, password.value)
-    await router.replace(session.isVerified.value ? '/' : '/verify-email')
+    await router.replace(session.isVerified.value ? await session.homePath() : '/verify-email')
   } catch {
     error.value = t.register.loginAfterFailed
   } finally {

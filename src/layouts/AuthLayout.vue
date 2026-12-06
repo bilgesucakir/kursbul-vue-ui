@@ -16,6 +16,8 @@ import { t } from '@/i18n'
 
 <style scoped>
 .site-header {
+  /* width: the page is a flex column (main.css), where auto margins would shrink the header to its content */
+  width: 100%;
   max-width: var(--w-site);
   margin: 0 auto;
   padding: var(--s2) var(--s4);

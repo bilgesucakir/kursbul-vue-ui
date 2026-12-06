@@ -17,6 +17,8 @@ declare module 'vue-router' {
     layout?: 'public' | 'panel' | 'auth'
     /** Only for PROVIDER_MANAGER accounts. UX only: the API still decides. */
     providerOnly?: boolean
+    /** The user side only (Kurslarım, Başvurularım...): a provider manager is sent to the panel instead. */
+    userOnly?: boolean
   }
 }
 
@@ -32,6 +34,7 @@ const auth = { layout: 'auth' } as const
 const panel = { layout: 'panel', providerOnly: true } as const
 const open = { layout: 'public', public: true } as const
 const signedIn = { layout: 'public' } as const
+const userSide = { layout: 'public', userOnly: true } as const
 
 const routes: RouteRecordRaw[] = [
   { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue'), meta: { ...auth, guestOnly: true } },
@@ -58,10 +61,10 @@ const routes: RouteRecordRaw[] = [
   // Public site
   { path: '/', name: 'home', component: () => import('@/views/HomeView.vue'), meta: open },
   { path: '/courses', name: 'courses', ...placeholder('courses'), meta: open },
-  { path: '/my-courses', name: 'myCourses', ...placeholder('myCourses'), meta: signedIn },
-  { path: '/saved', name: 'saved', ...placeholder('saved'), meta: signedIn },
-  { path: '/applications', name: 'applications', ...placeholder('applications'), meta: signedIn },
-  { path: '/messages', name: 'messages', ...placeholder('messages'), meta: signedIn },
+  { path: '/my-courses', name: 'myCourses', ...placeholder('myCourses'), meta: userSide },
+  { path: '/saved', name: 'saved', ...placeholder('saved'), meta: userSide },
+  { path: '/applications', name: 'applications', ...placeholder('applications'), meta: userSide },
+  { path: '/messages', name: 'messages', ...placeholder('messages'), meta: userSide },
   {
     path: '/account',
     component: () => import('@/views/account/AccountShellView.vue'),
@@ -79,10 +82,18 @@ const routes: RouteRecordRaw[] = [
   { path: '/panel/courses', name: 'panelCourses', ...placeholder('panelCourses'), meta: panel },
   { path: '/panel/applications', name: 'panelApplications', ...placeholder('panelApplications'), meta: panel },
   { path: '/panel/messages', name: 'panelMessages', ...placeholder('panelMessages'), meta: panel },
-  { path: '/panel/locations', name: 'panelLocations', ...placeholder('panelLocations'), meta: panel },
-  { path: '/panel/team', name: 'panelTeam', ...placeholder('panelTeam'), meta: panel },
-  { path: '/panel/membership', name: 'panelMembership', ...placeholder('panelMembership'), meta: panel },
-  { path: '/panel/settings', name: 'panelSettings', ...placeholder('panelSettings'), meta: panel },
+  { path: '/panel/stats', name: 'panelStats', ...placeholder('panelStats'), meta: panel },
+  // Kurum: the provider itself (DESIGN.md section 6 item 12)
+  { path: '/panel/provider', name: 'panelProvider', ...placeholder('panelProvider'), meta: panel },
+  { path: '/panel/provider/locations', name: 'panelLocations', ...placeholder('panelLocations'), meta: panel },
+  { path: '/panel/provider/team', name: 'panelTeam', ...placeholder('panelTeam'), meta: panel },
+  { path: '/panel/provider/membership', name: 'panelMembership', ...placeholder('panelMembership'), meta: panel },
+  { path: '/panel/provider/settings', name: 'panelSettings', ...placeholder('panelSettings'), meta: panel },
+  // Old addresses from before the Kurum section
+  { path: '/panel/locations', redirect: '/panel/provider/locations' },
+  { path: '/panel/team', redirect: '/panel/provider/team' },
+  { path: '/panel/membership', redirect: '/panel/provider/membership' },
+  { path: '/panel/settings', redirect: '/panel/provider/settings' },
   { path: '/panel/new', name: 'panelNew', ...placeholder('panelNew'), meta: panel },
 ]
 
@@ -120,6 +131,11 @@ router.beforeEach(async (to) => {
   if (to.meta.providerOnly) {
     await session.ensureAccount()
     if (!session.isProviderManager.value) return '/'
+  }
+  if (to.meta.userOnly) {
+    await session.ensureAccount()
+    // The provider side has its own lists (Başvurular, Mesajlar) in the panel.
+    if (session.isProviderManager.value) return to.name === 'messages' ? '/panel/messages' : '/panel'
   }
   return true
 })

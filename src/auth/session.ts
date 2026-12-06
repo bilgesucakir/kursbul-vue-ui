@@ -127,6 +127,15 @@ export const session = {
     if (state.accountId && state.accountType === null) await loadAccount()
   },
 
+  /**
+   * Where a signed-in person starts: the account type decides the side (one app, two sides; API doc 01).
+   * Provider managers land in the provider panel, everyone else on the public home page.
+   */
+  async homePath(): Promise<string> {
+    await this.ensureAccount()
+    return state.accountType === 'PROVIDER_MANAGER' ? '/panel' : '/'
+  },
+
   /** Call once at start: turns a stored refresh token into a live session. */
   async restore(): Promise<void> {
     if (refreshTokenMemo && (await refresh())) await loadAccount()

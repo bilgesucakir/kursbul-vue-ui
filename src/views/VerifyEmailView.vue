@@ -40,7 +40,7 @@ async function confirm(): Promise<void> {
   try {
     await accountApi.confirmEmail(accountId(), code.value.trim())
     session.markVerified()
-    await router.replace('/')
+    await router.replace(await session.homePath())
   } catch (e) {
     error.value = errorMessage(e)
   } finally {

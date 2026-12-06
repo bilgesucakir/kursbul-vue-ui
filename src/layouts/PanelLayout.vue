@@ -1,13 +1,17 @@
 <script setup lang="ts">
-/** Frame of the provider panel: a left menu (a wrapping row on narrow screens) and the content. */
+/**
+ * Frame of the provider panel: the shared site header (Kurs ara, Kurum paneli, language, account),
+ * then a left menu (a wrapping row on narrow screens) and the content, inside the same 960px frame.
+ * Everything the provider adds, edits or deletes is in this menu; the Kurum section holds the provider itself.
+ * DESIGN.md section 6 item 12.
+ */
 import { computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import NavLink from '@/components/ui/NavLink.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
-import LanguageSwitch from '@/components/LanguageSwitch.vue'
-import { session } from '@/auth/session'
+import SiteHeader from '@/components/SiteHeader.vue'
 import { t } from '@/i18n'
 import { currentProvider } from '@/panel/currentProvider'
 
@@ -27,11 +31,18 @@ const items = computed<MenuItem[]>(() => [
   { to: '/panel/courses', label: t.panel.courses },
   { to: '/panel/applications', label: t.panel.applications },
   { to: '/panel/messages', label: t.panel.messages },
-  { to: '/panel/locations', label: t.panel.locations },
-  { to: '/panel/team', label: t.panel.team },
-  { to: '/panel/membership', label: t.panel.membership },
-  { to: '/panel/settings', label: t.panel.settings },
+  { to: '/panel/stats', label: t.panel.stats },
 ])
+
+/** The Kurum section: the provider itself. Its pages show under it while one of them is open. */
+const providerItems = computed<MenuItem[]>(() => [
+  { to: '/panel/provider', label: t.panel.providerInfo, exact: true },
+  { to: '/panel/provider/locations', label: t.panel.locations },
+  { to: '/panel/provider/team', label: t.panel.team },
+  { to: '/panel/provider/membership', label: t.panel.membership },
+  { to: '/panel/provider/settings', label: t.panel.settings },
+])
+const inProviderSection = computed(() => route.path.startsWith('/panel/provider'))
 
 // Creating the first provider is possible without one, so that page is shown even with an empty list.
 const showContent = computed(() => store.status === 'ready' && (store.providers.length > 0 || route.name === 'panelNew'))
@@ -44,16 +55,12 @@ function onSelect(e: Event): void {
   currentProvider.select((e.target as HTMLSelectElement).value)
 }
 
-async function logout(): Promise<void> {
-  await session.logout()
-}
 </script>
 
 <template>
+  <SiteHeader />
   <div class="panel">
     <aside class="side">
-      <RouterLink to="/" class="brand">{{ t.brand }}</RouterLink>
-
       <template v-if="store.providers.length">
         <p v-if="store.providers.length === 1" class="provider-name">{{ currentProvider.current.value?.name }}</p>
         <div v-else class="switcher">
@@ -71,14 +78,20 @@ async function logout(): Promise<void> {
                 <span class="count">{{ item.count ?? '' }}</span>
               </NavLink>
             </li>
+            <li :class="{ 'section-open': inProviderSection }">
+              <!-- The open page is marked in the list below, so the section link itself is never "current" -->
+              <NavLink to="/panel/provider" :current="false">
+                <span>{{ t.panel.providerSection }}</span>
+              </NavLink>
+              <ul v-if="inProviderSection" class="sub">
+                <li v-for="item in providerItems" :key="item.to">
+                  <NavLink :to="item.to" :exact="item.exact">{{ item.label }}</NavLink>
+                </li>
+              </ul>
+            </li>
           </ul>
         </nav>
       </template>
-
-      <div class="side-foot">
-        <button type="button" class="btn quiet small" @click="logout">{{ t.nav.logout }}</button>
-        <LanguageSwitch />
-      </div>
     </aside>
 
     <main id="main" tabindex="-1" class="content">
@@ -95,16 +108,14 @@ async function logout(): Promise<void> {
 </template>
 
 <style scoped>
-.panel { display: grid; grid-template-columns: var(--w-menu) 1fr; min-height: 100vh; }
+.panel { display: grid; grid-template-columns: var(--w-menu) minmax(0, 1fr); width: 100%; max-width: var(--w-site); margin: 0 auto; flex: 1; }
 .side {
   display: flex;
   flex-direction: column;
   gap: var(--s3);
-  padding: var(--s4);
-  background: var(--sunk);
+  padding: var(--s5) var(--s4);
   border-inline-end: 1px solid var(--line);
 }
-.brand { text-decoration: none; min-height: var(--target); display: inline-flex; align-items: center; }
 .provider-name { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
 .provider-label { display: block; font-size: var(--fs-small); color: var(--muted); margin-bottom: var(--s1); }
 .menu ul { list-style: none; margin: 0; padding: 0; }
@@ -121,8 +132,10 @@ async function logout(): Promise<void> {
 }
 .menu :deep(a:hover) { background: var(--bg); }
 .menu :deep(a[aria-current='page']) { background: var(--primary-soft); color: var(--primary); font-weight: 700; }
+.section-open > :deep(a) { font-weight: 700; color: var(--primary); }
+.sub { margin-top: var(--s1); padding-inline-start: var(--s4); }
+.sub :deep(a) { min-height: calc(var(--target) - var(--s2)); font-size: var(--fs-small); color: var(--muted); }
 .count { min-width: var(--s5); text-align: end; font-size: var(--fs-small); }
-.side-foot { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); }
 .content { padding: var(--s5) var(--s5) var(--s7); min-width: 0; }
 
 @media (max-width: 899px) {
@@ -130,7 +143,7 @@ async function logout(): Promise<void> {
   .side { flex-direction: row; flex-wrap: wrap; align-items: center; border-inline-end: 0; border-bottom: 1px solid var(--line); }
   .menu ul { display: flex; flex-wrap: wrap; gap: var(--s1); }
   .menu { flex-basis: 100%; order: 3; }
-  .side-foot { margin-top: 0; margin-inline-start: auto; }
+  .sub { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: var(--s1); padding-inline-start: 0; }
   .content { padding-inline: var(--s4); }
 }
 </style>

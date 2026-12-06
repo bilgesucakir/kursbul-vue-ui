@@ -62,7 +62,7 @@ async function submit(): Promise<void> {
     finished = true
     clearPendingSignup()
     session.start(r)
-    await router.replace(r.emailVerified ? '/' : '/verify-email')
+    await router.replace(r.emailVerified ? await session.homePath() : '/verify-email')
   } catch (e) {
     error.value = errorMessage(e)
     if (e instanceof ApiError && e.code === 'INVALID_SIGNUP_TOKEN') clearPendingSignup()
