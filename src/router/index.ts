@@ -17,6 +17,8 @@ declare module 'vue-router' {
     layout?: 'public' | 'panel' | 'auth'
     /** Only for PROVIDER_MANAGER accounts. UX only: the API still decides. */
     providerOnly?: boolean
+    /** Public frame only: use the full site width (search with a map) instead of the centred page column. */
+    wide?: boolean
   }
 }
 
@@ -58,6 +60,7 @@ const routes: RouteRecordRaw[] = [
   // Public site
   { path: '/', name: 'home', component: () => import('@/views/HomeView.vue'), meta: open },
   { path: '/courses', name: 'courses', ...placeholder('courses'), meta: open },
+  { path: '/my-courses', name: 'myCourses', ...placeholder('myCourses'), meta: signedIn },
   { path: '/saved', name: 'saved', ...placeholder('saved'), meta: signedIn },
   { path: '/applications', name: 'applications', ...placeholder('applications'), meta: signedIn },
   { path: '/messages', name: 'messages', ...placeholder('messages'), meta: signedIn },
