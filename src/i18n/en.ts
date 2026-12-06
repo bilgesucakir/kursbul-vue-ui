@@ -85,7 +85,7 @@ export const en: Strings = {
     expired: 'Your sign-up session has ended. Please try signing in again.',
   },
   account: {
-    title: 'My account',
+    title: 'My profile',
     menuLabel: 'Account sections',
     menu: { profile: 'Profile', security: 'Security', logins: 'Sign-in methods', data: 'My data' },
     emailVerified: 'Verified',
@@ -203,6 +203,7 @@ export const en: Strings = {
   },
   nav: {
     search: 'Find courses',
+    myCourses: 'My courses',
     saved: 'Saved',
     applications: 'My applications',
     messages: 'Messages',
@@ -210,7 +211,7 @@ export const en: Strings = {
     register: 'Sign up',
     menu: 'Menu',
     account: 'Account',
-    myAccount: 'My account',
+    myAccount: 'My profile',
     panel: 'Provider panel',
     logout: 'Sign out',
   },
@@ -251,6 +252,7 @@ export const en: Strings = {
   },
   pages: {
     courses: 'Find courses',
+    myCourses: 'My courses',
     saved: 'Saved',
     applications: 'My applications',
     messages: 'Messages',

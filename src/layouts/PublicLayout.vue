@@ -92,7 +92,7 @@ async function logout(): Promise<void> {
           <ul>
             <li><NavLink to="/courses">{{ t.nav.search }}</NavLink></li>
             <template v-if="loggedIn">
-              <li><NavLink to="/saved">{{ t.nav.saved }}</NavLink></li>
+              <li><NavLink to="/my-courses">{{ t.nav.myCourses }}</NavLink></li>
               <li><NavLink to="/applications">{{ t.nav.applications }}</NavLink></li>
               <li><NavLink to="/messages">{{ t.nav.messages }}</NavLink></li>
             </template>
@@ -108,6 +108,7 @@ async function logout(): Promise<void> {
             </summary>
             <ul class="account-list" :aria-label="t.a11y.accountMenu">
               <li><NavLink to="/account">{{ t.nav.myAccount }}</NavLink></li>
+              <li><NavLink to="/saved">{{ t.nav.saved }}</NavLink></li>
               <li v-if="session.isProviderManager.value"><NavLink to="/panel">{{ t.nav.panel }}</NavLink></li>
               <li><button type="button" @click="logout">{{ t.nav.logout }}</button></li>
             </ul>
@@ -122,7 +123,7 @@ async function logout(): Promise<void> {
   </header>
 
   <main id="main" tabindex="-1" class="site-main container">
-    <slot />
+    <div :class="route.meta.wide ? 'page-wide' : 'page'"><slot /></div>
   </main>
 
   <footer class="site-footer">
@@ -207,6 +208,8 @@ async function logout(): Promise<void> {
 .account-list { margin-top: var(--s1); }
 
 .site-main { padding-block: var(--s6) var(--s7); width: 100%; }
+/* Ordinary pages sit in one centred column; the header and footer keep the full site width */
+.page { max-width: var(--w-page); margin-inline: auto; }
 
 .site-footer { border-top: 1px solid var(--line); background: var(--sunk); padding-block: var(--s5); color: var(--muted); }
 .footer-inner { display: grid; gap: var(--s3); justify-items: start; }

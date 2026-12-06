@@ -64,5 +64,5 @@ watch(() => route.path, () => (notice.value = null))
 </template>
 
 <style scoped>
-.account-area { max-width: var(--w-form); }
+.account-area :deep(form) { max-width: var(--w-form); } /* fields stay a readable width inside the page column */
 </style>

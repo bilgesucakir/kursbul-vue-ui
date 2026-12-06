@@ -83,7 +83,7 @@ export const tr = {
     expired: 'Kayıt oturumunuz sona erdi. Lütfen tekrar giriş yapmayı deneyin.',
   },
   account: {
-    title: 'Hesabım',
+    title: 'Profilim',
     menuLabel: 'Hesap bölümleri',
     menu: { profile: 'Profil', security: 'Güvenlik', logins: 'Giriş yöntemleri', data: 'Verilerim' },
     emailVerified: 'Doğrulandı',
@@ -201,6 +201,7 @@ export const tr = {
   },
   nav: {
     search: 'Kurs ara',
+    myCourses: 'Kurslarım',
     saved: 'Kaydettiklerim',
     applications: 'Başvurularım',
     messages: 'Mesajlar',
@@ -208,7 +209,7 @@ export const tr = {
     register: 'Kayıt ol',
     menu: 'Menü',
     account: 'Hesap',
-    myAccount: 'Hesabım',
+    myAccount: 'Profilim',
     panel: 'Kurum paneli',
     logout: 'Çıkış yap',
   },
@@ -249,6 +250,7 @@ export const tr = {
   },
   pages: {
     courses: 'Kurs ara',
+    myCourses: 'Kurslarım',
     saved: 'Kaydettiklerim',
     applications: 'Başvurularım',
     messages: 'Mesajlar',
