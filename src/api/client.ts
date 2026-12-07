@@ -45,6 +45,7 @@ export function setAuthHandlers(h: AuthHandlers): void {
 
 export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
+  /** JSON-encoded, except a FormData (file upload), which is sent as multipart. */
   body?: unknown
   /** false for public endpoints (login, register...): no token, no refresh retry. Default true. */
   auth?: boolean
@@ -52,13 +53,15 @@ export interface RequestOptions {
 
 async function send(path: string, opts: RequestOptions, token: string | null): Promise<Response> {
   const headers: Record<string, string> = { Accept: 'application/json' }
-  if (opts.body !== undefined) headers['Content-Type'] = 'application/json'
+  // A FormData body (image upload) sets its own multipart Content-Type with the boundary; everything else is JSON.
+  const isForm = typeof FormData !== 'undefined' && opts.body instanceof FormData
+  if (opts.body !== undefined && !isForm) headers['Content-Type'] = 'application/json'
   if (token) headers.Authorization = `Bearer ${token}`
   try {
     return await fetch(apiUrl(path), {
       method: opts.method ?? 'GET',
       headers,
-      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+      body: opts.body === undefined ? undefined : isForm ? (opts.body as FormData) : JSON.stringify(opts.body),
       credentials: 'omit',
       cache: 'no-store',
     })

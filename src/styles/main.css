@@ -62,7 +62,8 @@ input[type='tel'], input[type='number'], input[type='search'], select, textarea 
   color: var(--ink);
 }
 /* A field fills its column (forms are one column); the narrow day / month / year selects size themselves */
-.field > input, .field > select, .field > textarea, .field input:not([type='checkbox']):not([type='radio']) { width: 100%; }
+.field > input, .field > select, .field > textarea, .field input:not([type='checkbox']):not([type='radio']),
+.form-field > input:not([type='checkbox']):not([type='radio']), .form-field > select, .form-field > textarea { width: 100%; } /* .form-field is the FormField component */
 select { padding-inline: 10px 4px; } /* room for the arrow in narrow day / month / year pickers */
 textarea { min-height: 96px; resize: vertical; }
 input[type='checkbox'], input[type='radio'] { accent-color: var(--primary); width: 18px; height: 18px; }

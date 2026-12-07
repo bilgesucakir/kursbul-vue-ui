@@ -6,7 +6,7 @@
 import { reactive } from 'vue'
 import { t } from '@/i18n'
 
-export type FlashKey = 'passwordChanged' | 'loggedOutEverywhere' | 'accountDeleted'
+export type FlashKey = 'passwordChanged' | 'loggedOutEverywhere' | 'accountDeleted' | 'providerCreated' | 'providerJoined' | 'providerDeleted'
 
 const state = reactive({ key: null as FlashKey | null })
 
@@ -30,5 +30,11 @@ export function flashText(key: FlashKey): string {
       return t.account.sessions.logoutAllDone
     case 'accountDeleted':
       return t.account.delete.done
+    case 'providerCreated':
+      return t.provider.created.done
+    case 'providerJoined':
+      return t.provider.created.accepted
+    case 'providerDeleted':
+      return t.provider.settings.deleted
   }
 }
