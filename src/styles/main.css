@@ -51,7 +51,7 @@ main p { max-width: var(--w-text); }
 [aria-invalid='true'] { border-color: var(--error); border-width: 2px; }
 
 input[type='text'], input[type='email'], input[type='password'], input[type='date'],
-input[type='tel'], input[type='number'], input[type='search'], select, textarea {
+input[type='tel'], input[type='number'], input[type='search'], input[type='time'], select, textarea {
   min-height: var(--target);
   padding: 9px 11px;
   font: inherit;
@@ -110,11 +110,12 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--primary); widt
 .btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
 
 /* Messages */
-.alert { padding: var(--s3) 14px; border-radius: var(--radius); margin-bottom: var(--s4); border: 1px solid; }
-.alert.error { color: var(--error); border-color: var(--error); }
-.alert.ok, .alert.success { color: var(--success); border-color: var(--success); }
-.alert.info { background: var(--primary-soft); border-color: transparent; }
-.alert.warning { color: var(--warning); background: var(--warning-soft); border-color: transparent; }
+/* A soft tinted block, no outline: messages should be noticed, not shout. */
+.alert { padding: var(--s3) var(--s4); border-radius: var(--radius); margin-bottom: var(--s4); }
+.alert.error { color: var(--error); background: var(--error-soft); }
+.alert.ok, .alert.success { color: var(--success); background: var(--success-soft); }
+.alert.info { background: var(--primary-soft); }
+.alert.warning { color: var(--warning); background: var(--warning-soft); }
 
 .divider { text-align: center; color: var(--muted); margin: var(--s4) 0; }
 .links { display: flex; justify-content: space-between; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s4); font-size: var(--fs-small); }

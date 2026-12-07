@@ -5,7 +5,7 @@ import AppIcon from './AppIcon.vue'
 import type { IconName } from './AppIcon.vue'
 import { t } from '@/i18n'
 
-export type StatusKind = 'new' | 'waiting' | 'accepted' | 'rejected'
+export type StatusKind = 'new' | 'waiting' | 'accepted' | 'rejected' | 'draft' | 'published' | 'archived' | 'hold'
 
 const props = defineProps<{ kind: StatusKind }>()
 
@@ -14,6 +14,10 @@ const ICONS: Record<StatusKind, IconName> = {
   waiting: 'clock',
   accepted: 'check',
   rejected: 'x-circle',
+  draft: 'circle-dot',
+  published: 'check',
+  archived: 'x-circle',
+  hold: 'x-circle',
 }
 const icon = computed(() => ICONS[props.kind])
 </script>
@@ -30,5 +34,8 @@ const icon = computed(() => ICONS[props.kind])
 .new { color: var(--primary); }
 .waiting { color: var(--warning); }
 .accepted { color: var(--success); }
-.rejected { color: var(--muted); }
+.rejected, .archived { color: var(--muted); }
+.draft { color: var(--ink); }
+.published { color: var(--success); }
+.hold { color: var(--error); }
 </style>
