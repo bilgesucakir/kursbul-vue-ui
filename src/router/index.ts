@@ -4,6 +4,7 @@ import { nextTick, ref } from 'vue'
 import { session } from '@/auth/session'
 import { pendingSignup } from '@/auth/pendingSignup'
 import type { Strings } from '@/i18n'
+import { legalDocs } from '@/legal/legalDocs'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -76,6 +77,17 @@ const routes: RouteRecordRaw[] = [
       { path: 'data', name: 'accountData', component: () => import('@/views/account/AccountDataView.vue') },
     ],
   },
+
+  // Legal texts: the address decides the language of the text (addresses match the API's LegalProperties defaults)
+  ...legalDocs.map(
+    (d): RouteRecordRaw => ({
+      path: d.path,
+      name: `legal-${d.lang}-${d.versionKey}`,
+      component: () => import('@/views/LegalView.vue'),
+      props: { file: d.file, lang: d.lang },
+      meta: open,
+    }),
+  ),
 
   // Provider panel
   { path: '/panel', name: 'panelOverview', ...placeholder('panelOverview'), meta: panel },

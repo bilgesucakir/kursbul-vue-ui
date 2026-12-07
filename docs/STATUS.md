@@ -2,7 +2,7 @@
 
 Kursbul web client (Vue). **Read this first if you're new.** It says what's done, what's next and how to contribute. Updated in the same change as the work it describes.
 
-_Last updated: 2026-12-06_
+_Last updated: 2026-12-07_
 
 ## 1. Where we are
 
@@ -40,6 +40,7 @@ _Last updated: 2026-12-06_
 | 2026-12-06 | **Owner review of the side docs:** staff can do everything except manage the team, buy the plan and delete the kurum; read state for applications and messages is one per kurum (opening clears it for everyone, nobody is tracked); every provider list can be sorted; **promotions are sponsor deals for users** on their own page ([tabs/promotions.md](tabs/promotions.md)), entered by the admin, not tied to kurums or courses; A6 decided (admin never sees health data). API changes listed in the API STATUS section 4 item 5 |
 | 2026-12-06 | **Docs by side and tab:** [sides/user.md](sides/user.md), [sides/provider.md](sides/provider.md) (the Kurum paneli in detail, with its design plan), one page per tab in [tabs/](tabs/). Admin spec updated with the owner's answers (A1–A5, A7 decided; A6 health data open), Branşlar (was Dallar), Başvurular, edit everywhere, messages by course and provider, Kampanyalar. **Maps decided:** web MapLibre with our own OpenStreetMap basemap on R2 (dependency still to be approved), iOS MapKit, Android Google Maps. **Promotions** planned (API doc 28). Register: consent guard in code too, form rules in [auth.md](auth.md) with tests. 404 shows only "Sayfa bulunamadı" |
 | 2026-12-06 | `wrangler.jsonc` gained an empty `previews` block: Cloudflare now builds a preview for every branch and pull request (`npx wrangler preview`), and that failed without it (PR #24 check) |
+| 2026-12-07 | **Legal texts published on the site:** the ten texts from `kursbul-api/docs/legal` copied unchanged to `src/legal/texts/{tr,en}/` (see the README there: copy changes in the same round, never edit one side). Routes `/yasal/kullanim-kosullari`, `/yasal/aydinlatma-metni`, `/yasal/acik-riza`, `/yasal/veli-beyani`, `/yasal/cerez-politikasi` and `/en/legal/terms-of-use`, `privacy-notice`, `health-data-consent`, `guardian-declaration`, `cookie-policy` (the API's `LegalProperties` defaults, so the footer links work); public, in the public frame; the address decides the language of the text, the page around it follows the interface language, with a link to the other language. Rendered without `v-html`: own small parser (`src/legal/markdown.ts`) into typed blocks, drawn by `LegalText.vue`; links between texts become router links, `https:` links open with `noopener noreferrer`, anything else is plain text. The "Son güncelleme: [YAYIN TARİHİ]" line shows "Sürüm: {version}" from `GET /legal/versions` instead. Tests: parser and all ten files. Not yet looked at in a browser by the owner |
 
 ## 3. UI steps (web)
 
