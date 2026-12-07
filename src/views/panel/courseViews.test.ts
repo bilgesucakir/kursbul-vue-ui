@@ -1,0 +1,183 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import { ApiError } from '@/api/client'
+import { courseApi } from '@/api/courses'
+import { currentProvider } from '@/panel/currentProvider'
+import { setLang, t } from '@/i18n'
+import CoursesView from './CoursesView.vue'
+import CourseShellView from './CourseShellView.vue'
+import CourseInfoTab from './course/CourseInfoTab.vue'
+import CourseScheduleTab from './course/CourseScheduleTab.vue'
+import CoursePlaceholderTab from './course/CoursePlaceholderTab.vue'
+
+vi.mock('@/api/courses', () => ({
+  courseApi: { list: vi.fn(), get: vi.fn(), create: vi.fn(), update: vi.fn(), publish: vi.fn(), setAccepting: vi.fn() },
+}))
+vi.mock('@/api/providers', () => ({
+  providerApi: { get: vi.fn(async () => ({ providerType: 'CLUB' })), locations: vi.fn(async () => []) },
+}))
+vi.mock('@/api/reference', () => ({
+  referenceApi: { branchCategories: vi.fn(async () => []), branches: vi.fn(async () => []) },
+}))
+
+setLang('tr')
+
+const summary = (over: Record<string, unknown> = {}) => ({
+  id: 'c1', version: 0, status: 'PUBLISHED', type: 'SPORTS', lessonFormat: 'GROUP', name: 'Kız Voleybol Okulu',
+  branch: { id: 1, slug: 'v', nameTr: 'Voleybol', nameEn: 'Volleyball' }, customBranchName: null, locationMode: 'ONLINE',
+  free: false, priceAmount: 1200, billingPeriod: 'MONTHLY', discountedPriceAmount: 1080, hasActiveDiscount: true,
+  acceptingApplications: true, updatedAt: new Date().toISOString(), ...over,
+})
+
+function course(over: Record<string, unknown> = {}) {
+  return {
+    ...summary(), providerId: 'p1', description: null, subBranches: [], para: false, locationId: null, gender: 'ALL', ageMin: 8,
+    ageMax: 12, gradeMin: null, gradeMax: null, allGradeLevels: false, level: null, tryoutRequired: false, freeTrial: false,
+    disabilityApproach: 'STANDARD', disabilityTypes: [], disabilityOtherText: null, adaptationsText: null, companionAllowed: null,
+    healthWarnings: null, healthReportRequired: false, periodType: 'ALL_YEAR', startDate: null, endDate: null,
+    scheduleSlots: [{ dayOfWeek: 1, startTime: '17:00', endTime: '18:00' }], sessionsPerWeek: 1, hoursPerWeek: 1, currency: 'TRY',
+    priceNotes: null, discountType: null, discountValue: null, discountEndsAt: null, equipmentNeeded: false, equipmentProvided: false,
+    equipmentBuy: false, equipmentRent: false, equipmentDescription: null, equipmentCostNote: null, hasOtherFees: false, otherFees: [],
+    capacity: null, instructorCount: null, instructorNames: null, onAdminHold: false, adminHoldNote: null, publishedAt: null,
+    createdAt: new Date().toISOString(), status: 'DRAFT', ...over,
+  }
+}
+
+function setProvider(role: 'OWNER' | 'STAFF') {
+  currentProvider.state.providers = [{ id: 'p1', name: 'Demo', myRole: role }]
+  currentProvider.state.selectedId = 'p1'
+}
+
+const page = { template: '<div />' }
+
+async function mountList(path = '/panel/courses') {
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/panel/courses', component: CoursesView }, { path: '/panel/courses/new', component: page }, { path: '/panel/courses/:id', component: page }] })
+  await router.push(path)
+  await router.isReady()
+  const w = mount(CoursesView, { global: { plugins: [router] } })
+  await flushPromises()
+  return w
+}
+
+async function mountCourse(path: string) {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/panel/courses', component: page },
+      {
+        path: '/panel/courses/new',
+        component: CourseShellView,
+        children: [{ path: '', component: CourseInfoTab }, { path: 'schedule', component: CourseScheduleTab }],
+      },
+      {
+        path: '/panel/courses/:id',
+        component: CourseShellView,
+        children: [
+          { path: '', component: CourseInfoTab },
+          { path: 'schedule', component: CourseScheduleTab },
+          { path: 'applications', component: CoursePlaceholderTab },
+        ],
+      },
+    ],
+  })
+  await router.push(path)
+  await router.isReady()
+  const App = { template: '<RouterView />' }
+  const w = mount(App, { global: { plugins: [router] } })
+  await flushPromises()
+  return { w, router }
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  setProvider('OWNER')
+})
+
+describe('/panel/courses', () => {
+  it('shows counts per status, a link per course, the İndirimli mark and the add button', async () => {
+    vi.mocked(courseApi.list).mockImplementation(async (_p, params) => {
+      const total = params?.status === 'PUBLISHED' ? 3 : params?.status === 'DRAFT' ? 1 : params?.status === 'ARCHIVED' ? 1 : 5
+      return { items: params?.size === 1 ? [] : [summary() as never], page: 0, size: 20, totalElements: total, totalPages: 1 }
+    })
+    const w = await mountList()
+    const text = w.text()
+    expect(text).toContain('Tümü 5')
+    expect(text).toContain('Yayında 3')
+    expect(text).toContain('Taslak 1')
+    expect(text).toContain('Arşivde 1')
+    expect(text).toContain(t.courses.discounted)
+    expect(text).toContain(t.courses.appsOpen)
+    expect(w.find('a[href="/panel/courses/c1"]').text()).toBe('Kız Voleybol Okulu')
+    expect(w.find('a[href="/panel/courses/new"]').text()).toBe(t.courses.add)
+  })
+
+  it('sends the sort from the address to the API', async () => {
+    vi.mocked(courseApi.list).mockResolvedValue({ items: [], page: 0, size: 20, totalElements: 1, totalPages: 1 })
+    await mountList('/panel/courses?sort=NAME_ASC&status=DRAFT')
+    expect(courseApi.list).toHaveBeenCalledWith('p1', expect.objectContaining({ sort: 'NAME_ASC', status: 'DRAFT' }))
+  })
+
+  it('with no courses it says why and offers "Kurs ekle"', async () => {
+    vi.mocked(courseApi.list).mockResolvedValue({ items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 })
+    const w = await mountList()
+    expect(w.text()).toContain(t.courses.emptyTitle)
+    expect(w.text()).toContain(t.courses.emptyText)
+    expect(w.find('main a, a.btn').exists()).toBe(true)
+  })
+})
+
+describe('one course', () => {
+  it('a new course has two tabs and no main action; a field left empty is named under it', async () => {
+    const { w } = await mountCourse('/panel/courses/new')
+    expect(w.findAll('nav[aria-label] a').map((a) => a.text())).toEqual([t.courses.tabs.info, t.courses.tabs.schedule])
+    expect(w.text()).not.toContain(t.courses.publish)
+    await w.find('input[type=text]').setValue('Yeni kurs adı')
+    expect(w.find('.save-bar').exists()).toBe(true)
+    const save = w.findAll('.save-bar button').find((b) => b.text() === t.provider.save)!
+    await save.trigger('click')
+    await flushPromises()
+    expect(w.text()).toContain(t.validation.fixFields)
+    expect(w.text()).toContain(t.courses.v.typeRequired)
+    expect(courseApi.create).not.toHaveBeenCalled()
+  })
+
+  it('a draft shows "Yayınla" and the other tabs; the later tabs say "Çok yakında"', async () => {
+    vi.mocked(courseApi.get).mockResolvedValue(course() as never)
+    const { w, router } = await mountCourse('/panel/courses/c1')
+    expect(w.find('h1').text()).toBe('Kız Voleybol Okulu')
+    expect(w.text()).toContain(t.courses.publish)
+    expect(w.findAll('nav[aria-label] a')).toHaveLength(5)
+    await router.push('/panel/courses/c1/applications')
+    await flushPromises()
+    expect(w.text()).toContain(t.placeholder.title)
+  })
+
+  it('a published course offers to close applications', async () => {
+    vi.mocked(courseApi.get).mockResolvedValue(course({ status: 'PUBLISHED' }) as never)
+    const { w } = await mountCourse('/panel/courses/c1')
+    expect(w.text()).toContain(t.courses.closeApps)
+    expect(w.text()).not.toContain(t.courses.publish)
+  })
+
+  it('a version conflict says so, offers the latest and keeps what was typed', async () => {
+    vi.mocked(courseApi.get).mockResolvedValue(course() as never)
+    vi.mocked(courseApi.update).mockRejectedValue(new ApiError(409, 'STALE_VERSION', 'x'))
+    const { w } = await mountCourse('/panel/courses/c1')
+    const name = w.find('input[type=text]')
+    await name.setValue('Benim adım')
+    await w.findAll('.save-bar button').find((b) => b.text() === t.provider.save)!.trigger('click')
+    await flushPromises()
+    expect(w.text()).toContain(t.courses.stale)
+    expect(w.find<HTMLInputElement>('input[type=text]').element.value).toBe('Benim adım')
+    expect(w.text()).toContain(t.courses.reloadLatest)
+  })
+
+  it('an archived course is read only', async () => {
+    vi.mocked(courseApi.get).mockResolvedValue(course({ status: 'ARCHIVED' }) as never)
+    const { w } = await mountCourse('/panel/courses/c1')
+    expect(w.text()).toContain(t.courses.archivedNote)
+    expect(w.find('fieldset[disabled]').exists()).toBe(true)
+    expect(w.find('.save-bar').exists()).toBe(false)
+  })
+})

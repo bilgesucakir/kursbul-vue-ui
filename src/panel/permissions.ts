@@ -37,3 +37,11 @@ export function visibleProviderPages(role: Role): ProviderPage[] {
   if (canDeleteProvider(role)) pages.push('settings')
   return pages
 }
+
+/**
+ * Add, edit, publish, archive, duplicate and delete courses: owners and staff both (API doc 16 "Permissions",
+ * docs/sides/provider.md section 5). Anyone else gets 403 FORBIDDEN, so the buttons are hidden for them.
+ */
+export function canManageCourses(role: Role): boolean {
+  return role === 'OWNER' || role === 'STAFF'
+}

@@ -91,7 +91,29 @@ const routes: RouteRecordRaw[] = [
 
   // Provider panel
   { path: '/panel', name: 'panelOverview', ...placeholder('panelOverview'), meta: panel },
-  { path: '/panel/courses', name: 'panelCourses', ...placeholder('panelCourses'), meta: panel },
+  { path: '/panel/courses', name: 'panelCourses', component: () => import('@/views/panel/CoursesView.vue'), meta: panel },
+  // One course: the shell holds the header, the tabs and the shared form; `new` is the same page without a saved course
+  {
+    path: '/panel/courses/new',
+    component: () => import('@/views/panel/CourseShellView.vue'),
+    meta: panel,
+    children: [
+      { path: '', name: 'panelCourseNew', component: () => import('@/views/panel/course/CourseInfoTab.vue') },
+      { path: 'schedule', name: 'panelCourseNewSchedule', component: () => import('@/views/panel/course/CourseScheduleTab.vue') },
+    ],
+  },
+  {
+    path: '/panel/courses/:id',
+    component: () => import('@/views/panel/CourseShellView.vue'),
+    meta: panel,
+    children: [
+      { path: '', name: 'panelCourse', component: () => import('@/views/panel/course/CourseInfoTab.vue') },
+      { path: 'schedule', name: 'panelCourseSchedule', component: () => import('@/views/panel/course/CourseScheduleTab.vue') },
+      { path: 'applications', name: 'panelCourseApplications', component: () => import('@/views/panel/course/CoursePlaceholderTab.vue') },
+      { path: 'members', name: 'panelCourseMembers', component: () => import('@/views/panel/course/CoursePlaceholderTab.vue') },
+      { path: 'space', name: 'panelCourseSpace', component: () => import('@/views/panel/course/CoursePlaceholderTab.vue') },
+    ],
+  },
   { path: '/panel/applications', name: 'panelApplications', ...placeholder('panelApplications'), meta: panel },
   { path: '/panel/messages', name: 'panelMessages', ...placeholder('panelMessages'), meta: panel },
   { path: '/panel/stats', name: 'panelStats', ...placeholder('panelStats'), meta: panel },

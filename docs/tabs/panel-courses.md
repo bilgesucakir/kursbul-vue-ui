@@ -47,7 +47,7 @@ Bilgiler   Program ve ücret   Başvurular 3   Üyeler 12   Kurs alanı
 - **Edit uses `version`** (optimistic locking): if a colleague saved first, the page says "Bu kurs siz düzenlerken değişti." with "Son hâlini yükle" (your changes are shown next to the new values, not lost).
 - The save bar stays at the bottom of the window while there are unsaved changes (provider.md 3.1).
 
-## 3a. İndirim (course discount, planned)
+## 3a. İndirim (course discount)
 
 The kurum may show a discount on the course price (owner decision 2026-12-06). Display only: Kursbul takes no payment.
 
@@ -63,8 +63,25 @@ Görünecek fiyat: ~~1.200 TL~~ 1.080 TL / ay
 - With an end date the discount disappears by itself after that day.
 - In the course list a discounted course shows "İndirimli" next to its status.
 - Word: always **İndirim**, never "kampanya" (that word is for sponsor deals, [promotions.md](promotions.md)).
-- API: `discountType`, `discountValue`, `discountEndsAt` (doc 16, planned).
+- API: `discountType`, `discountValue`, `discountEndsAt` (doc 16, built).
 
 ## 4. States
 
 Empty list: "İlk kursunuzu ekleyin. Taslak olarak kaydedip hazır olunca yayınlayabilirsiniz." with "Kurs ekle". Publishing with a missing field: the API's code, and the tab and field it belongs to.
+
+## 5. As built (UI 4, 2026-12-07, not yet browser-checked)
+
+Where the built page differs from the plan above, or a choice was made:
+
+- **List:** the counts come from `totalElements` of one request per status (no counts endpoint). Sorts: Son güncellenen (`NEWEST`), En eski (`OLDEST`), Ada göre A–Z / Z–A (`NAME_ASC`, `NAME_DESC`). Filter, sort and page are in the address. The rows are a table (columns on wide screens, stacked with labels under 700px), not a `DataRows` component. "3 yeni" is not shown (no count in the list items) and the admin hold is not shown in the list (the list items lack `onAdminHold`); both wait for the API. The hold and its note are shown on the course page.
+- **Course page:** `/panel/courses/new` is the same page without a saved course (two tabs, no main action). The two form tabs share one form and one `PUT`, so unsaved input survives switching tabs. Başvurular, Üyeler and Kurs alanı are routes with "Çok yakında".
+- **Menu:** Kopyala, **Taslağa al** (`unpublish`, added because a published course otherwise has no way back), Arşivle, Sil. Arşivle asks in the same dialog as Sil because an archived course is an end state. **Önizle is left out** until a public course page route exists.
+- **Yayınla** with unsaved changes saves first, then publishes; the button turns secondary while the save bar shows.
+- **Branch picker:** one list grouped by category with "Diğer (kendim yazacağım)"; sub-branches as checkboxes (at most 10) for a listed branch.
+- **Place:** a club, school or municipality offers "one of the kurum's locations" and online; an individual teacher all five (doc 16).
+- **İndirim** is on Program ve ücret, hidden for free courses; the preview shows the old price struck through, the new price and the billing unit. An end date in the past is accepted (as the API does) with a note.
+- **Errors:** checks run before sending; API codes that belong to one field are shown under it and the page opens the tab that holds the field (`src/panel/courseForm.ts`, `fieldForCourseErrorCode`). Other codes (for example `PROVIDER_INCOMPLETE`, `COURSE_HAS_APPLICATIONS`) are shown at the top, in words.
+- **Version conflict:** "Bu kurs siz düzenlerken değişti." with "Son hâlini yükle". Loading shows the latest saved values and lists the fields the person had changed ("Kaydedilmemiş değişiklikleriniz"), with "Değişikliklerimi geri getir" to put them back over the new values before saving.
+- **Save bar:** sticky at the bottom while there is anything unsaved (Vazgeç, Kaydet). Leaving the page with unsaved input does not ask (only deleting asks, DESIGN.md).
+- **Archived courses** are read only (the API answers `COURSE_ARCHIVED`); duplicating still works.
+- **Permissions:** owners and staff can do everything here (`canManageCourses`); the API decides.

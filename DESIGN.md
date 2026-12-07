@@ -30,6 +30,7 @@ One brand colour, **cobalt** (the blue of İznik tiles), for actions, links and 
 | `--primary-soft` | current menu item, info message | `#EAF0FA` | `#1C2A45` |
 | `--error` | errors, deleting | `#B3261E` | `#F2B8B5` |
 | `--success` | accepted, saved | `#1B6E3A` | `#8FD19E` |
+| `--error-soft` / `--success-soft` | error / success message background | `#FBECEB` / `#E8F4EC` | `#3A1D1C` / `#15291C` |
 | `--warning` / `--warning-soft` | warning text / background | `#7A4F00` / `#FFF4DB` | `#E8C06A` / `#33280F` |
 
 All text colours reach 4.5:1 on their background and `--control` reaches 3:1, in both themes (checked on the proposal page). The Apple sign-in button keeps Apple's own black / white.
@@ -55,7 +56,7 @@ All text colours reach 4.5:1 on their background and `--control` reaches 3:1, in
 
 - **Buttons:** one primary per screen; secondary for other choices; a quiet underlined button for “Vazgeç”; red only for deleting. While working the button says so (“Gönderiliyor…”).
 - **Fields:** label above, “(isteğe bağlı)” on optional ones, hint or error under the field. Errors say how to fix it.
-- **Messages:** info (soft cobalt), success (green outline), error (red outline), warning (amber background). **No toasts:** nothing floats or disappears by itself. A message sits at the top of the content area, is announced to screen readers, and stays until the next action.
+- **Messages:** a soft tinted block with no outline (changed 2026-12-07: outlines looked heavy): info (soft cobalt), success (soft green), error (soft red), warning (soft amber). Filter links in a row are separated by space, not dots. **No toasts:** nothing floats or disappears by itself. A message sits at the top of the content area, is announced to screen readers, and stays until the next action.
 - **Statuses:** always a word, with a small outline icon; colour only helps (Kabul edildi green, Reddedildi / Geri çekildi grey).
 - **Delete confirmation:** one dialog that names the item and what goes with it, “Bu işlem geri alınamaz.”
 - **Empty states:** say why it's empty and offer the one next step as a button.

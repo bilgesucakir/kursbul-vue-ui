@@ -38,3 +38,13 @@ describe('managerLimit', () => {
     expect(managerLimit(null).full).toBe(false)
   })
 })
+
+describe('courses (API doc 16)', () => {
+  it('owner and staff both manage courses; nobody else does', async () => {
+    const { canManageCourses } = await import('./permissions')
+    expect(canManageCourses('OWNER')).toBe(true)
+    expect(canManageCourses('STAFF')).toBe(true)
+    expect(canManageCourses(null)).toBe(false)
+    expect(canManageCourses(undefined)).toBe(false)
+  })
+})

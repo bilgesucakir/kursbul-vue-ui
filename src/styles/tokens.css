@@ -21,6 +21,8 @@
   --primary-soft: #eaf0fa;  /* current menu item, info message */
   --error: #b3261e;         /* errors, deleting */
   --success: #1b6e3a;       /* accepted, saved */
+  --success-soft: #e8f4ec;  /* success message background */
+  --error-soft: #fbeceb;    /* error message background */
   --warning: #7a4f00;       /* warning text */
   --warning-soft: #fff4db;  /* warning background */
   --focus: var(--primary);
@@ -76,6 +78,8 @@
     --primary-soft: #1c2a45;
     --error: #f2b8b5;
     --success: #8fd19e;
+    --success-soft: #15291c;
+    --error-soft: #3a1d1c;
     --warning: #e8c06a;
     --warning-soft: #33280f;
     --shadow-dialog: 0 8px 24px rgb(0 0 0 / 0.5);

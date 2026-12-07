@@ -3,7 +3,7 @@
  * after the first read (a failed read is not kept).
  */
 import { api } from './client'
-import type { City, District, Neighborhood } from './types'
+import type { Branch, BranchCategory, City, CourseType, District, Neighborhood } from './types'
 
 const cache = new Map<string, Promise<unknown>>()
 
@@ -25,6 +25,12 @@ export const referenceApi = {
     cached(`d${cityId}`, () => api<District[]>(`/api/v1/reference/cities/${cityId}/districts`, { auth: false })),
   neighborhoods: (districtId: number) =>
     cached(`n${districtId}`, () => api<Neighborhood[]>(`/api/v1/reference/districts/${districtId}/neighborhoods`, { auth: false })),
+  /** The categories of one course type (doc 14), in the API's order. */
+  branchCategories: (type: CourseType) =>
+    cached(`bc${type}`, () => api<BranchCategory[]>(`/api/v1/reference/branch-categories?type=${type}`, { auth: false })),
+  /** The branches of one course type with their sub-branches (doc 14), in Turkish name order. */
+  branches: (type: CourseType) =>
+    cached(`b${type}`, () => api<Branch[]>(`/api/v1/reference/branches?type=${type}`, { auth: false })),
 }
 
 /** For tests. */

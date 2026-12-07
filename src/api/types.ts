@@ -394,3 +394,214 @@ export interface LegalVersions {
   guardian: LegalText
   cookies: LegalText
 }
+
+// ---- Courses (API doc 16) and the reference lists they use (doc 14) ----
+
+export type CourseType = 'SPORTS' | 'ART' | 'MUSIC' | 'CRAFTS_HOBBIES' | 'EDUCATION'
+export type CourseStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED'
+export type LessonFormat = 'ONE_TO_ONE' | 'GROUP'
+export type LocationMode = 'VENUE' | 'CLIENT_HOME' | 'OUTDOORS' | 'ONLINE' | 'TO_BE_AGREED'
+export type CourseGender = 'ALL' | 'MALE' | 'FEMALE'
+export type CourseLevel = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED'
+export type CourseDisabilityApproach = 'STANDARD' | 'INCLUSIVE' | 'DISABILITY_SPECIFIC'
+export type PeriodType = 'ALL_YEAR' | 'SEASONAL' | 'FIXED_DURATION'
+export type BillingPeriod = 'ONE_TIME' | 'MONTHLY' | 'PER_TERM' | 'YEARLY' | 'PER_SESSION'
+export type DiscountType = 'PERCENT' | 'AMOUNT'
+export type CourseSort = 'NEWEST' | 'OLDEST' | 'NAME_ASC' | 'NAME_DESC'
+
+export interface NamedRef {
+  id: number
+  slug: string
+  nameTr: string
+  nameEn: string
+}
+
+/** `dayOfWeek` 1 (Monday) to 7; times "HH:mm" (the API may answer "HH:mm:ss"). */
+export interface ScheduleSlot {
+  dayOfWeek: number
+  startTime: string
+  endTime: string
+}
+
+/** One row of the list (`CourseSummaryResponse`). It has no admin hold fields (see the TODO in CoursesView). */
+export interface CourseSummary {
+  id: string
+  version: number
+  status: CourseStatus
+  type: CourseType
+  lessonFormat: LessonFormat
+  name: string
+  branch: NamedRef | null
+  customBranchName: string | null
+  locationMode: LocationMode
+  ageMin: number | null
+  ageMax: number | null
+  gradeMin: number | null
+  gradeMax: number | null
+  allGradeLevels: boolean
+  free: boolean
+  priceAmount: number | null
+  currency: string | null
+  billingPeriod: BillingPeriod | null
+  discountedPriceAmount: number | null
+  hasActiveDiscount: boolean
+  acceptingApplications: boolean
+  publishedAt: string | null
+  updatedAt: string
+}
+
+export interface CoursePage {
+  items: CourseSummary[]
+  page: number
+  size: number
+  totalElements: number
+  totalPages: number
+}
+
+/** `CourseResponse`. */
+export interface Course {
+  id: string
+  version: number
+  providerId: string
+  status: CourseStatus
+  type: CourseType
+  lessonFormat: LessonFormat
+  name: string
+  description: string | null
+  branch: NamedRef | null
+  customBranchName: string | null
+  subBranches: NamedRef[]
+  para: boolean
+  locationMode: LocationMode
+  locationId: string | null
+  gender: CourseGender
+  ageMin: number | null
+  ageMax: number | null
+  gradeMin: number | null
+  gradeMax: number | null
+  allGradeLevels: boolean
+  level: CourseLevel | null
+  tryoutRequired: boolean
+  freeTrial: boolean
+  disabilityApproach: CourseDisabilityApproach
+  disabilityTypes: DisabilityType[]
+  disabilityOtherText: string | null
+  adaptationsText: string | null
+  companionAllowed: boolean | null
+  healthWarnings: string | null
+  healthReportRequired: boolean
+  periodType: PeriodType
+  startDate: string | null
+  endDate: string | null
+  scheduleSlots: ScheduleSlot[]
+  sessionsPerWeek: number
+  hoursPerWeek: number
+  free: boolean
+  priceAmount: number | null
+  currency: string | null
+  billingPeriod: BillingPeriod | null
+  priceNotes: string | null
+  discountType: DiscountType | null
+  discountValue: number | null
+  discountEndsAt: string | null
+  discountedPriceAmount: number | null
+  hasActiveDiscount: boolean
+  equipmentNeeded: boolean
+  equipmentProvided: boolean
+  equipmentBuy: boolean
+  equipmentRent: boolean
+  equipmentDescription: string | null
+  equipmentCostNote: string | null
+  hasOtherFees: boolean
+  otherFees: string[]
+  capacity: number | null
+  acceptingApplications: boolean
+  instructorCount: number | null
+  instructorNames: string | null
+  onAdminHold: boolean
+  adminHoldNote: string | null
+  publishedAt: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+/** `CourseRequest` (create and update; a full replace, `version` on update only). */
+export interface CourseRequest {
+  version?: number
+  type: CourseType
+  lessonFormat: LessonFormat
+  name: string
+  description: string | null
+  branchId: number | null
+  customBranchName: string | null
+  subBranchIds: number[]
+  para: boolean
+  locationMode: LocationMode
+  locationId: string | null
+  gender: CourseGender
+  ageMin: number | null
+  ageMax: number | null
+  gradeMin: number | null
+  gradeMax: number | null
+  allGradeLevels: boolean
+  level: CourseLevel | null
+  tryoutRequired: boolean
+  freeTrial: boolean
+  disabilityApproach: CourseDisabilityApproach
+  disabilityTypes: DisabilityType[]
+  disabilityOtherText: string | null
+  adaptationsText: string | null
+  companionAllowed: boolean
+  healthWarnings: string | null
+  healthReportRequired: boolean
+  periodType: PeriodType
+  startDate: string | null
+  endDate: string | null
+  scheduleSlots: ScheduleSlot[]
+  free: boolean
+  priceAmount: number | null
+  currency: 'TRY'
+  billingPeriod: BillingPeriod | null
+  priceNotes: string | null
+  discountType: DiscountType | null
+  discountValue: number | null
+  discountEndsAt: string | null
+  equipmentNeeded: boolean
+  equipmentProvided: boolean
+  equipmentBuy: boolean
+  equipmentRent: boolean
+  equipmentDescription: string | null
+  equipmentCostNote: string | null
+  hasOtherFees: boolean
+  otherFees: string[]
+  capacity: number | null
+  instructorCount: number | null
+  instructorNames: string | null
+}
+
+export interface BranchCategory {
+  id: number
+  slug: string
+  type: CourseType
+  nameTr: string
+  nameEn: string
+  sortOrder: number
+}
+
+export interface SubBranch {
+  id: number
+  slug: string
+  nameTr: string
+  nameEn: string
+}
+
+export interface Branch {
+  id: number
+  slug: string
+  categoryId: number
+  type: CourseType
+  nameTr: string
+  nameEn: string
+  featured: boolean
+  subBranches: SubBranch[]
+}

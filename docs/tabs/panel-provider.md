@@ -23,6 +23,23 @@ Shown when the manager has no kurum (provider.md section 6). A short form: kurum
 
 A link at the top: "Kurum sayfanızı görün" (the public page, new tab).
 
+
+### 1a. Çalışma saatleri picker (owner decision 2026-12-07, planned; waits for the API step in API STATUS "Next steps" 7)
+
+Today a free text field. It becomes **7 days + a holiday flag**:
+
+```
+Günler:  (•) Hafta içi   ( ) Hafta sonu   ( ) Her gün   ( ) Özel seçim
+  Pzt–Cuma   [08:00] – [17:00]
+Özel seçim: every day with its own tick and range (an unticked day is "Kapalı")
+[✓] Resmi tatillerde kapalı
+Ek not (isteğe bağlı): [ Arife günleri 13:00'e kadar ]
+```
+
+- Hafta içi / Hafta sonu / Her gün: one range fills those days. Changing one day switches to Özel seçim with the values kept.
+- One time range per day. Closing time after opening time.
+- Examples it must cover: "hafta içi her gün 8–17"; "Pzt–Salı 10–16, Çrş–Cuma 12–18, Cumartesi 8–12"; "her gün 12–18, resmi tatiller hariç".
+- The kurum page shows it as text, e.g. "Hafta içi 08:00–17:00 · Resmi tatillerde kapalı".
 ## 2. Konumlar (`/panel/provider/locations`)
 
 ```
