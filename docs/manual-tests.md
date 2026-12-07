@@ -65,6 +65,19 @@ Sign in with a **kurum account that owns a kurum** (kurum1, kurum2 or kurum3).
 | 3.14 | **Üyelik** | Shows "Ücretsiz dönem" with its end date and "lansmandan sonra" limits; no buy button on the web |
 | 3.15 | **Ayarlar → Kurumu sil** only with a throw-away kurum | Asks for the password (or an email code); afterwards the account is back at `/panel/new` |
 | 3.16 | Phone: open each Kurum page | No sideways scrolling of the page; the menu rows scroll on their own; buttons easy to tap |
+| 3.17 | **Bilgiler → Çalışma saatleri** on a kurum without hours | "Henüz eklenmedi" and "Çalışma saatlerini ekle"; save without pressing it and reload: still "Henüz eklenmedi" (and a kurum that had hours keeps them) |
+| 3.18 | Press "Çalışma saatlerini ekle" | Hafta içi chosen, Pazartesi–Cuma 09:00 and 18:00, "Resmi tatillerde kapalıyız" ticked, and a line "Kurum sayfanızda şöyle görünür" with "Hafta içi 09:00–18:00, Hafta sonu kapalı, Resmi tatillerde kapalı" (one line each). "Vazgeç" takes it back to "Henüz eklenmedi" |
+| 3.19 | Example 1: Hafta içi 08:00–17:00, save, reload | Hafta içi is chosen again with 08:00 and 17:00 |
+| 3.20 | Example 2: Özel seçim; Pazartesi and Salı 10:00–16:00, Çarşamba to Cuma 12:00–18:00, Cumartesi 08:00–12:00, Pazar not "Açık"; save, reload | Özel seçim is chosen again with the same rows; the text reads "Pzt–Sal 10:00–16:00, Çar–Cum 12:00–18:00, Cumartesi 08:00–12:00, Pazar kapalı, Resmi tatillerde kapalı" |
+| 3.21 | Example 3: Her gün 12:00–18:00, untick nothing else, save, reload | Her gün chosen; "Her gün 12:00–18:00, Resmi tatillerde kapalı" |
+| 3.22 | Switch Hafta içi → Özel seçim → back to Hafta içi, then Özel seçim → Her gün after unticking Pazartesi | The first switch keeps every time; going back uses the first open day's range |
+| 3.23 | Untick "Resmi tatillerde kapalıyız", save, reload | Stays unticked; the text says "Resmi tatillerde açık" |
+| 3.24 | Set closing before opening (shortcut range, then one day in Özel seçim) and save | Nothing is sent; "Kapanış saati, açılış saatinden sonra olmalı." under the field (under that day's row in Özel seçim); focus goes to the field; a day left without a time asks for both |
+| 3.25 | Özel seçim with no day "Açık", save | Accepted; reads "Her gün kapalı, Resmi tatillerde kapalı" |
+| 3.26 | "Ek not (isteğe bağlı)": type "Arife günleri 13:00’e kadar", save, reload | Stays under the picker; the English page reads "Extra note" |
+| 3.27 | Hours already saved | No "Vazgeç" and no way to remove them (only change); the kurum page in English reads "Weekdays 08:00–17:00, Weekends closed, Closed on public holidays" |
+| 3.28 | Phone (375 px) and Özel seçim | No sideways scrolling; each day's times sit under its name and tick; every control easy to tap |
+| 3.29 | Keyboard only | Tab reaches every radio (arrows move between modes), tick, time field and "Çalışma saatlerini ekle"; focus is visible; a screen reader says the group "Çalışma saatleri", the days as "Günler", and each time field with its day ("Pazartesi açılış saati") |
 
 ## 4. Courses (UI 4)
 

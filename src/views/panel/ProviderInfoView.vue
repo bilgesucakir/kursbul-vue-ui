@@ -8,6 +8,7 @@ import ImageUpload from '@/components/panel/ImageUpload.vue'
 import NoticeBar from '@/components/panel/NoticeBar.vue'
 import PageHeader from '@/components/panel/PageHeader.vue'
 import ServiceAreasSection from '@/components/panel/ServiceAreasSection.vue'
+import WorkingHoursPicker from '@/components/panel/WorkingHoursPicker.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import FormField from '@/components/ui/FormField.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
@@ -189,7 +190,8 @@ async function onChildNotice(kind: 'success' | 'error', text: string): Promise<v
         <FormField :label="t.provider.info.description" :error="errors.description" optional v-slot="f">
           <textarea :id="f.id" v-model="form.description" rows="5" :maxlength="LIMITS.description" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
         </FormField>
-        <FormField :label="t.provider.info.workingHours" :error="errors.workingHoursText" optional v-slot="f">
+        <WorkingHoursPicker :hours="form.hours" :errors="errors" :saved="provider.workingHours !== null" />
+        <FormField :label="t.provider.info.workingHoursNote" :hint="t.provider.info.workingHoursNoteHint" :error="errors.workingHoursText" optional v-slot="f">
           <input :id="f.id" v-model="form.workingHoursText" type="text" :maxlength="LIMITS.workingHours" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
         </FormField>
         <FormField :label="t.provider.info.activities" :error="errors.activitiesText" optional v-slot="f">

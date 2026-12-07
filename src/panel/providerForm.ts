@@ -14,6 +14,8 @@ import type {
 } from '@/api/types'
 import { t } from '@/i18n'
 import { canChangeSummaryEmail } from './permissions'
+import { emptyHoursForm, hoursToForm, hoursToRequest, validateHours } from './workingHours'
+import type { HoursForm } from './workingHours'
 
 export const SOCIAL_KEYS = ['instagram', 'facebook', 'x', 'youtube', 'tiktok', 'linkedin', 'other'] as const
 export type SocialKey = (typeof SOCIAL_KEYS)[number]
@@ -62,6 +64,9 @@ export interface ProviderForm {
   email: string
   website: string
   social: Record<SocialKey, string>
+  /** The seven days and the holiday flag (see workingHours.ts). `hours.enabled` false = nothing to send. */
+  hours: HoursForm
+  /** The optional note next to the hours ("Ek not"). */
   workingHoursText: string
   ageMin: string
   ageMax: string
@@ -94,6 +99,7 @@ export function emptyProviderForm(type: ProviderType = 'CLUB'): ProviderForm {
     email: '',
     website: '',
     social: { instagram: '', facebook: '', x: '', youtube: '', tiktok: '', linkedin: '', other: '' },
+    hours: emptyHoursForm(),
     workingHoursText: '',
     ageMin: '',
     ageMax: '',
@@ -121,6 +127,7 @@ export function providerToForm(p: Provider): ProviderForm {
   f.email = str(p.email)
   f.website = str(p.website)
   for (const k of SOCIAL_KEYS) f.social[k] = str(p.socialLinks?.[k])
+  f.hours = hoursToForm(p.workingHours)
   f.workingHoursText = str(p.workingHoursText)
   f.ageMin = num(p.ageMin)
   f.ageMax = num(p.ageMax)
@@ -183,6 +190,9 @@ export function formToRequest(f: ProviderForm, opts: { version?: number; role?: 
         }))
       : [],
   }
+  // Left out (not null) while the kurum has no hours and added none: the API then keeps what it has.
+  const hours = hoursToRequest(f.hours)
+  if (hours) req.workingHours = hours
   if (opts.version !== undefined) req.version = opts.version
   if (opts.includeAll || canChangeSummaryEmail(opts.role)) req.monthlySummaryEmail = f.monthlySummaryEmail
   return req
@@ -239,6 +249,7 @@ export function validateProvider(f: ProviderForm): ProviderErrors {
 
   set('description', tooLong(f.description, LIMITS.description))
   set('workingHoursText', tooLong(f.workingHoursText, LIMITS.workingHours))
+  for (const [k, m] of Object.entries(validateHours(f.hours))) set(`hours.${k}`, m ?? null)
   set('activitiesText', tooLong(f.activitiesText, LIMITS.activities))
   set('staffExperienceText', tooLong(f.staffExperienceText, LIMITS.staffExperience))
   set('disabilityNotes', tooLong(f.disabilityNotes, LIMITS.disabilityNotes))
@@ -287,6 +298,8 @@ export function fieldForProviderErrorCode(code: string): string | null {
       return 'website'
     case 'INVALID_AGE_RANGE':
       return 'ageMax'
+    case 'WORKING_HOURS_INVALID':
+      return 'hours'
     case 'DISABILITY_APPROACH_REQUIRED':
       return 'disabilityApproach'
     case 'DISABILITY_TYPES_REQUIRED':
