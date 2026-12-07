@@ -224,6 +224,13 @@ export const en: Strings = {
     rights: '© Kursbul',
     support: 'Support:',
   },
+  legal: {
+    englishVersion: 'English version',
+    turkishVersion: 'Türkçe metin',
+    version: (v: string) => `Version: ${v}`,
+    tableLabel: 'Table, scrolls sideways',
+    loadError: 'The text could not be loaded. Please check your connection and try again.',
+  },
   lang: {
     label: 'Language',
     tr: 'TR',

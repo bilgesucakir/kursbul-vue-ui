@@ -222,6 +222,13 @@ export const tr = {
     rights: '© Kursbul',
     support: 'Destek:',
   },
+  legal: {
+    englishVersion: 'English version',
+    turkishVersion: 'Türkçe metin',
+    version: (v: string) => `Sürüm: ${v}`,
+    tableLabel: 'Tablo, yatay kaydırılabilir',
+    loadError: 'Metin yüklenemedi. Lütfen bağlantınızı kontrol edip tekrar deneyin.',
+  },
   lang: {
     label: 'Dil',
     tr: 'TR',
