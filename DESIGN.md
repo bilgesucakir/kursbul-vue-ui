@@ -48,7 +48,7 @@ All text colours reach 4.5:1 on their background and `--control` reaches 3:1, in
 - Widths: **one 960px frame** shared by header, page and footer, so the wordmark, page text and footer start at the same left edge and the menu ends at the same right edge (like Letterboxd's 950px frame). Header: wordmark left, links grouped on the right with language and account; the signed-in header fits on one line in Turkish and English down to 900px. Inside the frame, forms stay 560px and paragraphs 680px, sign-in card 448px (every control in it 400px wide, the widest Google draws its button), reading text 680px. Fields fill their column. Anything tappable is at least 44px tall.
 - The language switch is plain words (TR EN) in the header, the active one in ink; the account button and the phone menu button have no border. In dark mode field borders use the dimmer `--control` (#5f6873, still 3:1).
 - **Public site:** header with the wordmark and a few links; phones first.
-- **Provider panel:** a **left side menu** (wordmark, provider name, Genel bakış, Kurslar, Başvurular, Mesajlar, Konumlar, Ekip, Üyelik, Ayarlar, with counts), which becomes a row at the top on narrow screens.
+- **Provider panel:** a **left side menu** (wordmark, provider name, Genel bakış, Kurslar, Başvurular, Mesajlar, Konumlar, Ekip, Üyelik, Ayarlar, with counts), which becomes one sideways-scrolling row at the top on narrow screens (the Kurum pages get a second row below it); tabs never wrap, the current one is scrolled into view, each is 44px tall.
 - **Course lists:** rows divided by lines, **with a photo** on the left (4:3), title, provider and district with distance, type · format · age · days, price on the right.
 
 ## 5. Parts that repeat
@@ -77,7 +77,7 @@ All text colours reach 4.5:1 on their background and `--control` reaches 3:1, in
 11. Accessibility: visible focus, everything works with the keyboard, contrast as above, larger text settings must not break layouts.
 12. **Two sides, decided by the account type** (decided 2026-12-06, API doc 01 option A). The words follow the side: a user *applies* ("Başvurularım"), a provider *receives* ("Başvurular").
 
-| | User (Kullanıcı) | Provider manager (Kurum yöneticisi) |
+| | User (Kullanıcı) | Provider account (Kurum hesabı) |
 |---|---|---|
 | After sign-in | home page | `/panel` |
 | Web header | Kurs ara, Kurslarım, Başvurularım, Mesajlar | Kurs ara, **Kurum paneli** |

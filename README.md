@@ -27,6 +27,7 @@ The API is started from its own repo with the `local` profile (it listens on `lo
 | `VITE_GOOGLE_CLIENT_ID` | Google OAuth web client id. Empty = Google button hidden |
 | `VITE_APPLE_CLIENT_ID` | Apple Services ID, e.g. `com.kursbul.web` |
 | `VITE_APPLE_REDIRECT_URI` | Redirect URI registered at Apple |
+| `VITE_MAP_PMTILES_URL` | Address of the PMTiles basemap file (OpenStreetMap, Protomaps) on our own storage. Empty = no map yet: the location form shows the pin's coordinates as text with a note |
 
 ## Scripts
 

@@ -8,6 +8,8 @@ API: doc 15 (providers, locations, members, invitations, deletion), doc 27 (memb
 
 Shown when the manager has no kurum (provider.md section 6). A short form: kurum type (Kulüp, Okul / kurs merkezi, Belediye, Bireysel eğitmen), name, city and district, then **Kurum oluştur** (`POST /providers`). The rest is filled in on Bilgiler afterwards; the page then shows "Kurumunuz oluşturuldu. Şimdi bilgilerinizi tamamlayın." **Davet kodum var** joins an existing kurum instead (`POST /provider-invitations/accept`).
 
+> **Build differences (UI 3, 2026-12-07):** (1) The create form asks type, name and **phone or email** instead of city and district: the API has no city or district on a kurum and refuses a kurum without a contact (`CONTACT_REQUIRED`); places are the locations. (2) "Founded" is left out: the API has no such field. (3) "Davet kodum var" exists only on `/panel/new`; a manager who already has a kurum is redirected to `/panel`. (4) Ekip for staff is a short note (the member list is owner only in the API), Ayarlar is hidden from staff. (5) The `LOCATION_IN_USE` message cannot name the courses: the API's error has no course list. (6) Transit stop suggestions work on a **saved** location with a pin, so a new location stays open after the first save. (7) Accessibility questions are Evet / Hayır only (the API requires true or false; "don't know" cannot be saved). (8) Roles are written "Kurum yöneticisi" / "Kurum çalışanı".
+
 ## 1. Bilgiler (`/panel/provider`)
 
 `GET` / `PUT /providers/{id}` (full replace with `version`). One column, sections with an h2:
@@ -45,21 +47,21 @@ Delete: `ConfirmDialog`. A venue used by a course that is not archived can't be 
 
 ```
 Ekip                                                  [Davet gönder]
-Başlangıç planında 1, Profesyonel planda 10 yönetici olabilir. (1 / 10)
+Başlangıç planında 1, Profesyonel planda 10 ekip üyesi olabilir. (1 / 10)
 ───────────────────────────────────────────────────────────────────────
-Bilge Sucakır            Sahip
-Ahmet Yılmaz             Görevli                    Rolü değiştir · Çıkar
+Elif Kaya                Kurum yöneticisi
+Mert Demir               Kurum çalışanı                  Rolü değiştir · Çıkar
 ───────────────────────────────────────────────────────────────────────
 Bekleyen davetler
-ayse@ornek.com           Görevli · 3 gün içinde sona eriyor     Geri al
+ayse@ornek.com           Kurum çalışanı · 3 gün içinde sona eriyor     Geri al
 ```
 
-- **Davet gönder:** email and role (Sahip / Görevli). The person gets a code by email, valid 7 days; they need a verified kurum account with the same email (doc 15). The plan limit is shown before inviting, not only as an error.
-- Removing a member or changing a role: `ConfirmDialog`. The last owner can't leave or be demoted (409 `LAST_OWNER`); the page says to name another owner first.
+- **Davet gönder:** email and role (Kurum yöneticisi / Kurum çalışanı (EN: Provider manager / Provider staff); API OWNER / STAFF). The person gets a code by email, valid 7 days; they need a verified kurum account with the same email (doc 15). The plan limit is shown before inviting, not only as an error. The limit counts team members of both roles plus open invitations, so it is worded "ekip üyesi" (EN team members), and the list is headed "Ekip üyeleri".
+- Removing a member or changing a role: `ConfirmDialog`. The last owner can't leave or be demoted (409 `LAST_OWNER`): the page shows no "Rolü değiştir" on the only owner (there is no remove button on your own row either); the error text stays as a fallback.
 
 ## 4. Üyelik (`/panel/provider/membership`)
 
-`GET /providers/{id}/membership`. Shows the plan in words (Başlangıç, Profesyonel or Ücretsiz dönem), its state and end date, and what the plan allows (managers, courses, locations). Buying and renewing happen in the **App Store / Google Play**; the web page says where. While membership enforcement is off (until launch, doc 27) the page says "Lansmana kadar tüm özellikler açık."
+`GET /providers/{id}/membership`. Shows the plan in words (Başlangıç, Profesyonel or Ücretsiz dönem), its state (the row is left out when it would repeat the plan, as in the free period) and end date, and what the plan allows (team members, courses, locations). While enforcement is off the numbers read "1 kullanılıyor · lansmandan sonra en çok 10", not "1 / 10". Buying and renewing happen in the **App Store / Google Play**; the web page says where. While membership enforcement is off (until launch, doc 27) the page says "Lansmana kadar tüm özellikler açık."
 
 ## 5. Ayarlar (`/panel/provider/settings`, owner only)
 

@@ -84,6 +84,7 @@ src/
 
 - **English route paths and code; Turkish only in UI text (src/i18n).**
 - Views end in `View.vue`; components are PascalCase; composables `useX`.
+- **Roles in a kurum** (decided 2026-12-07): OWNER is shown as "Kurum yöneticisi" (EN "Provider manager"), STAFF as "Kurum çalışanı" (EN "Provider staff"); the sign-up account type PROVIDER_MANAGER is "Kurum hesabı" (EN "Provider account"). API values stay OWNER / STAFF / PROVIDER_MANAGER. The labels live in `t.provider.roles` and `t.common.typeProvider`; never write them in a template.
 - UI strings live in `src/i18n/tr.ts` and `en.ts` (same keys), not inline in templates. Turkish sentences address the user as **siz**; buttons stay short commands ("Giriş yap"). Route meta: `public`, `layout`, `providerOnly`, `guestOnly`.
 
 ## Run

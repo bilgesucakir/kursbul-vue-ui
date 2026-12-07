@@ -87,9 +87,9 @@ Also outside the menu: **Kurs ara** ([course-search.md](../tabs/course-search.md
 
 ## 5. Who can do what
 
-Owner decision 2026-12-06: an owner may open the account and hand the daily work to a teacher or coach as staff, so **staff can do almost everything**.
+Owner decision 2026-12-06: a Kurum yöneticisi (owner) may open the account and hand the daily work to a teacher or coach as Kurum çalışanı (staff), so **staff can do almost everything**.
 
-| | Owner (`OWNER`) | Staff (`STAFF`) |
+| | Kurum yöneticisi (`OWNER`) | Kurum çalışanı (`STAFF`) |
 |---|---|---|
 | Genel bakış, Kurslar (create, edit, delete), Başvurular, Mesajlar, İstatistikler | yes | yes |
 | Kurum › Bilgiler, Konumlar (edit) | yes | **yes** (API change needed: today `OWNER_ONLY`) |

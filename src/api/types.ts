@@ -122,9 +122,262 @@ export interface DeleteAccountRequest {
   code?: string
 }
 
+export type ProviderType = 'CLUB' | 'SCHOOL' | 'MUNICIPALITY' | 'INDIVIDUAL'
+export type ProviderRole = 'OWNER' | 'STAFF'
+export type DisabilityApproach = 'INCLUSIVE' | 'DISABILITY_SPECIFIC' | 'BOTH'
+export type DisabilityType = 'PHYSICAL' | 'VISUAL' | 'HEARING' | 'INTELLECTUAL' | 'AUTISM_SPECTRUM' | 'OTHER'
+
 /** The part of a provider the shell needs (the full answer has many more fields). */
 export interface ProviderSummary {
   id: string
+  name: string
+  /** The caller's own role; null for an admin who is not a member. */
+  myRole?: ProviderRole | null
+}
+
+export interface ImageResponse {
+  id: string
+  width: number
+  height: number
+  urls: { small: string; medium: string; large: string }
+}
+
+export interface KeyPerson {
+  id?: string
+  name: string
+  title: string | null
+  phone: string | null
+  email: string | null
+}
+
+/** Doc 15 `ProviderResponse`. */
+export interface Provider {
+  id: string
+  version: number
+  active: boolean
+  monthlySummaryEmail: boolean
+  providerType: ProviderType
+  name: string
+  description: string | null
+  phone: string | null
+  email: string | null
+  website: string | null
+  socialLinks: Record<string, string>
+  workingHoursText: string | null
+  ageMin: number | null
+  ageMax: number | null
+  activitiesText: string | null
+  activeAthleteCount: number | null
+  worksWithDisabilities: boolean | null
+  disabilityApproach: DisabilityApproach | null
+  disabilityTypes: DisabilityType[]
+  disabilityOtherText: string | null
+  staffExperienceText: string | null
+  disabilityNotes: string | null
+  keyPeople: KeyPerson[]
+  planCode: string
+  logo: ImageResponse | null
+  cover: ImageResponse | null
+  myRole: ProviderRole | null
+  completeness: { complete: boolean; missing: string[] }
+  createdAt: string
+  updatedAt: string
+}
+
+/** Doc 15 `ProviderRequest`: create and update (a full replace; `version` only on update). */
+export interface ProviderRequest {
+  version?: number
+  providerType: ProviderType
+  name: string
+  description?: string | null
+  phone?: string | null
+  email?: string | null
+  website?: string | null
+  socialLinks?: Record<string, string>
+  workingHoursText?: string | null
+  ageMin?: number | null
+  ageMax?: number | null
+  activitiesText?: string | null
+  activeAthleteCount?: number | null
+  worksWithDisabilities?: boolean | null
+  disabilityApproach?: DisabilityApproach | null
+  disabilityTypes?: DisabilityType[]
+  disabilityOtherText?: string | null
+  staffExperienceText?: string | null
+  disabilityNotes?: string | null
+  keyPeople?: { name: string; title?: string | null; phone?: string | null; email?: string | null }[]
+  /** Left out keeps the value; only an owner may change it (STAFF: 403 OWNER_ONLY). */
+  monthlySummaryEmail?: boolean
+}
+
+export interface ServiceArea {
+  districtId: number
+  districtName: string
+  cityId: number
+  cityName: string
+}
+
+export interface Member {
+  accountId: string
+  firstName: string
+  lastName: string
+  email: string
+  role: ProviderRole
+  joinedAt: string
+}
+
+export interface Invitation {
+  id: string
+  email: string
+  role: ProviderRole
+  expiresAt: string
+  createdAt: string
+}
+
+export type AccessibilityFeature =
+  | 'STEP_FREE_ACCESS'
+  | 'LIFT_OR_SINGLE_FLOOR'
+  | 'ACCESSIBLE_TOILET'
+  | 'ACCESSIBLE_CHANGING_ROOM'
+  | 'ACCESSIBLE_PARKING'
+
+export type TransitMode = 'METRO' | 'BUS' | 'TRAM' | 'FERRY' | 'TRAIN' | 'OTHER'
+export type Wheelchair = 'YES' | 'NO' | 'UNKNOWN'
+
+export interface TransitStop {
+  id: string
+  stopName: string
+  mode: TransitMode
+  lineRefs: string[]
+  distanceM: number | null
+  wheelchair: Wheelchair
+  source: 'MANUAL' | 'OSM' | 'GTFS'
+  confirmedByProvider: boolean
+}
+
+export interface TransitStopRequest {
+  stopName: string
+  mode: TransitMode
+  lineRefs: string[]
+  distanceM: number
+  wheelchair: Wheelchair
+  source: 'MANUAL' | 'OSM'
+}
+
+export interface TransitSuggestion {
+  name: string
+  mode: TransitMode
+  distanceM: number
+  lineRefs: string[]
+  wheelchair: Wheelchair
+  osmRef: string
+  alreadyAdded: boolean
+}
+
+export interface TransitSuggestions {
+  radiusM: number
+  suggestions: TransitSuggestion[]
+  attribution: string
+}
+
+/** Doc 15 `LocationResponse`. */
+export interface ProviderLocation {
+  id: string
+  version: number
+  label: string | null
+  addressLine: string | null
+  showExactAddress: boolean
+  districtId: number
+  districtName: string
+  cityId: number
+  cityName: string
+  neighborhoodId: number | null
+  neighborhoodName: string | null
+  latitude: number | null
+  longitude: number | null
+  hasCoordinates: boolean
+  primary: boolean
+  accessibility: Partial<Record<AccessibilityFeature, boolean>>
+  otherAccessibilityText: string | null
+  transitStops: TransitStop[]
+  photos: ImageResponse[]
+  createdAt: string
+  updatedAt: string
+}
+
+/** Doc 15 `LocationRequest` (create and update; a full replace, `version` on update). */
+export interface LocationRequest {
+  version?: number
+  label?: string | null
+  addressLine?: string | null
+  districtId: number
+  neighborhoodId: number
+  latitude?: number | null
+  longitude?: number | null
+  showExactAddress: boolean
+  primary: boolean
+  accessibility: Record<AccessibilityFeature, boolean>
+  otherAccessibilityText?: string | null
+}
+
+export interface GeocodeCandidate {
+  lat: number
+  lng: number
+  label: string
+  precision: 'HOUSE' | 'STREET' | 'NEIGHBORHOOD' | 'DISTRICT'
+}
+
+export interface GeocodeResult {
+  candidates: GeocodeCandidate[]
+  attribution: string
+}
+
+export type MembershipState = 'FREE_PERIOD' | 'ACTIVE' | 'GRACE' | 'NONE'
+
+export interface Entitlement {
+  key: string
+  enabled: boolean
+  limit: number | null
+  used: number | null
+}
+
+/** Doc 27 `GET /providers/{id}/membership`. */
+export interface Membership {
+  state: MembershipState
+  planCode: string
+  freePeriodEndsAt: string | null
+  expiresAt: string | null
+  source: 'APP_STORE' | 'GOOGLE_PLAY' | 'FREE_PERIOD' | null
+  autoRenew: boolean | null
+  purchasedByYou: boolean
+  entitlements: Entitlement[]
+  enforce: boolean
+  purchaseHint: string
+}
+
+/** Re-authentication for deleting a provider: the password, or the 6-digit code from `deletion-code`. */
+export interface DeleteProviderRequest {
+  password?: string
+  code?: string
+}
+
+export interface City {
+  id: number
+  slug: string
+  name: string
+  plateCode: number
+}
+
+export interface District {
+  id: number
+  slug: string
+  name: string
+  centroid: { lat: number; lon: number } | null
+}
+
+export interface Neighborhood {
+  id: number
+  slug: string
   name: string
 }
 

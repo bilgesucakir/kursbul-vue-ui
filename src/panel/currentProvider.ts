@@ -9,6 +9,7 @@ import { ApiError } from '@/api/client'
 import type { ProviderSummary } from '@/api/types'
 import { session } from '@/auth/session'
 import { errorMessage } from '@/i18n'
+import type { ProviderRole } from '@/api/types'
 
 const state = reactive({
   status: 'idle' as 'idle' | 'loading' | 'ready' | 'error',
@@ -57,10 +58,19 @@ async function load(): Promise<void> {
 // A different account (or a logout) must never see the previous provider.
 watch(() => session.state.accountId, reset)
 
+const current = computed(() => state.providers.find((p) => p.id === state.selectedId) ?? null)
+
 export const currentProvider = {
   state,
-  current: computed(() => state.providers.find((p) => p.id === state.selectedId) ?? null),
+  current,
+  /** The caller's role in the selected kurum (null while unknown). */
+  role: computed<ProviderRole | null>(() => current.value?.myRole ?? null),
   load,
+  /** After a rename on Bilgiler the side menu shows the new name without another request. */
+  setName(id: string, name: string): void {
+    const p = state.providers.find((x) => x.id === id)
+    if (p) p.name = name
+  },
   select(id: string): void {
     if (state.providers.some((p) => p.id === id)) state.selectedId = id
   },

@@ -26,6 +26,7 @@ Wrangler is **not** in `package.json`; Cloudflare's build runs `npx wrangler dep
    | `VITE_GOOGLE_CLIENT_ID` | the Google OAuth web client id |
    | `VITE_APPLE_CLIENT_ID` | `com.kursbul.web` |
    | `VITE_APPLE_REDIRECT_URI` | `https://kursbul.app/auth/apple/callback` |
+   | `VITE_MAP_PMTILES_URL` | the public address of the basemap file on R2, e.g. `https://maps.kursbul.app/turkey.pmtiles` (leave unset until the file exists: the map is then replaced by the coordinates as text) |
    | `NODE_VERSION` | `22` (Vite 8 wants Node 22.18 or newer; `24` also works) |
 
    If a build already ran without them, add the variables and retry the build: changing a variable does not rebuild by itself.
@@ -60,5 +61,16 @@ Cloudflare builds every branch and pull request too and runs `npx wrangler previ
 | Build fails on engines / syntax | `NODE_VERSION` not set or below 22.18. |
 
 ## Content-Security-Policy
+
+### Map (UI 3, 2026-12-07)
+
+The map on Kurum > Konumlar (MapLibre GL 6.21.0 + PMTiles 4.5.0, own chunk, loaded only when a location form opens) needed two changes in `public/_headers`:
+
+| Change | Why |
+|---|---|
+| `worker-src 'self' blob:` (new) | MapLibre draws tiles in a Web Worker it starts from a blob address. No `unsafe-eval`, no wildcard. |
+| `blob:` added to `img-src` | MapLibre hands marker and tile bitmaps around as blob addresses. `https:` and `data:` were already allowed. |
+
+**One line to add when the basemap file is on R2** (not derivable now, the address does not exist yet): add the file's exact origin, nothing broader, to `connect-src`, for example `connect-src 'self' https://api.kursbul.app https://maps.kursbul.app ...`. PMTiles reads the file with HTTP Range requests, so the bucket (or its custom domain) also needs a CORS rule: allowed origin `https://kursbul.app`, method `GET`, allowed header `Range`, exposed header `Content-Range`, `ETag`. Then set `VITE_MAP_PMTILES_URL` and rebuild. The map has no text labels (no font source decided yet).
 
 The header lives in `public/_headers`. Google Identity Services and Apple JS are the only third-party origins allowed. If a new third-party script, frame or API origin is ever needed, ask first and update both `_headers` and this page. The first rollout is enforcing (not report-only); watch the console on the first test.
