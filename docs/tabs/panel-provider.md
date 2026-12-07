@@ -24,22 +24,35 @@ Shown when the manager has no kurum (provider.md section 6). A short form: kurum
 A link at the top: "Kurum sayfanızı görün" (the public page, new tab).
 
 
-### 1a. Çalışma saatleri picker (owner decision 2026-12-07, planned; waits for the API step in API STATUS "Next steps" 7)
+### 1a. Çalışma saatleri picker (owner decision 2026-12-07, **built 2026-12-07**)
 
-Today a free text field. It becomes **7 days + a holiday flag**:
+Was a free text field. It is now **7 days + a holiday flag** (API doc 15 "Working hours"; `workingHours` in the kurum request and answer):
 
 ```
+Çalışma saatleri
+  Henüz eklenmedi                  [Çalışma saatlerini ekle]      (until hours exist)
+
 Günler:  (•) Hafta içi   ( ) Hafta sonu   ( ) Her gün   ( ) Özel seçim
-  Pzt–Cuma   [08:00] – [17:00]
-Özel seçim: every day with its own tick and range (an unticked day is "Kapalı")
-[✓] Resmi tatillerde kapalı
-Ek not (isteğe bağlı): [ Arife günleri 13:00'e kadar ]
+  Pazartesi–Cuma   Açılış saati [08:00]   Kapanış saati [17:00]
+Özel seçim: 7 rows, each  Pazartesi  [x] Açık  [08:00] – [17:00]   or   Cumartesi  [ ] Açık  Kapalı
+[x] Resmi tatillerde kapalıyız
+Kurum sayfanızda şöyle görünür:  Hafta içi 08:00–17:00 / Hafta sonu kapalı / Resmi tatillerde kapalı
+Ek not (isteğe bağlı): [ Arife günleri 13:00’e kadar ]
 ```
 
-- Hafta içi / Hafta sonu / Her gün: one range fills those days. Changing one day switches to Özel seçim with the values kept.
-- One time range per day. Closing time after opening time.
-- Examples it must cover: "hafta içi her gün 8–17"; "Pzt–Salı 10–16, Çrş–Cuma 12–18, Cumartesi 8–12"; "her gün 12–18, resmi tatiller hariç".
-- The kurum page shows it as text, e.g. "Hafta içi 08:00–17:00 · Resmi tatillerde kapalı".
+- Hafta içi / Hafta sonu / Her gün: one range fills those days. Özel seçim: every day with its own tick and range (an unticked day is "Kapalı"). One time range per day; closing time after opening time.
+- Examples it covers: "hafta içi her gün 8–17" (Hafta içi), "Pzt–Salı 10–16, Çrş–Cuma 12–18, Cumartesi 8–12" (Özel seçim), "her gün 12–18, resmi tatiller hariç" (Her gün, holiday tick on).
+- The old free text is now the optional **Ek not** under the picker (still at most 300).
+
+**Built** (`WorkingHoursPicker.vue`, rules in `src/panel/workingHours.ts`, used on `ProviderInfoView`). Decisions where this page was silent:
+1. **The mode is never stored.** The API only has the 7 days. When hours are loaded the mode is detected: Hafta içi = Mon–Fri open with one shared range and Sat–Sun closed; Hafta sonu the other way round; Her gün = all 7 open with one range; anything else is Özel seçim (also "all closed"). A Özel seçim that happens to look like a shortcut is shown as the shortcut after the next load.
+2. **No hours yet:** the page says "Henüz eklenmedi" and offers "Çalışma saatlerini ekle", which opens Hafta içi 09:00–18:00 with the holiday tick on. Until it is pressed the PUT leaves `workingHours` out, so the stored hours are kept (API rule). Once saved, the hours can only be changed (the API has no clearing for the owner); there is no clear button. Before the first save a quiet "Vazgeç" takes the picker back to "Henüz eklenmedi".
+3. **Switching modes:** shortcut to Özel seçim keeps the values (the days are written out); Özel seçim to a shortcut takes the first open day's range, or 09:00–18:00 when no day is open; shortcut to shortcut keeps the range. A closed day keeps its times in the form, so ticking it again brings them back; they are not sent.
+4. **Checks:** an open day needs both times and closing after opening (the shortcut range is checked the same way). "At least one open day" is not a rule: the shortcuts always have open days, and Özel seçim with every day closed is allowed (the API allows it). Errors sit under the field (shortcut) or under the row of the day (Özel seçim), the same pattern as the course schedule. `WORKING_HOURS_INVALID` (400) is shown with our own text under the picker.
+5. **Holiday wording:** "Resmi tatillerde kapalıyız" for the tick (the kurum speaking); the summary says "Resmi tatillerde kapalı" or, when unticked, "Resmi tatillerde açık".
+6. **Summary text** (`hoursSummary`, shown under the picker as "Kurum sayfanızda şöyle görünür"; the public kurum page is UI 6 and can reuse it): one line for each run of days with the same range, then the holiday line. Run names: Hafta içi (exactly Mon–Fri), Hafta sonu (exactly Sat–Sun), Her gün (all 7), a single day by its full name (Cumartesi), otherwise short names with an en dash (Pzt–Sal, Çar–Cum). Closed runs read "Pazar kapalı". Lines are shown on separate lines, or joined with ", " by `hoursSummaryText` (not the "·" of the old sketch). Short names: Pzt Sal Çar Per Cum Cmt Paz (the owner's "Çrş" was normalised to the usual "Çar").
+7. **No unsaved-changes bar on this page yet:** Bilgiler has the Kaydet button (top and bottom) but not the sticky "Kaydedilmemiş değişiklikler var / Vazgeç / Kaydet" bar of the course page. The hours are part of the form, the PUT and the `version` handling (the saved answer refills the form, the next save uses the new version). `hoursSnapshot` is ready for such a bar.
+
 ## 2. Konumlar (`/panel/provider/locations`)
 
 ```

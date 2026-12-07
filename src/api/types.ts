@@ -150,6 +150,22 @@ export interface KeyPerson {
   email: string | null
 }
 
+export type WeekdayName = 'MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY' | 'SATURDAY' | 'SUNDAY'
+
+/** One day of the working hours (doc 15): an open day has both times ("HH:mm"), a closed day has none. */
+export interface WorkingHoursDay {
+  day: WeekdayName
+  open: boolean
+  opensAt: string | null
+  closesAt: string | null
+}
+
+/** The seven days, Monday to Sunday, and whether the kurum is closed on public holidays (doc 15 "Working hours"). */
+export interface WorkingHours {
+  days: WorkingHoursDay[]
+  publicHolidaysClosed: boolean
+}
+
 /** Doc 15 `ProviderResponse`. */
 export interface Provider {
   id: string
@@ -163,6 +179,9 @@ export interface Provider {
   email: string | null
   website: string | null
   socialLinks: Record<string, string>
+  /** Null until the kurum adds hours. */
+  workingHours: WorkingHours | null
+  /** The optional note next to the hours ("Ek not"). */
   workingHoursText: string | null
   ageMin: number | null
   ageMax: number | null
@@ -194,6 +213,8 @@ export interface ProviderRequest {
   email?: string | null
   website?: string | null
   socialLinks?: Record<string, string>
+  /** Left out or null keeps the stored hours (the owner's update cannot clear them). */
+  workingHours?: WorkingHours | null
   workingHoursText?: string | null
   ageMin?: number | null
   ageMax?: number | null

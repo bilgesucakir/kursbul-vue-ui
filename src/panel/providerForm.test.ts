@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Provider } from '@/api/types'
+import type { Provider, WeekdayName } from '@/api/types'
 import { setLang, t } from '@/i18n'
 import {
   allowsKeyPeople,
@@ -12,6 +12,7 @@ import {
   validateNewProvider,
   validateProvider,
 } from './providerForm'
+import { startHours } from './workingHours'
 
 setLang('tr')
 
@@ -183,7 +184,7 @@ describe('providerToForm', () => {
     const p: Provider = {
       id: 'p1', version: 2, active: true, monthlySummaryEmail: false, providerType: 'SCHOOL', name: 'Demo Okul',
       description: 'Hakkında', phone: '+905321234567', email: 'a@b.co', website: 'https://ornek.com',
-      socialLinks: { instagram: 'https://instagram.com/demo' }, workingHoursText: 'Hafta içi', ageMin: 6, ageMax: 16,
+      socialLinks: { instagram: 'https://instagram.com/demo' }, workingHours: null, workingHoursText: 'Hafta içi', ageMin: 6, ageMax: 16,
       activitiesText: 'Yüzme', activeAthleteCount: 120, worksWithDisabilities: true, disabilityApproach: 'BOTH',
       disabilityTypes: ['VISUAL', 'OTHER'], disabilityOtherText: 'X', staffExperienceText: 'Deneyim', disabilityNotes: 'Not',
       keyPeople: [{ id: 'k1', name: 'Ayşe', title: 'Müdür', phone: '0532', email: 'k@b.co' }],
@@ -200,6 +201,50 @@ describe('providerToForm', () => {
     })
   })
 })
+
+describe('working hours in the kurum form', () => {
+  const days = (open: boolean[]) =>
+    ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'].map((day, i) => ({
+      day: day as WeekdayName,
+      open: open[i]!,
+      opensAt: open[i] ? '08:00' : null,
+      closesAt: open[i] ? '17:00' : null,
+    }))
+  const weekdays = { days: days([true, true, true, true, true, false, false]), publicHolidaysClosed: true }
+
+  it('leaves workingHours out of the request while the kurum has none and added none (the API then keeps the stored hours)', () => {
+    const r = formToRequest(valid(), { version: 3, role: 'OWNER' })
+    expect('workingHours' in r).toBe(false)
+    expect(JSON.stringify(r)).not.toContain('workingHours"')
+  })
+
+  it('sends all seven days and the holiday flag once hours are added or loaded', () => {
+    const f = valid()
+    startHours(f.hours)
+    const r = formToRequest(f, { version: 3, role: 'OWNER' })
+    expect(r.workingHours?.days).toHaveLength(7)
+    expect(r.workingHours?.days[0]).toEqual({ day: 'MONDAY', open: true, opensAt: '09:00', closesAt: '18:00' })
+    expect(r.workingHours?.days[5]).toEqual({ day: 'SATURDAY', open: false, opensAt: null, closesAt: null })
+    expect(r.workingHours?.publicHolidaysClosed).toBe(true)
+  })
+
+  it('keeps stored hours when the form is saved unchanged, and the note separately', () => {
+    const p = { workingHours: weekdays, workingHoursText: 'Arife günleri 13:00’e kadar' } as Provider
+    const f = providerToForm({ ...({} as Provider), ...p, name: 'X', providerType: 'CLUB', monthlySummaryEmail: true })
+    const r = formToRequest(f, { role: 'OWNER' })
+    expect(r.workingHours).toEqual(weekdays)
+    expect(r.workingHoursText).toBe('Arife günleri 13:00’e kadar')
+  })
+
+  it('stops the save with a field error when a time is wrong, and only then', () => {
+    const f = valid()
+    expect(validateProvider(f)).toEqual({})
+    startHours(f.hours)
+    expect(validateProvider(f)).toEqual({})
+    f.hours.range.closesAt = '08:00'
+    expect(validateProvider(f)['hours.range']).toBe(t.provider.hours.v.order)
+  })
+})
 
 describe('fieldForProviderErrorCode', () => {
   it('puts the API refusals next to their fields', () => {
@@ -207,6 +252,7 @@ describe('fieldForProviderErrorCode', () => {
     expect(fieldForProviderErrorCode('INVALID_PHONE')).toBe('phone')
     expect(fieldForProviderErrorCode('INVALID_URL')).toBe('website')
     expect(fieldForProviderErrorCode('INVALID_AGE_RANGE')).toBe('ageMax')
+    expect(fieldForProviderErrorCode('WORKING_HOURS_INVALID')).toBe('hours')
     expect(fieldForProviderErrorCode('STALE_VERSION')).toBeNull()
   })
 })
