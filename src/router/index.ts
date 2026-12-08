@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory, START_LOCATION } from 'vue-router'
+import { isStaleChunkError } from './staleChunk'
 import type { RouteRecordRaw } from 'vue-router'
 import { nextTick, ref } from 'vue'
 import { session } from '@/auth/session'
@@ -219,6 +220,10 @@ router.afterEach((to, from, failure) => {
   })
 })
 
-router.onError(() => {
+// After a deploy, an open tab still asks for the old page files, which no longer exist.
+// Load the page fresh instead (the sign-in survives in sessionStorage). Not on the first
+// navigation, so a real outage cannot cause a reload loop.
+router.onError((error, to, from) => {
   navigating.value = false
+  if (from !== START_LOCATION && isStaleChunkError(error)) window.location.assign(to.fullPath)
 })
