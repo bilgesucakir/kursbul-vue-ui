@@ -45,3 +45,11 @@ export function visibleProviderPages(role: Role): ProviderPage[] {
 export function canManageCourses(role: Role): boolean {
   return role === 'OWNER' || role === 'STAFF'
 }
+
+/**
+ * Add, edit, end enrolments, answer joins and set join codes: owners and staff both (API docs 30 and 31, `isProviderMember`).
+ * Writes also need the plan feature STUDENT_MANAGEMENT (see `studentWritesAllowed`); the API answers 403 for either.
+ */
+export function canManageStudents(role: Role): boolean {
+  return role === 'OWNER' || role === 'STAFF'
+}

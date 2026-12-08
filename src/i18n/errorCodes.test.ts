@@ -28,6 +28,40 @@ const CODES = [
   'OTHER_FEES_REQUIRED', 'OTHER_FEES_INCONSISTENT', 'INVALID_DISCOUNT', 'DISCOUNT_INCONSISTENT', 'DISCOUNT_ON_FREE_COURSE',
 ]
 
+/** The codes of the student, enrolment and join code screens (API docs 30 and 31). */
+const STUDENT_CODES = [
+  'PLAN_FEATURE_NOT_INCLUDED', 'STUDENT_NOT_FOUND', 'ENROLMENT_NOT_FOUND', 'INVALID_BIRTH_DATE', 'GUARDIAN_REQUIRED', 'STUDENT_CONTACT_ADULT_ONLY',
+  'AGE_OUT_OF_RANGE', 'GENDER_REQUIRED', 'GENDER_MISMATCH', 'GRADE_REQUIRED', 'GRADE_OUT_OF_RANGE', 'INVALID_START_DATE', 'INVALID_END_DATE',
+  'INVALID_FIRST_DUES_PERIOD', 'PERSONAL_AMOUNT_ON_FREE_COURSE', 'COURSE_FULL', 'NO_ACTIVE_DISCOUNT', 'ALREADY_ENROLLED', 'STUDENT_PASSIVE',
+  'ENROLMENT_ALREADY_ENDED', 'ENROLMENT_FROM_APPLICATION', 'STUDENT_HAS_APPLICATION_ENROLMENTS', 'STUDENT_FROM_APPLICATION', 'STUDENT_NOT_MANUAL',
+  'COURSE_HAS_STUDENTS', 'STUDENT_HAS_EQUIPMENT_OUT', 'JOIN_CODE_NOT_FOUND', 'JOIN_NOT_FOUND', 'JOIN_NOT_PENDING', 'JOIN_CODE_EXPIRY_INVALID',
+  'JOIN_CODE_EXPIRY_TOO_FAR', 'JOIN_CODE_UNAVAILABLE', 'STUDENT_LINKED_TO_OTHER_ACCOUNT',
+  // already mapped for other screens, used here too
+  'FORBIDDEN', 'VALIDATION_FAILED', 'INVALID_REQUEST', 'STALE_VERSION', 'INVALID_PHONE', 'COURSE_NOT_FOUND', 'COURSE_ARCHIVED',
+]
+
+describe('error codes of the student screens', () => {
+  it('each has our own text in Turkish and English', () => {
+    for (const c of STUDENT_CODES) {
+      expect(tr.errors.byCode[c], c).toBeTruthy()
+      expect(en.errors.byCode[c], c).toBeTruthy()
+    }
+  })
+
+  it('the plan code and the discount code are said in words, never with the server text', () => {
+    setLang('tr')
+    for (const code of ['PLAN_FEATURE_NOT_INCLUDED', 'NO_ACTIVE_DISCOUNT', 'STUDENT_FROM_APPLICATION']) {
+      expect(errorMessage(new ApiError(409, code, 'server text'))).toBe(t.errors.byCode[code])
+    }
+    expect(errorMessage(new ApiError(403, 'PLAN_FEATURE_NOT_INCLUDED', 'x'))).toContain('Profesyonel')
+  })
+
+  it('English never says Kurum', () => {
+    const all = JSON.stringify(en.students) + STUDENT_CODES.map((c) => en.errors.byCode[c]).join(' ')
+    expect(all).not.toMatch(/Kurum/)
+  })
+})
+
 describe('error codes of the Kurum pages', () => {
   it('each has our own text in Turkish and English', () => {
     for (const c of CODES) {

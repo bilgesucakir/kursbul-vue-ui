@@ -36,7 +36,7 @@ Bilgiler   Program ve ücret   Başvurular 3   Üyeler 12   Kurs alanı
 | Bilgiler | `/panel/courses/:id` | name, type and branch, format, description, ages or grades (Eğitim), gender / para / tryout / health report (sports only), level, place (venue, home visit, outdoors, online, to be agreed), accessibility approach. |
 | Program ve ücret | `/panel/courses/:id/schedule` | period (all year, seasonal, fixed), dates, schedule slots (1–21, day and times), capacity, free or price with billing period, price notes, **İndirim** (section 3a), equipment answers, other fees (names only) |
 | Başvurular | `/panel/courses/:id/applications` | this course's applications, the same list as [panel-applications.md](panel-applications.md) with the course filter fixed |
-| Üyeler | `/panel/courses/:id/members` | accepted people; "Kurstan çıkar" (`remove`, note optional, shown to the person) |
+| Üyeler | `/panel/courses/:id/members` | **Built in UI 12a:** the course's students, the **Katılım kodu** and the **Bekleyen katılımlar**, see [panel-students.md](panel-students.md) section 5. The label shows the number of pending joins ("Üyeler 3"). Accepted applications and "Kurstan çıkar" (`remove`, note optional, shown to the person) come with UI 7 |
 | Kurs alanı | `/panel/courses/:id/space` | announcements (write, pin, edit, delete) and events; members read them (doc 20) |
 
 ## 3. The form (create and edit)
@@ -85,3 +85,7 @@ Where the built page differs from the plan above, or a choice was made:
 - **Save bar:** sticky at the bottom while there is anything unsaved (Vazgeç, Kaydet). Leaving the page with unsaved input does not ask (only deleting asks, DESIGN.md).
 - **Archived courses** are read only (the API answers `COURSE_ARCHIVED`); duplicating still works.
 - **Permissions:** owners and staff can do everything here (`canManageCourses`); the API decides.
+
+## 6. Üyeler tab (UI 12a, 2026-12-08, not yet browser-checked)
+
+The tab is no longer a placeholder. It lists the students with an open enrolment, holds the join code (create with an end date up to 180 days, copy, on / off, renew) and the pending joins (accept by matching or creating, reject with a reason), and says that giving the code to the velis is the kurum's job. The number of pending joins is read with one request (`course-joins?courseId=&status=PENDING&size=1`) when the course loads and after each answer. Writes need the plan feature `STUDENT_MANAGEMENT`; without it the tab shows a calm notice and no write buttons. Details and decisions: [panel-students.md](panel-students.md). The course page now also gives its saved course to the tabs (`course` in `src/panel/courseEditor.ts`) and its pending count (`src/panel/joinCount.ts`). Başvurular and Kurs alanı are still "Çok yakında".

@@ -626,3 +626,190 @@ export interface Branch {
   featured: boolean
   subBranches: SubBranch[]
 }
+
+// ---- Students, enrolments and course join codes (API docs 30 and 31) ----
+
+export type Gender = 'MALE' | 'FEMALE'
+export type GuardianRelationship = 'MOTHER' | 'FATHER' | 'LEGAL_GUARDIAN'
+export type StudentStatus = 'ACTIVE' | 'PASSIVE'
+/** Where a student or an enrolment came from. `appliedViaApp` is true only for APPLICATION. */
+export type StudentSource = 'APPLICATION' | 'MANUAL' | 'JOIN_CODE'
+export type StudentSort = 'NAME_ASC' | 'NAME_DESC' | 'NEWEST'
+export type CourseJoinStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'WITHDRAWN' | 'EXPIRED'
+
+/** The shape every paged answer of the API shares. */
+export interface Paged<T> {
+  items: T[]
+  page: number
+  size: number
+  totalElements: number
+  totalPages: number
+}
+
+export interface CourseRef {
+  id: string
+  name: string
+}
+
+/** One row of the student list (`StudentSummaryResponse`). */
+export interface StudentSummary {
+  id: string
+  firstName: string
+  lastName: string
+  /** "yyyy-MM-dd". */
+  birthDate: string
+  age: number
+  status: StudentStatus
+  source: StudentSource
+  appliedViaApp: boolean
+  /** A linked app account exists (never which one). */
+  linkedToAccount: boolean
+  openCourses: CourseRef[]
+  createdAt: string
+}
+
+/** `EnrolmentResponse`. Dates are "yyyy-MM-dd"; `personalAmount` is null when the course price applies. */
+export interface Enrolment {
+  id: string
+  courseId: string
+  courseName: string
+  startDate: string
+  endDate: string | null
+  open: boolean
+  source: StudentSource
+  /** Set when an application opened it: such an enrolment is ended by the application (409 ENROLMENT_FROM_APPLICATION). */
+  applicationId: string | null
+  firstDuesPeriodStart: string | null
+  personalAmount: number | null
+  createdAt: string
+}
+
+/** `StudentResponse`. */
+export interface Student {
+  id: string
+  version: number
+  firstName: string
+  lastName: string
+  birthDate: string
+  age: number
+  gender: Gender | null
+  schoolGrade: number | null
+  guardianFirstName: string | null
+  guardianLastName: string | null
+  guardianPhone: string | null
+  guardianEmail: string | null
+  guardianRelationship: GuardianRelationship | null
+  studentPhone: string | null
+  studentEmail: string | null
+  note: string | null
+  status: StudentStatus
+  appliedViaApp: boolean
+  source: StudentSource
+  linkedToAccount: boolean
+  enrolments: Enrolment[]
+  createdAt: string
+  updatedAt: string
+}
+
+/** The editable fields of a student (`StudentCreateRequest` / `StudentUpdateRequest`). No health data. Empty values are sent as null. */
+export interface StudentFields {
+  firstName: string
+  lastName: string
+  birthDate: string
+  gender: Gender | null
+  schoolGrade: number | null
+  guardianFirstName: string | null
+  guardianLastName: string | null
+  guardianPhone: string | null
+  guardianEmail: string | null
+  guardianRelationship: GuardianRelationship | null
+  studentPhone: string | null
+  studentEmail: string | null
+  note: string | null
+}
+
+export interface StudentCreateRequest extends StudentFields {
+  /** At most 20. They start today; for another start date or the kept discount enrol one by one afterwards. */
+  courseIds?: string[]
+}
+
+export interface StudentUpdateRequest extends StudentFields {
+  version: number
+}
+
+export interface EnrolRequest {
+  courseId: string
+  startDate?: string
+  firstDuesPeriodStart?: string | null
+  keepDiscountedPrice?: boolean
+}
+
+/** A full replace: `null` clears the first dues period and the personal amount. */
+export interface EnrolmentUpdateRequest {
+  startDate: string
+  firstDuesPeriodStart: string | null
+  personalAmount: number | null
+}
+
+/** `GET /providers/{id}/courses/{courseId}/join-code`. `usable` = enabled and not past its end date. */
+export interface JoinCode {
+  code: string
+  expiresAt: string
+  enabled: boolean
+  usable: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export interface JoinCodeRequest {
+  /** An instant (ISO 8601): required, in the future, at most 180 days ahead. */
+  expiresAt: string
+  enabled?: boolean
+}
+
+export type JoinMatchReason = 'NAME_AND_BIRTH_DATE' | 'GUARDIAN_PHONE' | 'ACCOUNT_EMAIL'
+
+export interface JoinSuggestedMatch {
+  studentId: string
+  firstName: string
+  lastName: string
+  birthDate: string
+  status: StudentStatus
+  matchedBy: JoinMatchReason[]
+  linkedToAccount: boolean
+  /** False for a student linked to another account or a PASSIVE one. */
+  matchable: boolean
+}
+
+export interface JoinGuardian {
+  firstName: string | null
+  lastName: string | null
+  phone: string | null
+  relationship: GuardianRelationship | null
+}
+
+/** `ProviderCourseJoinResponse`. `requesterName` is the profile name of the account, never an email. */
+export interface CourseJoin {
+  id: string
+  courseId: string
+  courseName: string
+  status: CourseJoinStatus
+  requesterName: string
+  studentFirstName: string
+  studentLastName: string
+  studentBirthDate: string
+  studentAge: number
+  studentGender: Gender | null
+  studentGrade: number | null
+  guardian: JoinGuardian | null
+  studentId: string | null
+  rejectReason: string | null
+  createdAt: string
+  decidedAt: string | null
+  suggestedMatches: JoinSuggestedMatch[]
+}
+
+export interface AcceptJoinRequest {
+  studentId?: string
+  keepDiscountedPrice?: boolean
+}

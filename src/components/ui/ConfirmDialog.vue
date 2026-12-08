@@ -2,7 +2,7 @@
 /**
  * The one "are you sure" in the app: deleting. A native <dialog> opened with showModal(), so focus stays
  * inside and Esc closes it. The title names the item, the text says what goes with it.
- * The parent owns `open` and reacts to `confirm` and `cancel`.
+ * The parent owns `open` and reacts to `confirm` and `cancel`. The default slot holds an optional extra field (the reason of a rejection).
  */
 import { onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { t } from '@/i18n'
@@ -62,6 +62,7 @@ function onClick(e: MouseEvent): void {
     <div class="confirm-body">
     <h2 :id="titleId" class="confirm-title">{{ title }}</h2>
     <p :id="textId">{{ text }}</p>
+    <slot />
     <p v-if="!undoable" class="confirm-warning">{{ t.dialog.irreversible }}</p>
     <div class="btn-row confirm-actions">
       <button type="button" class="btn danger" :disabled="busy" @click="emit('confirm')">

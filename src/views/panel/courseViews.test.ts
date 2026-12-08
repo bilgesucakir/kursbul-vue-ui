@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { ApiError } from '@/api/client'
 import { courseApi } from '@/api/courses'
+import { courseJoinApi } from '@/api/courseJoins'
 import { currentProvider } from '@/panel/currentProvider'
 import { setLang, t } from '@/i18n'
 import CoursesView from './CoursesView.vue'
@@ -14,6 +15,7 @@ import CoursePlaceholderTab from './course/CoursePlaceholderTab.vue'
 vi.mock('@/api/courses', () => ({
   courseApi: { list: vi.fn(), get: vi.fn(), create: vi.fn(), update: vi.fn(), publish: vi.fn(), setAccepting: vi.fn() },
 }))
+vi.mock('@/api/courseJoins', () => ({ courseJoinApi: { list: vi.fn(async () => ({ items: [], page: 0, size: 1, totalElements: 0, totalPages: 0 })) } }))
 vi.mock('@/api/providers', () => ({
   providerApi: { get: vi.fn(async () => ({ providerType: 'CLUB' })), locations: vi.fn(async () => []) },
 }))
@@ -151,6 +153,14 @@ describe('one course', () => {
     await router.push('/panel/courses/c1/applications')
     await flushPromises()
     expect(w.text()).toContain(t.placeholder.title)
+  })
+
+  it('the Üyeler tab shows how many joins wait, asking only for this course', async () => {
+    vi.mocked(courseApi.get).mockResolvedValue(course() as never)
+    vi.mocked(courseJoinApi.list).mockResolvedValueOnce({ items: [], page: 0, size: 1, totalElements: 3, totalPages: 3 })
+    const { w } = await mountCourse('/panel/courses/c1')
+    expect(courseJoinApi.list).toHaveBeenCalledWith('p1', { courseId: 'c1', status: 'PENDING', size: 1 })
+    expect(w.findAll('nav[aria-label] a').map((a) => a.text())).toContain(`${t.courses.tabs.members} 3`)
   })
 
   it('a published course offers to close applications', async () => {

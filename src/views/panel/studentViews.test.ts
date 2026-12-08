@@ -1,0 +1,597 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { ref } from 'vue'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import { ApiError } from '@/api/client'
+import { courseApi } from '@/api/courses'
+import { courseJoinApi } from '@/api/courseJoins'
+import { providerApi } from '@/api/providers'
+import { studentApi } from '@/api/students'
+import { COURSE_EDITOR } from '@/panel/courseEditor'
+import { currentProvider } from '@/panel/currentProvider'
+import { setLang, t } from '@/i18n'
+import StudentsView from './StudentsView.vue'
+import StudentNewView from './StudentNewView.vue'
+import StudentView from './StudentView.vue'
+import CourseMembersTab from './course/CourseMembersTab.vue'
+
+vi.mock('@/api/students', async (original) => ({
+  ...(await original<typeof import('@/api/students')>()),
+  studentApi: {
+    list: vi.fn(), get: vi.fn(), create: vi.fn(), update: vi.fn(), setStatus: vi.fn(), remove: vi.fn(), enrol: vi.fn(),
+    endEnrolment: vi.fn(), updateEnrolment: vi.fn(),
+  },
+}))
+vi.mock('@/api/courses', () => ({ courseApi: { list: vi.fn() } }))
+vi.mock('@/api/courseJoins', () => ({
+  courseJoinApi: { getCode: vi.fn(), saveCode: vi.fn(), renewCode: vi.fn(), list: vi.fn(), count: vi.fn(), accept: vi.fn(), reject: vi.fn() },
+}))
+vi.mock('@/api/providers', () => ({ providerApi: { membership: vi.fn() } }))
+
+setLang('tr')
+
+// jsdom has no modal dialog: a minimal stand-in so ConfirmDialog can open
+HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+  this.setAttribute('open', '')
+}
+HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+  this.removeAttribute('open')
+}
+
+const page = { template: '<div />' }
+
+function setProvider(role: 'OWNER' | 'STAFF' = 'OWNER') {
+  currentProvider.state.providers = [{ id: 'p1', name: 'Demo', myRole: role }]
+  currentProvider.state.selectedId = 'p1'
+}
+
+/** A plan with or without student management; `enforce` false counts as Pro. */
+function plan(included: boolean, enforce = true) {
+  vi.mocked(providerApi.membership).mockResolvedValue({
+    enforce,
+    entitlements: [{ key: 'STUDENT_MANAGEMENT', enabled: included, limit: null, used: null }],
+  } as never)
+}
+
+const course = (over: Record<string, unknown> = {}) => ({
+  id: 'c1', name: 'Kız Voleybol Okulu', status: 'PUBLISHED', free: false, priceAmount: 1200, billingPeriod: 'MONTHLY',
+  hasActiveDiscount: false, discountedPriceAmount: null, ...over,
+})
+const pageOf = <T>(items: T[]) => ({ items, page: 0, size: 20, totalElements: items.length, totalPages: 1 })
+
+const row = (over: Record<string, unknown> = {}) => ({
+  id: 's1', firstName: 'Ayşe', lastName: 'Yılmaz', birthDate: '2014-05-01', age: 12, status: 'ACTIVE', source: 'MANUAL',
+  appliedViaApp: false, linkedToAccount: false, openCourses: [{ id: 'c1', name: 'Kız Voleybol Okulu' }], createdAt: '2026-12-01T10:00:00Z', ...over,
+})
+
+const enrolment = (over: Record<string, unknown> = {}) => ({
+  id: 'e1', courseId: 'c1', courseName: 'Kız Voleybol Okulu', startDate: '2026-09-01', endDate: null, open: true, source: 'MANUAL',
+  applicationId: null, firstDuesPeriodStart: null, personalAmount: 900, createdAt: '2026-09-01T10:00:00Z', ...over,
+})
+const student = (over: Record<string, unknown> = {}) => ({
+  ...row(), version: 2, gender: null, schoolGrade: null, guardianFirstName: 'Fatma', guardianLastName: 'Yılmaz', guardianPhone: '+905321234567',
+  guardianEmail: null, guardianRelationship: 'MOTHER', studentPhone: null, studentEmail: null, note: null, enrolments: [enrolment()],
+  updatedAt: '2026-12-01T10:00:00Z', ...over,
+})
+
+async function mountAt(path: string, routePath: string, view: object) {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/panel/students', component: view },
+      { path: '/panel/students/new', component: view },
+      { path: '/panel/students/:id', component: view },
+      { path: '/panel/provider/membership', component: page },
+      { path: '/panel/courses/:id', component: page },
+      { path: routePath, component: view },
+    ],
+  })
+  await router.push(path)
+  await router.isReady()
+  const w = mount(view, { global: { plugins: [router] }, attachTo: document.body })
+  await flushPromises()
+  return { w, router }
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  document.body.innerHTML = ''
+  setProvider('OWNER')
+  plan(true)
+  vi.mocked(courseApi.list).mockResolvedValue(pageOf([course()]) as never)
+  vi.mocked(courseJoinApi.count).mockResolvedValue({ pending: 0 })
+})
+
+describe('/panel/students (the list)', () => {
+  it('shows name, age, courses, source and whether an app account is linked', async () => {
+    vi.mocked(studentApi.list).mockResolvedValue(
+      pageOf([row(), row({ id: 's2', firstName: 'Can', lastName: 'Demir', age: 9, source: 'JOIN_CODE', linkedToAccount: true, openCourses: [] })]) as never,
+    )
+    const { w } = await mountAt('/panel/students', '/panel/students', StudentsView)
+    const text = w.text()
+    expect(w.find('a[href="/panel/students/s1"]').text()).toBe('Ayşe Yılmaz')
+    expect(text).toContain('Kız Voleybol Okulu')
+    expect(text).toContain(t.students.list.sources.MANUAL)
+    expect(text).toContain(t.students.list.sources.JOIN_CODE)
+    expect(text).toContain(t.students.list.noCourses)
+    const rows = w.findAll('tbody tr')
+    expect(rows[0]!.text()).toContain(t.students.list.no)
+    expect(rows[1]!.text()).toContain(t.students.list.yes)
+    expect(w.find('a[href="/panel/students/new"]').text()).toBe(t.students.add)
+    expect(w.find('table.rows').exists()).toBe(true)
+  })
+
+  it('sends the search, course, status, source and sort from the address to the API', async () => {
+    vi.mocked(studentApi.list).mockResolvedValue(pageOf([row()]) as never)
+    await mountAt('/panel/students?q=ay&course=c1&status=PASSIVE&source=JOIN_CODE&sort=NEWEST&page=2', '/panel/students', StudentsView)
+    expect(studentApi.list).toHaveBeenCalledWith(
+      'p1',
+      expect.objectContaining({ q: 'ay', courseId: 'c1', status: 'PASSIVE', source: 'JOIN_CODE', sort: 'NEWEST', page: 1 }),
+    )
+  })
+
+  it('the search form puts its values in the address and goes back to page 1', async () => {
+    vi.mocked(studentApi.list).mockResolvedValue(pageOf([row()]) as never)
+    const { w, router } = await mountAt('/panel/students?page=3', '/panel/students', StudentsView)
+    await w.find('#stu-q').setValue('Ayşe')
+    await w.find('#stu-source').setValue('MANUAL')
+    await w.find('form[role=search]').trigger('submit')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ q: 'Ayşe', source: 'MANUAL' })
+  })
+
+  it('with no students at all it says why and offers "Öğrenci ekle"', async () => {
+    vi.mocked(studentApi.list).mockResolvedValue(pageOf([]) as never)
+    const { w } = await mountAt('/panel/students', '/panel/students', StudentsView)
+    expect(w.text()).toContain(t.students.list.emptyTitle)
+    expect(w.findAll('a.btn').some((a) => a.text() === t.students.add)).toBe(true)
+  })
+
+  it('with filters and no match it offers to clear them instead', async () => {
+    vi.mocked(studentApi.list).mockResolvedValue(pageOf([]) as never)
+    const { w } = await mountAt('/panel/students?q=zzz', '/panel/students', StudentsView)
+    expect(w.text()).toContain(t.students.list.emptyFilterTitle)
+    expect(w.text()).not.toContain(t.students.list.emptyTitle)
+  })
+
+  it('without STUDENT_MANAGEMENT the list is shown with a calm notice and no add button', async () => {
+    plan(false)
+    vi.mocked(studentApi.list).mockResolvedValue(pageOf([row()]) as never)
+    const { w } = await mountAt('/panel/students', '/panel/students', StudentsView)
+    expect(w.find('[data-test=plan-notice]').text()).toContain('Öğrenci yönetimi Profesyonel planda')
+    expect(w.find('a[href="/panel/students/new"]').exists()).toBe(false)
+    expect(w.text()).toContain('Ayşe Yılmaz')
+  })
+
+  it('before launch (enforcement off) every kurum counts as Pro', async () => {
+    plan(false, false)
+    vi.mocked(studentApi.list).mockResolvedValue(pageOf([row()]) as never)
+    const { w } = await mountAt('/panel/students', '/panel/students', StudentsView)
+    expect(w.find('[data-test=plan-notice]').exists()).toBe(false)
+    expect(w.find('a[href="/panel/students/new"]').exists()).toBe(true)
+  })
+
+  it('mentions pending joins when there are some', async () => {
+    vi.mocked(studentApi.list).mockResolvedValue(pageOf([row()]) as never)
+    vi.mocked(courseJoinApi.count).mockResolvedValue({ pending: 3 })
+    const { w } = await mountAt('/panel/students', '/panel/students', StudentsView)
+    expect(w.find('[data-test=pending-joins]').text()).toBe(t.students.pendingJoins(3))
+  })
+})
+
+describe('/panel/students/new', () => {
+  const open = () => mountAt('/panel/students/new', '/panel/students/new', StudentNewView)
+
+  async function fill(w: Awaited<ReturnType<typeof open>>['w'], birth: [number, number, number]) {
+    const texts = w.findAll('input[type=text]')
+    await texts[0]!.setValue('Ali')
+    await texts[1]!.setValue('Kaya')
+    const [d, m, y] = w.findAll('fieldset select')
+    await d!.setValue(birth[0])
+    await m!.setValue(birth[1])
+    await y!.setValue(birth[2])
+  }
+
+  it('nothing is sent while required fields are empty, and the messages sit under them', async () => {
+    const { w } = await open()
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    expect(studentApi.create).not.toHaveBeenCalled()
+    expect(w.text()).toContain(t.validation.fixFields)
+    expect(w.text()).toContain(t.validation.birthDateRequired)
+    // no health field: no label or field name mentions it (the note's hint only tells people not to write health data)
+    expect(w.findAll('label, legend').map((l) => l.text()).join(' ')).not.toMatch(/sağlık|health|hastalık|alerji/i)
+  })
+
+  it('a child needs the guardian: the guardian block says so and the form refuses without it', async () => {
+    const { w } = await open()
+    await fill(w, [10, 3, new Date().getFullYear() - 8])
+    expect(w.text()).toContain(t.students.form.guardianMinor)
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    expect(studentApi.create).not.toHaveBeenCalled()
+    expect(w.text()).toContain(t.students.errors.guardianContact)
+  })
+
+  it('courses that start today are sent with the student in one request', async () => {
+    vi.mocked(studentApi.create).mockResolvedValue(student({ id: 'new1' }) as never)
+    const { w, router } = await open()
+    await fill(w, [1, 1, 1990])
+    await w.find('.courses input[type=checkbox]').setValue(true)
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    expect(studentApi.create).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(studentApi.create).mock.calls[0]![1]).toMatchObject({ firstName: 'Ali', lastName: 'Kaya', birthDate: '1990-01-01', courseIds: ['c1'] })
+    expect(studentApi.enrol).not.toHaveBeenCalled()
+    expect(router.currentRoute.value.path).toBe('/panel/students/new1')
+  })
+
+  it('the discount tick shows only for a course with an İndirim, is off by default and is sent when ticked', async () => {
+    vi.mocked(courseApi.list).mockResolvedValue(
+      pageOf([course(), course({ id: 'c2', name: 'Piyano', hasActiveDiscount: true, discountedPriceAmount: 1080 })]) as never,
+    )
+    vi.mocked(studentApi.create).mockResolvedValue(student({ id: 'new2' }) as never)
+    vi.mocked(studentApi.enrol).mockResolvedValue(enrolment() as never)
+    const { w } = await open()
+    await fill(w, [1, 1, 1990])
+    const boxes = () => w.findAll('.courses input[type=checkbox]')
+    await boxes()[0]!.setValue(true)
+    expect(w.text()).not.toContain(t.students.form.keepDiscount)
+    await boxes()[1]!.setValue(true)
+    expect(w.text()).toContain(t.students.form.keepDiscount)
+    expect(w.text()).toContain('1.080 TL')
+    const tick = boxes()[2]!
+    expect((tick.element as HTMLInputElement).checked).toBe(false)
+    await tick.setValue(true)
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    // the student first, then each course in turn, the discounted one with the flag
+    expect(vi.mocked(studentApi.create).mock.calls[0]![1]).not.toHaveProperty('courseIds')
+    expect(studentApi.enrol).toHaveBeenCalledWith('p1', 'new2', { courseId: 'c1' })
+    expect(studentApi.enrol).toHaveBeenCalledWith('p1', 'new2', { courseId: 'c2', keepDiscountedPrice: true })
+  })
+
+  it('NO_ACTIVE_DISCOUNT from the API is said in words and nothing typed is lost', async () => {
+    vi.mocked(courseApi.list).mockResolvedValue(pageOf([course({ hasActiveDiscount: true, discountedPriceAmount: 1080 })]) as never)
+    vi.mocked(studentApi.create).mockRejectedValue(new ApiError(409, 'NO_ACTIVE_DISCOUNT', 'x'))
+    const { w } = await open()
+    await fill(w, [1, 1, 1990])
+    await w.find('.courses input[type=checkbox]').setValue(true)
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    expect(w.text()).toContain(t.errors.byCode.NO_ACTIVE_DISCOUNT)
+    expect(w.find<HTMLInputElement>('input[type=text]').element.value).toBe('Ali')
+  })
+
+  it('without STUDENT_MANAGEMENT there is no form, only the notice', async () => {
+    plan(false)
+    const { w } = await open()
+    expect(w.find('form').exists()).toBe(false)
+    expect(w.find('[data-test=plan-notice]').exists()).toBe(true)
+  })
+})
+
+describe('/panel/students/:id', () => {
+  const open = () => mountAt('/panel/students/s1', '/panel/students/:id', StudentView)
+  const li = (w: Awaited<ReturnType<typeof open>>['w']) => w.find('[data-test="enrolment-e1"]')
+
+  it('shows the details, the courses and the personal price next to the course price', async () => {
+    vi.mocked(studentApi.get).mockResolvedValue(student() as never)
+    const { w } = await open()
+    expect(w.find('h1').text()).toBe('Ayşe Yılmaz')
+    expect(w.find<HTMLInputElement>('input[type=text]').element.value).toBe('Ayşe')
+    expect(li(w).text()).toContain('Kız Voleybol Okulu')
+    expect(li(w).find('[data-test=personal-amount]').text()).toContain('900 TL')
+    expect(li(w).find('[data-test=personal-amount]').text()).toContain(t.students.enrol.coursePrice('1.200 TL / ay'))
+  })
+
+  it('names the places for Aidat, Yoklama and Malzeme without building them', async () => {
+    vi.mocked(studentApi.get).mockResolvedValue(student() as never)
+    const { w } = await open()
+    for (const s of [t.students.later.dues, t.students.later.attendance, t.students.later.equipment]) expect(w.text()).toContain(s)
+    expect(w.text()).toContain(t.students.later.duesText)
+  })
+
+  it('changes the personal price: the typed amount is read and sent, the dates are kept', async () => {
+    vi.mocked(studentApi.get).mockResolvedValue(student() as never)
+    vi.mocked(studentApi.updateEnrolment).mockResolvedValue(enrolment({ personalAmount: 1100.5 }) as never)
+    const { w } = await open()
+    await li(w).find('button.secondary').trigger('click')
+    const amount = li(w).findAll('input[type=text]')[0]!
+    expect((amount.element as HTMLInputElement).value).toBe('900')
+    expect(li(w).text()).toContain(t.students.enrol.personalAmountHint)
+    await amount.setValue('1.100,50')
+    await li(w).find('form').trigger('submit')
+    await flushPromises()
+    expect(studentApi.updateEnrolment).toHaveBeenCalledWith('p1', 's1', 'e1', { startDate: '2026-09-01', firstDuesPeriodStart: null, personalAmount: 1100.5 })
+  })
+
+  it('removes the personal price with null so the course price is used again', async () => {
+    vi.mocked(studentApi.get).mockResolvedValue(student() as never)
+    vi.mocked(studentApi.updateEnrolment).mockResolvedValue(enrolment({ personalAmount: null }) as never)
+    const { w } = await open()
+    await li(w).find('button.secondary').trigger('click')
+    await li(w).findAll('button').find((b) => b.text() === t.students.enrol.removeAmount)!.trigger('click')
+    await flushPromises()
+    expect(studentApi.updateEnrolment).toHaveBeenCalledWith('p1', 's1', 'e1', expect.objectContaining({ personalAmount: null }))
+  })
+
+  it('a wrong amount is refused before sending', async () => {
+    vi.mocked(studentApi.get).mockResolvedValue(student() as never)
+    const { w } = await open()
+    await li(w).find('button.secondary').trigger('click')
+    await li(w).findAll('input[type=text]')[0]!.setValue('abc')
+    await li(w).find('form').trigger('submit')
+    await flushPromises()
+    expect(studentApi.updateEnrolment).not.toHaveBeenCalled()
+    expect(w.text()).toContain(t.students.errors.amountInvalid)
+  })
+
+  it('an enrolment an application opened has no end button, only the reason', async () => {
+    vi.mocked(studentApi.get).mockResolvedValue(
+      student({ source: 'APPLICATION', enrolments: [enrolment({ applicationId: 'app1', source: 'APPLICATION' })] }) as never,
+    )
+    const { w } = await open()
+    expect(li(w).text()).toContain(t.students.enrol.fromApplication)
+    expect(li(w).findAll('button').map((b) => b.text())).toEqual([t.students.enrol.edit])
+  })
+
+  it('a manual enrolment can be ended', async () => {
+    vi.mocked(studentApi.get).mockResolvedValue(student() as never)
+    vi.mocked(studentApi.endEnrolment).mockResolvedValue(enrolment({ open: false }) as never)
+    const { w } = await open()
+    await li(w).findAll('button').find((b) => b.text() === t.students.enrol.endTitle)!.trigger('click')
+    await li(w).find('form').trigger('submit')
+    await flushPromises()
+    expect(studentApi.endEnrolment).toHaveBeenCalledWith('p1', 's1', 'e1', undefined)
+  })
+
+  it('delete is offered only for a manual student; the others show the rule', async () => {
+    vi.mocked(studentApi.get).mockResolvedValue(student() as never)
+    const first = await open()
+    expect(first.w.text()).toContain(t.students.remove.ruleManual)
+    expect(first.w.findAll('section > button.danger')).toHaveLength(1)
+    first.w.unmount()
+    document.body.innerHTML = ''
+
+    vi.mocked(studentApi.get).mockResolvedValue(student({ source: 'APPLICATION', appliedViaApp: true }) as never)
+    const second = await open()
+    expect(second.w.text()).toContain(t.students.remove.ruleApplication)
+    expect(second.w.findAll('section > button.danger')).toHaveLength(0)
+  })
+
+  it('deleting asks first, names the student and goes back to the list', async () => {
+    vi.mocked(studentApi.get).mockResolvedValue(student() as never)
+    vi.mocked(studentApi.remove).mockResolvedValue(undefined as never)
+    const { w, router } = await open()
+    await w.find('section button.danger').trigger('click')
+    const dialog = w.find('dialog[open]')
+    expect(dialog.text()).toContain(t.students.remove.dialogTitle('Ayşe Yılmaz'))
+    expect(dialog.text()).toContain(t.dialog.irreversible)
+    expect(studentApi.remove).not.toHaveBeenCalled()
+    await dialog.find('button.danger').trigger('click')
+    await flushPromises()
+    expect(studentApi.remove).toHaveBeenCalledWith('p1', 's1')
+    expect(router.currentRoute.value.path).toBe('/panel/students')
+  })
+
+  it('saving sends the version; a stale version offers the latest', async () => {
+    vi.mocked(studentApi.get).mockResolvedValue(student() as never)
+    vi.mocked(studentApi.update).mockRejectedValue(new ApiError(409, 'STALE_VERSION', 'x'))
+    const { w } = await open()
+    await w.find('input[type=text]').setValue('Ayşegül')
+    expect(w.find('.save-bar').exists()).toBe(true)
+    await w.findAll('.save-bar button').find((b) => b.text() === t.provider.save)!.trigger('click')
+    await flushPromises()
+    expect(vi.mocked(studentApi.update).mock.calls[0]![2]).toMatchObject({ version: 2, firstName: 'Ayşegül' })
+    expect(w.text()).toContain(t.students.page.stale)
+    expect(w.text()).toContain(t.courses.reloadLatest)
+  })
+
+  it('the API refusal to make a student passive is said in words', async () => {
+    vi.mocked(studentApi.get).mockResolvedValue(student() as never)
+    vi.mocked(studentApi.setStatus).mockRejectedValue(new ApiError(409, 'STUDENT_HAS_APPLICATION_ENROLMENTS', 'x'))
+    const { w } = await open()
+    await w.findAll('button').find((b) => b.text() === t.students.page.makePassive)!.trigger('click')
+    await flushPromises()
+    expect(studentApi.setStatus).toHaveBeenCalledWith('p1', 's1', 'PASSIVE')
+    expect(w.text()).toContain(t.errors.byCode.STUDENT_HAS_APPLICATION_ENROLMENTS)
+  })
+
+  it('without STUDENT_MANAGEMENT everything is readable and no write control is shown', async () => {
+    plan(false)
+    vi.mocked(studentApi.get).mockResolvedValue(student() as never)
+    const { w } = await open()
+    expect(w.find('[data-test=plan-notice]').exists()).toBe(true)
+    expect(w.find('fieldset[disabled]').exists()).toBe(true)
+    expect(w.findAll('button').filter((b) => !b.element.closest('dialog'))).toHaveLength(0)
+    expect(li(w).text()).toContain('900 TL')
+  })
+
+  it('a missing student says so', async () => {
+    vi.mocked(studentApi.get).mockRejectedValue(new ApiError(404, 'STUDENT_NOT_FOUND', 'x'))
+    const { w } = await open()
+    expect(w.text()).toContain(t.students.notFoundTitle)
+  })
+})
+
+describe('Üyeler tab of a course', () => {
+  const join = (over: Record<string, unknown> = {}) => ({
+    id: 'j1', courseId: 'c1', courseName: 'Piyano', status: 'PENDING', requesterName: 'Veli Kaya', studentFirstName: 'Ali', studentLastName: 'Kaya',
+    studentBirthDate: '2016-03-10', studentAge: 10, studentGender: null, studentGrade: null,
+    guardian: { firstName: 'Veli', lastName: 'Kaya', phone: '+905320000000', relationship: 'FATHER' }, studentId: null, rejectReason: null,
+    createdAt: new Date(Date.now() - 2 * 86_400_000).toISOString(), decidedAt: null,
+    suggestedMatches: [
+      { studentId: 's9', firstName: 'Ali', lastName: 'Kaya', birthDate: '2016-03-10', status: 'ACTIVE', matchedBy: ['NAME_AND_BIRTH_DATE'], linkedToAccount: false, matchable: true },
+    ],
+    ...over,
+  })
+  const code = (over: Record<string, unknown> = {}) => ({
+    code: 'K7M2P9QX', expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString(), enabled: true, usable: true, createdAt: '', updatedAt: '', ...over,
+  })
+
+  async function openTab(courseOver: Record<string, unknown> = {}) {
+    const editor = { course: ref({ id: 'c1', name: 'Piyano', status: 'PUBLISHED', hasActiveDiscount: false, discountedPriceAmount: null, ...courseOver }) }
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:p(.*)*', component: page }] })
+    await router.push('/panel/courses/c1/members')
+    await router.isReady()
+    const w = mount(CourseMembersTab, {
+      global: { plugins: [router], provide: { [COURSE_EDITOR as symbol]: editor } },
+      attachTo: document.body,
+    })
+    await flushPromises()
+    return w
+  }
+  const button = (w: Awaited<ReturnType<typeof openTab>>, label: string) => w.findAll('button').find((b) => b.text() === label)!
+
+  beforeEach(() => {
+    vi.mocked(studentApi.list).mockResolvedValue(pageOf([row()]) as never)
+    vi.mocked(courseJoinApi.getCode).mockResolvedValue(code() as never)
+    vi.mocked(courseJoinApi.list).mockResolvedValue(pageOf([join()]) as never)
+  })
+
+  it('lists the students of the course with links, and asks only for this course', async () => {
+    const w = await openTab()
+    expect(studentApi.list).toHaveBeenCalledWith('p1', expect.objectContaining({ courseId: 'c1' }))
+    expect(w.find('a[href="/panel/students/s1"]').text()).toBe('Ayşe Yılmaz')
+  })
+
+  it('shows the code with copy, its end date, the state and the "you give it to the velis" note', async () => {
+    const w = await openTab()
+    expect(w.find('[data-test=join-code]').text()).toBe('K7M2P9QX')
+    expect(w.find('[data-test=code-state]').text()).toBe(t.students.course.stateOn)
+    expect(w.text()).toContain(t.students.course.codeIntro)
+    expect(t.students.course.codeIntro).toMatch(/siz iletin/)
+    expect(button(w, t.students.course.copy)).toBeTruthy()
+    expect(button(w, t.students.course.turnOff)).toBeTruthy()
+    expect(button(w, t.students.course.renew)).toBeTruthy()
+  })
+
+  it('turns the code off and keeps the same end date', async () => {
+    vi.mocked(courseJoinApi.saveCode).mockResolvedValue(code({ enabled: false, usable: false }) as never)
+    const w = await openTab()
+    const before = code().expiresAt.slice(0, 10)
+    await button(w, t.students.course.turnOff).trigger('click')
+    await flushPromises()
+    const body = vi.mocked(courseJoinApi.saveCode).mock.calls[0]![2]
+    expect(body.enabled).toBe(false)
+    expect(body.expiresAt.slice(0, 10)).toBe(before)
+    expect(w.text()).toContain(t.students.course.turnedOff)
+  })
+
+  it('renewing asks first because the old code stops working at once', async () => {
+    vi.mocked(courseJoinApi.renewCode).mockResolvedValue(code({ code: 'NEWCODE2' }) as never)
+    const w = await openTab()
+    await button(w, t.students.course.renew).trigger('click')
+    expect(courseJoinApi.renewCode).not.toHaveBeenCalled()
+    const dialog = w.find('dialog[open]')
+    expect(dialog.text()).toContain(t.students.course.renewText)
+    await dialog.find('button.danger').trigger('click')
+    await flushPromises()
+    expect(courseJoinApi.renewCode).toHaveBeenCalledWith('p1', 'c1')
+    expect(w.find('[data-test=join-code]').text()).toBe('NEWCODE2')
+  })
+
+  it('without a code it asks for an end date (required) and creates one', async () => {
+    vi.mocked(courseJoinApi.getCode).mockRejectedValue(new ApiError(404, 'JOIN_CODE_NOT_FOUND', 'x'))
+    vi.mocked(courseJoinApi.saveCode).mockResolvedValue(code() as never)
+    const w = await openTab()
+    expect(w.text()).toContain(t.students.course.codeNone)
+    await w.find('section[aria-labelledby=join-code] form').trigger('submit')
+    await flushPromises()
+    expect(courseJoinApi.saveCode).not.toHaveBeenCalled()
+    expect(w.text()).toContain(t.students.errors.expiryRequired)
+    const d = new Date()
+    d.setDate(d.getDate() + 10)
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    await w.find('input[type=date]').setValue(iso)
+    await w.find('section[aria-labelledby=join-code] form').trigger('submit')
+    await flushPromises()
+    expect(courseJoinApi.saveCode).toHaveBeenCalledWith('p1', 'c1', { expiresAt: expect.any(String), enabled: true })
+  })
+
+  it('shows a pending join with the account name, when it was asked, the student and the suggestion', async () => {
+    const w = await openTab()
+    const item = w.find('[data-test="join-j1"]')
+    expect(item.find('h3').text()).toBe('Ali Kaya')
+    expect(item.text()).toContain('Veli Kaya')
+    expect(item.text()).toContain(t.students.course.matchBy.NAME_AND_BIRTH_DATE)
+    expect(item.text()).toContain('İstek zamanı')
+    expect(w.text()).toContain(t.students.course.pendingExpire)
+  })
+
+  it('accepts as a new student by default, with no discount tick when the course has none', async () => {
+    vi.mocked(courseJoinApi.accept).mockResolvedValue(join({ status: 'ACCEPTED' }) as never)
+    const w = await openTab()
+    await w.find('[data-test="join-j1"] button.btn:not(.secondary)').trigger('click')
+    expect(w.text()).not.toContain(t.students.form.keepDiscount)
+    await w.find('[data-test="join-j1"] form').trigger('submit')
+    await flushPromises()
+    expect(courseJoinApi.accept).toHaveBeenCalledWith('p1', 'j1', {})
+    expect(w.text()).toContain(t.students.course.accepted)
+  })
+
+  it('accepts by matching an existing student and sends the kept discount only when ticked', async () => {
+    vi.mocked(courseJoinApi.accept).mockResolvedValue(join({ status: 'ACCEPTED' }) as never)
+    const w = await openTab({ hasActiveDiscount: true, discountedPriceAmount: 1080 })
+    await w.find('[data-test="join-j1"] button.btn:not(.secondary)').trigger('click')
+    expect(w.text()).toContain(t.students.form.keepDiscount)
+    const tick = w.find<HTMLInputElement>('[data-test="join-j1"] form input[type=checkbox]')
+    expect(tick.element.checked).toBe(false)
+    await tick.setValue(true)
+    await w.find('[data-test="join-j1"] input[value=match]').setValue(true)
+    await w.find('[data-test="join-j1"] form').trigger('submit')
+    await flushPromises()
+    expect(courseJoinApi.accept).toHaveBeenCalledWith('p1', 'j1', { studentId: 's9', keepDiscountedPrice: true })
+  })
+
+  it('says in words that the discount has ended', async () => {
+    vi.mocked(courseJoinApi.accept).mockRejectedValue(new ApiError(409, 'NO_ACTIVE_DISCOUNT', 'x'))
+    const w = await openTab({ hasActiveDiscount: true })
+    await w.find('[data-test="join-j1"] button.btn:not(.secondary)').trigger('click')
+    await w.find('[data-test="join-j1"] form').trigger('submit')
+    await flushPromises()
+    expect(w.text()).toContain(t.errors.byCode.NO_ACTIVE_DISCOUNT)
+  })
+
+  it('rejecting asks first and may carry a reason', async () => {
+    vi.mocked(courseJoinApi.reject).mockResolvedValue(join({ status: 'REJECTED' }) as never)
+    const w = await openTab()
+    await w.find('[data-test="join-j1"] button.secondary').trigger('click')
+    expect(courseJoinApi.reject).not.toHaveBeenCalled()
+    const dialog = w.find('dialog[open]')
+    expect(dialog.text()).toContain(t.students.course.rejectTitle('Ali Kaya'))
+    await dialog.find('textarea').setValue('Kurs dolu')
+    await dialog.find('button.danger').trigger('click')
+    await flushPromises()
+    expect(courseJoinApi.reject).toHaveBeenCalledWith('p1', 'j1', 'Kurs dolu')
+    expect(w.text()).toContain(t.students.course.rejected)
+  })
+
+  it('without STUDENT_MANAGEMENT the data is shown with the notice and no write button', async () => {
+    plan(false)
+    const w = await openTab()
+    expect(w.find('[data-test=plan-notice]').exists()).toBe(true)
+    expect(w.find('[data-test=join-code]').text()).toBe('K7M2P9QX')
+    expect(w.find('[data-test="join-j1"]').exists()).toBe(true)
+    expect(w.text()).toContain(t.students.course.planNote)
+    const labels = w.findAll('button').filter((b) => !b.element.closest('dialog')).map((b) => b.text())
+    for (const label of [t.students.course.accept, t.students.course.reject, t.students.course.turnOff, t.students.course.renew]) {
+      expect(labels).not.toContain(label)
+    }
+  })
+
+  it('an archived course has no code', async () => {
+    const w = await openTab({ status: 'ARCHIVED' })
+    expect(courseJoinApi.getCode).not.toHaveBeenCalled()
+    expect(w.text()).toContain(t.students.course.codeArchived)
+  })
+
+  it('the plan refusal of a write is said in words', async () => {
+    vi.mocked(courseJoinApi.saveCode).mockRejectedValue(new ApiError(403, 'PLAN_FEATURE_NOT_INCLUDED', 'x'))
+    const w = await openTab()
+    await button(w, t.students.course.turnOff).trigger('click')
+    await flushPromises()
+    expect(w.text()).toContain(t.errors.byCode.PLAN_FEATURE_NOT_INCLUDED)
+  })
+})
