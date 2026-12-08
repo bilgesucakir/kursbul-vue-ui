@@ -55,3 +55,9 @@ export function todayIso(now: Date = new Date()): string {
   const p = (n: number) => String(n).padStart(2, '0')
   return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`
 }
+
+/** A Turkish phone as the API stores it ("+905321234567") in the usual groups: "+90 532 123 45 67". Anything else is shown as it is. */
+export function formatPhone(phone: string): string {
+  const m = /^\+90(\d{3})(\d{3})(\d{2})(\d{2})$/.exec(phone.trim())
+  return m ? `+90 ${m[1]} ${m[2]} ${m[3]} ${m[4]}` : phone
+}

@@ -1242,3 +1242,196 @@ export interface EquipmentImportResult {
   unchangedCount: number
   addedQuantity: number
 }
+
+// ---- Public search, course page, provider page, saved courses (API docs 18 and 17) ----
+
+export type SearchSort = 'DISTANCE' | 'PRICE' | 'NEWEST' | 'RELEVANCE'
+export type EquipmentFilter = 'NONE_NEEDED' | 'PROVIDED' | 'RENTAL'
+
+/** Shown only when the venue shows its exact address; the point is null without a pin of its own. */
+export interface ExactVenue {
+  label: string | null
+  addressLine: string | null
+  latitude: number | null
+  longitude: number | null
+}
+
+export interface CourseCardBadges {
+  tryoutRequired: boolean
+  freeTrial: boolean
+  para: boolean
+  inclusive: boolean
+  disabilityApproach: CourseDisabilityApproach | null
+  wheelchairAccessible: boolean
+  healthWarning: boolean
+}
+
+/** Doc 18 `CourseCardResponse`: one result row. Empty values are null. */
+export interface CourseCard {
+  id: string
+  name: string
+  type: CourseType
+  lessonFormat: LessonFormat
+  provider: { id: string; name: string; type: ProviderType }
+  branch: NamedRef | null
+  customBranchName: string | null
+  subBranches: NamedRef[]
+  locationMode: LocationMode
+  online: boolean
+  cityName: string | null
+  districtName: string | null
+  neighborhoodName: string | null
+  exactVenue: ExactVenue | null
+  distanceKm: number | null
+  ageMin: number | null
+  ageMax: number | null
+  gradeMin: number | null
+  gradeMax: number | null
+  allGradeLevels: boolean
+  gender: CourseGender | null
+  schedule: ScheduleSlot[]
+  sessionsPerWeek: number
+  hoursPerWeek: number
+  free: boolean
+  priceAmount: number | null
+  currency: string | null
+  billingPeriod: BillingPeriod | null
+  monthlyPrice: number | null
+  hasActiveDiscount: boolean
+  discountType: DiscountType | null
+  discountValue: number | null
+  discountedPriceAmount: number | null
+  /** yyyy-MM-dd */
+  discountEndsAt: string | null
+  periodType: PeriodType
+  startDate: string | null
+  endDate: string | null
+  capacity: number | null
+  acceptingApplications: boolean
+  level: CourseLevel | null
+  badges: CourseCardBadges
+  publishedAt: string | null
+  /** The small (320 px wide) file of the first photo, or null. */
+  thumbnailUrl: string | null
+}
+
+export interface PublicTransitStop {
+  stopName: string
+  mode: TransitMode
+  lineRefs: string[]
+  distanceM: number | null
+  wheelchair: Wheelchair
+}
+
+/** Doc 18 `PublicCourseResponse`: the card fields and the details. */
+export interface PublicCourse extends CourseCard {
+  providerContact: { phone: string | null; email: string | null } | null
+  description: string | null
+  adaptationsText: string | null
+  companionAllowed: boolean | null
+  disabilityTypes: DisabilityType[]
+  disabilityOtherText: string | null
+  healthWarnings: string | null
+  healthReportRequired: boolean
+  equipmentNeeded: boolean
+  equipmentProvided: boolean | null
+  equipmentBuy: boolean | null
+  equipmentRent: boolean | null
+  equipmentDescription: string | null
+  equipmentCostNote: string | null
+  hasOtherFees: boolean
+  otherFees: string[]
+  priceNotes: string | null
+  instructorCount: number | null
+  instructorNames: string | null
+  /** The provider's yes / no answers per feature; null when the course has no venue. */
+  venueAccessibility: Partial<Record<AccessibilityFeature, boolean>> | null
+  otherAccessibilityText: string | null
+  transitStops: PublicTransitStop[]
+  photos: ImageResponse[]
+  venuePhotos: ImageResponse[]
+}
+
+export interface PublicPlace {
+  cityId: number | null
+  cityName: string | null
+  districtId: number | null
+  districtName: string | null
+  neighborhoodName: string | null
+}
+
+export interface PublicVenue {
+  place: PublicPlace
+  exact: ExactVenue | null
+  primary: boolean
+  accessibility: Partial<Record<AccessibilityFeature, boolean>>
+  otherAccessibilityText: string | null
+  transitStops: PublicTransitStop[]
+  photos: ImageResponse[]
+}
+
+/** Doc 18 `PublicProviderResponse`. */
+export interface PublicProvider {
+  id: string
+  name: string
+  providerType: ProviderType
+  description: string | null
+  contact: { phone: string | null; email: string | null } | null
+  website: string | null
+  socialLinks: Record<string, string> | null
+  workingHours: WorkingHours | null
+  workingHoursText: string | null
+  ageMin: number | null
+  ageMax: number | null
+  activitiesText: string | null
+  activeAthleteCount: number | null
+  worksWithDisabilities: boolean | null
+  disabilityApproach: DisabilityApproach | null
+  disabilityTypes: DisabilityType[]
+  staffExperienceText: string | null
+  disabilityNotes: string | null
+  disabilityOtherText: string | null
+  logo: ImageResponse | null
+  cover: ImageResponse | null
+  venues: PublicVenue[]
+  serviceAreas: PublicPlace[]
+  publishedCourseCount: number
+  courses: CourseCard[]
+}
+
+/** One course inside a map pin: enough for a list row. */
+export interface MapCourse {
+  id: string
+  name: string
+  providerName: string
+  type: CourseType
+  branch: NamedRef | null
+  customBranchName: string | null
+  free: boolean
+  monthlyPrice: number | null
+  thumbnailUrl: string | null
+}
+
+export interface MapPin {
+  lat: number
+  lng: number
+  /** The true number of courses at this pin; `courses` holds the first 10. */
+  courseCount: number
+  courses: MapCourse[]
+}
+
+/** Doc 18 `GET /courses/map`. `truncated`: more courses exist than were read (zoom in or add filters). */
+export interface CourseMapResult {
+  pins: MapPin[]
+  pinCount: number
+  courseCount: number
+  truncated: boolean
+}
+
+/** One entry of Kaydettiklerim (doc 17). */
+export interface SavedCourse {
+  savedAt: string
+  card: CourseCard
+}
+
+export type ContactTapKind = 'PHONE' | 'EMAIL' | 'WEBSITE' | 'SOCIAL'

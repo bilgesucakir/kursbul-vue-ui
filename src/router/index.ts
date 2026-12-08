@@ -3,6 +3,7 @@ import type { RouteRecordRaw } from 'vue-router'
 import { nextTick, ref } from 'vue'
 import { session } from '@/auth/session'
 import { pendingSignup } from '@/auth/pendingSignup'
+import { loginLocation } from '@/auth/returnPath'
 import type { Strings } from '@/i18n'
 import { legalDocs } from '@/legal/legalDocs'
 
@@ -61,9 +62,13 @@ const routes: RouteRecordRaw[] = [
 
   // Public site
   { path: '/', name: 'home', component: () => import('@/views/HomeView.vue'), meta: open },
-  { path: '/courses', name: 'courses', ...placeholder('courses'), meta: open },
+  { path: '/courses', name: 'courses', component: () => import('@/views/search/CoursesView.vue'), meta: open },
+  { path: '/courses/:id', name: 'course', component: () => import('@/views/search/CourseView.vue'), meta: open },
+  // The application flow is UI step 7; until then Başvur leads to the "coming soon" page
+  { path: '/courses/:id/apply', name: 'courseApply', ...placeholder('apply'), meta: userSide },
+  { path: '/providers/:id', name: 'provider', component: () => import('@/views/search/ProviderView.vue'), meta: open },
   { path: '/my-courses', name: 'myCourses', ...placeholder('myCourses'), meta: userSide },
-  { path: '/saved', name: 'saved', ...placeholder('saved'), meta: userSide },
+  { path: '/saved', name: 'saved', component: () => import('@/views/search/SavedView.vue'), meta: userSide },
   { path: '/applications', name: 'applications', ...placeholder('applications'), meta: userSide },
   { path: '/messages', name: 'messages', ...placeholder('messages'), meta: userSide },
   {
@@ -183,7 +188,8 @@ router.beforeEach(async (to) => {
     return true
   }
   if (to.meta.public) return true
-  if (!loggedIn) return '/login'
+  // A signed-out person is sent to sign-in and back to this page afterwards (only a path inside the site is kept)
+  if (!loggedIn) return loginLocation(to.fullPath)
   if (!session.isVerified.value && !to.meta.allowUnverified) return '/verify-email'
   if (session.isVerified.value && to.name === 'verifyEmail') return '/'
   if (to.meta.providerOnly) {

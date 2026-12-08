@@ -20,7 +20,11 @@ function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
 }
 
 export const referenceApi = {
-  cities: () => cached('cities', () => api<City[]>('/api/v1/reference/cities', { auth: false })),
+  /** The 81 cities in Turkish alphabetical order (the API sends them in plate-code order). */
+  cities: () =>
+    cached('cities', async () =>
+      (await api<City[]>('/api/v1/reference/cities', { auth: false })).sort((a, b) => a.name.localeCompare(b.name, 'tr')),
+    ),
   districts: (cityId: number) =>
     cached(`d${cityId}`, () => api<District[]>(`/api/v1/reference/cities/${cityId}/districts`, { auth: false })),
   neighborhoods: (districtId: number) =>

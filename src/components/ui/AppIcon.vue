@@ -11,6 +11,8 @@ export type IconName =
   | 'phone'
   | 'bookmark'
   | 'bookmark-filled'
+  | 'heart'
+  | 'heart-filled'
   | 'menu'
   | 'close'
   | 'chevron-down'
@@ -31,6 +33,8 @@ const PATHS: Record<IconName, string[]> = {
   phone: ['M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z'],
   bookmark: ['M6 3h12v18l-6-4.5L6 21z'],
   'bookmark-filled': ['M6 3h12v18l-6-4.5L6 21z'],
+  heart: ['M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.1a4.3 4.3 0 0 1 7.5 2.7C19.5 15.4 12 20 12 20z'],
+  'heart-filled': ['M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.1a4.3 4.3 0 0 1 7.5 2.7C19.5 15.4 12 20 12 20z'],
   menu: ['M4 6h16', 'M4 12h16', 'M4 18h16'],
   close: ['M6 6l12 12', 'M18 6L6 18'],
   'chevron-down': ['M6 9l6 6 6-6'],
@@ -45,7 +49,7 @@ const PATHS: Record<IconName, string[]> = {
 }
 
 const paths = computed(() => PATHS[props.name])
-const filled = computed(() => props.name === 'bookmark-filled')
+const filled = computed(() => props.name === 'bookmark-filled' || props.name === 'heart-filled')
 </script>
 
 <template>

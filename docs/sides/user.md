@@ -39,5 +39,6 @@ Tab bar: **Keşfet** (search), **Kurslarım**, **Başvurularım**, **Mesajlar**,
 ## 4. Maps and promotions
 
 - Maps: [provider.md](provider.md) section 8 (web MapLibre with our own OpenStreetMap basemap, iOS MapKit, Android Google Maps).
+- Search, course pages, provider pages and Kaydettiklerim are built (UI 6, 2026-12-08, not yet browser-checked).
 - Course discounts (İndirim, planned): set by the kurum; the old price struck through on search rows and the course page, and an "İndirimli kurslar" filter. See [course-search.md](../tabs/course-search.md).
 - Promotions (planned, not certain): sponsor deals with a code to copy, on their own page. See [promotions.md](../tabs/promotions.md).
