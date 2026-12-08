@@ -292,6 +292,18 @@ describe('/panel/students/:id', () => {
     expect(w.text()).toContain(t.students.later.duesText)
   })
 
+  it('links the Yoklama tab of each of the student courses, once per course, and fetches no attendance', async () => {
+    vi.mocked(studentApi.get).mockResolvedValue(
+      student({ enrolments: [enrolment(), enrolment({ id: 'e2', open: false, endDate: '2026-10-01' }), enrolment({ id: 'e3', courseId: 'c2', courseName: 'Piyano' })] }) as never,
+    )
+    const { w } = await open()
+    const links = w.findAll('[data-test=attendance-links] a')
+    expect(links.map((a) => a.attributes('href'))).toEqual(['/panel/courses/c1/attendance', '/panel/courses/c2/attendance'])
+    expect(links.every((a) => a.text() === t.students.later.attendanceLink)).toBe(true)
+    expect(links[1]!.attributes('aria-label')).toBe(t.students.later.attendanceLinkLabel('Piyano'))
+    expect(w.text()).toContain(t.students.later.attendanceText)
+  })
+
   it('changes the personal price: the typed amount is read and sent, the dates are kept', async () => {
     vi.mocked(studentApi.get).mockResolvedValue(student() as never)
     vi.mocked(studentApi.updateEnrolment).mockResolvedValue(enrolment({ personalAmount: 1100.5 }) as never)

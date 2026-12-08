@@ -40,6 +40,40 @@ const STUDENT_CODES = [
   'FORBIDDEN', 'VALIDATION_FAILED', 'INVALID_REQUEST', 'STALE_VERSION', 'INVALID_PHONE', 'COURSE_NOT_FOUND', 'COURSE_ARCHIVED',
 ]
 
+/** The codes of the Yoklama screens (API doc 32 section 6) that are not mapped for other screens. */
+const ATTENDANCE_CODES = [
+  'ATTENDANCE_TIME_INVALID', 'STUDENT_NOT_ENROLLED', 'ATTENDANCE_DUPLICATE_STUDENT', 'INVALID_PERIOD', 'EXPORT_RANGE_INVALID', 'EXPORT_TOO_LARGE',
+  'KVKK_ACKNOWLEDGEMENT_REQUIRED', 'ATTENDANCE_NOT_FOUND', 'ATTENDANCE_ALREADY_EXISTS',
+  // already mapped for other screens, used here too
+  'VALIDATION_FAILED', 'INVALID_REQUEST', 'UNAUTHENTICATED', 'FORBIDDEN', 'PLAN_FEATURE_NOT_INCLUDED', 'COURSE_NOT_FOUND', 'PROVIDER_NOT_FOUND',
+  'STALE_VERSION', 'TOO_MANY_REQUESTS',
+]
+
+describe('error codes of the Yoklama screens', () => {
+  it('each has our own text in Turkish and English', () => {
+    for (const c of ATTENDANCE_CODES) {
+      expect(tr.errors.byCode[c], c).toBeTruthy()
+      expect(en.errors.byCode[c], c).toBeTruthy()
+    }
+  })
+
+  it('English never says Kurum', () => {
+    const all = JSON.stringify(en.attendance) + ATTENDANCE_CODES.map((c) => en.errors.byCode[c]).join(' ')
+    expect(all).not.toMatch(/Kurum/)
+  })
+
+  it('Turkish uses no dot separator in the new texts', () => {
+    expect(JSON.stringify(tr.attendance)).not.toContain('·')
+  })
+
+  it('the export and plan codes are said in words, never with the server text', () => {
+    setLang('tr')
+    for (const code of ['EXPORT_RANGE_INVALID', 'EXPORT_TOO_LARGE', 'KVKK_ACKNOWLEDGEMENT_REQUIRED', 'ATTENDANCE_ALREADY_EXISTS']) {
+      expect(errorMessage(new ApiError(400, code, 'server text'))).toBe(t.errors.byCode[code])
+    }
+  })
+})
+
 describe('error codes of the student screens', () => {
   it('each has our own text in Turkish and English', () => {
     for (const c of STUDENT_CODES) {

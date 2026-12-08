@@ -49,10 +49,12 @@ export interface RequestOptions {
   body?: unknown
   /** false for public endpoints (login, register...): no token, no refresh retry. Default true. */
   auth?: boolean
+  /** The Accept header; a file download asks for anything (the default is JSON). */
+  accept?: string
 }
 
 async function send(path: string, opts: RequestOptions, token: string | null): Promise<Response> {
-  const headers: Record<string, string> = { Accept: 'application/json' }
+  const headers: Record<string, string> = { Accept: opts.accept ?? 'application/json' }
   // A FormData body (image upload) sets its own multipart Content-Type with the boundary; everything else is JSON.
   const isForm = typeof FormData !== 'undefined' && opts.body instanceof FormData
   if (opts.body !== undefined && !isForm) headers['Content-Type'] = 'application/json'
@@ -117,4 +119,30 @@ export async function api<T = void>(path: string, opts: RequestOptions = {}): Pr
  */
 export async function apiBlob(path: string): Promise<Blob> {
   return (await request(path, {})).blob()
+}
+
+/** The file name a Content-Disposition header suggests, cut down to safe characters; null when there is none. */
+export function fileNameFromDisposition(header: string | null): string | null {
+  if (!header) return null
+  const star = /filename\*\s*=\s*UTF-8''([^;]+)/i.exec(header)
+  const plain = /filename\s*=\s*(?:"([^"]*)"|([^;]+))/i.exec(header)
+  let raw = star?.[1] ?? plain?.[1] ?? plain?.[2] ?? ''
+  if (star?.[1]) {
+    try {
+      raw = decodeURIComponent(raw)
+    } catch {
+      raw = star[1]
+    }
+  }
+  const name = raw.trim().replace(/^.*[\\/]/, '').replace(/[^A-Za-z0-9._-]/g, '_').replace(/^\.+/, '')
+  return name ? name.slice(0, 100) : null
+}
+
+/**
+ * GET that returns a file (an Excel export): the body and the name from Content-Disposition. Like apiBlob the token
+ * travels in the Authorization header, never in the address. Asks for any content type (the API's file answers are not JSON).
+ */
+export async function apiFile(path: string): Promise<{ blob: Blob; fileName: string | null }> {
+  const res = await request(path, { accept: '*/*' })
+  return { blob: await res.blob(), fileName: fileNameFromDisposition(res.headers.get('Content-Disposition')) }
 }

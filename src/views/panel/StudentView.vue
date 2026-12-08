@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * One student (docs/tabs/panel-students.md section 4, API doc 30): details with edit and version handling, status, the courses
- * with their enrolments and Kişisel ücret, delete (manual students only) and places for the Aidat, Yoklama and Malzeme
- * history that come in later steps. Everything is readable on every plan; writes are hidden without STUDENT_MANAGEMENT.
+ * with their enrolments and Kişisel ücret, delete (manual students only) and places for the Aidat and Malzeme
+ * history that come in later steps and, for Yoklama, a link to the Yoklama tab of each of the student's courses (there is no per-student attendance endpoint yet). Everything is readable on every plan; writes are hidden without STUDENT_MANAGEMENT.
  */
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -60,6 +60,12 @@ const fillCount = ref(0)
 const canWrite = computed(() => plan.canWrite.value)
 const showPlanNotice = computed(() => plan.planBlocked.value && canManageStudents(currentProvider.role.value))
 const dirty = computed(() => JSON.stringify(form) !== baseline.value)
+/** The student's courses (every enrolment, open or ended, once per course): each links to that course's Yoklama tab. */
+const attendanceCourses = computed(() => {
+  const seen = new Map<string, string>()
+  for (const e of student.value?.enrolments ?? []) if (!seen.has(e.courseId)) seen.set(e.courseId, e.courseName)
+  return [...seen].map(([id, name]) => ({ id, name }))
+})
 const fullName = computed(() => (student.value ? `${student.value.firstName} ${student.value.lastName}` : ''))
 
 function fill(s: Student): void {
@@ -293,6 +299,12 @@ async function confirmDelete(): Promise<void> {
     </section>
     <section aria-labelledby="stu-attendance" class="block later">
       <h2 id="stu-attendance">{{ t.students.later.attendance }}</h2>
+      <ul v-if="attendanceCourses.length" class="att-links" data-test="attendance-links">
+        <li v-for="c in attendanceCourses" :key="c.id">
+          <span class="att-course">{{ c.name }}</span>
+          <RouterLink :to="`/panel/courses/${encodeURIComponent(c.id)}/attendance`" :aria-label="t.students.later.attendanceLinkLabel(c.name)">{{ t.students.later.attendanceLink }}</RouterLink>
+        </li>
+      </ul>
       <p class="muted">{{ t.students.later.attendanceText }}</p>
     </section>
     <section aria-labelledby="stu-equipment" class="block later">
@@ -339,6 +351,9 @@ async function confirmDelete(): Promise<void> {
 .hint { margin: 0 0 var(--s3); color: var(--muted); }
 .later h2 { font-size: var(--fs-item); }
 .later p { margin: 0; }
+.att-links { list-style: none; margin: 0 0 var(--s3); padding: 0; }
+.att-links li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s4); min-height: var(--target); }
+.att-course { overflow-wrap: anywhere; }
 .save-bar {
   position: sticky;
   bottom: 0;

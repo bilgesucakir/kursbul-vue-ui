@@ -92,7 +92,7 @@ All text colours reach 4.5:1 on their background and `--control` reaches 3:1, in
 | Menu | Route | What you do there |
 |---|---|---|
 | Genel bakış | `/panel` | what is new today |
-| Kurslar | `/panel/courses` | add, edit and delete courses; one course has tabs across the top: Bilgiler, Program ve ücret, Başvurular, Üyeler (students, join code, pending joins), Kurs alanı |
+| Kurslar | `/panel/courses` | add, edit and delete courses; one course has tabs across the top: Bilgiler, Program ve ücret, Başvurular, Üyeler (students, join code, pending joins), Yoklama (attendance, Excel export; [docs/tabs/panel-attendance.md](docs/tabs/panel-attendance.md)), Kurs alanı |
 | Öğrenciler | `/panel/students` | the people of the kurum: search and filter, add by hand, one student with its courses and personal price ([docs/tabs/panel-students.md](docs/tabs/panel-students.md)) |
 | Başvurular | `/panel/applications` | all applications to all courses, with filters; accept or decline |
 | Mesajlar | `/panel/messages` | conversations with parents and students |
