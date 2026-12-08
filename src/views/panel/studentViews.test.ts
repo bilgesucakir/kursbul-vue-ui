@@ -204,7 +204,7 @@ describe('/panel/students/new', () => {
     await flushPromises()
     expect(studentApi.create).not.toHaveBeenCalled()
     expect(w.text()).toContain(t.validation.fixFields)
-    expect(w.text()).toContain(t.validation.birthDateRequired)
+    expect(w.text()).toContain(t.validation.birthDateRequiredOther)
     // no health field: no label or field name mentions it (the note's hint only tells people not to write health data)
     expect(w.findAll('label, legend').map((l) => l.text()).join(' ')).not.toMatch(/sağlık|health|hastalık|alerji/i)
   })

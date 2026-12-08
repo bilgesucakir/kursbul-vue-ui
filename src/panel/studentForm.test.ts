@@ -61,7 +61,7 @@ describe('the student form', () => {
     const e = validateStudent(emptyStudentForm(), today)
     expect(e.firstName).toBeTruthy()
     expect(e.lastName).toBeTruthy()
-    expect(e.birthDate).toBe(t.validation.birthDateRequired)
+    expect(e.birthDate).toBe(t.validation.birthDateRequiredOther)
   })
   it('an adult needs nothing else', () => {
     expect(validateStudent(adult(), today)).toEqual({})

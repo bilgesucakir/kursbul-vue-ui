@@ -1,0 +1,326 @@
+<script setup lang="ts">
+/**
+ * One application as the kurum sees it (docs/tabs/panel-applications.md section 2, API doc 19), for OWNER and STAFF alike. Opening it
+ * marks it seen for the whole kurum (the API does that on the read); the menu count is read again. Left: the applicant, the guardian,
+ * the note, the health block (only when present, with nothing else beside it), the dates. Right (below on phones): the actions
+ * that fit the status. Every action sends the `version`; a colleague's earlier change (409) reloads the page with the new state.
+ * Reason and notes are shown to the applicant, and the form says so. Nothing is logged or stored.
+ */
+import { computed, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import { providerApplicationApi } from '@/api/applications'
+import { ApiError } from '@/api/client'
+import { courseApi } from '@/api/courses'
+import type { ApplicationDetail } from '@/api/types'
+import ApplicationAnswers from '@/components/applications/ApplicationAnswers.vue'
+import ApplicationOutcome from '@/components/applications/ApplicationOutcome.vue'
+import ApplicationTimeline from '@/components/applications/ApplicationTimeline.vue'
+import NoticeBar from '@/components/panel/NoticeBar.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
+import ErrorState from '@/components/ui/ErrorState.vue'
+import FormField from '@/components/ui/FormField.vue'
+import SkeletonRows from '@/components/ui/SkeletonRows.vue'
+import StatusText from '@/components/ui/StatusText.vue'
+import { useNotice } from '@/composables/useNotice'
+import { usePageTitle } from '@/composables/usePageTitle'
+import { applicationErrorMessage, fullName } from '@/applications/display'
+import { hasProviderActions, providerActions, statusKind } from '@/applications/status'
+import { errorMessage, t } from '@/i18n'
+import { applicationCount } from '@/panel/applicationCount'
+import {
+  ACTION_LIMITS,
+  checkNote,
+  emptyDecisionForm,
+  emptyTryoutForm,
+  REJECTION_REASONS,
+  toRejectRequest,
+  toRemoveRequest,
+  toTryoutRequest,
+  validateTryout,
+} from '@/panel/applicationActions'
+import type { TryoutErrors } from '@/panel/applicationActions'
+import { turkishNow } from '@/panel/attendanceTime'
+import { useProviderId } from '@/panel/useProviderId'
+
+const route = useRoute()
+const pid = useProviderId()
+const { notice, show, clear, focusTitle } = useNotice()
+
+const app = ref<ApplicationDetail | null>(null)
+/** Whether the course has tryouts (decides Seçmeye çağır and Kabul et); read from the course. */
+const tryoutRequired = ref(false)
+const state = ref<'loading' | 'ready' | 'notfound' | 'error'>('loading')
+const loadError = ref<string | null>(null)
+const busy = ref(false)
+let token = 0
+
+const applicationId = computed(() => String(route.params.id ?? ''))
+const name = computed(() => (app.value ? fullName(app.value.applicant) : ''))
+usePageTitle(() => (app.value ? name.value : t.pages.panelApplications))
+
+async function load(): Promise<void> {
+  const id = pid.value
+  if (!id) return
+  const mine = ++token
+  state.value = 'loading'
+  try {
+    const res = await providerApplicationApi.get(id, applicationId.value)
+    // a course that is gone has no tryouts to ask about; a failed course read is a failed page (the actions depend on it)
+    const course = res.courseId ? await courseApi.get(id, res.courseId) : null
+    if (mine !== token) return
+    app.value = res
+    tryoutRequired.value = course?.tryoutRequired === true
+    state.value = 'ready'
+    // opening it marked it seen for the whole kurum: the number next to Başvurular goes down
+    void applicationCount.refresh(id)
+  } catch (e) {
+    if (mine !== token) return
+    if (e instanceof ApiError && e.status === 404 && e.code === 'APPLICATION_NOT_FOUND') state.value = 'notfound'
+    else {
+      loadError.value = errorMessage(e)
+      state.value = 'error'
+    }
+  }
+}
+watch([applicationId, pid], () => void load(), { immediate: true })
+
+const actions = computed(() => (app.value ? providerActions(app.value.status, tryoutRequired.value) : null))
+const anyAction = computed(() => (actions.value ? hasProviderActions(actions.value) : false))
+
+// ---- the three small forms ----
+
+const openForm = ref<null | 'tryout' | 'reject' | 'remove'>(null)
+const tryout = ref(emptyTryoutForm())
+const tryoutErrors = ref<TryoutErrors>({})
+const decision = ref(emptyDecisionForm())
+const removalNote = ref('')
+const noteError = ref<string | null>(null)
+const removeConfirm = ref(false)
+const minDate = computed(() => turkishNow().date)
+
+function toggle(form: 'tryout' | 'reject' | 'remove'): void {
+  clear()
+  openForm.value = openForm.value === form ? null : form
+}
+function closeForms(): void {
+  openForm.value = null
+  tryout.value = emptyTryoutForm()
+  tryoutErrors.value = {}
+  decision.value = emptyDecisionForm()
+  removalNote.value = ''
+  noteError.value = null
+  removeConfirm.value = false
+}
+
+/** Runs one action with the version that was read; on success shows the new state and the words for it. */
+async function act(run: (version: number) => Promise<ApplicationDetail>, ok: string): Promise<boolean> {
+  const current = app.value
+  const id = pid.value
+  if (!current || !id || busy.value) return false
+  busy.value = true
+  clear()
+  try {
+    app.value = await run(current.version)
+    closeForms()
+    show('success', ok)
+    void applicationCount.refresh(id)
+    return true
+  } catch (e) {
+    await failed(e, id, current.id)
+    return false
+  } finally {
+    busy.value = false
+    removeConfirm.value = false
+    await focusTitle()
+  }
+}
+
+/** A colleague changed it first, or the status moved: show the real state and say so. Every other code in words. */
+async function failed(e: unknown, providerId: string, applicationId: string): Promise<void> {
+  const code = e instanceof ApiError ? e.code : ''
+  if (code === 'STALE_VERSION' || code === 'INVALID_STATUS_TRANSITION') {
+    try {
+      app.value = await providerApplicationApi.get(providerId, applicationId)
+      closeForms()
+    } catch {
+      // the old state stays; the message below still says what happened
+    }
+    show('error', code === 'STALE_VERSION' ? `${t.panelApps.stale} ${t.panelApps.staleState}` : t.panelApps.notAllowed)
+  } else if (code === 'TRYOUT_DATE_IN_PAST') {
+    tryoutErrors.value = { date: t.panelApps.tryoutErrors.past }
+    show('error', t.validation.fixFields)
+  } else {
+    show('error', applicationErrorMessage(e))
+  }
+}
+
+function review(): void {
+  const id = pid.value
+  const current = app.value
+  if (id && current) void act((v) => providerApplicationApi.review(id, current.id, v), t.panelApps.reviewed)
+}
+function accept(): void {
+  const id = pid.value
+  const current = app.value
+  if (id && current) void act((v) => providerApplicationApi.accept(id, current.id, v), t.panelApps.accepted)
+}
+function sendTryout(): void {
+  const id = pid.value
+  const current = app.value
+  if (!id || !current) return
+  tryoutErrors.value = validateTryout(tryout.value)
+  if (Object.keys(tryoutErrors.value).length) {
+    show('error', t.validation.fixFields)
+    return
+  }
+  void act((v) => providerApplicationApi.tryoutInvitation(id, current.id, toTryoutRequest(tryout.value, v)), t.panelApps.tryoutDone)
+}
+function sendReject(): void {
+  const id = pid.value
+  const current = app.value
+  if (!id || !current) return
+  noteError.value = checkNote(decision.value.note)
+  if (noteError.value) return
+  void act((v) => providerApplicationApi.reject(id, current.id, toRejectRequest(decision.value, v)), t.panelApps.rejected)
+}
+/** "Kurstan çıkar" asks once more: it ends the enrolment. */
+function askRemove(): void {
+  noteError.value = checkNote(removalNote.value)
+  if (!noteError.value) removeConfirm.value = true
+}
+function sendRemove(): void {
+  const id = pid.value
+  const current = app.value
+  if (id && current) void act((v) => providerApplicationApi.remove(id, current.id, toRemoveRequest(removalNote.value, v)), t.panelApps.removed)
+}
+</script>
+
+<template>
+  <p class="back"><RouterLink to="/panel/applications" class="tap">{{ t.panelApps.back }}</RouterLink></p>
+  <SkeletonRows v-if="state === 'loading'" :rows="5" />
+  <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
+  <EmptyState v-else-if="state === 'notfound'" :title="t.appView.notFoundTitle" :text="t.appView.notFoundText" :level="1" data-test="notfound">
+    <RouterLink to="/panel/applications" class="btn">{{ t.panelApps.back }}</RouterLink>
+  </EmptyState>
+
+  <article v-else-if="app" class="detail">
+    <header>
+      <h1>{{ name }}</h1>
+      <p class="line">
+        <span class="muted">{{ t.appView.course }}:</span>
+        <RouterLink v-if="app.courseId" :to="`/panel/courses/${encodeURIComponent(app.courseId)}/applications`" class="tap" data-test="course-link">{{ app.courseName }}</RouterLink>
+        <span v-else>{{ app.courseName }}</span>
+      </p>
+      <p class="line"><StatusText :kind="statusKind(app.status)" data-test="status" /></p>
+    </header>
+
+    <NoticeBar :notice="notice" />
+
+    <div class="cols">
+      <div class="left">
+        <ApplicationAnswers :app="app" side="provider" />
+        <ApplicationOutcome :app="app" />
+        <ApplicationTimeline :app="app" :provider="true" />
+      </div>
+
+      <aside class="right" aria-labelledby="act-title">
+        <h2 id="act-title">{{ t.panelApps.actionsTitle }}</h2>
+        <p v-if="!anyAction" class="muted" data-test="no-actions">{{ t.panelApps.noActions }}</p>
+        <div v-else class="buttons">
+          <button v-if="actions?.accept" type="button" class="btn" :disabled="busy" data-test="accept" @click="accept">{{ t.panelApps.accept }}</button>
+          <button v-if="actions?.tryout" type="button" :class="['btn', { secondary: actions?.accept }]" :disabled="busy" data-test="tryout-open" @click="toggle('tryout')">{{ t.panelApps.tryoutOpen }}</button>
+          <button v-if="actions?.review" type="button" class="btn secondary" :disabled="busy" data-test="review" @click="review">{{ t.panelApps.review }}</button>
+          <button v-if="actions?.reject" type="button" class="btn secondary" :disabled="busy" data-test="reject-open" @click="toggle('reject')">{{ t.panelApps.rejectOpen }}</button>
+          <button v-if="actions?.remove" type="button" class="btn secondary" :disabled="busy" data-test="remove-open" @click="toggle('remove')">{{ t.panelApps.removeOpen }}</button>
+        </div>
+
+        <!-- Seçmeye çağır: date and time on the Turkish clock, place, a note -->
+        <form v-if="openForm === 'tryout' && actions?.tryout" class="mini" novalidate data-test="tryout-form" @submit.prevent="sendTryout">
+          <h3>{{ t.panelApps.tryoutTitle }}</h3>
+          <FormField :label="t.panelApps.tryoutDate" :error="tryoutErrors.date" v-slot="f">
+            <input :id="f.id" v-model="tryout.date" type="date" :min="minDate" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="tryout-date" />
+          </FormField>
+          <FormField :label="t.panelApps.tryoutTime" :hint="t.panelApps.tryoutTimeHint" :error="tryoutErrors.time" v-slot="f">
+            <input :id="f.id" v-model="tryout.time" type="time" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="tryout-time" />
+          </FormField>
+          <FormField :label="t.panelApps.tryoutPlace" :error="tryoutErrors.place" v-slot="f">
+            <input :id="f.id" v-model="tryout.place" type="text" :maxlength="ACTION_LIMITS.place" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="tryout-place" />
+          </FormField>
+          <FormField :label="t.panelApps.tryoutNotes" optional :error="tryoutErrors.notes" v-slot="f">
+            <textarea :id="f.id" v-model="tryout.notes" rows="3" :maxlength="ACTION_LIMITS.tryoutNotes" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+          </FormField>
+          <p class="seen" data-test="tryout-seen">{{ t.panelApps.tryoutSeen }}</p>
+          <div class="btn-row">
+            <button type="submit" class="btn" :disabled="busy" data-test="tryout-send">{{ busy ? t.panelApps.tryoutSending : t.panelApps.tryoutSend }}</button>
+            <button type="button" class="btn quiet" :disabled="busy" @click="closeForms">{{ t.panelApps.cancel }}</button>
+          </div>
+        </form>
+
+        <!-- Kabul etme: an optional reason and note, which the applicant sees -->
+        <form v-if="openForm === 'reject' && actions?.reject" class="mini" novalidate data-test="reject-form" @submit.prevent="sendReject">
+          <h3>{{ t.panelApps.rejectTitle }}</h3>
+          <FormField :label="t.panelApps.reason" optional v-slot="f">
+            <select :id="f.id" v-model="decision.reason" data-test="reject-reason">
+              <option value="">{{ t.panelApps.reasonNone }}</option>
+              <option v-for="r in REJECTION_REASONS" :key="r" :value="r">{{ t.appView.reasons[r] }}</option>
+            </select>
+          </FormField>
+          <FormField :label="t.panelApps.note" optional :hint="t.panelApps.noteHint" :error="noteError" v-slot="f">
+            <textarea :id="f.id" v-model="decision.note" rows="3" :maxlength="ACTION_LIMITS.note" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="reject-note" />
+          </FormField>
+          <p class="seen" data-test="reject-seen">{{ t.panelApps.seenByApplicant }}</p>
+          <div class="btn-row">
+            <button type="submit" class="btn" :disabled="busy" data-test="reject-send">{{ busy ? t.panelApps.rejectSending : t.panelApps.rejectSend }}</button>
+            <button type="button" class="btn quiet" :disabled="busy" @click="closeForms">{{ t.panelApps.cancel }}</button>
+          </div>
+        </form>
+
+        <!-- Kurstan çıkar: an optional note (seen by the person), then one more question -->
+        <form v-if="openForm === 'remove' && actions?.remove" class="mini" novalidate data-test="remove-form" @submit.prevent="askRemove">
+          <h3>{{ t.panelApps.removeOpen }}</h3>
+          <FormField :label="t.panelApps.note" optional :hint="t.panelApps.noteHint" :error="noteError" v-slot="f">
+            <textarea :id="f.id" v-model="removalNote" rows="3" :maxlength="ACTION_LIMITS.note" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="remove-note" />
+          </FormField>
+          <p class="seen" data-test="remove-seen">{{ t.panelApps.removeSeen }}</p>
+          <div class="btn-row">
+            <button type="submit" class="btn secondary" :disabled="busy" data-test="remove-send">{{ t.panelApps.removeOpen }}</button>
+            <button type="button" class="btn quiet" :disabled="busy" @click="closeForms">{{ t.panelApps.cancel }}</button>
+          </div>
+        </form>
+
+        <p class="muted seen-note">{{ t.panelApps.seenNote }}</p>
+      </aside>
+    </div>
+
+    <ConfirmDialog
+      :open="removeConfirm"
+      :title="t.panelApps.removeTitle(name)"
+      :text="t.panelApps.removeText"
+      :confirm-label="t.panelApps.removeConfirm"
+      :busy="busy"
+      @confirm="sendRemove"
+      @cancel="removeConfirm = false"
+    />
+  </article>
+</template>
+
+<style scoped>
+.back { margin: 0 0 var(--s3); }
+.tap { display: inline-flex; align-items: center; min-height: var(--target); }
+.detail { padding-bottom: var(--s6); }
+.detail h1 { overflow-wrap: anywhere; }
+.line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s2); margin: 0 0 var(--s1); overflow-wrap: anywhere; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: var(--s6); align-items: start; margin-top: var(--s4); }
+.right { padding: var(--s4); border: 1px solid var(--line); border-radius: var(--radius); }
+.right h2 { font-size: var(--fs-item); }
+.buttons { display: flex; flex-direction: column; gap: var(--s3); }
+.buttons .btn { width: 100%; justify-content: center; }
+.mini { margin-top: var(--s4); padding-top: var(--s3); border-top: 1px solid var(--line); }
+.mini h3 { font-size: var(--fs-item); }
+.seen { margin: 0 0 var(--s3); font-weight: 600; }
+.seen-note { margin: var(--s4) 0 0; }
+@media (max-width: 799px) {
+  .cols { grid-template-columns: minmax(0, 1fr); gap: var(--s5); }
+}
+</style>

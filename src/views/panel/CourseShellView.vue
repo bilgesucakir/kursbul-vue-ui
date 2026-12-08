@@ -6,6 +6,7 @@
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { providerApplicationApi } from '@/api/applications'
 import { ApiError } from '@/api/client'
 import { courseApi } from '@/api/courses'
 import { courseJoinApi } from '@/api/courseJoins'
@@ -120,12 +121,29 @@ async function refreshJoinCount(): Promise<void> {
 }
 provide(JOIN_COUNT, { pending: pendingJoins, refresh: refreshJoinCount })
 
+/** New applications of this course (nobody opened them yet) for the number on the Başvurular tab: one request with one row. */
+const newApplications = ref<number | null>(null)
+async function refreshApplicationCount(): Promise<void> {
+  const id = pid.value
+  const cid = courseId.value
+  if (!id || !cid) {
+    newApplications.value = null
+    return
+  }
+  try {
+    newApplications.value = (await providerApplicationApi.listForCourse(id, cid, { unseen: true, size: 1 })).totalElements
+  } catch {
+    newApplications.value = null // no number; the tab shows its own error
+  }
+}
+
 async function load(): Promise<void> {
   const id = pid.value
   if (!id) return
   conflict.value = null
   void loadLists()
   void refreshJoinCount()
+  void refreshApplicationCount()
   if (courseId.value === null) {
     course.value = null
     Object.assign(form, emptyCourseForm())
@@ -185,7 +203,7 @@ const tabItems = computed<TabItem[]>(() => {
   ]
   if (!isNew.value) {
     items.push(
-      { to: `${base.value}/applications`, label: t.courses.tabs.applications },
+      { to: `${base.value}/applications`, label: newApplications.value ? `${t.courses.tabs.applications} ${newApplications.value}` : t.courses.tabs.applications },
       { to: `${base.value}/members`, label: pendingJoins.value ? `${t.courses.tabs.members} ${pendingJoins.value}` : t.courses.tabs.members },
       { to: `${base.value}/attendance`, label: t.courses.tabs.attendance, exact: false },
       { to: `${base.value}/dues`, label: t.courses.tabs.dues, exact: false },

@@ -1,0 +1,244 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import { ApiError } from '@/api/client'
+import { providerApplicationApi } from '@/api/applications'
+import { courseApi } from '@/api/courses'
+import { currentProvider } from '@/panel/currentProvider'
+import { applicationCount } from '@/panel/applicationCount'
+import { setLang, t } from '@/i18n'
+import ApplicationsView from './ApplicationsView.vue'
+import ApplicationView from './ApplicationView.vue'
+
+vi.mock('@/api/applications', () => ({
+  providerApplicationApi: {
+    list: vi.fn(), listForCourse: vi.fn(), get: vi.fn(), review: vi.fn(), tryoutInvitation: vi.fn(), accept: vi.fn(), reject: vi.fn(), remove: vi.fn(),
+  },
+}))
+vi.mock('@/api/courses', () => ({ courseApi: { list: vi.fn(), get: vi.fn() } }))
+
+setLang('tr')
+
+// jsdom has no modal dialog: a minimal stand-in so ConfirmDialog can open
+HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+  this.setAttribute('open', '')
+}
+HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+  this.removeAttribute('open')
+}
+
+const page = { template: '<div />' }
+const paged = (items: unknown[]) => ({ items, page: 0, size: 20, totalElements: items.length, totalPages: items.length ? 1 : 0 })
+const row = (over: Record<string, unknown> = {}) => ({
+  id: 'a1', version: 0, status: 'SUBMITTED', courseId: 'c1', courseType: 'SPORTS', courseName: 'Voleybol', providerName: 'Demo',
+  applicantFirstName: 'Elif', applicantLastName: 'Kaya', applicantAge: 11, applicantGrade: null, relationship: 'CHILD',
+  submittedAt: '2026-12-01T10:00:00Z', updatedAt: '2026-12-01T10:00:00Z', providerSeenAt: null, unseen: true, ...over,
+})
+const detail = (over: Record<string, unknown> = {}) => ({
+  id: 'a1', version: 3, status: 'SUBMITTED', courseId: 'c1', courseType: 'SPORTS', courseName: 'Voleybol', providerName: 'Demo',
+  applicant: { firstName: 'Elif', lastName: 'Kaya', birthDate: '2015-03-04', age: 11, gender: 'FEMALE', phone: null, grade: null },
+  relationship: 'CHILD', guardian: { firstName: 'Ayşe', lastName: 'Kaya', phone: '+905551112233', relationship: 'MOTHER' }, notes: null,
+  healthWarningsAcknowledged: false, health: null, tryout: null, rejectionReason: null, rejectionNote: null, removalNote: null,
+  submittedAt: '2026-12-01T10:00:00Z', updatedAt: '2026-12-01T10:00:00Z', firstResponseAt: null, acceptedAt: null, finalStatusAt: null, ...over,
+})
+
+function setProvider(role: 'OWNER' | 'STAFF' = 'OWNER') {
+  currentProvider.state.providers = [{ id: 'p1', name: 'Demo', myRole: role }]
+  currentProvider.state.selectedId = 'p1'
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  setProvider()
+  vi.mocked(courseApi.list).mockResolvedValue(paged([{ id: 'c1', name: 'Voleybol' }]) as never)
+  vi.mocked(courseApi.get).mockResolvedValue({ id: 'c1', tryoutRequired: false } as never)
+  vi.spyOn(applicationCount, 'refresh').mockResolvedValue(undefined as never)
+})
+
+async function mountList(path = '/panel/applications') {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/panel/applications', component: ApplicationsView }, { path: '/panel/applications/:id', component: page }],
+  })
+  await router.push(path)
+  await router.isReady()
+  const w = mount(ApplicationsView, { global: { plugins: [router] } })
+  await flushPromises()
+  return { w, router }
+}
+
+describe('panel list of applications', () => {
+  it('opens on "Yeni", oldest first', async () => {
+    vi.mocked(providerApplicationApi.list).mockResolvedValue(paged([row()]) as never)
+    const { w } = await mountList()
+    expect(providerApplicationApi.list).toHaveBeenCalledWith('p1', expect.objectContaining({ unseen: true, sort: 'OLDEST', page: 0 }))
+    expect((w.find('[data-test=status-filter]').element as HTMLSelectElement).value).toBe('NEW')
+    expect((w.find('[data-test=sort]').element as HTMLSelectElement).value).toBe('OLDEST')
+  })
+
+  it('shows name, age, course, a "Yeni" word and the status word', async () => {
+    vi.mocked(providerApplicationApi.list).mockResolvedValue(paged([row(), row({ id: 'a2', unseen: false })]) as never)
+    const { w } = await mountList()
+    const rows = w.findAll('[data-test=row]')
+    expect(rows).toHaveLength(2)
+    expect(rows[0]!.text()).toContain('Elif Kaya')
+    expect(rows[0]!.text()).toContain('Voleybol')
+    expect(rows[0]!.find('[data-test=row-new]').exists()).toBe(true)
+    expect(rows[1]!.find('[data-test=row-new]').exists()).toBe(false)
+    expect(rows[0]!.find('[data-test=row-link]').attributes('href')).toBe('/panel/applications/a1')
+  })
+
+  it('keeps the filters in the address', async () => {
+    vi.mocked(providerApplicationApi.list).mockResolvedValue(paged([row()]) as never)
+    const { w, router } = await mountList()
+    await w.find('[data-test=status-filter]').setValue('IN_REVIEW')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ status: 'IN_REVIEW' })
+    expect(providerApplicationApi.list).toHaveBeenLastCalledWith('p1', expect.objectContaining({ status: 'IN_REVIEW', unseen: undefined, sort: 'NEWEST' }))
+    await w.find('[data-test=course-filter]').setValue('c1')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ status: 'IN_REVIEW', course: 'c1' })
+  })
+
+  it('reads the filters from the address', async () => {
+    vi.mocked(providerApplicationApi.list).mockResolvedValue(paged([row()]) as never)
+    await mountList('/panel/applications?course=c1&status=ALL&sort=OLDEST&page=2')
+    expect(providerApplicationApi.list).toHaveBeenCalledWith('p1', expect.objectContaining({ courseId: 'c1', status: undefined, unseen: undefined, sort: 'OLDEST', page: 1 }))
+  })
+
+  it('says so when there is nothing new, and offers all', async () => {
+    vi.mocked(providerApplicationApi.list).mockResolvedValue(paged([]) as never)
+    const { w } = await mountList()
+    expect(w.find('[data-test=empty-new]').exists()).toBe(true)
+  })
+
+  it('says so when there are no applications at all', async () => {
+    vi.mocked(providerApplicationApi.list).mockResolvedValue(paged([]) as never)
+    const { w } = await mountList('/panel/applications?status=ALL')
+    expect(w.find('[data-test=empty-filter]').exists()).toBe(true)
+  })
+})
+
+async function mountDetail(d: Record<string, unknown> = detail(), tryoutRequired = false) {
+  vi.mocked(providerApplicationApi.get).mockResolvedValue(d as never)
+  vi.mocked(courseApi.get).mockResolvedValue({ id: 'c1', tryoutRequired } as never)
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/panel/applications/:id', component: ApplicationView }, { path: '/panel/applications', component: page }, { path: '/panel/courses/:id/applications', component: page }],
+  })
+  await router.push('/panel/applications/a1')
+  await router.isReady()
+  const w = mount(ApplicationView, { global: { plugins: [router] }, attachTo: document.body })
+  await flushPromises()
+  return w
+}
+
+const has = (w: ReturnType<typeof mount>, k: string) => w.find(`[data-test=${k}]`).exists()
+
+describe('panel application page', () => {
+  it('SUBMITTED, no tryout: İncelemeye al, Kabul et, Kabul etme', async () => {
+    const w = await mountDetail()
+    expect([has(w, 'review'), has(w, 'accept'), has(w, 'reject-open'), has(w, 'tryout-open'), has(w, 'remove-open')]).toEqual([true, true, true, false, false])
+  })
+
+  it('offers Seçmeye çağır only when the course has tryouts, and then no direct Kabul et before it', async () => {
+    const w = await mountDetail(detail({ status: 'IN_REVIEW' }), true)
+    expect([has(w, 'tryout-open'), has(w, 'accept'), has(w, 'reject-open')]).toEqual([true, false, true])
+  })
+
+  it('TRYOUT_PENDING can be accepted; ACCEPTED can be removed; the rest has no actions', async () => {
+    expect(has(await mountDetail(detail({ status: 'TRYOUT_PENDING' }), true), 'accept')).toBe(true)
+    const accepted = await mountDetail(detail({ status: 'ACCEPTED' }))
+    expect([has(accepted, 'remove-open'), has(accepted, 'accept')]).toEqual([true, false])
+    const rejected = await mountDetail(detail({ status: 'REJECTED' }))
+    expect(has(rejected, 'no-actions')).toBe(true)
+  })
+
+  it('shows the health block only when there is health data', async () => {
+    expect((await mountDetail()).text()).not.toContain(t.appView.health)
+    const w = await mountDetail(detail({ health: { heightCm: 150, weightKg: 40, hasSupportNeeds: false, supportNeedsText: null } }))
+    expect(w.text()).toContain(t.appView.health)
+  })
+
+  it('sends the version with an action and shows the new state', async () => {
+    const w = await mountDetail()
+    vi.mocked(providerApplicationApi.review).mockResolvedValue(detail({ status: 'IN_REVIEW', version: 4 }) as never)
+    await w.find('[data-test=review]').trigger('click')
+    await flushPromises()
+    expect(providerApplicationApi.review).toHaveBeenCalledWith('p1', 'a1', 3)
+    expect(w.text()).toContain(t.panelApps.reviewed)
+  })
+
+  it('Kabul et sends the version and says the person is now a student', async () => {
+    const w = await mountDetail()
+    vi.mocked(providerApplicationApi.accept).mockResolvedValue(detail({ status: 'ACCEPTED', version: 4 }) as never)
+    await w.find('[data-test=accept]').trigger('click')
+    await flushPromises()
+    expect(providerApplicationApi.accept).toHaveBeenCalledWith('p1', 'a1', 3)
+    expect(w.text()).toContain(t.panelApps.accepted)
+  })
+
+  it('Kabul etme says the applicant sees the reason and note, and sends them', async () => {
+    const w = await mountDetail()
+    await w.find('[data-test=reject-open]').trigger('click')
+    expect(w.find('[data-test=reject-seen]').text()).toBe(t.panelApps.seenByApplicant)
+    expect(t.panelApps.seenByApplicant).toBe('Başvuran bu nedeni ve notu görür.')
+    await w.find('[data-test=reject-reason]').setValue('COURSE_FULL')
+    await w.find('[data-test=reject-note]').setValue('Yer kalmadı')
+    vi.mocked(providerApplicationApi.reject).mockResolvedValue(detail({ status: 'REJECTED', version: 4 }) as never)
+    await w.find('[data-test=reject-form]').trigger('submit')
+    await flushPromises()
+    expect(providerApplicationApi.reject).toHaveBeenCalledWith('p1', 'a1', { version: 3, reason: 'COURSE_FULL', note: 'Yer kalmadı' })
+  })
+
+  it('Seçmeye çağır needs a future time and sends an instant', async () => {
+    const w = await mountDetail(detail({ status: 'IN_REVIEW' }), true)
+    await w.find('[data-test=tryout-open]').trigger('click')
+    await w.find('[data-test=tryout-form]').trigger('submit')
+    await flushPromises()
+    expect(providerApplicationApi.tryoutInvitation).not.toHaveBeenCalled()
+    await w.find('[data-test=tryout-date]').setValue('2099-01-10')
+    await w.find('[data-test=tryout-time]').setValue('17:30')
+    await w.find('[data-test=tryout-place]').setValue('Spor salonu')
+    vi.mocked(providerApplicationApi.tryoutInvitation).mockResolvedValue(detail({ status: 'TRYOUT_PENDING', version: 4 }) as never)
+    await w.find('[data-test=tryout-form]').trigger('submit')
+    await flushPromises()
+    expect(providerApplicationApi.tryoutInvitation).toHaveBeenCalledWith('p1', 'a1', expect.objectContaining({
+      version: 3, tryoutAt: '2099-01-10T14:30:00Z', tryoutPlace: 'Spor salonu',
+    }))
+  })
+
+  it('Kurstan çıkar warns, asks once more, then sends', async () => {
+    const w = await mountDetail(detail({ status: 'ACCEPTED' }))
+    await w.find('[data-test=remove-open]').trigger('click')
+    expect(w.find('[data-test=remove-seen]').text()).toBe(t.panelApps.removeSeen)
+    await w.find('[data-test=remove-form]').trigger('submit')
+    const dialog = w.find('dialog[open]')
+    expect(dialog.exists()).toBe(true)
+    vi.mocked(providerApplicationApi.remove).mockResolvedValue(detail({ status: 'REMOVED', version: 4 }) as never)
+    await dialog.find('button.danger').trigger('click')
+    await flushPromises()
+    expect(providerApplicationApi.remove).toHaveBeenCalledWith('p1', 'a1', expect.objectContaining({ version: 3 }))
+  })
+
+  it('STALE_VERSION reloads the application and says a colleague changed it', async () => {
+    const w = await mountDetail()
+    vi.mocked(providerApplicationApi.accept).mockRejectedValue(new ApiError(409, 'STALE_VERSION', 'x'))
+    vi.mocked(providerApplicationApi.get).mockResolvedValue(detail({ status: 'REJECTED', version: 5 }) as never)
+    await w.find('[data-test=accept]').trigger('click')
+    await flushPromises()
+    expect(w.text()).toContain('Bu başvuru başka bir yönetici tarafından güncellendi.')
+    expect(providerApplicationApi.get).toHaveBeenCalledTimes(2)
+    expect(has(w, 'accept')).toBe(false)
+  })
+
+  it('says a missing application in words', async () => {
+    vi.mocked(providerApplicationApi.get).mockRejectedValue(new ApiError(404, 'APPLICATION_NOT_FOUND', 'x'))
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/panel/applications/:id', component: ApplicationView }, { path: '/panel/applications', component: page }] })
+    await router.push('/panel/applications/zz')
+    await router.isReady()
+    const w = mount(ApplicationView, { global: { plugins: [router] } })
+    await flushPromises()
+    expect(has(w, 'notfound')).toBe(true)
+  })
+})

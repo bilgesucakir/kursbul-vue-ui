@@ -252,3 +252,32 @@ describe('error codes and texts of the Malzeme screens', () => {
     }
   })
 })
+
+const APPLICATION_CODES = [
+  'SELF_APPLICANT_MISMATCH', 'GRADE_EDUCATION_ONLY', 'GUARDIAN_NOT_ALLOWED', 'GUARDIAN_CONSENT_REQUIRED', 'LEGAL_VERSION_OUTDATED',
+  'BODY_MEASURES_SPORTS_ONLY', 'BODY_MEASURES_BOTH_OR_NONE', 'HEALTH_CONSENT_REQUIRED', 'SUPPORT_NEEDS_TEXT_WITHOUT_NEEDS',
+  'HEALTH_WARNINGS_NOT_ACKNOWLEDGED', 'TRYOUT_DATE_IN_PAST', 'TRYOUT_NOT_REQUIRED', 'APPLICATION_NOT_FOUND', 'HEALTH_CONSENT_NOT_FOUND',
+  'COURSE_NOT_ACCEPTING_APPLICATIONS', 'DUPLICATE_APPLICATION', 'INVALID_STATUS_TRANSITION', 'APPLICATION_LIMIT_REACHED',
+]
+
+describe('error codes and texts of the Başvuru screens', () => {
+  it('each code has our own text in Turkish and English', () => {
+    for (const c of APPLICATION_CODES) {
+      expect(tr.errors.byCode[c], c).toBeTruthy()
+      expect(en.errors.byCode[c], c).toBeTruthy()
+    }
+  })
+
+  it('English never says Kurum', () => {
+    const all = JSON.stringify(en.apply) + JSON.stringify(en.appView) + JSON.stringify(en.myApps) + JSON.stringify(en.panelApps)
+      + APPLICATION_CODES.map((c) => en.errors.byCode[c]).join(' ')
+    expect(all).not.toMatch(/Kurum/)
+  })
+
+  it('says the codes in words, never with the server text', () => {
+    setLang('tr')
+    for (const code of APPLICATION_CODES) {
+      expect(errorMessage(new ApiError(409, code, 'server text'))).toBe(t.errors.byCode[code])
+    }
+  })
+})

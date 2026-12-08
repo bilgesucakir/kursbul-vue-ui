@@ -21,6 +21,7 @@ export type FlashKey =
   | 'studentDeleted'
   | 'attendanceSaved'
   | 'attendanceDeleted'
+  | 'applicationSent'
 
 const state = reactive({ key: null as FlashKey | null })
 
@@ -64,6 +65,8 @@ export function flashText(key: FlashKey): string {
       return t.attendance.saved
     case 'attendanceDeleted':
       return t.attendance.deleted
+    case 'applicationSent':
+      return t.apply.sent
     case 'providerDeleted':
       return t.provider.settings.deleted
   }
