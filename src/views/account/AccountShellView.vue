@@ -27,6 +27,8 @@ async function reload(): Promise<void> {
   loadError.value = null
   try {
     account.value = await accountApi.get(id)
+    // The menu shows the interests tab for USER accounts only (UX; the API decides).
+    if (session.state.accountId === id) session.state.accountType = account.value.accountType
   } catch (e) {
     loadError.value = errorMessage(e)
   }

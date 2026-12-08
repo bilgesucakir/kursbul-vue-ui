@@ -24,12 +24,13 @@ function makeRouter() {
   const page = { template: '<div />' }
   return createRouter({
     history: createMemoryHistory(),
-    routes: ['/', '/login', '/account', '/account/security', '/account/logins', '/account/data'].map((path) => ({ path, component: page })),
+    routes: ['/', '/login', '/account', '/account/interests', '/account/security', '/account/logins', '/account/data'].map((path) => ({ path, component: page })),
   })
 }
 
 describe('AccountMenu', () => {
   it('shows every section with its link and marks the current one', async () => {
+    session.state.accountType = 'PROVIDER_MANAGER'
     const router = makeRouter()
     await router.push('/account/security')
     await router.isReady()
@@ -43,6 +44,18 @@ describe('AccountMenu', () => {
       { text: t.account.menu.data, href: '/account/data', current: undefined },
     ])
     expect(w.find('nav').attributes('aria-label')).toBe(t.account.menuLabel)
+  })
+
+  it('shows İlgi alanları after Profil for a USER account only', async () => {
+    session.state.accountType = 'USER'
+    const router = makeRouter()
+    await router.push('/account/interests')
+    await router.isReady()
+    const w = mount(AccountMenu, { global: { plugins: [router] } })
+    const links = w.findAll('a').map((a) => ({ text: a.text(), href: a.attributes('href'), current: a.attributes('aria-current') }))
+    expect(links[1]).toEqual({ text: t.account.menu.interests, href: '/account/interests', current: 'page' })
+    expect(links).toHaveLength(5)
+    session.state.accountType = null
   })
 })
 

@@ -287,6 +287,24 @@ Sign in as a kurum owner (then as staff). Have a Pro plan (or enforcement off), 
 | 10.27 | Keyboard only: the list, Ver (students, quantities, radio buttons), the import steps | Every control reachable in a sensible order, visible focus, the focus moves to the message or title after each step, Esc closes the delete dialog |
 | 10.28 | English: all of the above | No "Kurum" and no Turkish leftovers; the template and the Excel file stay in the language chosen; error texts are English |
 
+## 11. İlgi alanları (UI 5)
+
+Sign in as a normal user (not a kurum account). The list needs the reference branches the API serves.
+
+| # | Test | Expected |
+|---|---|---|
+| 11.1 | Open **Profilim** | The tabs read Profil, **İlgi alanları**, Güvenlik, Giriş yöntemleri, Verilerim |
+| 11.2 | Open **İlgi alanları** | A short intro that says Kursbul will tell you about new courses and that nothing is sent yet; skeleton rows while loading; then one group per course type (Spor, Sanat, Müzik, El işi ve hobi, Eğitim), each with checkboxes; "0 / 20 seçildi"; **Kaydet** is off and a line says there is nothing to save |
+| 11.3 | Tick two branches | The count follows ("2 / 20 seçildi"); **Kaydet** turns on |
+| 11.4 | Untick one again so the choice is as saved | **Kaydet** is off again (nothing is sent) |
+| 11.5 | Tick two, **Kaydet**, reload the page | "İlgi alanlarınız kaydedildi." at the top; the same two are still ticked after the reload |
+| 11.6 | Untick everything, **Kaydet**, reload | Saved; nothing ticked after the reload |
+| 11.7 | Tick 20 branches, then try a 21st | The 21st does not tick; a message says at most 20 and to remove one first; **Kaydet** still works for the 20 |
+| 11.8 | Type part of a name in **Branş ara**, with capital **I** and **İ** (for example "ISI", "İNG") | The list narrows; Turkish letters match the Turkish way; groups with no match disappear; a search with no match says so. Ticked branches stay ticked while the search changes |
+| 11.9 | Switch to English | Group names and branch names are English, no Turkish leftovers, the text never says "Kurum" |
+| 11.10 | Sign in as a **kurum manager** and open `/account/interests` by typing the address | No İlgi alanları tab; a calm note says interests are for user accounts; no error |
+| 11.11 | Phone (375 px), dark and light mode, keyboard only | Rows are easy to tap, nothing scrolls sideways, the focus ring shows, every checkbox is reachable in order |
+
 ## Not testable yet
 
 - The map on Konumlar (waits for the basemap file on our storage).
