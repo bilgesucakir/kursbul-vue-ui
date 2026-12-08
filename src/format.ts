@@ -30,9 +30,10 @@ export function formatMonth(iso: string): string {
   return new Intl.DateTimeFormat(lang.value === 'en' ? 'en-GB' : 'tr-TR', { month: 'long', year: 'numeric' }).format(d)
 }
 
-/** "1.200 TL", "1.080,50 TL": the amount in Turkish lira, no decimals when it is a whole number. */
+/** "1.200 TL", "1.080,50 TL": the amount in Turkish lira, no decimals when it is a whole number, two when it is not. */
 export function formatLira(amount: number): string {
-  const nf = new Intl.NumberFormat(lang.value === 'en' ? 'en-GB' : 'tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
+  const decimals = Number.isInteger(amount) ? 0 : 2
+  const nf = new Intl.NumberFormat(lang.value === 'en' ? 'en-GB' : 'tr-TR', { minimumFractionDigits: decimals, maximumFractionDigits: 2 })
   return `${nf.format(amount)} TL`
 }
 

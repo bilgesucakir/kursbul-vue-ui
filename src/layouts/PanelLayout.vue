@@ -32,6 +32,7 @@ const items = computed<MenuItem[]>(() => [
   { to: '/panel', label: t.panel.overview, exact: true },
   { to: '/panel/courses', label: t.panel.courses },
   { to: '/panel/students', label: t.panel.students },
+  { to: '/panel/dues', label: t.panel.dues },
   { to: '/panel/applications', label: t.panel.applications },
   { to: '/panel/messages', label: t.panel.messages },
   { to: '/panel/stats', label: t.panel.stats },

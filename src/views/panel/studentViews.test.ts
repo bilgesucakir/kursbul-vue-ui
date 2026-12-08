@@ -5,6 +5,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { ApiError } from '@/api/client'
 import { courseApi } from '@/api/courses'
 import { courseJoinApi } from '@/api/courseJoins'
+import { duesApi } from '@/api/dues'
 import { providerApi } from '@/api/providers'
 import { studentApi } from '@/api/students'
 import { COURSE_EDITOR } from '@/panel/courseEditor'
@@ -27,6 +28,7 @@ vi.mock('@/api/courseJoins', () => ({
   courseJoinApi: { getCode: vi.fn(), saveCode: vi.fn(), renewCode: vi.fn(), list: vi.fn(), count: vi.fn(), accept: vi.fn(), reject: vi.fn() },
 }))
 vi.mock('@/api/providers', () => ({ providerApi: { membership: vi.fn() } }))
+vi.mock('@/api/dues', () => ({ duesApi: { history: vi.fn() } }))
 
 setLang('tr')
 
@@ -100,6 +102,7 @@ beforeEach(() => {
   plan(true)
   vi.mocked(courseApi.list).mockResolvedValue(pageOf([course()]) as never)
   vi.mocked(courseJoinApi.count).mockResolvedValue({ pending: 0 })
+  vi.mocked(duesApi.history).mockResolvedValue(pageOf([]) as never)
 })
 
 describe('/panel/students (the list)', () => {
@@ -288,8 +291,7 @@ describe('/panel/students/:id', () => {
   it('names the places for Aidat, Yoklama and Malzeme without building them', async () => {
     vi.mocked(studentApi.get).mockResolvedValue(student() as never)
     const { w } = await open()
-    for (const s of [t.students.later.dues, t.students.later.attendance, t.students.later.equipment]) expect(w.text()).toContain(s)
-    expect(w.text()).toContain(t.students.later.duesText)
+    for (const s of [t.dues.history.title, t.students.later.attendance, t.students.later.equipment]) expect(w.text()).toContain(s)
   })
 
   it('links the Yoklama tab of each of the student courses, once per course, and fetches no attendance', async () => {

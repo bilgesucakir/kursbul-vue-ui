@@ -188,6 +188,7 @@ const tabItems = computed<TabItem[]>(() => {
       { to: `${base.value}/applications`, label: t.courses.tabs.applications },
       { to: `${base.value}/members`, label: pendingJoins.value ? `${t.courses.tabs.members} ${pendingJoins.value}` : t.courses.tabs.members },
       { to: `${base.value}/attendance`, label: t.courses.tabs.attendance, exact: false },
+      { to: `${base.value}/dues`, label: t.courses.tabs.dues, exact: false },
       { to: `${base.value}/space`, label: t.courses.tabs.space },
     )
   }

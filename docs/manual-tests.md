@@ -207,6 +207,51 @@ Sign in as a kurum owner (and later as staff). Have a published course with a we
 | 8.28 | Dark and light mode on the list, the tick list and the Excel form | Text readable; the pressed lesson button, the notes and the messages are clear |
 | 8.29 | English: all of the above | No "Kurum" and no Turkish leftovers; "Present" and "Absent" counts; the file stays Turkish |
 
+## 9. Aidat (UI 12c)
+
+Sign in as a kurum owner (and later as staff). Have, if you can, one published course for each way of paying: **Aylık** (monthly, for example 1.200 TL), **Yıllık**, **Dönemlik**, **Ders başına** and **Tek seferlik**, plus one free course. Enrol three or four students in the monthly course: one with a **Kişisel ücret** (for example 900 TL, set on the student page), one that started in a past month, one that is passive. Kursbul only records: nothing in this section should look like a bill, a receipt or an invitation to pay.
+
+| # | Test | Expected |
+|---|---|---|
+| 9.1 | Open the monthly course | The tabs read Bilgiler, Program ve ücret, Başvurular, Üyeler, Yoklama, **Aidat**, Kurs alanı; Aidat is marked on both of its pages. The panel menu has **Aidat** after Öğrenciler |
+| 9.2 | Open the **Aidat** tab of the monthly course | A short line that only records are kept; the picker with **Önceki**, a month and a year select and **Sonraki**; under it this month in words ("Aralık 2026"); "0 öğrenci kayıtlı, toplam 0 TL"; the students listed as **Kaydı yok** with their price ("Ücret 1.200 TL", "Ücret 900 TL (kişisel ücret)") |
+| 9.3 | **Ödendi** on a student | A small form: "Kaydedilecek tutar: 1.200 TL", **Farklı tutar gir**, the paid-on date (today), a note with "Sağlık bilgisi yazmayın.", **Kaydet**, **Vazgeç**. **Vazgeç** writes nothing |
+| 9.4 | **Kaydet** | "Ad Soyad için kayıt eklendi." at the top; the student moves to the recorded block with **Ödendi**, "1.200 TL", the paid-on date; the header line reads "1 öğrenci kayıtlı, toplam 1.200 TL"; no "farklı tutar" mark |
+| 9.5 | **Ödendi** on the student with a personal price | The amount to record is 900 TL (not the course price, never the İndirim price even if the course has one) |
+| 9.6 | **Ödendi**, **Farklı tutar gir**, type `1250,50`, **Kaydet** (then the same with `1250.50` on another student) | Both save as "1.250,50 TL"; the row shows the small "farklı tutar" mark; hover or long press names the price at the time. A letter in the amount, or an amount of 0, is refused under the field |
+| 9.7 | Set the paid-on date after today, then **Kaydet** | Refused under the field; nothing is saved |
+| 9.8 | **Önceki** and **Sonraki**; pick another month in the select; reload; use Back | The address holds `?period=`; the words follow; reload and Back keep the period; **Sonraki** stops about two years ahead |
+| 9.9 | **Yalnızca kaydı olmayanlar** | Only the students with **Kaydı yok** stay |
+| 9.10 | Tick two students, then **Seçilenleri ödendi olarak kaydet** | "n öğrenci seçili" in a bar at the bottom; after saving "2 kayıt eklendi."; both are recorded with their own price |
+| 9.11 | Record one student, then in a second browser tab tick that same student (before reloading it) and use the bulk button | The student is listed under "Atlanan öğrenciler" with "Bu dönem için zaten kayıt var."; nothing is duplicated |
+| 9.12 | **Birkaç dönem** on a student: first period this month, "Kaç dönem" 3, **Art arda ekle**, take one out with **Çıkar**, **Kaydet** | "Ad Soyad için 2 dönem kaydedildi."; going to the following months shows the records there. Trying a period that already has a record: a message in the form and nothing is saved (all or nothing) |
+| 9.13 | In **Birkaç dönem** try to add more than 36 periods (set the first period back a few years first) | "En çok 36 dönem seçebilirsiniz."; periods more than two years ahead are not added |
+| 9.14 | Click a recorded row | The record page: student (a link), course, period in words, amount, paid-on day, note, **Ödendi**, who recorded it and when. A record with a different amount says what the price was |
+| 9.15 | **Düzelt**: change the amount, the day and the note | "Kayıt düzeltildi."; the details show the new values; "Son düzenleyen" appears |
+| 9.16 | Open the same record in a second browser, change it there, then **Düzelt** in the first | "Bu kaydı başka biri değiştirmiş. Son hâli yüklendi; değişikliklerinizi yeniden yapın." and the latest values |
+| 9.17 | **İptal et** with an empty reason | "İptal nedenini yazın."; no dialog |
+| 9.18 | **İptal et** with a reason | A dialog: "Kayıt iptal edilsin mi?", "Kayıt iptal edilir; geçmişte görünmeye devam eder."; **Vazgeç** cancels nothing; confirming shows "Kayıt iptal edildi.", the status **İptal edildi** with the reason, and no forms. There is no Sil anywhere |
+| 9.19 | Back to the list after a cancel | The record is still there, grey, **İptal edildi**, and not in the header total; the student is also listed as **Kaydı yok** again and can be recorded again for that period |
+| 9.20 | **Excel'e aktar** with the box unticked, then ticked, this month | A message under the box first; then a file `kursbul-<course>-aidat-<from>-<to>.xlsx` is saved and the page says so; F12, Network: no token in the address |
+| 9.21 | Open the file in **Excel** (and Numbers or LibreOffice if you have them) | Sheet Aidat with Dönem ("Aralık 2026"), Öğrenci, Kurs, Tutar (a number cell), Farklı tutar (Evet / Hayır), Ödeme tarihi, Not, Durum (Kayıtlı / İptal edildi), İptal nedeni; the cancelled row is marked; sheet Bilgi with the KVKK warning, the scope, the range, the count and the total (cancelled ones not counted); Turkish letters are right |
+| 9.22 | Export with an empty end date; a range over a year; the start after the end | One day only; the other two are refused under the fields before asking the server |
+| 9.23 | **Yıllık** course | The picker names the first month of the twelve ("Mart 2026 - Şubat 2027"), **Önceki** and **Sonraki** move a whole year; students that started in different months show their own twelve months; recording one stores that student's own year |
+| 9.24 | **Dönemlik** course | A start date and a "Dönem adı" field; recording with the name "Güz dönemi" shows "Güz dönemi (14 Eylül 2026)" on the record |
+| 9.25 | **Ders başına** course | A lesson date; recording and the list follow that date |
+| 9.26 | **Tek seferlik** course | No picker, only a note that the price is one time; the records say "Tek seferlik"; no **Birkaç dönem** |
+| 9.27 | The free course | The tab says "Bu kurs ücretsiz" with a link to Program ve ücret; no list, no buttons |
+| 9.28 | Panel menu **Aidat** (`/panel/dues`) | A table with Dönem, Kayıt sayısı, Toplam for this year to today and a "Genel toplam" row (no charts); the cancelled record is not in it; amounts like "3.600,50 TL" |
+| 9.29 | Change the dates and the course, **Göster**; reload; Back | The address holds `from`, `to` and `courseId`; the table follows; a start after the end is refused under the field; a range over about five years or before 2000 shows the API's message in words |
+| 9.30 | The list of paid courses on that page | Only courses with a price, each opens that course's Aidat tab; the free course is not listed |
+| 9.31 | **Excel'e aktar** on the menu page | "Tüm kurslar"; the same KVKK tick; the file has the records of all courses |
+| 9.32 | Student page of a student with records | Under **Aidat**: course (a link to the record), period in words, amount, paid-on day, status; newest first; cancelled ones grey; a student with none says "Bu öğrenci için aidat kaydı yok." |
+| 9.33 | **Plan notice:** with a Starter plan (or the free period over, enforcement on) open the Aidat tab, a record and `/panel/dues` | The list, the record, the totals, the history and the Excel file all work; a calm notice names the plan; no **Ödendi**, **Birkaç dönem**, checkboxes, bulk bar, **Düzelt** or **İptal et** |
+| 9.34 | Staff member (3.10) records, corrects and cancels | Works as for the owner |
+| 9.35 | **Phone (375 px):** the tab, the form, the bulk bar, the record page, the table of `/panel/dues` | No sideways scrolling on the page (the table may scroll inside its own box); the picker wraps; rows and buttons are easy to hit; the bulk bar stays at the bottom and does not cover the last row |
+| 9.36 | Keyboard only: the picker, **Ödendi** and its form, a checkbox (Space), the bulk button, **Düzelt**, **İptal et** with the dialog, the Excel form | Every control reachable in a sensible order, visible focus, Esc closes the dialog and returns focus; a screen reader says the period, the status words and the "farklı tutar" mark |
+| 9.37 | Dark and light mode on the tab, the forms, the record and the table | Text readable; the grey cancelled rows, the "farklı tutar" mark and the messages are clear |
+| 9.38 | English: all of the above | No "Kurum" and no Turkish leftovers; "Paid", "No record", "Cancelled"; the file stays Turkish; the word "receipt" or "invoice" appears nowhere |
+
 ## Not testable yet
 
 - The map on Konumlar (waits for the basemap file on our storage).

@@ -1,6 +1,6 @@
 # Tab: Öğrenciler (panel students)
 
-**Used by:** [provider side](../sides/provider.md) only. Panel menu item **Öğrenciler**, after Kurslar. **UI 12a** of club management (students and join codes). The yoklama step (12b, [panel-attendance.md](panel-attendance.md)) is built as a course tab; the student page only links to it. The aidat (12c) and malzeme (12d) steps come later; their places on the student page are only marked.
+**Used by:** [provider side](../sides/provider.md) only. Panel menu item **Öğrenciler**, after Kurslar. **UI 12a** of club management (students and join codes). The yoklama step (12b, [panel-attendance.md](panel-attendance.md)) is built as a course tab; the student page only links to it. The aidat step (12c, [panel-dues.md](panel-dues.md)) is built: the student page shows the aidat history. The malzeme step (12d) comes later; its place on the student page is only marked.
 
 API (docs in the API repo): doc 30 (students and enrolments), doc 31 (course join codes and pending joins), doc 33 section 10 (personal price), doc 29 sections 3, 7 and 9 (the club plan), doc 27 (entitlements).
 
@@ -56,7 +56,8 @@ Uygulamada        Hayır, bağlı bir uygulama hesabı yok
 [ the form: Öğrenci bilgileri, Veli bilgileri, ... ]
 Durum             [Pasife al]
 Kurslar           ...
-Aidat / Malzeme   (places for later steps)
+Aidat             (history: course, period, amount, paid on, status; each row opens the record)
+Malzeme           (place for a later step)
 Yoklama           Kız Voleybol Okulu   [Yoklama]   (one link per course)
 Öğrenciyi sil
 ```
@@ -67,7 +68,8 @@ Yoklama           Kız Voleybol Okulu   [Yoklama]   (one link per course)
   - **Kişisel ücret** (doc 33 section 10; `personalAmount`): shows the amount, or "Kursun ücreti" when there is none, and the course's regular price under it ("Kursun ücreti: 1.200 TL / ay"; free courses say so). **Düzenle** opens the dates and the price field with the hint **"Boş bırakırsanız kursun ücreti kullanılır."** and the course price. The amount is read in Turkish or English notation (1.200,50 or 1,200.50), above 0, at most 1.000.000, two decimals. Empty and Kaydet, or **Kişisel ücreti kaldır**, sends `null` (the API's full replace). A free course takes none (400 `PERSONAL_AMOUNT_ON_FREE_COURSE`, said under the field).
   - **Kaydı bitir** (open enrolments the kurum opened): optional end date (not in the future), `POST .../end`. An enrolment an **application** opened has no such button, only "Bu kayıt bir başvuruyla açıldı. Kurstan çıkarma başvuru üzerinden yapılır." (409 `ENROLMENT_FROM_APPLICATION`).
   - **Başka bir kursa yaz:** a course not archived and not already open, optional start date, and the İndirim tick when the course has one (unticked). A passive student sees why it is not possible.
-- **Aidat, Malzeme:** a heading and one line each: "... sonraki adımda burada görünecek." Not built (12c, 12d).
+- **Aidat (UI 12c):** the history from `GET /students/{studentId}/dues`, newest period first, 10 a page (`?page=`), cancelled records too (grey); each row names the course (a link to that record), the period in words, the amount, "Ödeme tarihi ..." and the status (Ödendi or İptal edildi). Empty: "Bu öğrenci için aidat kaydı yok." A read, open on every plan. Details: [panel-dues.md](panel-dues.md) section 6.
+- **Malzeme:** a heading and one line: "... sonraki adımda burada görünecek." Not built (12d).
 - **Yoklama (UI 12b):** the API has no per-student attendance endpoint, so the page lists each of the student's courses (once per course, open or ended enrolment) with a link **Yoklama** to that course's Yoklama tab (`/panel/courses/:id/attendance`), and one sentence: "Yoklamayı kursun sayfasından açabilirsiniz; öğrenciye göre tüm yoklama geçmişi sonraki adımda burada görünecek." Nothing is fetched. The link has an `aria-label` that names the course.
 - **Öğrenciyi sil:** only for `MANUAL` students (ConfirmDialog; "Bu işlem geri alınamaz."). Others show the API's rule: a student from an application or a join code is made passive instead. 409 `STUDENT_HAS_EQUIPMENT_OUT` is said in words.
 - Without the plan feature: everything is readable, the form is disabled and no button is shown.

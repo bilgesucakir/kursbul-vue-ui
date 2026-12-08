@@ -115,6 +115,9 @@ const routes: RouteRecordRaw[] = [
       { path: 'attendance', name: 'panelCourseAttendance', component: () => import('@/views/panel/course/CourseAttendanceTab.vue') },
       { path: 'attendance/new', name: 'panelCourseAttendanceNew', component: () => import('@/views/panel/course/CourseAttendanceFormTab.vue') },
       { path: 'attendance/:sessionId', name: 'panelCourseAttendanceSession', component: () => import('@/views/panel/course/CourseAttendanceFormTab.vue') },
+      // Aidat (docs/tabs/panel-dues.md); the record page is `:duesId`
+      { path: 'dues', name: 'panelCourseDues', component: () => import('@/views/panel/course/CourseDuesTab.vue') },
+      { path: 'dues/:duesId', name: 'panelCourseDuesRecord', component: () => import('@/views/panel/course/CourseDuesRecordTab.vue') },
       { path: 'space', name: 'panelCourseSpace', component: () => import('@/views/panel/course/CoursePlaceholderTab.vue') },
     ],
   },
@@ -122,6 +125,8 @@ const routes: RouteRecordRaw[] = [
   { path: '/panel/students', name: 'panelStudents', component: () => import('@/views/panel/StudentsView.vue'), meta: panel },
   { path: '/panel/students/new', name: 'panelStudentNew', component: () => import('@/views/panel/StudentNewView.vue'), meta: panel },
   { path: '/panel/students/:id', name: 'panelStudent', component: () => import('@/views/panel/StudentView.vue'), meta: panel },
+  // Aidat (club management, docs/tabs/panel-dues.md): totals, the paid courses and the Excel file for all courses
+  { path: '/panel/dues', name: 'panelDues', component: () => import('@/views/panel/DuesView.vue'), meta: panel },
   { path: '/panel/applications', name: 'panelApplications', ...placeholder('panelApplications'), meta: panel },
   { path: '/panel/messages', name: 'panelMessages', ...placeholder('panelMessages'), meta: panel },
   { path: '/panel/stats', name: 'panelStats', ...placeholder('panelStats'), meta: panel },

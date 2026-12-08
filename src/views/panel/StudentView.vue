@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * One student (docs/tabs/panel-students.md section 4, API doc 30): details with edit and version handling, status, the courses
- * with their enrolments and Kişisel ücret, delete (manual students only) and places for the Aidat and Malzeme
- * history that come in later steps and, for Yoklama, a link to the Yoklama tab of each of the student's courses (there is no per-student attendance endpoint yet). Everything is readable on every plan; writes are hidden without STUDENT_MANAGEMENT.
+ * with their enrolments and Kişisel ücret, delete (manual students only), the Aidat history (StudentDues) and a place for the Malzeme
+ * history that comes in a later step and, for Yoklama, a link to the Yoklama tab of each of the student's courses (there is no per-student attendance endpoint yet). Everything is readable on every plan; writes are hidden without STUDENT_MANAGEMENT.
  */
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -11,6 +11,7 @@ import { courseApi } from '@/api/courses'
 import { studentApi } from '@/api/students'
 import type { CourseSummary, Student } from '@/api/types'
 import NoticeBar from '@/components/panel/NoticeBar.vue'
+import StudentDues from '@/components/panel/student/StudentDues.vue'
 import StudentEnrolments from '@/components/panel/student/StudentEnrolments.vue'
 import StudentFormFields from '@/components/panel/student/StudentFormFields.vue'
 import StudentPlanNotice from '@/components/panel/student/StudentPlanNotice.vue'
@@ -293,10 +294,7 @@ async function confirmDelete(): Promise<void> {
       @notice="onNotice"
     />
 
-    <section aria-labelledby="stu-dues" class="block later">
-      <h2 id="stu-dues">{{ t.students.later.dues }}</h2>
-      <p class="muted">{{ t.students.later.duesText }}</p>
-    </section>
+    <StudentDues :provider-id="pid ?? ''" :student-id="student.id" />
     <section aria-labelledby="stu-attendance" class="block later">
       <h2 id="stu-attendance">{{ t.students.later.attendance }}</h2>
       <ul v-if="attendanceCourses.length" class="att-links" data-test="attendance-links">

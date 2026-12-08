@@ -117,3 +117,59 @@ describe('error codes of the Kurum pages', () => {
     expect(errorMessage(new ApiError(500, 'SOMETHING_NEW', 'x'))).toBe(t.errors.generic)
   })
 })
+
+/** The codes of the Aidat screens (API doc 33 section 13). */
+const DUES_CODES = [
+  'DUES_COURSE_FREE', 'DUES_PERIOD_REQUIRED', 'DUES_PERIOD_INVALID', 'DUES_PAID_ON_INVALID', 'DUES_DUPLICATE_STUDENT', 'DUES_DUPLICATE_PERIOD',
+  'DUES_NOT_FOUND', 'DUES_ALREADY_RECORDED', 'DUES_CANCELLED',
+  // already mapped for other screens, used here too
+  'STUDENT_NOT_ENROLLED', 'PERSONAL_AMOUNT_ON_FREE_COURSE', 'INVALID_PERIOD', 'EXPORT_RANGE_INVALID', 'EXPORT_TOO_LARGE',
+  'KVKK_ACKNOWLEDGEMENT_REQUIRED', 'VALIDATION_FAILED', 'INVALID_REQUEST', 'UNAUTHENTICATED', 'FORBIDDEN', 'PLAN_FEATURE_NOT_INCLUDED',
+  'COURSE_NOT_FOUND', 'STUDENT_NOT_FOUND', 'PROVIDER_NOT_FOUND', 'STALE_VERSION', 'NO_ACTIVE_DISCOUNT', 'TOO_MANY_REQUESTS',
+]
+
+/** Kursbul only records: nothing in the Aidat texts looks like a receipt, an invoice or an invitation to pay. */
+const FORBIDDEN_WORDS = /makbuz|fatura|receipt|invoice|ödeme yap|odeme yap|pay now|\böde\b|\bpay\b/i
+
+describe('error codes and texts of the Aidat screens', () => {
+  it('each code has our own text in Turkish and English', () => {
+    for (const c of DUES_CODES) {
+      expect(tr.errors.byCode[c], c).toBeTruthy()
+      expect(en.errors.byCode[c], c).toBeTruthy()
+    }
+  })
+
+  it('English never says Kurum and Turkish has no dot separator', () => {
+    const all = JSON.stringify(en.dues) + DUES_CODES.map((c) => en.errors.byCode[c]).join(' ')
+    expect(all).not.toMatch(/Kurum/)
+    expect(JSON.stringify(tr.dues)).not.toContain('·')
+    expect(JSON.stringify(en.dues)).not.toContain('·')
+  })
+
+  it('never says makbuz, fatura, receipt, invoice, "öde" or "pay"', () => {
+    const texts = [
+      JSON.stringify(tr.dues), JSON.stringify(en.dues), tr.status.paid, tr.status.notRecorded, tr.status.cancelled, en.status.paid, en.status.notRecorded,
+      en.status.cancelled, tr.courses.tabs.dues, en.courses.tabs.dues, tr.panel.dues, en.panel.dues,
+      ...DUES_CODES.map((c) => tr.errors.byCode[c]), ...DUES_CODES.map((c) => en.errors.byCode[c]),
+    ]
+    for (const text of texts) expect(text, text).not.toMatch(FORBIDDEN_WORDS)
+    // the functions with their arguments filled in, too
+    const spoken = [tr.dues.row.paidOn('1 Aralık 2026'), tr.dues.bulk.record, tr.dues.actions.markPaid, tr.dues.actions.markPaidFor('Ayşe Yılmaz'), en.dues.actions.markPaidFor('Ayse Yilmaz')]
+    for (const text of spoken) expect(text).not.toMatch(FORBIDDEN_WORDS)
+  })
+
+  it('uses the wording of the plan: kayıt, Ödendi, Kaydı yok', () => {
+    expect(tr.status.paid).toBe('Ödendi')
+    expect(tr.status.notRecorded).toBe('Kaydı yok')
+    expect(tr.dues.bulk.record).toBe('Seçilenleri ödendi olarak kaydet')
+    expect(tr.dues.filterMissing).toBe('Yalnızca kaydı olmayanlar')
+    expect(tr.dues.record.confirmText).toBe('Kayıt iptal edilir; geçmişte görünmeye devam eder.')
+  })
+
+  it('says the codes in words, never with the server text', () => {
+    setLang('tr')
+    for (const code of ['DUES_COURSE_FREE', 'DUES_ALREADY_RECORDED', 'DUES_CANCELLED', 'DUES_PERIOD_INVALID']) {
+      expect(errorMessage(new ApiError(400, code, 'server text'))).toBe(t.errors.byCode[code])
+    }
+  })
+})
