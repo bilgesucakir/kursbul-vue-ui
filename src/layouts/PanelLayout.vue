@@ -13,6 +13,7 @@ import NavLink from '@/components/ui/NavLink.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import SiteHeader from '@/components/SiteHeader.vue'
 import { t } from '@/i18n'
+import { applicationCount } from '@/panel/applicationCount'
 import { currentProvider } from '@/panel/currentProvider'
 import { visibleProviderPages } from '@/panel/permissions'
 import type { ProviderPage } from '@/panel/permissions'
@@ -24,7 +25,7 @@ interface MenuItem {
   to: string
   label: string
   exact?: boolean
-  /** Reserved for a number next to the label (new applications, unread messages). Nothing fills it yet. */
+  /** A number next to the label: new applications (unread messages come with UI 9). */
   count?: number
 }
 
@@ -34,7 +35,7 @@ const items = computed<MenuItem[]>(() => [
   { to: '/panel/students', label: t.panel.students },
   { to: '/panel/dues', label: t.panel.dues },
   { to: '/panel/equipment', label: t.panel.equipment },
-  { to: '/panel/applications', label: t.panel.applications },
+  { to: '/panel/applications', label: t.panel.applications, count: applicationCount.state.unseen || undefined },
   { to: '/panel/messages', label: t.panel.messages },
   { to: '/panel/stats', label: t.panel.stats },
 ])
@@ -75,6 +76,13 @@ function revealCurrent(): void {
 }
 watch(() => [route.path, store.providers.length], () => void nextTick(revealCurrent), { flush: 'post' })
 onMounted(() => void nextTick(revealCurrent))
+
+// The number of new applications is read for the open kurum, and again after every page change (a new one may have come in).
+watch(
+  () => [currentProvider.current.value?.id ?? null, route.path] as const,
+  ([id]) => void applicationCount.refresh(id),
+  { immediate: true },
+)
 
 function onSelect(e: Event): void {
   currentProvider.select((e.target as HTMLSelectElement).value)

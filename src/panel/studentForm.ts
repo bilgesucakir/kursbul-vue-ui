@@ -117,7 +117,7 @@ export function validateStudent(form: StudentForm, today: Date = new Date()): St
   if (last) e.lastName = last
 
   const age = ageFromBirthDate(form.birthDate, today)
-  if (!form.birthDate) e.birthDate = t.validation.birthDateRequired
+  if (!form.birthDate) e.birthDate = t.validation.birthDateRequiredOther
   else if (age === null || Number(form.birthDate.slice(0, 4)) < 1900) e.birthDate = t.validation.birthDateInvalid
 
   const minor = age !== null && age < 18

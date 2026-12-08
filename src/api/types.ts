@@ -1435,3 +1435,155 @@ export interface SavedCourse {
 }
 
 export type ContactTapKind = 'PHONE' | 'EMAIL' | 'WEBSITE' | 'SOCIAL'
+
+// ---- Applications (API doc 19) ----
+
+export type ApplicationStatus =
+  | 'SUBMITTED'
+  | 'IN_REVIEW'
+  | 'TRYOUT_PENDING'
+  | 'ACCEPTED'
+  | 'REJECTED'
+  | 'WITHDRAWN'
+  | 'LEFT'
+  | 'REMOVED'
+  | 'COURSE_DELETED'
+/** Who the application is for: the account holder, their child, or someone else. */
+export type ApplicationRelationship = 'SELF' | 'CHILD' | 'OTHER'
+/** An enum whitelist, never a field name (any other value is 400 INVALID_REQUEST). */
+export type ApplicationSort = 'NEWEST' | 'OLDEST' | 'NAME_ASC' | 'NAME_DESC' | 'STATUS'
+export type RejectionReason = 'DID_NOT_ATTEND_TRYOUT' | 'AGE_NOT_SUITABLE' | 'TRYOUT_RESULT' | 'COURSE_FULL' | 'OTHER'
+
+export interface ApplicantBlock {
+  firstName: string
+  lastName: string
+  /** yyyy-MM-dd */
+  birthDate: string
+  gender: Gender | null
+  phone: string | null
+  /** 1 to 13 (13 = university), Eğitim only. */
+  grade: number | null
+}
+
+export interface GuardianBlock {
+  firstName: string
+  lastName: string
+  phone: string
+  relationship: GuardianRelationship
+}
+
+export interface HealthBlock {
+  /** SPORTS only, both or neither. */
+  heightCm: number | null
+  weightKg: number | null
+  hasSupportNeeds: boolean
+  supportNeedsText: string | null
+}
+
+export interface ApplicationConsents {
+  privacyNoticeVersion: string
+  guardianConsent?: boolean
+  guardianVersion?: string
+  healthDataConsent?: boolean
+  healthConsentVersion?: string
+}
+
+/** `POST /accounts/{accountId}/applications`. Blocks that do not apply are left out, never sent empty. */
+export interface ApplicationRequest {
+  courseId: string
+  applicant: ApplicantBlock
+  relationship: ApplicationRelationship
+  guardian?: GuardianBlock
+  notes?: string
+  health?: HealthBlock
+  healthWarningsAcknowledged?: boolean
+  consents: ApplicationConsents
+}
+
+export interface ApplicationTryout {
+  /** An instant (UTC). */
+  at: string
+  place: string
+  notes: string | null
+}
+
+/** A row of the applicant's list (`ApplicationSummaryResponse`): no health data, no tryout, no phone. */
+export interface ApplicationSummary {
+  id: string
+  version: number
+  status: ApplicationStatus
+  /** Null if the course were gone. */
+  courseId: string | null
+  courseType: CourseType | null
+  /** Snapshots taken when applying. */
+  courseName: string
+  providerName: string
+  applicantFirstName: string
+  applicantLastName: string
+  applicantAge: number
+  applicantGrade: number | null
+  relationship: ApplicationRelationship
+  submittedAt: string
+  updatedAt: string
+}
+
+/** A row of the provider's list: the summary plus the shared "seen" state. */
+export interface ProviderApplicationSummary extends ApplicationSummary {
+  providerSeenAt: string | null
+  unseen: boolean
+}
+
+/** `ApplicationResponse` (the applicant's own view and the provider's view). */
+export interface ApplicationDetail {
+  id: string
+  version: number
+  status: ApplicationStatus
+  courseId: string | null
+  courseType: CourseType | null
+  courseName: string
+  providerName: string
+  applicant: {
+    firstName: string
+    lastName: string
+    birthDate: string
+    age: number
+    gender: Gender | null
+    phone: string | null
+    grade: number | null
+  }
+  relationship: ApplicationRelationship
+  guardian: GuardianBlock | null
+  notes: string | null
+  healthWarningsAcknowledged: boolean
+  health: HealthBlock | null
+  /** For the applicant only while TRYOUT_PENDING; the provider always sees what it entered. */
+  tryout: ApplicationTryout | null
+  rejectionReason: RejectionReason | null
+  rejectionNote: string | null
+  removalNote: string | null
+  submittedAt: string
+  updatedAt: string
+  /** Provider view only. */
+  firstResponseAt: string | null
+  acceptedAt: string | null
+  finalStatusAt: string | null
+}
+
+export interface TryoutInvitationRequest {
+  version: number
+  /** An instant, in the future. */
+  tryoutAt: string
+  tryoutPlace: string
+  tryoutNotes?: string
+}
+
+export interface RejectRequest {
+  version: number
+  reason?: RejectionReason
+  note?: string
+}
+
+export interface RemoveRequest {
+  version: number
+  note?: string
+}

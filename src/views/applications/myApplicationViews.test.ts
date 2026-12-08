@@ -1,0 +1,163 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import { ApiError } from '@/api/client'
+import { applicationApi } from '@/api/applications'
+import { session } from '@/auth/session'
+import { setFlash } from '@/auth/flash'
+import { setLang, t } from '@/i18n'
+import MyApplicationsView from './MyApplicationsView.vue'
+import MyApplicationView from './MyApplicationView.vue'
+
+vi.mock('@/api/applications', () => ({
+  applicationApi: { submit: vi.fn(), list: vi.fn(), get: vi.fn(), withdraw: vi.fn(), leave: vi.fn(), withdrawHealthConsent: vi.fn() },
+}))
+
+setLang('tr')
+
+HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+  this.setAttribute('open', '')
+}
+HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+  this.removeAttribute('open')
+}
+
+const page = { template: '<div />' }
+const paged = (items: unknown[]) => ({ items, page: 0, size: 20, totalElements: items.length, totalPages: items.length ? 1 : 0 })
+const row = (over: Record<string, unknown> = {}) => ({
+  id: 'a1', version: 0, status: 'SUBMITTED', courseId: 'c1', courseType: 'SPORTS', courseName: 'Voleybol', providerName: 'Demo Kulüp',
+  applicantFirstName: 'Elif', applicantLastName: 'Kaya', applicantAge: 11, applicantGrade: null, relationship: 'CHILD',
+  submittedAt: '2026-12-01T10:00:00Z', updatedAt: '2026-12-01T10:00:00Z', ...over,
+})
+const detail = (over: Record<string, unknown> = {}) => ({
+  id: 'a1', version: 3, status: 'SUBMITTED', courseId: 'c1', courseType: 'SPORTS', courseName: 'Voleybol', providerName: 'Demo Kulüp',
+  applicant: { firstName: 'Elif', lastName: 'Kaya', birthDate: '2015-03-04', age: 11, gender: 'FEMALE', phone: null, grade: null },
+  relationship: 'CHILD', guardian: null, notes: null, healthWarningsAcknowledged: false, health: null, tryout: null,
+  rejectionReason: null, rejectionNote: null, removalNote: null, submittedAt: '2026-12-01T10:00:00Z', updatedAt: '2026-12-01T10:00:00Z',
+  firstResponseAt: null, acceptedAt: null, finalStatusAt: null, ...over,
+})
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  session.state.accountId = 'a1'
+  session.state.accountType = 'USER'
+})
+
+async function mountList(path = '/applications') {
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/applications', component: MyApplicationsView }, { path: '/applications/:id', component: page }, { path: '/courses', component: page }] })
+  await router.push(path)
+  await router.isReady()
+  const w = mount(MyApplicationsView, { global: { plugins: [router] } })
+  await flushPromises()
+  return { w, router }
+}
+
+describe('Başvurularım', () => {
+  it('asks for the newest first and shows course, for whom, provider and status', async () => {
+    vi.mocked(applicationApi.list).mockResolvedValue(paged([row(), row({ id: 'a2', relationship: 'SELF' })]) as never)
+    const { w } = await mountList()
+    expect(applicationApi.list).toHaveBeenCalledWith('a1', expect.any(Object))
+    const rows = w.findAll('[data-test=row]')
+    expect(rows).toHaveLength(2)
+    expect(rows[0]!.text()).toContain('Voleybol')
+    expect(rows[0]!.text()).toContain('Elif Kaya')
+    expect(rows[0]!.text()).toContain('Demo Kulüp')
+    expect(rows[0]!.find('[data-test=row-status]').text()).toContain(t.status.submitted)
+    expect(rows[1]!.text()).toContain(t.myApps.forSelf)
+  })
+
+  it('shows the empty state with a way to search courses', async () => {
+    vi.mocked(applicationApi.list).mockResolvedValue(paged([]) as never)
+    const { w } = await mountList()
+    expect(w.find('[data-test=empty]').text()).toContain('Henüz başvurunuz yok.')
+    expect(w.find('[data-test=empty] a').text()).toBe('Kurs ara')
+  })
+
+  it('takes the status from the address and puts it back there from the tabs', async () => {
+    vi.mocked(applicationApi.list).mockResolvedValue(paged([row({ status: 'WITHDRAWN' })]) as never)
+    const { w } = await mountList('/applications?status=WITHDRAWN')
+    expect(applicationApi.list).toHaveBeenCalledWith('a1', expect.objectContaining({ status: 'WITHDRAWN' }))
+    const link = w.findAll('a').find((a) => a.text().includes(t.status.left))
+    expect(link?.attributes('href')).toContain('status=LEFT')
+  })
+
+  it('reads the tryout date and place for a row that waits for one', async () => {
+    vi.mocked(applicationApi.list).mockResolvedValue(paged([row({ status: 'TRYOUT_PENDING' })]) as never)
+    vi.mocked(applicationApi.get).mockResolvedValue(detail({ status: 'TRYOUT_PENDING', tryout: { at: '2026-12-20T14:00:00Z', place: 'Spor salonu', notes: null } }) as never)
+    const { w } = await mountList()
+    expect(w.find('[data-test=row-tryout]').text()).toContain('Spor salonu')
+    expect(w.find('[data-test=row-tryout]').text()).toContain('17:00')
+  })
+})
+
+async function mountDetail(d: Record<string, unknown> = detail()) {
+  vi.mocked(applicationApi.get).mockResolvedValue(d as never)
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/applications/:id', component: MyApplicationView }, { path: '/applications', component: page }, { path: '/courses/:id', component: page }] })
+  await router.push('/applications/a1')
+  await router.isReady()
+  const w = mount(MyApplicationView, { global: { plugins: [router] }, attachTo: document.body })
+  await flushPromises()
+  return w
+}
+const has = (w: ReturnType<typeof mount>, k: string) => w.find(`[data-test=${k}]`).exists()
+
+describe('Başvurum', () => {
+  it('shows "Başvurunuz gönderildi." once after sending', async () => {
+    setFlash('applicationSent')
+    const w = await mountDetail()
+    expect(w.text()).toContain('Başvurunuz gönderildi.')
+  })
+
+  it('withdraws after the question', async () => {
+    const w = await mountDetail()
+    expect([has(w, 'withdraw'), has(w, 'leave'), has(w, 'health-withdraw')]).toEqual([true, false, false])
+    vi.mocked(applicationApi.withdraw).mockResolvedValue(detail({ status: 'WITHDRAWN' }) as never)
+    await w.find('[data-test=withdraw]').trigger('click')
+    expect(applicationApi.withdraw).not.toHaveBeenCalled()
+    await w.find('dialog[open] button.danger').trigger('click')
+    await flushPromises()
+    expect(applicationApi.withdraw).toHaveBeenCalledWith('a1', 'a1')
+    expect(w.text()).toContain(t.myApps.withdrawn)
+    expect(has(w, 'withdraw')).toBe(false)
+  })
+
+  it('leaves the course only when accepted', async () => {
+    const w = await mountDetail(detail({ status: 'ACCEPTED' }))
+    expect([has(w, 'withdraw'), has(w, 'leave')]).toEqual([false, true])
+    vi.mocked(applicationApi.leave).mockResolvedValue(detail({ status: 'LEFT' }) as never)
+    await w.find('[data-test=leave]').trigger('click')
+    await w.find('dialog[open] button.danger').trigger('click')
+    await flushPromises()
+    expect(applicationApi.leave).toHaveBeenCalledWith('a1', 'a1')
+    expect(w.text()).toContain(t.myApps.left)
+  })
+
+  it('withdraws the health consent, then reads the application again without the health block', async () => {
+    const health = { heightCm: 150, weightKg: 40, hasSupportNeeds: false, supportNeedsText: null }
+    const w = await mountDetail(detail({ health }))
+    expect(w.text()).toContain(t.appView.health)
+    vi.mocked(applicationApi.withdrawHealthConsent).mockResolvedValue(undefined as never)
+    vi.mocked(applicationApi.get).mockResolvedValue(detail({ health: null }) as never)
+    await w.find('[data-test=health-withdraw]').trigger('click')
+    await w.find('dialog[open] button.danger').trigger('click')
+    await flushPromises()
+    expect(applicationApi.withdrawHealthConsent).toHaveBeenCalledWith('a1', 'a1')
+    expect(w.text()).toContain(t.myApps.healthWithdrawn)
+    expect(has(w, 'health-withdraw')).toBe(false)
+  })
+
+  it('has no "Mesaj gönder"', async () => {
+    const w = await mountDetail(detail({ status: 'ACCEPTED' }))
+    expect(w.text()).not.toContain('Mesaj gönder')
+  })
+
+  it('says a missing application in words', async () => {
+    vi.mocked(applicationApi.get).mockRejectedValue(new ApiError(404, 'APPLICATION_NOT_FOUND', 'x'))
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/applications/:id', component: MyApplicationView }, { path: '/applications', component: page }] })
+    await router.push('/applications/zz')
+    await router.isReady()
+    const w = mount(MyApplicationView, { global: { plugins: [router] } })
+    await flushPromises()
+    expect(has(w, 'notfound')).toBe(true)
+  })
+})

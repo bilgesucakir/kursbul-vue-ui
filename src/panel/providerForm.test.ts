@@ -201,7 +201,7 @@ describe('providerToForm', () => {
     })
   })
 })
-
+
 describe('working hours in the kurum form', () => {
   const days = (open: boolean[]) =>
     ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'].map((day, i) => ({

@@ -1,5 +1,7 @@
 # Tab: Başvurular (panel applications)
 
+**Built and browser-checked 2026-12-08.** Code: `src/views/panel/ApplicationsView.vue`, `ApplicationView.vue`, `course/CourseApplicationsTab.vue`, `src/components/panel/ApplicationList.vue`, `src/panel/applicationActions.ts`, `src/panel/applicationCount.ts`.
+
 **Used by:** [provider side](../sides/provider.md) only (panel menu with the new-application count; phone tab "Başvurular"). The user side has [my-applications.md](my-applications.md) ("Başvurularım"). The same list also appears inside one course (Kurslar › course › Başvurular). **UI step 7.**
 
 Routes: `/panel/applications`, one application `/panel/applications/:id`. API: doc 19 (`GET /providers/{id}/applications?courseId=&status=&page=`, `GET .../applications/{id}`, the action routes), doc 05 (rules).
@@ -42,3 +44,13 @@ Left: the applicant (the person applied for, their age or grade, the account hol
 ## 3. States
 
 Empty: "Henüz başvuru yok. Yayında olan ve başvuru alan kurslarınıza gelen başvurular burada görünür."
+
+## 4. As built (UI 7, 2026-12-08, browser-checked)
+
+OWNER and STAFF are equal here.
+
+- **List** `/panel/applications?course=&status=&sort=&page=`: course, status and sort are selects, all kept in the address (the defaults are left out). Status: Yeni (`unseen=true`, the default), Tümü and the 8 statuses. The default view is Yeni with sort "En eski"; choosing another status starts with that status's own sort (newest first). Rows show name, age (grade for Eğitim), course, the status word with a "Yeni" word while unseen, and the date. Paging; empty states for no new, no applications and no match. The menu count next to Başvurular (PanelLayout) is the unseen total (`unseen=true&size=1`), read again on every panel page change and after opening or answering an application.
+- **Course tab** `/panel/courses/:id/applications`: the same list for one course (no course filter, no course column); the tab label shows the count of unseen applications ("Başvurular 3").
+- **One application** `/panel/applications/:id`: applicant, guardian, notes, health block "Sağlık bilgisi" only when present, the dates as a short timeline (from the dates; no history endpoint) on the left; the actions on the right (below on phones). Opening it marks it seen for the whole kurum. The page reads the course too, to know `tryoutRequired`.
+- **Actions** (each sends `version`): İncelemeye al; Seçmeye çağır (only when the course has tryouts; date and time on the Turkish clock via `attendanceTime.ts`, future only, place, note); Kabul et (creating the student and the course membership, docs 30/31; the success message says so); Kabul etme (optional reason and note, "Başvuran bu nedeni ve notu görür."); Kurstan çıkar (note, same warning, `ConfirmDialog`). `STALE_VERSION` reloads and says "Bu başvuru başka bir yönetici tarafından güncellendi."; `INVALID_STATUS_TRANSITION` reloads too. Accept has no capacity error in doc 19, so none is handled.
+- **Not built:** "Mesaj gönder" (UI 9), a status history list (no endpoint; dates only), the course filter's search box (a select of up to 100 courses).

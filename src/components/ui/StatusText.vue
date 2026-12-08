@@ -5,7 +5,7 @@ import AppIcon from './AppIcon.vue'
 import type { IconName } from './AppIcon.vue'
 import { t } from '@/i18n'
 
-export type StatusKind = 'new' | 'waiting' | 'accepted' | 'rejected' | 'draft' | 'published' | 'archived' | 'hold' | 'active' | 'passive' | 'paid' | 'notRecorded' | 'cancelled' | 'loanOpen' | 'loanReturned' | 'loanGivenAway' | 'overdue'
+export type StatusKind = 'new' | 'waiting' | 'accepted' | 'rejected' | 'draft' | 'published' | 'archived' | 'hold' | 'active' | 'passive' | 'paid' | 'notRecorded' | 'cancelled' | 'loanOpen' | 'loanReturned' | 'loanGivenAway' | 'overdue' | 'submitted' | 'inReview' | 'tryout' | 'notAccepted' | 'withdrawn' | 'left' | 'removed' | 'courseGone'
 
 const props = defineProps<{ kind: StatusKind }>()
 
@@ -27,6 +27,14 @@ const ICONS: Record<StatusKind, IconName> = {
   loanReturned: 'check',
   loanGivenAway: 'check',
   overdue: 'clock',
+  submitted: 'circle-dot',
+  inReview: 'clock',
+  tryout: 'clock',
+  notAccepted: 'x-circle',
+  withdrawn: 'x-circle',
+  left: 'x-circle',
+  removed: 'x-circle',
+  courseGone: 'x-circle',
 }
 const icon = computed(() => ICONS[props.kind])
 </script>
@@ -41,9 +49,11 @@ const icon = computed(() => ICONS[props.kind])
 <style scoped>
 .status { display: inline-flex; align-items: center; gap: var(--s1); font-weight: 600; }
 .new { color: var(--primary); }
-.waiting { color: var(--warning); }
+.waiting, .tryout { color: var(--warning); }
+.inReview { color: var(--primary); }
+.submitted { color: var(--ink); }
 .accepted { color: var(--success); }
-.rejected, .archived, .passive, .notRecorded, .cancelled, .loanGivenAway { color: var(--muted); }
+.rejected, .archived, .passive, .notRecorded, .cancelled, .loanGivenAway, .notAccepted, .withdrawn, .left, .removed, .courseGone { color: var(--muted); }
 .loanOpen { color: var(--primary); }
 .loanReturned { color: var(--success); }
 .overdue { color: var(--error); }

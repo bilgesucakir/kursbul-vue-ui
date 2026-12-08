@@ -64,12 +64,13 @@ const routes: RouteRecordRaw[] = [
   { path: '/', name: 'home', component: () => import('@/views/HomeView.vue'), meta: open },
   { path: '/courses', name: 'courses', component: () => import('@/views/search/CoursesView.vue'), meta: open },
   { path: '/courses/:id', name: 'course', component: () => import('@/views/search/CourseView.vue'), meta: open },
-  // The application flow is UI step 7; until then Başvur leads to the "coming soon" page
-  { path: '/courses/:id/apply', name: 'courseApply', ...placeholder('apply'), meta: userSide },
+  // Başvur: signed-out people go to sign-in and come back (the guard); a manager gets a calm note instead of the form (the view)
+  { path: '/courses/:id/apply', name: 'courseApply', component: () => import('@/views/applications/ApplyView.vue'), meta: signedIn },
   { path: '/providers/:id', name: 'provider', component: () => import('@/views/search/ProviderView.vue'), meta: open },
   { path: '/my-courses', name: 'myCourses', ...placeholder('myCourses'), meta: userSide },
   { path: '/saved', name: 'saved', component: () => import('@/views/search/SavedView.vue'), meta: userSide },
-  { path: '/applications', name: 'applications', ...placeholder('applications'), meta: userSide },
+  { path: '/applications', name: 'applications', component: () => import('@/views/applications/MyApplicationsView.vue'), meta: userSide },
+  { path: '/applications/:id', name: 'application', component: () => import('@/views/applications/MyApplicationView.vue'), meta: userSide },
   { path: '/messages', name: 'messages', ...placeholder('messages'), meta: userSide },
   {
     path: '/account',
@@ -115,7 +116,7 @@ const routes: RouteRecordRaw[] = [
     children: [
       { path: '', name: 'panelCourse', component: () => import('@/views/panel/course/CourseInfoTab.vue') },
       { path: 'schedule', name: 'panelCourseSchedule', component: () => import('@/views/panel/course/CourseScheduleTab.vue') },
-      { path: 'applications', name: 'panelCourseApplications', component: () => import('@/views/panel/course/CoursePlaceholderTab.vue') },
+      { path: 'applications', name: 'panelCourseApplications', component: () => import('@/views/panel/course/CourseApplicationsTab.vue') },
       { path: 'members', name: 'panelCourseMembers', component: () => import('@/views/panel/course/CourseMembersTab.vue') },
       // Yoklama (docs/tabs/panel-attendance.md); `new` comes before `:sessionId`
       { path: 'attendance', name: 'panelCourseAttendance', component: () => import('@/views/panel/course/CourseAttendanceTab.vue') },
@@ -143,7 +144,9 @@ const routes: RouteRecordRaw[] = [
   { path: '/panel/equipment/:itemId/adjust', name: 'panelEquipmentAdjust', component: () => import('@/views/panel/equipment/EquipmentAdjustView.vue'), meta: panel },
   { path: '/panel/equipment/:itemId/give', name: 'panelEquipmentGive', component: () => import('@/views/panel/equipment/EquipmentGiveView.vue'), meta: panel },
   { path: '/panel/equipment/:itemId/loans/:loanId/return', name: 'panelEquipmentReturn', component: () => import('@/views/panel/equipment/EquipmentReturnView.vue'), meta: panel },
-  { path: '/panel/applications', name: 'panelApplications', ...placeholder('panelApplications'), meta: panel },
+  // Başvurular (docs/tabs/panel-applications.md)
+  { path: '/panel/applications', name: 'panelApplications', component: () => import('@/views/panel/ApplicationsView.vue'), meta: panel },
+  { path: '/panel/applications/:id', name: 'panelApplication', component: () => import('@/views/panel/ApplicationView.vue'), meta: panel },
   { path: '/panel/messages', name: 'panelMessages', ...placeholder('panelMessages'), meta: panel },
   { path: '/panel/stats', name: 'panelStats', ...placeholder('panelStats'), meta: panel },
   // Kurum: the provider itself (DESIGN.md section 6 item 12)

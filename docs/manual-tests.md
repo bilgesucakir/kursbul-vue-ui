@@ -11,7 +11,7 @@ covers what only a person can check: real email, Google and Apple, real devices,
 How to report: the item number, what you did, what you saw, a screenshot if the page looks wrong. Mark each item ✅ / ❌ below
 or in the issue.
 
-Last updated: 2026-12-07 (after UI 4, not yet browser-checked).
+Last updated: 2026-12-08 (after UI 7, browser-checked by Claude; section 13 lists what is still for the owner).
 
 ---
 
@@ -331,7 +331,7 @@ Built 2026-12-08, not yet checked in a browser. Needs the API with some publishe
 | 12.18 | Open a course with a discount | Old price struck through, the new price, "%10 indirim" or "150 TL indirim", and "31 Ocak'a kadar" when it ends; the word is **indirim**, never "kampanya" |
 | 12.19 | Tick **İndirimli kurslar** | Only discounted courses; price filter and price sort use the discounted price |
 | 12.20 | Open a course page signed out | Name, provider link, schedule, price, place, accessibility, transit; main action **Başvur**; the title is the course name · Kursbul |
-| 12.21 | Press **Başvur** signed out | Sign-in opens; after signing in you return to the apply route (a placeholder until UI 7) |
+| 12.21 | Press **Başvur** signed out | Sign-in opens; after signing in you return to the apply form (see section 13) |
 | 12.22 | On a course with a phone or email, tap each | The link opens (tel or mailto); nothing visible changes; the network tab shows one `contact-tap` request per tap with no body and no token in the address |
 | 12.23 | Press **Başvur** and look at the network tab | One `apply-start` request; the page still moves on if the request fails |
 | 12.24 | Website and social links on the course and provider pages | Only http and https links open; a link with another scheme shows as plain text |
@@ -353,9 +353,55 @@ Built 2026-12-08, not yet checked in a browser. Needs the API with some publishe
 | 12.40 | English | All strings English, no Turkish leftovers, the text never says "Kurum" (it says provider) |
 | 12.41 | Application storage in the browser tools | Only `kursbul.lang`; no search, saved or tracking data stored |
 
+## 13. Başvurular (UI 7)
+
+Built and browser-checked by Claude 2026-12-08 (local API, the demo Kız Voleybol Okulu with a tryout, health warnings and a girls-only rule): 13.1, 13.5, 13.9 (with the health consent), 13.10 (appears), 13.11, 13.14, 13.15, 13.16, 13.20, 13.24, 13.26, 13.27, 13.29 (empty), 13.31, 13.32 (not with another time zone) and 13.34 passed. Still for the owner: the rest, above all 13.33 (Kabul et), 13.35, 13.36, 13.28 (STAFF), 13.37 to 13.39. Needs the API with: an Eğitim course with a grade range, a Sporlar course for girls only (or boys only) with an age range and health warnings, a course with a tryout, a course that does not take applications, and two kurum managers (OWNER and STAFF) on one kurum. Use test accounts and test children's names only. Test as a verified user, as a manager, and signed out.
+
+| # | Test | Expected |
+|---|---|---|
+| 13.1 | Signed out, press **Başvur** on a course | Sign-in opens; after signing in you are back on the apply form |
+| 13.2 | Open the apply form as a kurum manager | A calm note and a link to the panel; no form |
+| 13.3 | Open the apply form of a course that does not take applications | A calm message and a link back to the course; no form |
+| 13.4 | Apply with **Kendim** | Names and birth date are filled from your account and cannot be typed over; send works; the new application page opens with "Başvurunuz gönderildi." |
+| 13.5 | Apply with **Çocuğum**, a child under 18 | A guardian block appears, filled with your name and phone; the guardian consent box is there and unticked |
+| 13.6 | Change the child's birth date to an adult age | The guardian block and its consent disappear |
+| 13.7 | Apply with **Başka biri**, an adult | Fields start empty; no guardian block |
+| 13.8 | Look at every consent box on a new form | None is ticked; each has a link to its text (opens in a new tab) and the version |
+| 13.9 | Send without ticking the privacy consent | Nothing is sent; the message sits at the box and the page moves to it |
+| 13.10 | Type a height or tick "destek ihtiyacı", then clear it again | The health consent box appears with the first answer and goes away when the health answers are gone |
+| 13.11 | Send health answers with the consent ticked; open the application | The answers are in their own "Sağlık bilgisi" block |
+| 13.12 | Enter only a height, no weight (Sporlar) | A message at the weight field says both or neither |
+| 13.13 | Open an Eğitim course | A grade select is shown and required; no height or weight; a grade outside the range is said at the field |
+| 13.14 | Open a course with health warnings | The warning text is shown with a tick that must be set before sending; if a report is required it says Kursbul never asks for or stores the report |
+| 13.15 | Open a girls-only (or boys-only) Sporlar course | The gender rule is said at the gender field; the wrong gender is said before sending |
+| 13.16 | Enter an age outside the course's age range | The age range is said at the birth date field before sending |
+| 13.17 | Apply twice to the same course for the same person | A message with a link to Başvurularım |
+| 13.18 | Send more applications than the daily limit | The page says how long to wait ("... saat sonra"), in words |
+| 13.19 | Reload the page halfway through | The form is empty again (nothing is saved); the address never holds a name or a date |
+| 13.20 | Open Başvurularım | Newest first; course, for whom, provider, status word, sent date; a tryout row shows date and place; the filter tabs change `?status=` in the address |
+| 13.21 | Empty Başvurularım | "Henüz başvurunuz yok." and **Kurs ara** |
+| 13.22 | Open an application, press **Başvuruyu geri çek** | A question first; after confirming the status reads Geri çekildi and the button is gone |
+| 13.23 | Open an accepted application, press **Kurstan ayrıl** | A question first; after confirming the status reads Ayrıldı |
+| 13.24 | Press **Sağlık bilgisi onayını geri çek** | A question first; the health block disappears and the application stays |
+| 13.25 | Look for "Mesaj gönder" | It is not there (comes with messages) |
+| 13.26 | As a manager (OWNER) open **Başvurular** | The default is **Yeni**, oldest first; the filters and the sort are in the address; the menu number matches the unseen count |
+| 13.27 | Open a new application, go back | The "Yeni" word is gone from that row and the menu number is one lower; the status did not change |
+| 13.28 | Sign in as STAFF of the same kurum | The same list and the same actions as the OWNER |
+| 13.29 | Open Kurslar › course › **Başvurular** | Only that course's applications; the tab label shows the new count |
+| 13.30 | **İncelemeye al** | Status İnceleniyor; the message at the top says so |
+| 13.31 | On a tryout course, **Seçmeye çağır** with a time in the past | Refused at the time field |
+| 13.32 | **Seçmeye çağır** with a future time and a place | Status Seçme bekleniyor; as the applicant, the time shown is the same Turkish clock time you typed (compare once with the browser set to another time zone) |
+| 13.33 | **Kabul et** | The message says the person is now in Öğrenciler and the course's Üyeler tab; check both lists |
+| 13.34 | **Kabul etme** with a reason and a note | The form says "Başvuran bu nedeni ve notu görür."; as the applicant, the reason and note are shown on the application |
+| 13.35 | **Kurstan çıkar** on an accepted application | A note, the same warning, then a question; the applicant's page shows the status and the note |
+| 13.36 | Two managers on the same new application: both open it, one presses **İncelemeye al**, then the other presses **Kabul etme** | The second sees "Bu başvuru başka bir yönetici tarafından güncellendi." and the page now shows the new state |
+| 13.37 | Phone (375 px) on the form, Başvurularım, the panel list and the application page | Nothing scrolls sideways; controls at least 44 px tall; on the application page the actions are below the answers |
+| 13.38 | English | All strings English, no Turkish leftovers, the text never says "Kurum" |
+| 13.39 | Keyboard only | The whole form can be filled and sent; after an error the first wrong field has focus; the dialogs trap focus and Esc closes them |
+| 13.40 | Application storage and the network tab | Nothing about applications in local or session storage; no name, date or health value in any address |
+
 ## Not testable yet
 
 - The map on Konumlar (waits for the basemap file on our storage).
-- Applications (UI 7), messages and reviews (UI 9), the admin
-  pages (UI 10).
+- Messages and reviews (UI 9), the admin pages (UI 10).
 - Buying a membership (only in the iOS / Android app).
