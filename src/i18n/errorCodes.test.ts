@@ -49,6 +49,19 @@ const ATTENDANCE_CODES = [
   'STALE_VERSION', 'TOO_MANY_REQUESTS',
 ]
 
+/** The codes of the branch interests page (API doc 17). */
+const INTEREST_CODES = ['VALIDATION_FAILED', 'UNKNOWN_BRANCH', 'INTERESTS_FOR_USERS_ONLY', 'FORBIDDEN', 'TOO_MANY_REQUESTS']
+
+describe('error codes of the interests page', () => {
+  it('each has our own text in Turkish and English, and English never says Kurum', () => {
+    for (const c of INTEREST_CODES) {
+      expect(tr.errors.byCode[c], c).toBeTruthy()
+      expect(en.errors.byCode[c], c).toBeTruthy()
+      expect(en.errors.byCode[c], c).not.toMatch(/kurum/i)
+    }
+  })
+})
+
 describe('error codes of the Yoklama screens', () => {
   it('each has our own text in Turkish and English', () => {
     for (const c of ATTENDANCE_CODES) {

@@ -68,6 +68,15 @@ export interface Account {
   createdAt: string
 }
 
+/** One interest of a USER account (doc 17 "Branch interests"). `type` is the course type. */
+export interface BranchInterest {
+  id: number
+  slug: string
+  nameTr: string
+  nameEn: string
+  type: CourseType
+}
+
 /** PUT /profile is a full replace: what is left out is cleared (phone, home location). */
 export interface UpdateProfileRequest {
   firstName: string

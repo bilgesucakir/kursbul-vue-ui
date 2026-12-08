@@ -105,7 +105,7 @@ export const en: Strings = {
   account: {
     title: 'My profile',
     menuLabel: 'Account sections',
-    menu: { profile: 'Profile', security: 'Security', logins: 'Sign-in methods', data: 'My data' },
+    menu: { profile: 'Profile', interests: 'Interests', security: 'Security', logins: 'Sign-in methods', data: 'My data' },
     emailVerified: 'Verified',
     emailNotVerified: 'Not verified',
     profile: {
@@ -118,6 +118,20 @@ export const en: Strings = {
       save: 'Save',
       saving: 'Saving…',
       saved: 'Your profile was saved.',
+    },
+    interests: {
+      title: 'Interests',
+      intro: 'Choose the branches you are interested in. Kursbul will use this choice to tell you when a new course opens in these branches. Right now nothing is sent because of it.',
+      managerOnly: 'Interests are only for user accounts. This section is not used for provider accounts.',
+      filterLabel: 'Search branches',
+      count: (n: number, max: number) => `${n} / ${max} selected`,
+      limit: (max: number) => `You can choose at most ${max} branches. Remove one before choosing another.`,
+      noMatch: 'No branch matches your search.',
+      empty: 'There are no branches to choose from right now.',
+      unchanged: 'You have not changed your choice; there is nothing to save.',
+      save: 'Save',
+      saving: 'Saving…',
+      saved: 'Your interests were saved.',
     },
     password: {
       title: 'Password',
@@ -1914,6 +1928,7 @@ export const en: Strings = {
       PROVIDER_NOT_CONFIGURED: 'This sign-in method is not available right now.',
       UNAUTHENTICATED: 'Your session has ended. Please sign in again.',
       FORBIDDEN: 'You are not allowed to do this.',
+      INTERESTS_FOR_USERS_ONLY: 'Interests are only for user accounts.',
       REAUTHENTICATION_REQUIRED: 'Enter your password or the code sent to your email to continue.',
       REAUTHENTICATION_FAILED: 'The password is wrong. Please try again.',
       PASSWORD_REAUTH_REQUIRED: 'This account has a password; you have to enter it for this action.',

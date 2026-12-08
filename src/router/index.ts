@@ -72,6 +72,7 @@ const routes: RouteRecordRaw[] = [
     meta: signedIn,
     children: [
       { path: '', name: 'account', component: () => import('@/views/account/AccountProfileView.vue') },
+      { path: 'interests', name: 'accountInterests', component: () => import('@/views/account/AccountInterestsView.vue') },
       { path: 'security', name: 'accountSecurity', component: () => import('@/views/account/AccountSecurityView.vue') },
       { path: 'logins', name: 'accountLogins', component: () => import('@/views/account/AccountLoginsView.vue') },
       { path: 'data', name: 'accountData', component: () => import('@/views/account/AccountDataView.vue') },

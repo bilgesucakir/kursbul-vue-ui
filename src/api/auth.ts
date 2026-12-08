@@ -14,6 +14,7 @@ import type {
   SessionInfo,
   SocialSignInResponse,
   UpdateProfileRequest,
+  BranchInterest,
 } from './types'
 
 const enc = encodeURIComponent
@@ -55,6 +56,12 @@ export const accountApi = {
     api(`/api/v1/accounts/${enc(accountId)}/email-verification/resend`, { method: 'POST' }),
   updateProfile: (accountId: string, body: UpdateProfileRequest) =>
     api<Account>(`/api/v1/accounts/${enc(accountId)}/profile`, { method: 'PUT', body }),
+
+  /** Branch interests (doc 17), USER accounts only (a manager gets 403 INTERESTS_FOR_USERS_ONLY). */
+  branchInterests: (accountId: string) => api<BranchInterest[]>(`/api/v1/accounts/${enc(accountId)}/branch-interests`),
+  /** Replaces the whole set (an empty list clears it; at most 20 branches, no sub-branches). Answers with the new list. */
+  setBranchInterests: (accountId: string, branchIds: number[]) =>
+    api<BranchInterest[]>(`/api/v1/accounts/${enc(accountId)}/branch-interests`, { method: 'PUT', body: { branchIds } }),
 
   /** 204. The API ends every session (this one too): the caller clears the session. */
   changePassword: (accountId: string, body: ChangePasswordRequest) =>

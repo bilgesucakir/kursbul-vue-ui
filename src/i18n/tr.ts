@@ -103,7 +103,7 @@ export const tr = {
   account: {
     title: 'Profilim',
     menuLabel: 'Hesap bölümleri',
-    menu: { profile: 'Profil', security: 'Güvenlik', logins: 'Giriş yöntemleri', data: 'Verilerim' },
+    menu: { profile: 'Profil', interests: 'İlgi alanları', security: 'Güvenlik', logins: 'Giriş yöntemleri', data: 'Verilerim' },
     emailVerified: 'Doğrulandı',
     emailNotVerified: 'Doğrulanmadı',
     profile: {
@@ -116,6 +116,20 @@ export const tr = {
       save: 'Kaydet',
       saving: 'Kaydediliyor…',
       saved: 'Profiliniz kaydedildi.',
+    },
+    interests: {
+      title: 'İlgi alanları',
+      intro: 'İlgilendiğiniz branşları seçin. Kursbul, bu branşlarda yeni bir kurs açıldığında size haber vermek için bu seçimi kullanacak. Şu an bu seçimle size bir bildirim gönderilmiyor.',
+      managerOnly: 'İlgi alanları yalnızca kullanıcı hesapları içindir. Kurum hesabında bu bölüm kullanılmaz.',
+      filterLabel: 'Branş ara',
+      count: (n: number, max: number) => `${n} / ${max} seçildi`,
+      limit: (max: number) => `En fazla ${max} branş seçebilirsiniz. Yenisini seçmek için önce birini kaldırın.`,
+      noMatch: 'Aramanıza uyan branş yok.',
+      empty: 'Şu an seçilebilecek branş yok.',
+      unchanged: 'Seçiminizi değiştirmediniz; kaydedilecek bir şey yok.',
+      save: 'Kaydet',
+      saving: 'Kaydediliyor…',
+      saved: 'İlgi alanlarınız kaydedildi.',
     },
     password: {
       title: 'Şifre',
@@ -1912,6 +1926,7 @@ export const tr = {
       PROVIDER_NOT_CONFIGURED: 'Bu giriş yöntemi şu an kullanılamıyor.',
       UNAUTHENTICATED: 'Oturumunuz sona erdi. Lütfen tekrar giriş yapın.',
       FORBIDDEN: 'Bu işlem için yetkiniz yok.',
+      INTERESTS_FOR_USERS_ONLY: 'İlgi alanları yalnızca kullanıcı hesapları içindir.',
       REAUTHENTICATION_REQUIRED: 'Devam etmek için şifrenizi veya e-postanıza gelen kodu girin.',
       REAUTHENTICATION_FAILED: 'Şifre hatalı. Lütfen tekrar deneyin.',
       PASSWORD_REAUTH_REQUIRED: 'Bu hesapta şifre var; işlem için şifrenizi girmeniz gerekiyor.',
