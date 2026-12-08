@@ -24,7 +24,7 @@ Piyano (birebir)           ■ Yayında      kapalı          1 hafta önce
 ```
 Kız Voleybol Okulu                                     [Yayınla]   ⋯
 ■ Taslak · Spor › Voleybol · Grup
-Bilgiler   Program ve ücret   Başvurular 3   Üyeler 12   Kurs alanı
+Bilgiler   Program ve ücret   Başvurular 3   Üyeler 12   Yoklama   Kurs alanı
 ───────────────────────────────────────────────────────────────────────
 ```
 
@@ -37,6 +37,7 @@ Bilgiler   Program ve ücret   Başvurular 3   Üyeler 12   Kurs alanı
 | Program ve ücret | `/panel/courses/:id/schedule` | period (all year, seasonal, fixed), dates, schedule slots (1–21, day and times), capacity, free or price with billing period, price notes, **İndirim** (section 3a), equipment answers, other fees (names only) |
 | Başvurular | `/panel/courses/:id/applications` | this course's applications, the same list as [panel-applications.md](panel-applications.md) with the course filter fixed |
 | Üyeler | `/panel/courses/:id/members` | **Built in UI 12a:** the course's students, the **Katılım kodu** and the **Bekleyen katılımlar**, see [panel-students.md](panel-students.md) section 5. The label shows the number of pending joins ("Üyeler 3"). Accepted applications and "Kurstan çıkar" (`remove`, note optional, shown to the person) come with UI 7 |
+| Yoklama | `/panel/courses/:id/attendance` (and `/attendance/new`, `/attendance/:sessionId`) | **Built in UI 12b:** the course's yoklamas, newest first, **Yoklama al**, one yoklama (edit, delete) and **Excel'e aktar**; see [panel-attendance.md](panel-attendance.md). Needs the plan feature `ATTENDANCE` for writes |
 | Kurs alanı | `/panel/courses/:id/space` | announcements (write, pin, edit, delete) and events; members read them (doc 20) |
 
 ## 3. The form (create and edit)
@@ -89,3 +90,7 @@ Where the built page differs from the plan above, or a choice was made:
 ## 6. Üyeler tab (UI 12a, 2026-12-08, not yet browser-checked)
 
 The tab is no longer a placeholder. It lists the students with an open enrolment, holds the join code (create with an end date up to 180 days, copy, on / off, renew) and the pending joins (accept by matching or creating, reject with a reason), and says that giving the code to the velis is the kurum's job. The number of pending joins is read with one request (`course-joins?courseId=&status=PENDING&size=1`) when the course loads and after each answer. Writes need the plan feature `STUDENT_MANAGEMENT`; without it the tab shows a calm notice and no write buttons. Details and decisions: [panel-students.md](panel-students.md). The course page now also gives its saved course to the tabs (`course` in `src/panel/courseEditor.ts`) and its pending count (`src/panel/joinCount.ts`). Başvurular and Kurs alanı are still "Çok yakında".
+
+## 7. Yoklama tab (UI 12b, 2026-12-08, not yet browser-checked)
+
+A new tab after Üyeler and before Kurs alanı (only on a saved course): `/panel/courses/:id/attendance` (list), `.../attendance/new` (take) and `.../attendance/:sessionId` (open, correct, delete). The tab stays marked on the two deeper pages (`exact: false`). The tabs read the saved course from `src/panel/courseEditor.ts` (its id and its schedule slots for the lesson-time suggestions). An archived course can take yoklama too. Writes need the plan feature `ATTENDANCE`; without it a calm notice and no write buttons. Everything about the screens, the Excel export and the decisions: [panel-attendance.md](panel-attendance.md).

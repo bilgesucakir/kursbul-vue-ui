@@ -111,6 +111,10 @@ const routes: RouteRecordRaw[] = [
       { path: 'schedule', name: 'panelCourseSchedule', component: () => import('@/views/panel/course/CourseScheduleTab.vue') },
       { path: 'applications', name: 'panelCourseApplications', component: () => import('@/views/panel/course/CoursePlaceholderTab.vue') },
       { path: 'members', name: 'panelCourseMembers', component: () => import('@/views/panel/course/CourseMembersTab.vue') },
+      // Yoklama (docs/tabs/panel-attendance.md); `new` comes before `:sessionId`
+      { path: 'attendance', name: 'panelCourseAttendance', component: () => import('@/views/panel/course/CourseAttendanceTab.vue') },
+      { path: 'attendance/new', name: 'panelCourseAttendanceNew', component: () => import('@/views/panel/course/CourseAttendanceFormTab.vue') },
+      { path: 'attendance/:sessionId', name: 'panelCourseAttendanceSession', component: () => import('@/views/panel/course/CourseAttendanceFormTab.vue') },
       { path: 'space', name: 'panelCourseSpace', component: () => import('@/views/panel/course/CoursePlaceholderTab.vue') },
     ],
   },

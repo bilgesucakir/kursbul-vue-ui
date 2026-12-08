@@ -813,3 +813,66 @@ export interface AcceptJoinRequest {
   studentId?: string
   keepDiscountedPrice?: boolean
 }
+
+// ---- Yoklama, attendance (API doc 32) ----
+
+/** One student on the roster of a day (`GET /roster`). */
+export interface RosterStudent {
+  id: string
+  firstName: string
+  lastName: string
+  passive: boolean
+}
+
+export interface Roster {
+  /** The Turkish day the roster is for ("2026-03-10"). */
+  date: string
+  students: RosterStudent[]
+}
+
+/** One row of the list. `heldAt` is the UTC instant; `heldDate` and `heldTime` are the same moment on the Turkish clock. */
+export interface AttendanceSummary {
+  id: string
+  courseId: string
+  heldAt: string
+  /** "2026-03-10" */
+  heldDate: string
+  /** "15:30:15" */
+  heldTime: string
+  presentCount: number
+  absentCount: number
+  /** Null when that account has been deleted. */
+  createdByName: string | null
+  updatedByName: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface AttendanceEntry {
+  studentId: string
+  firstName: string
+  lastName: string
+  passive: boolean
+  present: boolean
+  note: string | null
+}
+
+export interface AttendanceSession extends AttendanceSummary {
+  version: number
+  entries: AttendanceEntry[]
+}
+
+export interface AttendanceEntryRequest {
+  studentId: string
+  present: boolean
+  note?: string
+}
+
+export interface AttendanceCreateRequest {
+  heldAt: string
+  entries: AttendanceEntryRequest[]
+}
+
+export interface AttendanceUpdateRequest extends AttendanceCreateRequest {
+  version: number
+}

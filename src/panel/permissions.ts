@@ -53,3 +53,8 @@ export function canManageCourses(role: Role): boolean {
 export function canManageStudents(role: Role): boolean {
   return role === 'OWNER' || role === 'STAFF'
 }
+
+/** Take, correct and delete yoklama, and read and export it: owners and staff both (API doc 32, `isProviderMember`). Writes also need the plan feature ATTENDANCE. */
+export function canManageAttendance(role: Role): boolean {
+  return role === 'OWNER' || role === 'STAFF'
+}

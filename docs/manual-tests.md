@@ -171,6 +171,42 @@ Sign in as a kurum owner (and later as staff). Have a published course (with and
 | 7.35 | English: all of the above | No "Kurum" or Turkish leftovers; roles read Provider manager / Provider staff |
 | 7.36 | Dark and light mode on the list and the student page | Text readable; the code is easy to read |
 
+## 8. Yoklama (UI 12b)
+
+Sign in as a kurum owner (and later as staff). Have a published course with a weekly schedule (for example Monday 18:00 and Wednesday 17:30), two or three active students enrolled in it (one with an enrolment that starts next week, so it is not on today's list) and one passive student who is still enrolled.
+
+| # | Test | Expected |
+|---|---|---|
+| 8.1 | Open the course page | The tabs read Bilgiler, Program ve ücret, Başvurular, Üyeler, **Yoklama**, Kurs alanı; Yoklama is marked on all three of its pages |
+| 8.2 | Yoklama on a course with no yoklama | "Henüz yoklama alınmamış", the reason, and **Yoklama al** (also at the top) |
+| 8.3 | **Yoklama al** | The date and time are now, on the Turkish clock; under them the lesson-time buttons (today's lessons first, then the most recent past ones); the students enrolled today are listed unticked, the passive one with the word "Pasif"; "Gelen 0  Gelmeyen 3" at the bottom |
+| 8.4 | Tick two students | The count follows ("Gelen 2  Gelmeyen 1") at once; the unticked one shows **Not** with "Sağlık bilgisi yazmayın."; ticked ones show no Not field |
+| 8.5 | **Hepsini işaretle**, then **Hiçbirini** | All ticked then none; the notes typed earlier come back for unticked rows |
+| 8.6 | Click a lesson-time button for a past lesson | Date and time change; the list reloads (the student whose enrolment starts later is not there for a past date); ticks of students still on the list stay |
+| 8.7 | Set the date by hand to a day before any enrolment | "Bu günde kayıtlı öğrenci yok", a link to the Üyeler tab, and **Kaydet** is disabled |
+| 8.8 | Set the date three days ahead, then **Kaydet** | "Yoklama en çok bir gün sonrası için alınabilir." under the time; nothing is saved. Tomorrow at the same time is accepted |
+| 8.9 | Back to now, tick two, write a note for the third ("hasta"), **Kaydet** | The yoklama's page opens with "Yoklama kaydedildi."; the same ticks and the note are there |
+| 8.10 | The list (Yoklama tab) | The yoklama is on top: long Turkish date, time, "Gelen 2  Gelmeyen 1", "Oluşturan: ..." with your name; no dot between the counts |
+| 8.11 | Take a second yoklama at the same minute, then **Kaydet** | The message about the same time under the time field, with the link "Aynı saatteki yoklamayı aç" that opens the first one |
+| 8.12 | Take a second yoklama for the same day at another time | Saved; the list has two rows for that day, newest first |
+| 8.13 | Open one, tick the absent student, change the time by a few minutes, **Kaydet** | "Yoklama kaydedildi."; the list shows the new counts and "Düzenleyen" with your name |
+| 8.14 | Open the same yoklama in a second browser, save a change there, then save a change in the first | "Bu yoklamayı başka biri değiştirmiş. Son hâli yüklendi; değişikliklerinizi yeniden yapın." and the latest list is shown |
+| 8.15 | **Sil** | A dialog names the date and time, says "Bu işlem geri alınamaz."; Vazgeç keeps it; confirming returns to the list with "Yoklama silindi." |
+| 8.16 | List with many yoklamas, then a date range | Pages of 20 with the address holding `?page=`; `?from=&to=` follow the fields; reload and Back keep them; a range with the start after the end is refused under the field; "Süzgeçleri temizle" resets |
+| 8.17 | **Excel'e aktar** with the KVKK box unticked | A message under the box; nothing is downloaded |
+| 8.18 | Tick it, pick this month, **İndir** | A file `kursbul-<course>-yoklama-<from>-<to>.xlsx` is saved; the page says it was downloaded; F12, Network: the request has no token in its address (the Authorization header is used) |
+| 8.19 | Open the file in **Excel** (and in Numbers or LibreOffice if you have them) | Sheet Yoklama with Tarih, Saat, Öğrenci, Durum (Geldi / Gelmedi) and Not, one row per student per yoklama, oldest first; sheet Bilgi with the KVKK warning; Turkish letters are right |
+| 8.20 | Export with an empty end date; with a range over a year; with the start after the end | One day only; the first two of the other cases are refused under the fields before asking the server |
+| 8.21 | Export many times in a row (the limit is 30 an hour) | After the limit "Bir saatte en çok 30 dosya indirebilirsiniz." |
+| 8.22 | **Plan notice:** with a Starter plan (or the free period over, enforcement on) open the Yoklama tab, one yoklama and `/attendance/new` by hand | The list and the yoklama are readable (ticks disabled, notes visible), Excel still works; a calm notice "Yoklama Profesyonel planda. ..." with a link to Üyelik; no Yoklama al, Kaydet or Sil; the new page shows only the notice |
+| 8.23 | A course that is archived | Yoklama can still be taken and read |
+| 8.24 | Staff member (3.10) takes a yoklama and exports | Works as for the owner |
+| 8.25 | Student page of a student in two courses | Under Yoklama: each course with a link "Yoklama" that opens that course's Yoklama tab, and one sentence that the full history comes later |
+| 8.26 | **Phone (375 px):** take a yoklama, then open one | No sideways scrolling; every student row is easy to hit with a thumb (the whole row is the tick); the bar with the count and **Kaydet** stays at the bottom and does not cover the last row; date and time fields and the lesson buttons are usable |
+| 8.27 | Keyboard only: the date and time, a lesson button, the ticks (Space), the note, **Kaydet**, **Sil** with the dialog, the Excel form | Every control reachable in a sensible order, visible focus, Esc closes the dialog and returns focus; a screen reader announces the count when it changes |
+| 8.28 | Dark and light mode on the list, the tick list and the Excel form | Text readable; the pressed lesson button, the notes and the messages are clear |
+| 8.29 | English: all of the above | No "Kurum" and no Turkish leftovers; "Present" and "Absent" counts; the file stays Turkish |
+
 ## Not testable yet
 
 - The map on Konumlar (waits for the basemap file on our storage).
