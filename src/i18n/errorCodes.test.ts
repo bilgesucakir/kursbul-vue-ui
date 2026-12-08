@@ -173,3 +173,69 @@ describe('error codes and texts of the Aidat screens', () => {
     }
   })
 })
+
+/** The codes of the Malzeme screens (API doc 34 section 8). */
+const EQUIPMENT_CODES = [
+  'EQUIPMENT_NAME_INVALID', 'EQUIPMENT_NOTE_INVALID', 'EQUIPMENT_TOTAL_TOO_LARGE', 'EQUIPMENT_DATE_INVALID', 'EQUIPMENT_DUPLICATE_STUDENT',
+  'EQUIPMENT_COURSE_HAS_NO_STUDENTS', 'EQUIPMENT_TOO_MANY_STUDENTS', 'EQUIPMENT_REASON_INVALID', 'EQUIPMENT_DELTA_INVALID',
+  'EQUIPMENT_FILE_TYPE_INVALID', 'EQUIPMENT_FILE_UNREADABLE', 'EQUIPMENT_FILE_EMPTY', 'EQUIPMENT_HEADINGS_INVALID', 'EQUIPMENT_TOO_MANY_ROWS',
+  'EQUIPMENT_ROW_INVALID', 'EQUIPMENT_DUPLICATE_ROW', 'EQUIPMENT_NOTHING_TO_IMPORT', 'FILE_REQUIRED', 'KVKK_ACKNOWLEDGEMENT_REQUIRED',
+  'EXPORT_TOO_LARGE', 'INVALID_PAGE', 'VALIDATION_FAILED', 'INVALID_REQUEST', 'UNAUTHENTICATED', 'FORBIDDEN', 'PLAN_FEATURE_NOT_INCLUDED',
+  'EQUIPMENT_NOT_FOUND', 'EQUIPMENT_LOAN_NOT_FOUND', 'STUDENT_NOT_FOUND', 'COURSE_NOT_FOUND', 'PROVIDER_NOT_FOUND', 'EQUIPMENT_ALREADY_EXISTS',
+  'EQUIPMENT_NOT_AVAILABLE', 'EQUIPMENT_BELOW_OUT', 'EQUIPMENT_HAS_LOANS', 'EQUIPMENT_LOAN_NOT_RETURNABLE', 'EQUIPMENT_LOAN_ALREADY_RETURNED',
+  'EQUIPMENT_RETURN_TOO_MANY', 'EQUIPMENT_STOCK_CHANGED', 'STALE_VERSION', 'STUDENT_HAS_EQUIPMENT_OUT', 'EQUIPMENT_FILE_TOO_LARGE',
+  'UNSUPPORTED_MEDIA_TYPE', 'TOO_MANY_REQUESTS',
+]
+
+describe('error codes and texts of the Malzeme screens', () => {
+  it('each code has our own text in Turkish and English', () => {
+    for (const c of EQUIPMENT_CODES) {
+      expect(tr.errors.byCode[c], c).toBeTruthy()
+      expect(en.errors.byCode[c], c).toBeTruthy()
+    }
+  })
+
+  it('English never says Kurum and Turkish and English have no dot separator', () => {
+    const all = JSON.stringify(en.equipment) + EQUIPMENT_CODES.map((c) => en.errors.byCode[c]).join(' ')
+    expect(all).not.toMatch(/Kurum/)
+    expect(JSON.stringify(tr.equipment)).not.toContain('·')
+    expect(JSON.stringify(en.equipment)).not.toContain('·')
+  })
+
+  it('says the codes in words, never with the server text', () => {
+    setLang('tr')
+    for (const code of ['EQUIPMENT_ALREADY_EXISTS', 'EQUIPMENT_NOT_AVAILABLE', 'EQUIPMENT_HAS_LOANS', 'EQUIPMENT_STOCK_CHANGED', 'EQUIPMENT_FILE_TOO_LARGE']) {
+      expect(errorMessage(new ApiError(409, code, 'server text'))).toBe(t.errors.byCode[code])
+    }
+    expect(errorMessage(new ApiError(409, 'EQUIPMENT_STOCK_CHANGED', 'x'))).toBe('Siz bakarken stok değişti. Yeni hâlini kontrol edip yeniden onaylayın.')
+  })
+
+  it('uses the words of the plan: Geri alınacak, Geri alınmayacak, Evet, içe aktar, Hayır, vazgeç, Elle ekleyin', () => {
+    expect(tr.equipment.give.returnable).toBe('Geri alınacak')
+    expect(tr.equipment.give.notReturnable).toBe('Geri alınmayacak')
+    expect(tr.equipment.import.yes).toBe('Evet, içe aktar')
+    expect(tr.equipment.import.no).toBe('Hayır, vazgeç')
+    expect(tr.equipment.import.manual).toBe('Elle ekleyin')
+    expect(tr.equipment.add.exists('Forma', 30)).toBe('Bu malzeme zaten var (Forma, 30 adet). Adedini artırmak ister misiniz?')
+    expect(tr.equipment.increase.question('Forma', 30)).toBe('Forma: 30 adet. Kaç adet eklensin?')
+    expect(tr.equipment.increase.newTotal(50)).toBe('Yeni toplam: 50')
+  })
+
+  it('has the statuses and the English words asked for', () => {
+    expect([tr.status.loanOpen, tr.status.loanReturned, tr.status.loanGivenAway, tr.status.overdue]).toEqual(['Öğrencide', 'Geri alındı', 'Verildi, geri alınmayacak', 'Gecikti'])
+    expect([en.status.loanOpen, en.status.loanReturned, en.status.loanGivenAway, en.status.overdue]).toEqual(['With the student', 'Returned', 'Given for good', 'Overdue'])
+    expect([tr.equipment.conditions.SAGLAM, tr.equipment.conditions.HASARLI, tr.equipment.conditions.KAYIP]).toEqual(['Sağlam', 'Hasarlı', 'Kayıp'])
+    expect([en.equipment.conditions.SAGLAM, en.equipment.conditions.HASARLI, en.equipment.conditions.KAYIP]).toEqual(['Good', 'Damaged', 'Lost'])
+    expect([en.panel.equipment, en.equipment.title, en.equipment.form.name, en.equipment.form.quantity, en.equipment.numbers.total, en.equipment.numbers.out, en.equipment.numbers.available]).toEqual([
+      'Equipment', 'Equipment', 'Item type', 'Quantity', 'Total', 'With students', 'In storage',
+    ])
+    expect([en.equipment.list.give, en.equipment.list.takeBack, en.equipment.list.increase, en.equipment.adjust.title, en.equipment.list.upload]).toEqual([
+      'Give out', 'Take back', 'Add quantity', 'Correct the count', 'Upload from Excel',
+    ])
+    const reasons = ['PURCHASED', 'EXCEL_IMPORT', 'LOST', 'DAMAGED', 'COUNT_CORRECTION', 'GIVEN_AWAY', 'LOST_ON_RETURN']
+    for (const r of reasons) {
+      expect(tr.equipment.reasons[r], r).toBeTruthy()
+      expect(en.equipment.reasons[r], r).toBeTruthy()
+    }
+  })
+})

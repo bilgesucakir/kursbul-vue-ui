@@ -252,6 +252,41 @@ Sign in as a kurum owner (and later as staff). Have, if you can, one published c
 | 9.37 | Dark and light mode on the tab, the forms, the record and the table | Text readable; the grey cancelled rows, the "farklı tutar" mark and the messages are clear |
 | 9.38 | English: all of the above | No "Kurum" and no Turkish leftovers; "Paid", "No record", "Cancelled"; the file stays Turkish; the word "receipt" or "invoice" appears nowhere |
 
+## 10. Malzeme (UI 12d)
+
+Sign in as a kurum owner (then as staff). Have a Pro plan (or enforcement off), a few students (one in a course with other students) and a small Excel file you can edit. Kursbul keeps counts, not single pieces: nothing in this section should talk about serial numbers, prices or reminders.
+
+| # | Test | Expected |
+|---|---|---|
+| 10.1 | Open the panel menu | **Malzeme** is after Aidat. A kurum with no items sees an empty state that says Kursbul keeps the counts, with **Malzeme ekle** and a link to the upload |
+| 10.2 | **Malzeme ekle**: leave it empty, then type a name and `2.5`, then `30` | The first two are refused under the fields; the third saves, goes to the list with a message; the row shows Toplam 30, Öğrencilerde 0, Depoda 30 |
+| 10.3 | **Malzeme ekle** again with the same name in other capitals (`FORMA`) and quantity 20 | "Bu malzeme zaten var (Forma, 30 adet). Adedini artırmak ister misiniz?" with **Adet artır**; it opens with 20 filled in and "Yeni toplam: 50"; saving shows "Forma: 30 → 50" |
+| 10.4 | **Sayımı düzelt**: no reason, then **Kayboldu** with 2, then **Sayım düzeltmesi** with a total below what students hold | A reason is required; Kayboldu lowers the total ("Yeni toplam: 48"); the third is refused with the number of pieces out |
+| 10.5 | **Ver** on an item: do not choose loan or gift, then add two students and make the sum larger than Depoda | The choice is required (no default); the sum is refused with both numbers; "Toplam n adet verilecek. Depoda: m." changes while typing |
+| 10.6 | **Ver** as **Geri alınacak** with an expected day, then as **Geri alınmayacak** | A gift has no expected-day field; the item page shows the open loans and the history in words ("Ece Yılmaz için 2 adet verildi (geri alınacak)") |
+| 10.7 | **Ver** to a whole course (pick a course with students, quantity 1) | Every student of the course gets a loan; a course with no students says so under the course |
+| 10.8 | Open the student page of one of them | The Malzeme section says "Şu an elinde: n adet" and lists the open loans with **Geri al**; **Geri al** returns to the student page afterwards |
+| 10.9 | **Geri al** with part of the quantity as **Sağlam**, then the rest as **Kayıp** | The condition is required (no default); the first lowers what is out and raises Depoda; **Kayıp** lowers Toplam, and the screen said so before saving |
+| 10.10 | Give an item with an expected day in the past (type the day by hand), then open **Geciken iadeler** and the list | The list has "Geciken iadeler: n"; Geciken iadeler shows the student, the item, the day and **Geri al**; the item page marks the loan **Gecikti**; with none overdue the line is gone |
+| 10.11 | Try **Sil** on an item with pieces out, then on one with none | No **Sil** button while pieces are out; with none the dialog names the item; if a loan exists in history the page explains and points to Sayımı düzelt |
+| 10.12 | Open the same item in two tabs, change the name in one, then in the other | The second says someone changed it, loads the latest values and keeps none of the typed ones |
+| 10.13 | **Excel'den yükle**: the page | The columns (Malzeme adı, Adet, Not), the rules, the template buttons; **Şablonu indir** downloads a `.xlsx` and a `.csv` in the page language |
+| 10.14 | Choose a `.txt` file, then a text file renamed to `.xlsx`, then a 2 MB `.xlsx` | `.txt` and 2 MB are refused in the browser with no request; the renamed one goes to the check and the API's own message about the file is shown in words |
+| 10.15 | Fill the template with 3 new items, 2 existing ones, one row with a letter as the quantity, and one name twice; upload it | The preview lists every row with its line; new rows say Yeni, existing ones show "30 → 50"; the error row says "Satır n: ..." in red with an icon; the repeated name is merged and its lines are named in the summary; nothing is saved yet |
+| 10.16 | In the preview switch one existing row to **Atla** | The summary moves it to "atlanacak" at once; nothing is saved |
+| 10.17 | **Hayır, vazgeç** | Back to the upload with "Vazgeçildi; hiçbir şey kaydedilmedi."; the list is unchanged |
+| 10.18 | Upload again and **Evet, içe aktar** | The done step says how many were added, raised and skipped; the list shows the new numbers; the skipped item is unchanged |
+| 10.19 | Stock changed: in tab A check a file that raises Forma; in tab B raise Forma by hand; in tab A press **Evet** | Tab A says "Siz bakarken stok değişti. Yeni hâlini kontrol edip yeniden onaylayın." and shows the fresh preview with the new totals; pressing **Evet** again saves |
+| 10.20 | Upload a file where every row is wrong | The preview shows the errors, there is no **Evet** button, only **Başka bir dosya yükle** and the link to Malzeme ekle |
+| 10.21 | Upload more than 30 files in an hour (or ask the API owner to lower the limit) | The page says the hourly limit in words |
+| 10.22 | **Excel'e aktar** on the list | No date fields; the KVKK tick is required; the file `.xlsx` downloads |
+| 10.23 | Starter plan (or Üyelik with no Malzeme) | A calm notice; the list, an item, the student section and the Excel file are readable; no Malzeme ekle, Ver, Adet artır, Sayımı düzelt, Geri al, Sil or upload form |
+| 10.24 | Staff account (not the owner) | All of the above works the same for staff |
+| 10.25 | **Phone (375 px)**: the list, Ver, Geri al, the import preview | No sideways scrolling that hides an action; the preview rows are readable and the Ekle / Atla choice is easy to hit; the columns table turns into stacked lines |
+| 10.26 | Dark and light mode on the list, Ver, the preview and Geciken iadeler | Text readable; the Gecikti mark, the error rows and the messages are clear |
+| 10.27 | Keyboard only: the list, Ver (students, quantities, radio buttons), the import steps | Every control reachable in a sensible order, visible focus, the focus moves to the message or title after each step, Esc closes the delete dialog |
+| 10.28 | English: all of the above | No "Kurum" and no Turkish leftovers; the template and the Excel file stay in the language chosen; error texts are English |
+
 ## Not testable yet
 
 - The map on Konumlar (waits for the basemap file on our storage).

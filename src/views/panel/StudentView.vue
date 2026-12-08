@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * One student (docs/tabs/panel-students.md section 4, API doc 30): details with edit and version handling, status, the courses
- * with their enrolments and Kişisel ücret, delete (manual students only), the Aidat history (StudentDues) and a place for the Malzeme
- * history that comes in a later step and, for Yoklama, a link to the Yoklama tab of each of the student's courses (there is no per-student attendance endpoint yet). Everything is readable on every plan; writes are hidden without STUDENT_MANAGEMENT.
+ * with their enrolments and Kişisel ücret, delete (manual students only), the Aidat history (StudentDues), the Malzeme section (StudentEquipment)
+ * and, for Yoklama, a link to the Yoklama tab of each of the student's courses (there is no per-student attendance endpoint yet). Everything is readable on every plan; writes are hidden without STUDENT_MANAGEMENT.
  */
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -12,6 +12,7 @@ import { studentApi } from '@/api/students'
 import type { CourseSummary, Student } from '@/api/types'
 import NoticeBar from '@/components/panel/NoticeBar.vue'
 import StudentDues from '@/components/panel/student/StudentDues.vue'
+import StudentEquipment from '@/components/panel/student/StudentEquipment.vue'
 import StudentEnrolments from '@/components/panel/student/StudentEnrolments.vue'
 import StudentFormFields from '@/components/panel/student/StudentFormFields.vue'
 import StudentPlanNotice from '@/components/panel/student/StudentPlanNotice.vue'
@@ -24,6 +25,7 @@ import { flashText, setFlash, takeFlash } from '@/auth/flash'
 import { useNotice } from '@/composables/useNotice'
 import { errorMessage, t } from '@/i18n'
 import { currentProvider } from '@/panel/currentProvider'
+import { equipmentFlashText, takeEquipmentFlash } from '@/panel/equipmentFlash'
 import { canManageStudents } from '@/panel/permissions'
 import {
   canDeleteStudent,
@@ -44,6 +46,9 @@ const plan = useStudentPlan()
 const { notice, show, clear, focusTitle, focusFirstError } = useNotice()
 const flash = takeFlash()
 if (flash) show(flash === 'studentCreatedPartial' ? 'warning' : 'success', flashText(flash))
+// after Geri al from this page ("Forma: 1 adet geri alındı.")
+const equipmentFlash = takeEquipmentFlash()
+if (equipmentFlash) show('success', equipmentFlashText(equipmentFlash))
 
 const studentId = computed(() => (typeof route.params.id === 'string' ? route.params.id : ''))
 const status = ref<'loading' | 'ready' | 'error' | 'missing'>('loading')
@@ -305,10 +310,7 @@ async function confirmDelete(): Promise<void> {
       </ul>
       <p class="muted">{{ t.students.later.attendanceText }}</p>
     </section>
-    <section aria-labelledby="stu-equipment" class="block later">
-      <h2 id="stu-equipment">{{ t.students.later.equipment }}</h2>
-      <p class="muted">{{ t.students.later.equipmentText }}</p>
-    </section>
+    <StudentEquipment :provider-id="pid ?? ''" :student-id="student.id" />
 
     <section v-if="canWrite" aria-labelledby="stu-remove" class="block">
       <h2 id="stu-remove">{{ t.students.remove.title }}</h2>

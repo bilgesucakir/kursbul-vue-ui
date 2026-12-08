@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * Excel'e aktar, shared by Yoklama and Aidat (API doc 24): a date range and the KVKK tick. The parent says what to run and gives
+ * Excel'e aktar, shared by Yoklama, Aidat and Malzeme (API doc 24): a date range and the KVKK tick. Malzeme has no dates (`noDates`):
+ * it keeps only the tick, and `run` is called with an empty `from`. The parent says what to run and gives
  * the texts. The file is fetched with the Authorization header and saved from a temporary object URL (src/api/download.ts); no
  * token is ever in an address. The result is said in the page message at the top (the parent shows it).
  */
@@ -14,14 +15,15 @@ import { inclusiveDays, turkishNow } from '@/panel/attendanceTime'
 export interface ExportTexts {
   title: string
   intro: string
-  from: string
-  to: string
-  toHint: string
+  /** The date texts are left out by Malzeme (`noDates`). */
+  from?: string
+  to?: string
+  toHint?: string
   kvkk: string
   kvkkRequired: string
-  fromRequired: string
-  toBeforeFrom: string
-  tooLong: string
+  fromRequired?: string
+  toBeforeFrom?: string
+  tooLong?: string
   download: string
   downloading: string
   done: (name: string) => string
@@ -37,6 +39,8 @@ const props = defineProps<{
   run: (from: string, to: string | undefined) => Promise<string>
   from?: string
   to?: string
+  /** No date fields and no date checks (the Malzeme export is one file of the whole stock). */
+  noDates?: boolean
 }>()
 const emit = defineEmits<{ notice: [kind: 'success' | 'error', text: string] }>()
 
@@ -49,12 +53,16 @@ const busy = ref(false)
 const errors = reactive({ from: '', to: '', ack: '' })
 
 function validate(): boolean {
-  errors.from = from.value ? '' : props.texts.fromRequired
+  if (props.noDates) {
+    errors.ack = ack.value ? '' : props.texts.kvkkRequired
+    return !errors.ack
+  }
+  errors.from = from.value ? '' : (props.texts.fromRequired ?? '')
   errors.to = ''
   if (from.value && to.value) {
     const n = inclusiveDays(from.value, to.value)
-    if (n === null || n < 1) errors.to = props.texts.toBeforeFrom
-    else if (n > MAX_DAYS) errors.to = props.texts.tooLong
+    if (n === null || n < 1) errors.to = props.texts.toBeforeFrom ?? ''
+    else if (n > MAX_DAYS) errors.to = props.texts.tooLong ?? ''
   }
   errors.ack = ack.value ? '' : props.texts.kvkkRequired
   return !errors.from && !errors.to && !errors.ack
@@ -65,7 +73,7 @@ async function download(): Promise<void> {
   if (!validate()) return
   busy.value = true
   try {
-    const name = await props.run(from.value, to.value || undefined)
+    const name = props.noDates ? await props.run('', undefined) : await props.run(from.value, to.value || undefined)
     emit('notice', 'success', props.texts.done(name))
   } catch (e) {
     // 400 EXPORT_RANGE_INVALID / EXPORT_TOO_LARGE / KVKK_ACKNOWLEDGEMENT_REQUIRED are said in words by errorMessage; 429 has its own line
@@ -81,11 +89,11 @@ async function download(): Promise<void> {
     <h2 :id="`${id}-title`">{{ texts.title }}</h2>
     <p class="muted">{{ texts.intro }}</p>
     <form novalidate @submit.prevent="download">
-      <div class="dates">
-        <FormField :label="texts.from" :error="errors.from" v-slot="f">
+      <div v-if="!noDates" class="dates">
+        <FormField :label="texts.from ?? ''" :error="errors.from" v-slot="f">
           <input :id="f.id" v-model="from" type="date" required :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
         </FormField>
-        <FormField :label="texts.to" optional :hint="texts.toHint" :error="errors.to" v-slot="f">
+        <FormField :label="texts.to ?? ''" optional :hint="texts.toHint" :error="errors.to" v-slot="f">
           <input :id="f.id" v-model="to" type="date" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
         </FormField>
       </div>

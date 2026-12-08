@@ -6,6 +6,7 @@ import { ApiError } from '@/api/client'
 import { courseApi } from '@/api/courses'
 import { courseJoinApi } from '@/api/courseJoins'
 import { duesApi } from '@/api/dues'
+import { equipmentApi } from '@/api/equipment'
 import { providerApi } from '@/api/providers'
 import { studentApi } from '@/api/students'
 import { COURSE_EDITOR } from '@/panel/courseEditor'
@@ -29,6 +30,7 @@ vi.mock('@/api/courseJoins', () => ({
 }))
 vi.mock('@/api/providers', () => ({ providerApi: { membership: vi.fn() } }))
 vi.mock('@/api/dues', () => ({ duesApi: { history: vi.fn() } }))
+vi.mock('@/api/equipment', () => ({ equipmentApi: { studentEquipment: vi.fn() } }))
 
 setLang('tr')
 
@@ -103,6 +105,7 @@ beforeEach(() => {
   vi.mocked(courseApi.list).mockResolvedValue(pageOf([course()]) as never)
   vi.mocked(courseJoinApi.count).mockResolvedValue({ pending: 0 })
   vi.mocked(duesApi.history).mockResolvedValue(pageOf([]) as never)
+  vi.mocked(equipmentApi.studentEquipment).mockResolvedValue({ heldNowQuantity: 0, loans: pageOf([]) } as never)
 })
 
 describe('/panel/students (the list)', () => {
@@ -288,7 +291,7 @@ describe('/panel/students/:id', () => {
     expect(li(w).find('[data-test=personal-amount]').text()).toContain(t.students.enrol.coursePrice('1.200 TL / ay'))
   })
 
-  it('names the places for Aidat, Yoklama and Malzeme without building them', async () => {
+  it('has the sections Aidat, Yoklama and Malzeme (the Malzeme one reads the student equipment)', async () => {
     vi.mocked(studentApi.get).mockResolvedValue(student() as never)
     const { w } = await open()
     for (const s of [t.dues.history.title, t.students.later.attendance, t.students.later.equipment]) expect(w.text()).toContain(s)
