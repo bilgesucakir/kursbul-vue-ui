@@ -14,6 +14,22 @@ export function formatDate(iso: string): string {
   return new Intl.DateTimeFormat(lang.value === 'en' ? 'en-GB' : 'tr-TR', { dateStyle: 'long' }).format(d)
 }
 
+/** A date-only value ("2026-12-07") as a day in the active language. Read as a local day, so no time zone moves it. Empty for an unreadable value. */
+export function formatDay(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso)
+  if (!m) return ''
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+  return new Intl.DateTimeFormat(lang.value === 'en' ? 'en-GB' : 'tr-TR', { dateStyle: 'long' }).format(d)
+}
+
+/** The month of a date-only value ("Ocak 2027"). Empty for an unreadable value. */
+export function formatMonth(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso)
+  if (!m) return ''
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, 1)
+  return new Intl.DateTimeFormat(lang.value === 'en' ? 'en-GB' : 'tr-TR', { month: 'long', year: 'numeric' }).format(d)
+}
+
 /** "1.200 TL", "1.080,50 TL": the amount in Turkish lira, no decimals when it is a whole number. */
 export function formatLira(amount: number): string {
   const nf = new Intl.NumberFormat(lang.value === 'en' ? 'en-GB' : 'tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })

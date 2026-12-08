@@ -8,12 +8,16 @@ import { t } from '@/i18n'
  * date is picked (31 Şubat stays ""). Years start at 18 years ago: accounts are for adults (checked by the API too).
  */
 const model = defineModel<string>({ required: true })
-defineProps<{ describedBy?: string }>()
+const props = withDefaults(defineProps<{ describedBy?: string; minAge?: number; maxAge?: number; label?: string; hint?: string }>(), {
+  describedBy: undefined,
+  minAge: 18,
+  maxAge: 100,
+  label: undefined,
+  hint: undefined,
+})
 
-const MIN_AGE = 18
-const MAX_AGE = 100
 const thisYear = new Date().getFullYear()
-const years = Array.from({ length: MAX_AGE - MIN_AGE + 1 }, (_, i) => thisYear - MIN_AGE - i)
+const years = Array.from({ length: props.maxAge - props.minAge + 1 }, (_, i) => thisYear - props.minAge - i)
 const days = Array.from({ length: 31 }, (_, i) => i + 1)
 
 const [y0, m0, d0] = model.value ? model.value.split('-').map(Number) : []
@@ -35,7 +39,7 @@ watch(value, (v) => (model.value = v))
 
 <template>
   <fieldset class="field date-select" :aria-describedby="describedBy">
-    <legend>{{ t.common.birthDate }}</legend>
+    <legend>{{ label ?? t.common.birthDate }}</legend>
     <div class="row">
       <select v-model="day" :aria-label="t.date.day" autocomplete="bday-day" required :aria-invalid="invalidDay || undefined">
         <option value="" disabled>{{ t.date.day }}</option>
@@ -50,6 +54,7 @@ watch(value, (v) => (model.value = v))
         <option v-for="y in years" :key="y" :value="y">{{ y }}</option>
       </select>
     </div>
+    <p v-if="hint" class="hint-text">{{ hint }}</p>
     <p v-if="invalidDay" class="hint field-error" role="alert">{{ t.date.invalid }}</p>
     <slot />
   </fieldset>
@@ -58,5 +63,6 @@ watch(value, (v) => (model.value = v))
 <style scoped>
 .date-select { border: 0; padding: 0; margin: 0 0 var(--s4); min-width: 0; }
 .date-select legend { font-weight: 600; margin-bottom: var(--s1); padding: 0; }
+.hint-text { margin: var(--s1) 0 0; font-size: var(--fs-small); color: var(--muted); }
 .row { display: grid; grid-template-columns: 1fr 1.6fr 1.2fr; gap: var(--s2); }
 </style>

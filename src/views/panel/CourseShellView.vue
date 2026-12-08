@@ -8,6 +8,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref,
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '@/api/client'
 import { courseApi } from '@/api/courses'
+import { courseJoinApi } from '@/api/courseJoins'
 import { providerApi } from '@/api/providers'
 import type { Course, ProviderLocation, ProviderType } from '@/api/types'
 import NoticeBar from '@/components/panel/NoticeBar.vue'
@@ -24,6 +25,7 @@ import { flashText, setFlash, takeFlash } from '@/auth/flash'
 import { useNotice } from '@/composables/useNotice'
 import { errorMessage, lang, t } from '@/i18n'
 import { COURSE_EDITOR } from '@/panel/courseEditor'
+import { JOIN_COUNT } from '@/panel/joinCount'
 import {
   changedFields,
   courseToForm,
@@ -101,11 +103,29 @@ async function loadLists(): Promise<void> {
   locationsStatus.value = l.status === 'fulfilled' ? 'ready' : 'error'
 }
 
+/** Pending joins of this course for the badge on the Üyeler tab (a request with size 1; the count is the total). */
+const pendingJoins = ref<number | null>(null)
+async function refreshJoinCount(): Promise<void> {
+  const id = pid.value
+  const cid = courseId.value
+  if (!id || !cid) {
+    pendingJoins.value = null
+    return
+  }
+  try {
+    pendingJoins.value = (await courseJoinApi.list(id, { courseId: cid, status: 'PENDING', size: 1 })).totalElements
+  } catch {
+    pendingJoins.value = null // no badge; the tab itself shows its own error
+  }
+}
+provide(JOIN_COUNT, { pending: pendingJoins, refresh: refreshJoinCount })
+
 async function load(): Promise<void> {
   const id = pid.value
   if (!id) return
   conflict.value = null
   void loadLists()
+  void refreshJoinCount()
   if (courseId.value === null) {
     course.value = null
     Object.assign(form, emptyCourseForm())
@@ -139,7 +159,7 @@ watch(
   { deep: true },
 )
 
-provide(COURSE_EDITOR, { form, errors, readOnly, providerType, locations, locationsStatus, save: () => void save() })
+provide(COURSE_EDITOR, { course, form, errors, readOnly, providerType, locations, locationsStatus, save: () => void save() })
 
 // ---- header ----
 
@@ -166,7 +186,7 @@ const tabItems = computed<TabItem[]>(() => {
   if (!isNew.value) {
     items.push(
       { to: `${base.value}/applications`, label: t.courses.tabs.applications },
-      { to: `${base.value}/members`, label: t.courses.tabs.members },
+      { to: `${base.value}/members`, label: pendingJoins.value ? `${t.courses.tabs.members} ${pendingJoins.value}` : t.courses.tabs.members },
       { to: `${base.value}/space`, label: t.courses.tabs.space },
     )
   }

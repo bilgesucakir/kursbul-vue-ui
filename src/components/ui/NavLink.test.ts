@@ -8,7 +8,7 @@ const Empty = { template: '<div />' }
 async function at(path: string, props: { to: string; exact?: boolean; current?: boolean }) {
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: ['/panel', '/panel/provider', '/panel/provider/locations'].map((p) => ({ path: p, component: Empty })),
+    routes: ['/panel', '/panel/provider', '/panel/provider/locations', '/panel/providerx'].map((p) => ({ path: p, component: Empty })),
   })
   await router.push(path)
   await router.isReady()
@@ -23,6 +23,16 @@ describe('NavLink', () => {
 
   it('does not mark other pages', async () => {
     const w = await at('/panel/provider/locations', { to: '/panel/provider', exact: true })
+    expect(w.find('a').attributes('aria-current')).toBeUndefined()
+  })
+
+  it('marks a menu item current on a page below it, though the routes are flat', async () => {
+    const w = await at('/panel/provider/locations', { to: '/panel/provider' })
+    expect(w.find('a').attributes('aria-current')).toBe('page')
+  })
+
+  it('does not mark a path that only starts with the same letters', async () => {
+    const w = await at('/panel/providerx', { to: '/panel/provider' })
     expect(w.find('a').attributes('aria-current')).toBeUndefined()
   })
 

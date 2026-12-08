@@ -4,10 +4,12 @@
  */
 import type { InjectionKey, Ref } from 'vue'
 import { inject } from 'vue'
-import type { ProviderLocation, ProviderType } from '@/api/types'
+import type { Course, ProviderLocation, ProviderType } from '@/api/types'
 import type { CourseErrors, CourseForm } from './courseForm'
 
 export interface CourseEditor {
+  /** The saved course (null on the new-course page). The Üyeler tab reads its id, status and İndirim from it. */
+  course: Ref<Course | null>
   form: CourseForm
   errors: Ref<CourseErrors>
   /** An archived course, or a person who may not edit: every control is disabled. */

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { canChangeSummaryEmail, canDeleteProvider, canEditProvider, canManageTeam, visibleProviderPages } from './permissions'
+import { canChangeSummaryEmail, canDeleteProvider, canEditProvider, canManageStudents, canManageTeam, visibleProviderPages } from './permissions'
+import { studentFeatureIncluded } from './studentPlan'
+
 import { managerLimit } from './teamLimits'
 
 describe('owner and staff (docs/sides/provider.md section 5)', () => {
@@ -46,5 +48,23 @@ describe('courses (API doc 16)', () => {
     expect(canManageCourses('STAFF')).toBe(true)
     expect(canManageCourses(null)).toBe(false)
     expect(canManageCourses(undefined)).toBe(false)
+  })
+})
+
+describe('students (API docs 30 and 31)', () => {
+  it('owners and staff manage students; nobody else does', () => {
+    expect(canManageStudents('OWNER')).toBe(true)
+    expect(canManageStudents('STAFF')).toBe(true)
+    expect(canManageStudents(null)).toBe(false)
+    expect(canManageStudents(undefined)).toBe(false)
+  })
+
+  it('the plan gate: writes need STUDENT_MANAGEMENT once limits are enforced', () => {
+    const m = (enforce: boolean, enabled: boolean) => ({ enforce, entitlements: [{ key: 'STUDENT_MANAGEMENT', enabled, limit: null, used: null }] }) as never
+    expect(studentFeatureIncluded(m(true, true))).toBe(true)
+    expect(studentFeatureIncluded(m(true, false))).toBe(false)
+    expect(studentFeatureIncluded(m(false, false))).toBe(true) // before launch every kurum counts as Pro
+    expect(studentFeatureIncluded({ enforce: true, entitlements: [] } as never)).toBe(false)
+    expect(studentFeatureIncluded(null)).toBe(true) // not known: the API decides
   })
 })

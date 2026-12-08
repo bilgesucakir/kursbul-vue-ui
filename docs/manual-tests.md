@@ -128,6 +128,49 @@ Sign in as a kurum owner or staff member. Have at least one location saved (3.7)
 | 6.4 | An address that does not exist, e.g. `/xyz` | The "page not found" page |
 | 6.5 | Console during all of the above | No red CSP errors |
 
+## 7. Students and join codes (UI 12a)
+
+Sign in as a kurum owner (and later as staff). Have a published course (with and without an active İndirim) and, for 7.26 to 7.30, a pending join (the user side of a join is only in the API and the mobile apps, so create one through the API with a second account).
+
+| # | Test | Expected |
+|---|---|---|
+| 7.1 | The panel menu | **Öğrenciler** sits right after Kurslar and is marked when any students page is open |
+| 7.2 | Öğrenciler with no student | "Henüz öğrenci yok" with **Öğrenci ekle** |
+| 7.3 | **Öğrenci ekle**, leave everything empty, **Kaydet** | "Lütfen işaretli alanları düzeltin."; messages under Ad, Soyad and the birth date; nothing is saved; no health field anywhere |
+| 7.4 | Add an adult (birth date 30 years back): names and birth date only | Saved; the student page opens with "Öğrenci eklendi." |
+| 7.5 | Add a child (birth date 8 years back) without a guardian, then with guardian name, surname and a phone or email | The first is refused with the guardian line; the second saves. The student's own phone and email are not offered for a child |
+| 7.6 | Add a student and tick a course without changing the date | The student is on the page with that course, starting today |
+| 7.7 | Add a student with a course and a start date in the future | Saved; the course shows that start date |
+| 7.8 | A course with an active İndirim: tick it in the add form | The tick **"İndirimli fiyat bu öğrenciye kalsın"** appears, unticked, with the discounted price. A course without İndirim shows no tick |
+| 7.9 | Tick it, save, open the student | **Kişisel ücret** shows the discounted price, with the course's regular price under it |
+| 7.10 | Same, but end the İndirim in another tab (Program ve ücret) before saving | A message that the course has no active discount now; nothing typed is lost; untick and save works |
+| 7.11 | Öğrenciler list with a few students | Columns Öğrenci, Yaş, Kurslar, Kaynak, Uygulamada; a passive student shows "Pasif" under the name |
+| 7.12 | Search a name (try a Turkish letter written without its accent), pick a course, a source, **Durum**, **Sırala**, then reload and go back | The address holds `?q=&course=&status=&source=&sort=`; the list follows; reload and back keep them; "Süzgeçleri temizle" resets |
+| 7.13 | A search with no result | "Aramanıza uyan öğrenci yok" with the clear button |
+| 7.14 | A student page: change the first name, **Kaydet**; in a second browser change the same student first | The saved message; in the second browser "Bu öğrenciyi başka biri değiştirmiş." with **Son hâlini yükle** |
+| 7.15 | **Pasife al**, then **Aktif yap**; on a student with an application enrolment try **Pasife al** | Status words change; the refusal for the application enrolment is said in words |
+| 7.16 | **Kişisel ücret:** **Düzenle** on a paid course, type 1.100,50, **Kaydet**; then **Kişisel ücreti kaldır** | "1.100,5 TL" shows with "Kursun ücreti: ..." under it; the hint "Boş bırakırsanız kursun ücreti kullanılır." is visible; after removing it shows "Kursun ücreti" again. Typing "abc" is refused under the field; a free course takes no personal price |
+| 7.17 | **Kaydı bitir** on a manual enrolment (empty date, then a past date); an enrolment from an application | The enrolment moves to "Bitti" with its end date; the application enrolment has no end button, only the reason |
+| 7.18 | **Başka bir kursa yaz** (with and without the İndirim tick); try a full course and a course the student's age does not fit | Enrolled with a message; the refusals are said in words |
+| 7.19 | Delete: a manual student, then a student from an application or a join code | The manual one asks (names the student, "Bu işlem geri alınamaz.") and is deleted; the others show the rule and have no delete button |
+| 7.20 | The Aidat, Yoklama and Malzeme parts of a student page | Each says it comes in a next step; nothing else |
+| 7.21 | Course page → **Üyeler** | The course's students (with links), **Katılım kodu**, **Bekleyen katılımlar**; the tab label shows the number of pending joins |
+| 7.22 | A course without a code: **Kodu oluştur** with no date, then with a date 200 days ahead, then 10 days ahead | The first two are refused under the field; the last shows the code, state "Açık" and the end date |
+| 7.23 | **Kopyala**; paste somewhere | "Kod kopyalandı."; the pasted text is the 8 characters |
+| 7.24 | **Kodu kapat**, **Kodu aç**; change the end date and **Tarihi kaydet**; **Kodu yenile** and cancel, then confirm | The state word changes; the dialog says the old code stops working at once; the code changes only after confirming |
+| 7.25 | The explanation under **Katılım kodu** | It says in siz form that you give the code to the velis and Kursbul sends no SMS or email |
+| 7.26 | A pending join: its card | The student's name, the account's display name (not an email), when it was asked, birth date and age, the guardian, the last day to answer, suggested matches with why |
+| 7.27 | **Kabul et** as a new student; then another join matched to a suggested student; one for a course with an İndirim | The student appears in the list above and on Öğrenciler; the tick is shown only for the course with an İndirim and is unticked; the badge on the tab falls |
+| 7.28 | A suggestion linked to another account or passive | Shown but not choosable, with the reason |
+| 7.29 | **Reddet**, with and without a reason | A dialog asks first ("Bu işlem geri alınamaz."); after confirming the join is gone from the list |
+| 7.30 | The note under the pending list | "Yanıtlanmayan istekler 30 gün sonra kendiliğinden kapanır." |
+| 7.31 | **Plan notice:** with a Starter plan (or the free period over, enforcement on) open Öğrenciler, a student and Üyeler | Everything is readable; a calm notice "Öğrenci yönetimi Profesyonel planda. ..." with a link to Üyelik; no Öğrenci ekle, no write buttons, the student form is disabled |
+| 7.32 | Staff member (3.10) does 7.4, 7.16 and 7.27 | Everything works as for the owner |
+| 7.33 | Phone (375 px): list, add form, a student page, the Üyeler tab | No sideways scrolling; list rows stack with labels; the save bar does not cover the last field; date fields and the code are easy to use |
+| 7.34 | Keyboard only: the search form, the add form (course tick, date), **Kabul et** form, the reject and renew dialogs | Every control reachable, visible focus, Esc closes a dialog and returns focus |
+| 7.35 | English: all of the above | No "Kurum" or Turkish leftovers; roles read Provider manager / Provider staff |
+| 7.36 | Dark and light mode on the list and the student page | Text readable; the code is easy to read |
+
 ## Not testable yet
 
 - The map on Konumlar (waits for the basemap file on our storage).
