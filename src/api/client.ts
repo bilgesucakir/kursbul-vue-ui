@@ -20,13 +20,22 @@ export class ApiError extends Error {
   readonly code: string
   /** Seconds, from the Retry-After header (429 / 503), if present. */
   readonly retryAfter: number | null
+  /** The `details` object of the error body (e.g. the existing item of EQUIPMENT_ALREADY_EXISTS), or null when there is none. */
+  readonly details: Record<string, unknown> | null
 
-  constructor(status: number, code: string, message: string, retryAfter: number | null = null) {
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    retryAfter: number | null = null,
+    details: Record<string, unknown> | null = null,
+  ) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.code = code
     this.retryAfter = retryAfter
+    this.details = details
   }
 }
 
@@ -75,18 +84,21 @@ async function send(path: string, opts: RequestOptions, token: string | null): P
 async function toError(res: Response): Promise<ApiError> {
   let code = 'UNKNOWN'
   let message = res.statusText
+  let details: Record<string, unknown> | null = null
   try {
     const data: unknown = await res.json()
     if (data && typeof data === 'object') {
-      const d = data as { code?: unknown; message?: unknown }
+      const d = data as { code?: unknown; message?: unknown; details?: unknown }
       if (typeof d.code === 'string') code = d.code
       if (typeof d.message === 'string') message = d.message
+      // Only a plain object counts (not an array, not null): it carries numbers and ids for a few codes, never shown as markup.
+      if (d.details && typeof d.details === 'object' && !Array.isArray(d.details)) details = d.details as Record<string, unknown>
     }
   } catch {
     // not JSON: keep the defaults
   }
   const ra = Number(res.headers.get('Retry-After'))
-  return new ApiError(res.status, code, message, Number.isFinite(ra) && ra > 0 ? ra : null)
+  return new ApiError(res.status, code, message, Number.isFinite(ra) && ra > 0 ? ra : null, details)
 }
 
 /** Sends the request with the token, retries once after a refresh, throws ApiError for a non-2xx answer. */

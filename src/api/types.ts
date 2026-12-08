@@ -997,3 +997,239 @@ export interface DuesTotals {
   totalCount: number
   totalAmount: number
 }
+
+// ---- Malzeme (equipment, API doc 34) ----
+
+/** `EquipmentItemResponse`. Available = total minus the pieces still out on returnable open loans. */
+export interface EquipmentItem {
+  id: string
+  name: string
+  note: string | null
+  totalQuantity: number
+  outQuantity: number
+  availableQuantity: number
+  version: number
+  createdAt: string
+  updatedAt: string
+}
+
+/** A page of the equipment endpoints. The API doc lists no `totalPages`, so it may be missing: see `totalPagesOf` in src/panel/equipmentForm.ts. */
+export interface EquipmentPage<T> {
+  items: T[]
+  page: number
+  size: number
+  totalElements: number
+  totalPages?: number
+}
+
+export interface EquipmentCreateRequest {
+  name: string
+  /** 0 to 1 000 000. */
+  quantity: number
+  note?: string | null
+}
+
+export interface EquipmentUpdateRequest {
+  version: number
+  name: string
+  note?: string | null
+}
+
+export interface EquipmentIncreaseRequest {
+  /** 1 to 1 000 000. */
+  quantity: number
+  note?: string | null
+}
+
+/** The reasons a person may give by hand; PURCHASED, EXCEL_IMPORT, GIVEN_AWAY and LOST_ON_RETURN are written by the API. */
+export type EquipmentAdjustReason = 'LOST' | 'DAMAGED' | 'COUNT_CORRECTION'
+export type EquipmentReason = EquipmentAdjustReason | 'PURCHASED' | 'EXCEL_IMPORT' | 'GIVEN_AWAY' | 'LOST_ON_RETURN'
+
+export interface EquipmentAdjustRequest {
+  /** Signed; LOST and DAMAGED below 0, COUNT_CORRECTION either way but not 0. */
+  delta: number
+  reason: EquipmentAdjustReason
+  note?: string | null
+}
+
+/** The answer of Adet artır and Sayımı düzelt. */
+export interface EquipmentStockResult {
+  oldTotal: number
+  newTotal: number
+  item: EquipmentItem
+}
+
+export type EquipmentLoanStatus = 'OPEN' | 'RETURNED' | 'GIVEN_AWAY'
+export type EquipmentCondition = 'SAGLAM' | 'HASARLI' | 'KAYIP'
+
+/** `EquipmentLoanResponse`. Dates are "yyyy-MM-dd". */
+export interface EquipmentLoan {
+  id: string
+  itemId: string
+  itemName: string
+  studentId: string
+  firstName: string
+  lastName: string
+  quantity: number
+  returnable: boolean
+  status: EquipmentLoanStatus
+  givenOn: string
+  expectedBackOn: string | null
+  returnedQuantity: number
+  outstandingQuantity: number
+  lostQuantity: number
+  damagedQuantity: number
+  returnedOn: string | null
+  returnCondition: EquipmentCondition | null
+  overdue: boolean
+  note: string | null
+  recordedByName: string | null
+  returnedByName: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export type EquipmentLoanFilter = 'ALL' | 'OPEN' | 'CLOSED'
+
+export interface EquipmentGiveStudent {
+  studentId: string
+  quantity: number
+}
+
+export interface EquipmentGiveRequest {
+  returnable: boolean
+  /** Default today; not in the future. */
+  givenOn?: string
+  /** Only for returnable loans; not before `givenOn`. */
+  expectedBackOn?: string
+  note?: string | null
+  /** 1 to 200 students, all or nothing. */
+  students: EquipmentGiveStudent[]
+}
+
+export interface EquipmentGiveCourseRequest {
+  courseId: string
+  quantity: number
+  returnable: boolean
+  givenOn?: string
+  expectedBackOn?: string
+  note?: string | null
+}
+
+export interface EquipmentGiveResult {
+  loans: EquipmentLoan[]
+  item: EquipmentItem
+}
+
+export interface EquipmentReturnRequest {
+  quantity: number
+  condition: EquipmentCondition
+  returnedOn?: string
+}
+
+export interface EquipmentReturnResult {
+  loan: EquipmentLoan
+  item: EquipmentItem
+}
+
+/**
+ * One line of the history of an item, newest first. A LOAN entry carries the student and the loan fields, an ADJUSTMENT entry
+ * the reason and the numbers; the fields of the other kind are absent.
+ */
+export interface EquipmentHistoryEntry {
+  type: 'LOAN' | 'ADJUSTMENT'
+  id: string
+  at: string
+  byName: string | null
+  note: string | null
+  // LOAN
+  studentId?: string
+  firstName?: string
+  lastName?: string
+  quantity?: number
+  returnable?: boolean
+  status?: EquipmentLoanStatus
+  givenOn?: string
+  expectedBackOn?: string | null
+  returnedQuantity?: number
+  lostQuantity?: number
+  damagedQuantity?: number
+  returnedOn?: string | null
+  returnCondition?: EquipmentCondition | null
+  // ADJUSTMENT
+  reason?: EquipmentReason
+  delta?: number
+  totalAfter?: number
+  adjustedOn?: string
+  loanId?: string | null
+}
+
+/** `GET /students/{studentId}/equipment`: what the student holds now and the loans (open and closed). */
+export interface StudentEquipment {
+  heldNowQuantity: number
+  loans: EquipmentPage<EquipmentLoan>
+}
+
+export type EquipmentImportRowStatus = 'NEW' | 'EXISTS' | 'ERROR'
+
+export interface EquipmentImportRow {
+  /** The line in the file; the heading line is 1. */
+  line: number
+  name: string | null
+  quantity: number | null
+  note: string | null
+  status: EquipmentImportRowStatus
+  itemId: string | null
+  currentTotal: number | null
+  newTotal: number | null
+  /** All lines of rows merged into this one (duplicate names are summed), else null. */
+  mergedLines: number[] | null
+  errorCode: string | null
+  /** Already in the language asked for with `lang`. */
+  message: string | null
+  skipped: boolean
+}
+
+export interface EquipmentImportSummary {
+  newCount: number
+  newItems: { line: number; name: string; quantity: number }[]
+  increaseCount: number
+  increases: { line: number; itemId: string; name: string; quantity: number; currentTotal: number; newTotal: number }[]
+  skippedCount: number
+  skipped: { line: number; name: string }[]
+  errorCount: number
+  errors: { line: number; errorCode: string; message: string }[]
+  mergedCount: number
+  merged: { name: string; lines: number[]; quantity: number }[]
+  canConfirm: boolean
+}
+
+/** The answer of the check (and the `details.check` of 409 EQUIPMENT_STOCK_CHANGED). Nothing is saved by the check. */
+export interface EquipmentImportCheck {
+  checkToken: string
+  rowCount: number
+  rows: EquipmentImportRow[]
+  summary: EquipmentImportSummary
+}
+
+export interface EquipmentImportConfirmRow {
+  line: number
+  name: string
+  quantity: number
+  note: string | null
+  skip: boolean
+}
+
+export interface EquipmentImportConfirmRequest {
+  checkToken: string
+  /** Every row of the check that was not an ERROR, skipped ones included (1 to 500). */
+  rows: EquipmentImportConfirmRow[]
+}
+
+export interface EquipmentImportResult {
+  createdCount: number
+  increasedCount: number
+  skippedCount: number
+  unchangedCount: number
+  addedQuantity: number
+}

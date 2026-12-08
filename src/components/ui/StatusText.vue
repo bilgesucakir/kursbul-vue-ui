@@ -5,7 +5,7 @@ import AppIcon from './AppIcon.vue'
 import type { IconName } from './AppIcon.vue'
 import { t } from '@/i18n'
 
-export type StatusKind = 'new' | 'waiting' | 'accepted' | 'rejected' | 'draft' | 'published' | 'archived' | 'hold' | 'active' | 'passive' | 'paid' | 'notRecorded' | 'cancelled'
+export type StatusKind = 'new' | 'waiting' | 'accepted' | 'rejected' | 'draft' | 'published' | 'archived' | 'hold' | 'active' | 'passive' | 'paid' | 'notRecorded' | 'cancelled' | 'loanOpen' | 'loanReturned' | 'loanGivenAway' | 'overdue'
 
 const props = defineProps<{ kind: StatusKind }>()
 
@@ -23,6 +23,10 @@ const ICONS: Record<StatusKind, IconName> = {
   paid: 'check',
   notRecorded: 'circle-dot',
   cancelled: 'x-circle',
+  loanOpen: 'circle-dot',
+  loanReturned: 'check',
+  loanGivenAway: 'check',
+  overdue: 'clock',
 }
 const icon = computed(() => ICONS[props.kind])
 </script>
@@ -39,7 +43,10 @@ const icon = computed(() => ICONS[props.kind])
 .new { color: var(--primary); }
 .waiting { color: var(--warning); }
 .accepted { color: var(--success); }
-.rejected, .archived, .passive, .notRecorded, .cancelled { color: var(--muted); }
+.rejected, .archived, .passive, .notRecorded, .cancelled, .loanGivenAway { color: var(--muted); }
+.loanOpen { color: var(--primary); }
+.loanReturned { color: var(--success); }
+.overdue { color: var(--error); }
 .draft { color: var(--ink); }
 .published, .active, .paid { color: var(--success); }
 .hold { color: var(--error); }

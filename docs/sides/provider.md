@@ -75,6 +75,7 @@ Turkish uses "siz". Buttons are short commands ("Kaydet", "Yayınla", "Kabul et"
 | Kurslar | `/panel/courses`, one course `/panel/courses/:id/...` | [panel-courses.md](../tabs/panel-courses.md) | Kurs ekle |
 | Öğrenciler | `/panel/students`, `/panel/students/new`, `/panel/students/:id` | [panel-students.md](../tabs/panel-students.md) | Öğrenci ekle |
 | Aidat | `/panel/dues` (and the course tab `/panel/courses/:id/dues`) | [panel-dues.md](../tabs/panel-dues.md) | Excel'e aktar |
+| Malzeme | `/panel/equipment` (and `new`, `import`, `overdue`, `:itemId` with `increase`, `adjust`, `give`, `loans/:loanId/return`) | [panel-equipment.md](../tabs/panel-equipment.md) | Malzeme ekle |
 | Başvurular | `/panel/applications` | [panel-applications.md](../tabs/panel-applications.md) | – |
 | Mesajlar | `/panel/messages` | [messages.md](../tabs/messages.md) (provider section) | – |
 | İstatistikler | `/panel/stats` | [panel-stats.md](../tabs/panel-stats.md) | Dışa aktar (later) |

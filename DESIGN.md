@@ -49,7 +49,7 @@ All text colours reach 4.5:1 on their background and `--control` reaches 3:1, in
 - Widths: **one 960px frame** shared by header, page and footer, so the wordmark, page text and footer start at the same left edge and the menu ends at the same right edge (like Letterboxd's 950px frame). Header: wordmark left, links grouped on the right with language and account; the signed-in header fits on one line in Turkish and English down to 900px. Inside the frame, forms stay 560px and paragraphs 680px, sign-in card 448px (every control in it 400px wide, the widest Google draws its button), reading text 680px. Fields fill their column. Anything tappable is at least 44px tall.
 - The language switch is plain words (TR EN) in the header, the active one in ink; the account button and the phone menu button have no border. In dark mode field borders use the dimmer `--control` (#5f6873, still 3:1).
 - **Public site:** header with the wordmark and a few links; phones first.
-- **Provider panel:** a **left side menu** (wordmark, provider name, Genel bakış, Kurslar, Öğrenciler, Aidat, Başvurular, Mesajlar, Konumlar, Ekip, Üyelik, Ayarlar, with counts), which becomes one sideways-scrolling row at the top on narrow screens (the Kurum pages get a second row below it); tabs never wrap, the current one is scrolled into view, each is 44px tall.
+- **Provider panel:** a **left side menu** (wordmark, provider name, Genel bakış, Kurslar, Öğrenciler, Aidat, Malzeme, Başvurular, Mesajlar, Konumlar, Ekip, Üyelik, Ayarlar, with counts), which becomes one sideways-scrolling row at the top on narrow screens (the Kurum pages get a second row below it); tabs never wrap, the current one is scrolled into view, each is 44px tall.
 - **Course lists:** rows divided by lines, **with a photo** on the left (4:3), title, provider and district with distance, type · format · age · days, price on the right.
 
 ## 5. Parts that repeat
@@ -95,6 +95,7 @@ All text colours reach 4.5:1 on their background and `--control` reaches 3:1, in
 | Kurslar | `/panel/courses` | add, edit and delete courses; one course has tabs across the top: Bilgiler, Program ve ücret, Başvurular, Üyeler (students, join code, pending joins), Yoklama (attendance, Excel export; [docs/tabs/panel-attendance.md](docs/tabs/panel-attendance.md)), Aidat (dues records, bulk, Excel export; [docs/tabs/panel-dues.md](docs/tabs/panel-dues.md)), Kurs alanı |
 | Öğrenciler | `/panel/students` | the people of the kurum: search and filter, add by hand, one student with its courses, personal price and aidat history ([docs/tabs/panel-students.md](docs/tabs/panel-students.md)) |
 | Aidat | `/panel/dues` | totals of the aidat records, the paid courses (each opens the course's Aidat tab) and the Excel file for all courses; no charts ([docs/tabs/panel-dues.md](docs/tabs/panel-dues.md)) |
+| Malzeme | `/panel/equipment` | the equipment the kurum owns (counts, not pieces): add, raise, correct, give to students, take back, overdue, upload from Excel ([docs/tabs/panel-equipment.md](docs/tabs/panel-equipment.md)) |
 | Başvurular | `/panel/applications` | all applications to all courses, with filters; accept or decline |
 | Mesajlar | `/panel/messages` | conversations with parents and students |
 | İstatistikler | `/panel/stats` | views and application numbers |

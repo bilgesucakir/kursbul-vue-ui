@@ -127,6 +127,16 @@ const routes: RouteRecordRaw[] = [
   { path: '/panel/students/:id', name: 'panelStudent', component: () => import('@/views/panel/StudentView.vue'), meta: panel },
   // Aidat (club management, docs/tabs/panel-dues.md): totals, the paid courses and the Excel file for all courses
   { path: '/panel/dues', name: 'panelDues', component: () => import('@/views/panel/DuesView.vue'), meta: panel },
+  // Malzeme (club management, docs/tabs/panel-equipment.md): the fixed pages (`new`, `import`, `overdue`) come before `:itemId`
+  { path: '/panel/equipment', name: 'panelEquipment', component: () => import('@/views/panel/equipment/EquipmentView.vue'), meta: panel },
+  { path: '/panel/equipment/new', name: 'panelEquipmentNew', component: () => import('@/views/panel/equipment/EquipmentNewView.vue'), meta: panel },
+  { path: '/panel/equipment/import', name: 'panelEquipmentImport', component: () => import('@/views/panel/equipment/EquipmentImportView.vue'), meta: panel },
+  { path: '/panel/equipment/overdue', name: 'panelEquipmentOverdue', component: () => import('@/views/panel/equipment/EquipmentOverdueView.vue'), meta: panel },
+  { path: '/panel/equipment/:itemId', name: 'panelEquipmentItem', component: () => import('@/views/panel/equipment/EquipmentItemView.vue'), meta: panel },
+  { path: '/panel/equipment/:itemId/increase', name: 'panelEquipmentIncrease', component: () => import('@/views/panel/equipment/EquipmentIncreaseView.vue'), meta: panel },
+  { path: '/panel/equipment/:itemId/adjust', name: 'panelEquipmentAdjust', component: () => import('@/views/panel/equipment/EquipmentAdjustView.vue'), meta: panel },
+  { path: '/panel/equipment/:itemId/give', name: 'panelEquipmentGive', component: () => import('@/views/panel/equipment/EquipmentGiveView.vue'), meta: panel },
+  { path: '/panel/equipment/:itemId/loans/:loanId/return', name: 'panelEquipmentReturn', component: () => import('@/views/panel/equipment/EquipmentReturnView.vue'), meta: panel },
   { path: '/panel/applications', name: 'panelApplications', ...placeholder('panelApplications'), meta: panel },
   { path: '/panel/messages', name: 'panelMessages', ...placeholder('panelMessages'), meta: panel },
   { path: '/panel/stats', name: 'panelStats', ...placeholder('panelStats'), meta: panel },
