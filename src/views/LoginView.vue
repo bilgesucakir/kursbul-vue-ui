@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import PageMessage from '@/components/ui/PageMessage.vue'
 import SocialButtons from '@/components/SocialButtons.vue'
 import { flashText, takeFlash } from '@/auth/flash'
+import { safeReturnPath } from '@/auth/returnPath'
 import { session } from '@/auth/session'
 import { errorMessage, t } from '@/i18n'
 
 const router = useRouter()
+const route = useRoute()
 const email = ref('')
 const password = ref('')
 const error = ref<string | null>(null)
@@ -21,7 +23,9 @@ async function submit(): Promise<void> {
   busy.value = true
   try {
     await session.login(email.value.trim(), password.value)
-    await router.replace(session.isVerified.value ? await session.homePath() : '/verify-email')
+    // Back to the page the person came from (a safe path inside the site), else their own home
+    const back = safeReturnPath(route.query.redirect)
+    await router.replace(session.isVerified.value ? (back ?? (await session.homePath())) : '/verify-email')
   } catch (e) {
     error.value = errorMessage(e)
   } finally {

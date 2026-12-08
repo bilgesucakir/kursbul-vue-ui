@@ -15,6 +15,8 @@ import type {
   SocialSignInResponse,
   UpdateProfileRequest,
   BranchInterest,
+  Paged,
+  SavedCourse,
 } from './types'
 
 const enc = encodeURIComponent
@@ -62,6 +64,18 @@ export const accountApi = {
   /** Replaces the whole set (an empty list clears it; at most 20 branches, no sub-branches). Answers with the new list. */
   setBranchInterests: (accountId: string, branchIds: number[]) =>
     api<BranchInterest[]>(`/api/v1/accounts/${enc(accountId)}/branch-interests`, { method: 'PUT', body: { branchIds } }),
+
+  /** Saved courses (doc 17), self only. The ids are the courses that are public now, for the hearts on search results. */
+  savedCourseIds: (accountId: string) => api<{ courseIds: string[] }>(`/api/v1/accounts/${enc(accountId)}/saved-courses/ids`),
+  /** Newest saved first. `page` is 1-based, as the address shows it. A course that is not public now is not in the list. */
+  savedCourses: (accountId: string, page = 1, size = 20) =>
+    api<Paged<SavedCourse>>(`/api/v1/accounts/${enc(accountId)}/saved-courses?page=${Math.max(0, page - 1)}&size=${size}`),
+  /** 204, idempotent. 409 SAVED_COURSES_LIMIT after 500; 404 COURSE_NOT_FOUND for a course that is not public. */
+  saveCourse: (accountId: string, courseId: string) =>
+    api(`/api/v1/accounts/${enc(accountId)}/saved-courses/${enc(courseId)}`, { method: 'PUT' }),
+  /** 204, idempotent (also for a course that was not saved). */
+  unsaveCourse: (accountId: string, courseId: string) =>
+    api(`/api/v1/accounts/${enc(accountId)}/saved-courses/${enc(courseId)}`, { method: 'DELETE' }),
 
   /** 204. The API ends every session (this one too): the caller clears the session. */
   changePassword: (accountId: string, body: ChangePasswordRequest) =>

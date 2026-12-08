@@ -305,9 +305,57 @@ Sign in as a normal user (not a kurum account). The list needs the reference bra
 | 11.10 | Sign in as a **kurum manager** and open `/account/interests` by typing the address | No İlgi alanları tab; a calm note says interests are for user accounts; no error |
 | 11.11 | Phone (375 px), dark and light mode, keyboard only | Rows are easy to tap, nothing scrolls sideways, the focus ring shows, every checkbox is reachable in order |
 
+## 12. Kurs ara, kurs sayfası, kaydettiklerim (UI 6)
+
+Built 2026-12-08, not yet checked in a browser. Needs the API with some published courses (a few with a discount, one online, one with an exact address) and, for the map, `VITE_MAP_PMTILES_URL` set to the basemap file. Test once signed out, once as a normal user (verified), once as an unverified user and once as a kurum manager.
+
+| # | Test | Expected |
+|---|---|---|
+| 12.1 | Open `/courses` signed out | Search box, filters, rows (never cards), the count, no sign-in wall; the tab title reads "Kurs ara · Kursbul" |
+| 12.2 | Tick a type, set an age, press **Ara** | The address now holds `types=` and `age=`; the list follows; the page is back at page 1 |
+| 12.3 | Press the browser's back button, then forward | The earlier filters and results come back each time; no stale list |
+| 12.4 | Copy the address into a new tab | The same search, the same filters ticked |
+| 12.5 | Type nonsense into the address (`?types=FOO&age=abc&page=-3&x=1`) | The page still opens; the bad parts are ignored |
+| 12.6 | Sort by **Yakınlık** without a place | Not offered, or the page says to choose a place first; never a raw error code |
+| 12.7 | Choose a city and a district; then press **Konumumu kullan** and allow it | The place filter follows; the address holds a point rounded to 2 decimals (about 1 km), never a full-precision coordinate |
+| 12.8 | Press **Mesafeyi artır** on an empty result | The radius grows one step and the list reloads; **Tüm aramayı temizle** clears everything except the list or map choice |
+| 12.9 | Phone (375 px): open **Filtreler** | A full-width panel with a close control and "Sonuçları göster (n)"; focus moves into it and back to the button on close; Escape closes it |
+| 12.10 | **Filtreleri temizle** inside the panel | The filters go; the text, the place and the sort stay |
+| 12.11 | Switch to **Harita** with the basemap set | Pins appear; panning or zooming loads the new area; the list under the map shows the same courses as links; a note says courses without an address and online courses are in the list |
+| 12.12 | Zoom far out on the map | No request is sent; the page says to choose a place or zoom in; no error code |
+| 12.13 | Tick **Çevrimiçi** on the map | A note says online courses are not on the map |
+| 12.14 | Open the map with `VITE_MAP_PMTILES_URL` empty | A calm note instead of the map, a link to the list, the attribution, the hidden-address line; no request to the map endpoint |
+| 12.15 | Map with the keyboard only | Zoom buttons reachable; every pin is a button; Enter opens the box; Escape closes it; the course links under the map work |
+| 12.16 | Click a pin | A small box with course name, provider and price; the link opens the course page |
+| 12.17 | Reload the map page after panning | The map starts at the chosen place, not at where you panned (the address holds only the filters) |
+| 12.18 | Open a course with a discount | Old price struck through, the new price, "%10 indirim" or "150 TL indirim", and "31 Ocak'a kadar" when it ends; the word is **indirim**, never "kampanya" |
+| 12.19 | Tick **İndirimli kurslar** | Only discounted courses; price filter and price sort use the discounted price |
+| 12.20 | Open a course page signed out | Name, provider link, schedule, price, place, accessibility, transit; main action **Başvur**; the title is the course name · Kursbul |
+| 12.21 | Press **Başvur** signed out | Sign-in opens; after signing in you return to the apply route (a placeholder until UI 7) |
+| 12.22 | On a course with a phone or email, tap each | The link opens (tel or mailto); nothing visible changes; the network tab shows one `contact-tap` request per tap with no body and no token in the address |
+| 12.23 | Press **Başvur** and look at the network tab | One `apply-start` request; the page still moves on if the request fails |
+| 12.24 | Website and social links on the course and provider pages | Only http and https links open; a link with another scheme shows as plain text |
+| 12.25 | Text written by a kurum with line breaks | Breaks are kept; HTML typed in it shows as text, never as markup |
+| 12.26 | Open `/courses/does-not-exist` and `/providers/does-not-exist` | A calm "not found" page with a link to **Kurs ara** |
+| 12.27 | Open a provider page | About, locations, courses as rows; courses link to their pages |
+| 12.28 | Heart on a row, signed out | A link to sign-in that returns to the same search with its filters |
+| 12.29 | Heart as a verified user | Fills at once; the same course is filled on the course page and on `/saved`; pressing again removes it |
+| 12.30 | Heart as an unverified user | Leads to the verify-email page, no save is sent |
+| 12.31 | Sign in as a kurum manager | No heart and no **Başvur** on rows and course pages |
+| 12.32 | Save courses until the limit | A message at the top says the limit is reached and to remove one; the heart does not fill |
+| 12.33 | Open `/saved` | Rows, newest saved first; the title "Kaydettiklerim · Kursbul" |
+| 12.34 | Remove a course on `/saved` | It leaves the list; the message at the top offers **Geri al** and stays until your next action (no timer); **Geri al** puts it back |
+| 12.35 | Empty `/saved` | "Beğendiğiniz kursları kalp ile kaydedin; burada toplanır." and **Kurs ara** |
+| 12.36 | Reload the page while signed in | Hearts fill again after a moment (saved ids are loaded, not stored in the browser) |
+| 12.37 | Send many map requests quickly (pan fast for a minute) | At 60 a minute the page says how long to wait ("20 saniye"); it recovers after the wait |
+| 12.38 | Phone (375 px) on search, map, course, provider and saved | Nothing scrolls sideways; every control is at least 44 px tall; the filter panel and map controls are easy to tap |
+| 12.39 | Dark and light mode on the same pages | Text readable; the struck price, the discount word and the map box keep their contrast; the map looks right in both |
+| 12.40 | English | All strings English, no Turkish leftovers, the text never says "Kurum" (it says provider) |
+| 12.41 | Application storage in the browser tools | Only `kursbul.lang`; no search, saved or tracking data stored |
+
 ## Not testable yet
 
 - The map on Konumlar (waits for the basemap file on our storage).
-- The public kurum page (UI 6), search (UI 6), applications (UI 7), messages and reviews (UI 9), the admin
+- Applications (UI 7), messages and reviews (UI 9), the admin
   pages (UI 10).
 - Buying a membership (only in the iOS / Android app).

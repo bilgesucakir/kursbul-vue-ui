@@ -1,6 +1,6 @@
 # Tab: Kurs ara (course search)
 
-**Used by:** [user side](../sides/user.md) (header, first item; phone tab "Keşfet") and [provider side](../sides/provider.md) (header, so a kurum can look at other courses like anyone). Open without signing in. **UI step 6.**
+**Used by:** [user side](../sides/user.md) (header, first item; phone tab "Keşfet") and [provider side](../sides/provider.md) (header, so a kurum can look at other courses like anyone). Open without signing in. **UI step 6, built and browser-checked 2026-12-08.**
 
 Route `/courses`; the course page `/courses/:id`; the provider page `/providers/:id`. API: doc 18 (search), doc 04 (rules), doc 14 (reference lists for the filters).
 
@@ -44,3 +44,18 @@ Same filters, pins instead of rows (`GET /api/v1/courses/map`). Only venues that
 - **Course page** (`GET /courses/{id}/public`, open to everyone, doc 04): name, provider (link), type and branch, format, ages or grades, schedule, period, price and fees, equipment, place (exact address or only the district), accessibility, nearby transit, capacity, health and tryout notes. With a discount the price block shows the old price struck through, the new price and the end date if any. Main action **Başvur** (users; managers see no apply button), plus the heart and "Mesaj gönder" after an application exists.
 - **Provider page** (`GET /providers/{id}/public`): about, locations, courses.
 
+
+## 5. As built (UI 6, 2026-12-08)
+
+Where the plan was silent:
+
+- **The address is the only state.** Keys equal the API parameter names, plus `view=map` and a 1-based `page`. Unknown keys, bad values and combinations the API would refuse (a radius without a point, a sort that needs a place or a text) are dropped when the address is read. Coordinates are rounded to 2 decimals (about 1 km).
+- **Panel filters:** "Filtreleri temizle" in the panel keeps the text, the place and the sort. On an empty result "Tüm aramayı temizle" clears everything except the list or map choice. Sports-only filters and grade are dropped from the address when their type is not chosen; changing the types clears the branch choice.
+- **Home district default** applies only when the address is completely empty and the user has one.
+- **Map:** the filters go to the map endpoint without place and sort; the visible area is the area (bounds rounded outwards, a 0.01 degree margin under the API's 1.5 by 2.0 degree limit; larger areas are not requested and the page says to choose a place or zoom in). The first view comes from the point, the district centroid, the middle of the city's districts, or all of Turkey. Panning does not move the address. Without the basemap address, or when the map code fails to load, a calm note and a link to the list replace the map; the list of pinned courses (at most 60) under the map is the keyboard route.
+- **Heart:** states are save, sign in (a link that returns to the same page), verify (an unverified user goes to verify-email), none (managers) and wait. Saved ids are held in memory only, per account.
+- **Tracking beacons** (anonymous, fire and forget, nothing stored): `apply-start` when **Başvur** is pressed; `contact-tap` when the phone or email on the course page is tapped. There is no beacon on the provider page (beacons are per course).
+- **Return path:** `?redirect=` on sign-in is checked by `safeReturnPath` (same-site paths only); kept for sign-in and social sign-in, not for register or verify. `/courses/:id/apply` is a placeholder until UI 7.
+- **Discount dates** read "31 Ocak'a kadar" (Turkish dative month table).
+
+Not built: category and sub-branch filters have no controls (the address and API layer accept `categoryIds` and `subBranchIds`; branch search is built); "Mesaj gönder"; a beacon on the provider page.
