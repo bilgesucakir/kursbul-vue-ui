@@ -1,6 +1,6 @@
 /**
  * The plan gate of the club management screens (API doc 27, 30 and 32): reads are open on every plan, writes need an entitlement
- * (STUDENT_MANAGEMENT for students and join codes, ATTENDANCE for Yoklama; Pro and the free period have them, Starter does not).
+ * (STUDENT_MANAGEMENT for students and join codes, ATTENDANCE for Yoklama, DUES for Aidat; Pro and the free period have them, Starter does not).
  * Before launch the API does not enforce limits (`enforce` false) and every kurum counts as Pro. The membership comes from the
  * same call the Üyelik page uses.
  */
@@ -13,6 +13,7 @@ import { useProviderId } from './useProviderId'
 
 export const STUDENT_FEATURE = 'STUDENT_MANAGEMENT'
 export const ATTENDANCE_FEATURE = 'ATTENDANCE'
+export const DUES_FEATURE = 'DUES'
 
 /**
  * Does the plan include the feature? `null` (membership not known yet, or it could not be loaded) says yes: the screen stays usable
@@ -58,4 +59,9 @@ export function useStudentPlan() {
 /** The plan gate of Yoklama: writes need ATTENDANCE; the list, one yoklama and the Excel file stay open. */
 export function useAttendancePlan() {
   return useFeaturePlan(ATTENDANCE_FEATURE)
+}
+
+/** The plan gate of Aidat: record, bulk, several periods, correct and cancel need DUES; reads, the history, the totals and the Excel file stay open. */
+export function useDuesPlan() {
+  return useFeaturePlan(DUES_FEATURE)
 }

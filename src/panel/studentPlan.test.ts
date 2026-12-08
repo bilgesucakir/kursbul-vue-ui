@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { Membership } from '@/api/types'
-import { ATTENDANCE_FEATURE, featureIncluded, STUDENT_FEATURE, studentFeatureIncluded } from './studentPlan'
+import { ATTENDANCE_FEATURE, DUES_FEATURE, featureIncluded, STUDENT_FEATURE, studentFeatureIncluded } from './studentPlan'
 
 const membership = (enforce: boolean, ...enabled: string[]): Membership =>
-  ({ enforce, entitlements: [STUDENT_FEATURE, ATTENDANCE_FEATURE].map((key) => ({ key, enabled: enabled.includes(key), limit: null, used: null })) }) as unknown as Membership
+  ({ enforce, entitlements: [STUDENT_FEATURE, ATTENDANCE_FEATURE, DUES_FEATURE].map((key) => ({ key, enabled: enabled.includes(key), limit: null, used: null })) }) as unknown as Membership
 
 describe('the plan gate', () => {
   it('lets everything through while the membership is unknown or limits are not enforced', () => {
@@ -17,6 +17,12 @@ describe('the plan gate', () => {
     expect(featureIncluded(m, STUDENT_FEATURE)).toBe(false)
     expect(studentFeatureIncluded(m)).toBe(false)
     expect(studentFeatureIncluded(membership(true, STUDENT_FEATURE))).toBe(true)
+  })
+
+  it('gates Aidat on its own key, DUES', () => {
+    expect(DUES_FEATURE).toBe('DUES')
+    expect(featureIncluded(membership(true, DUES_FEATURE), DUES_FEATURE)).toBe(true)
+    expect(featureIncluded(membership(true, ATTENDANCE_FEATURE), DUES_FEATURE)).toBe(false)
   })
 
   it('refuses a feature the plan does not list', () => {

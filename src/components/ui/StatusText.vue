@@ -5,7 +5,7 @@ import AppIcon from './AppIcon.vue'
 import type { IconName } from './AppIcon.vue'
 import { t } from '@/i18n'
 
-export type StatusKind = 'new' | 'waiting' | 'accepted' | 'rejected' | 'draft' | 'published' | 'archived' | 'hold' | 'active' | 'passive'
+export type StatusKind = 'new' | 'waiting' | 'accepted' | 'rejected' | 'draft' | 'published' | 'archived' | 'hold' | 'active' | 'passive' | 'paid' | 'notRecorded' | 'cancelled'
 
 const props = defineProps<{ kind: StatusKind }>()
 
@@ -20,6 +20,9 @@ const ICONS: Record<StatusKind, IconName> = {
   hold: 'x-circle',
   active: 'check',
   passive: 'x-circle',
+  paid: 'check',
+  notRecorded: 'circle-dot',
+  cancelled: 'x-circle',
 }
 const icon = computed(() => ICONS[props.kind])
 </script>
@@ -36,8 +39,8 @@ const icon = computed(() => ICONS[props.kind])
 .new { color: var(--primary); }
 .waiting { color: var(--warning); }
 .accepted { color: var(--success); }
-.rejected, .archived, .passive { color: var(--muted); }
+.rejected, .archived, .passive, .notRecorded, .cancelled { color: var(--muted); }
 .draft { color: var(--ink); }
-.published, .active { color: var(--success); }
+.published, .active, .paid { color: var(--success); }
 .hold { color: var(--error); }
 </style>

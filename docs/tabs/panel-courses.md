@@ -24,7 +24,7 @@ Piyano (birebir)           ■ Yayında      kapalı          1 hafta önce
 ```
 Kız Voleybol Okulu                                     [Yayınla]   ⋯
 ■ Taslak · Spor › Voleybol · Grup
-Bilgiler   Program ve ücret   Başvurular 3   Üyeler 12   Yoklama   Kurs alanı
+Bilgiler   Program ve ücret   Başvurular 3   Üyeler 12   Yoklama   Aidat   Kurs alanı
 ───────────────────────────────────────────────────────────────────────
 ```
 
@@ -38,6 +38,7 @@ Bilgiler   Program ve ücret   Başvurular 3   Üyeler 12   Yoklama   Kurs alan�
 | Başvurular | `/panel/courses/:id/applications` | this course's applications, the same list as [panel-applications.md](panel-applications.md) with the course filter fixed |
 | Üyeler | `/panel/courses/:id/members` | **Built in UI 12a:** the course's students, the **Katılım kodu** and the **Bekleyen katılımlar**, see [panel-students.md](panel-students.md) section 5. The label shows the number of pending joins ("Üyeler 3"). Accepted applications and "Kurstan çıkar" (`remove`, note optional, shown to the person) come with UI 7 |
 | Yoklama | `/panel/courses/:id/attendance` (and `/attendance/new`, `/attendance/:sessionId`) | **Built in UI 12b:** the course's yoklamas, newest first, **Yoklama al**, one yoklama (edit, delete) and **Excel'e aktar**; see [panel-attendance.md](panel-attendance.md). Needs the plan feature `ATTENDANCE` for writes |
+| Aidat | `/panel/courses/:id/dues` (and `/dues/:duesId`) | **Built in UI 12c:** the period picker that follows the billing period, the records and the students with no record, **Ödendi**, bulk, several periods, one record (Düzelt, İptal et) and **Excel'e aktar**; see [panel-dues.md](panel-dues.md). Needs the plan feature `DUES` for writes |
 | Kurs alanı | `/panel/courses/:id/space` | announcements (write, pin, edit, delete) and events; members read them (doc 20) |
 
 ## 3. The form (create and edit)
@@ -94,3 +95,7 @@ The tab is no longer a placeholder. It lists the students with an open enrolment
 ## 7. Yoklama tab (UI 12b, 2026-12-08, not yet browser-checked)
 
 A new tab after Üyeler and before Kurs alanı (only on a saved course): `/panel/courses/:id/attendance` (list), `.../attendance/new` (take) and `.../attendance/:sessionId` (open, correct, delete). The tab stays marked on the two deeper pages (`exact: false`). The tabs read the saved course from `src/panel/courseEditor.ts` (its id and its schedule slots for the lesson-time suggestions). An archived course can take yoklama too. Writes need the plan feature `ATTENDANCE`; without it a calm notice and no write buttons. Everything about the screens, the Excel export and the decisions: [panel-attendance.md](panel-attendance.md).
+
+## 8. Aidat tab (UI 12c, 2026-12-08, not yet browser-checked)
+
+A new tab after Yoklama and before Kurs alanı (only on a saved course): `/panel/courses/:id/dues` (the period, the records, the students with no record) and `.../dues/:duesId` (one record: Düzelt, İptal et). The tab stays marked on the deeper page (`exact: false`). The period picker follows the course's `billingPeriod` (month, twelve months, term date, lesson date, none) and the period lives in the address (`?period=`). A course with no price shows a short note and no list (free courses keep no aidat). The tabs read the saved course from `src/panel/courseEditor.ts`. An archived course can still record and be read. Writes need the plan feature `DUES`; without it a calm notice and no write buttons. Kursbul only records: the screens never say makbuz or fatura. Everything about the screens, the Excel export and the decisions: [panel-dues.md](panel-dues.md).

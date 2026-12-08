@@ -876,3 +876,124 @@ export interface AttendanceCreateRequest {
 export interface AttendanceUpdateRequest extends AttendanceCreateRequest {
   version: number
 }
+
+// ---- Aidat (API doc 33) ----
+
+export type DuesStatus = 'RECORDED' | 'CANCELLED'
+
+/** `DuesRecordResponse`. Kursbul only records: nothing here is a debt or a charge. Dates are "yyyy-MM-dd"; `periodStart` and `periodEnd` are null for ONE_TIME. */
+export interface DuesRecord {
+  id: string
+  courseId: string
+  courseName: string
+  studentId: string
+  firstName: string
+  lastName: string
+  version: number
+  /** The billing period the record was made with (a later change of the course does not touch it). */
+  billingPeriod: BillingPeriod
+  periodStart: string | null
+  periodEnd: string | null
+  /** The label of a PER_TERM period ("Güz dönemi"). */
+  periodLabel: string | null
+  amount: number
+  prefillAmount: number
+  /** Computed by the server: the amount differs from the pre-fill. */
+  differentAmountEntered: boolean
+  paidOn: string
+  note: string | null
+  status: DuesStatus
+  cancelReason: string | null
+  cancelledAt: string | null
+  /** The `*ByName` fields are null when that account has been deleted. */
+  cancelledByName: string | null
+  recordedByName: string | null
+  updatedByName: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+/** A student with no record for the chosen period (computed, never stored). */
+export interface DuesNotRecorded {
+  studentId: string
+  firstName: string
+  lastName: string
+  passive: boolean
+  enrolmentId: string
+  periodStart: string | null
+  periodEnd: string | null
+  prefillAmount: number | null
+  personalAmount: number | null
+}
+
+export interface DuesCourseView {
+  courseId: string
+  billingPeriod: BillingPeriod
+  priceAmount: number | null
+  currency: string | null
+  /** The start of the period that was read. */
+  reference: string | null
+  records: DuesRecord[]
+  notRecorded: DuesNotRecorded[]
+  /** Cancelled records are not counted. */
+  recordedCount: number
+  recordedTotal: number
+}
+
+export interface DuesRecordRequest {
+  studentId: string
+  period?: string
+  periodLabel?: string
+  amount?: number
+  paidOn?: string
+  note?: string
+}
+
+export interface DuesBulkRequest {
+  studentIds: string[]
+  period?: string
+  periodLabel?: string
+  paidOn?: string
+  note?: string
+}
+
+export interface DuesBulkResult {
+  records: DuesRecord[]
+  skipped: { studentId: string; firstName: string; lastName: string; reason: string }[]
+}
+
+export interface DuesMultiPeriodRequest {
+  studentId: string
+  periods: string[]
+  amount?: number
+  paidOn?: string
+  note?: string
+}
+
+export interface DuesCorrectRequest {
+  version: number
+  amount: number
+  paidOn: string
+  note?: string
+}
+
+export interface DuesCancelRequest {
+  version: number
+  reason: string
+}
+
+export interface DuesTotalsRow {
+  billingPeriod: BillingPeriod
+  periodStart: string | null
+  count: number
+  total: number
+}
+
+export interface DuesTotals {
+  from: string
+  to: string
+  currency: string
+  rows: DuesTotalsRow[]
+  totalCount: number
+  totalAmount: number
+}
