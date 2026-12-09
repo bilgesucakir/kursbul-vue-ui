@@ -285,7 +285,8 @@ describe('/panel/students/:id', () => {
   it('shows the details, the courses and the personal price next to the course price', async () => {
     vi.mocked(studentApi.get).mockResolvedValue(student() as never)
     const { w } = await open()
-    expect(w.find('h1').text()).toBe('Ayşe Yılmaz')
+    expect(w.find('h1').text()).toBe(t.students.page.title)
+    expect(w.get('[data-test="student-name"]').text()).toBe('Ayşe Yılmaz')
     expect(w.find<HTMLInputElement>('input[type=text]').element.value).toBe('Ayşe')
     expect(li(w).text()).toContain('Kız Voleybol Okulu')
     expect(li(w).find('[data-test=personal-amount]').text()).toContain('900 TL')

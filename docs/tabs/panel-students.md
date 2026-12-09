@@ -18,7 +18,7 @@ Routes: `/panel/students`, `/panel/students/new`, `/panel/students/:id`. The cou
 ```
 Öğrenciler                                             [Öğrenci ekle]
 Ad veya soyad [____________]  Kurs [Tüm kurslar v]  Kaynak [Tüm kaynaklar v]
-[Ara] Süzgeçleri temizle
+[Ara] Filtreleri temizle
 Tümü  Aktif  Pasif                               Sırala [Ada göre A–Z v]
 ──────────────────────────────────────────────────────────────────────
 Öğrenci          Yaş  Kurslar                     Kaynak          Uygulamada
@@ -31,7 +31,7 @@ Can Demir        9    Kursu yok                   Kodla katıldı   Evet
 - **Kaynak:** Başvuru (`APPLICATION`), Elle eklendi (`MANUAL`), Kodla katıldı (`JOIN_CODE`).
 - **Columns:** name (link; a passive student also shows "Pasif"), Yaş (the API's `age`, from the birth date), Kurslar (open enrolments), Kaynak, Uygulamada (Evet / Hayır = `linkedToAccount`; the account itself is never shown).
 - **Under 700px** each row stacks with its labels (as Kurslar).
-- **Empty:** no students at all: "Henüz öğrenci yok" with **Öğrenci ekle** (hidden without the plan feature). Filters with no match: "Aramanıza uyan öğrenci yok" with "Süzgeçleri temizle".
+- **Empty:** no students at all: "Henüz öğrenci yok" with **Öğrenci ekle** (hidden without the plan feature). Filters with no match: "Aramanıza uyan öğrenci yok" with "Filtreleri temizle".
 - A note above the list when joins wait (`GET /course-joins/count`, provider wide): "N katılım isteği yanıt bekliyor. Yanıtlamak için ilgili kursun Üyeler sekmesini açın." The count is not a menu badge (see decisions).
 
 ## 3. Öğrenci ekle `/panel/students/new`

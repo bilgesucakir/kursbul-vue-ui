@@ -68,7 +68,10 @@ const routes: RouteRecordRaw[] = [
   // Başvur: signed-out people go to sign-in and come back (the guard); a manager gets a calm note instead of the form (the view)
   { path: '/courses/:id/apply', name: 'courseApply', component: () => import('@/views/applications/ApplyView.vue'), meta: signedIn },
   { path: '/providers/:id', name: 'provider', component: () => import('@/views/search/ProviderView.vue'), meta: open },
-  { path: '/my-courses', name: 'myCourses', ...placeholder('myCourses'), meta: userSide },
+  { path: '/my-courses', name: 'myCourses', component: () => import('@/views/myCourses/MyCoursesView.vue'), meta: userSide },
+  { path: '/my-courses/join', name: 'myCourseJoin', component: () => import('@/views/myCourses/JoinCourseView.vue'), meta: userSide },
+  { path: '/my-courses/:courseId', name: 'myCourse', component: () => import('@/views/myCourses/MyCourseSpaceView.vue'), meta: userSide },
+  { path: '/notifications', name: 'notifications', component: () => import('@/views/notifications/NotificationsView.vue'), meta: userSide },
   { path: '/saved', name: 'saved', component: () => import('@/views/search/SavedView.vue'), meta: userSide },
   { path: '/applications', name: 'applications', component: () => import('@/views/applications/MyApplicationsView.vue'), meta: userSide },
   { path: '/applications/:id', name: 'application', component: () => import('@/views/applications/MyApplicationView.vue'), meta: userSide },
@@ -79,6 +82,7 @@ const routes: RouteRecordRaw[] = [
     meta: signedIn,
     children: [
       { path: '', name: 'account', component: () => import('@/views/account/AccountProfileView.vue') },
+      { path: 'notifications', name: 'accountNotifications', component: () => import('@/views/account/AccountNotificationsView.vue') },
       { path: 'interests', name: 'accountInterests', component: () => import('@/views/account/AccountInterestsView.vue') },
       { path: 'security', name: 'accountSecurity', component: () => import('@/views/account/AccountSecurityView.vue') },
       { path: 'logins', name: 'accountLogins', component: () => import('@/views/account/AccountLoginsView.vue') },
@@ -126,7 +130,7 @@ const routes: RouteRecordRaw[] = [
       // Aidat (docs/tabs/panel-dues.md); the record page is `:duesId`
       { path: 'dues', name: 'panelCourseDues', component: () => import('@/views/panel/course/CourseDuesTab.vue') },
       { path: 'dues/:duesId', name: 'panelCourseDuesRecord', component: () => import('@/views/panel/course/CourseDuesRecordTab.vue') },
-      { path: 'space', name: 'panelCourseSpace', component: () => import('@/views/panel/course/CoursePlaceholderTab.vue') },
+      { path: 'space', name: 'panelCourseSpace', component: () => import('@/views/panel/course/CourseSpaceTab.vue') },
     ],
   },
   // Öğrenciler (club management, docs/tabs/panel-students.md); `new` comes before `:id`
@@ -148,6 +152,7 @@ const routes: RouteRecordRaw[] = [
   // Başvurular (docs/tabs/panel-applications.md)
   { path: '/panel/applications', name: 'panelApplications', component: () => import('@/views/panel/ApplicationsView.vue'), meta: panel },
   { path: '/panel/applications/:id', name: 'panelApplication', component: () => import('@/views/panel/ApplicationView.vue'), meta: panel },
+  { path: '/panel/notifications', name: 'panelNotifications', component: () => import('@/views/notifications/NotificationsView.vue'), meta: panel },
   { path: '/panel/messages', name: 'panelMessages', ...placeholder('panelMessages'), meta: panel },
   { path: '/panel/stats', name: 'panelStats', ...placeholder('panelStats'), meta: panel },
   // Kurum: the provider itself (DESIGN.md section 6 item 12)
@@ -203,7 +208,7 @@ router.beforeEach(async (to) => {
   if (to.meta.userOnly) {
     await session.ensureAccount()
     // The provider side has its own lists (Başvurular, Mesajlar) in the panel.
-    if (session.isProviderManager.value) return to.name === 'messages' ? '/panel/messages' : '/panel'
+    if (session.isProviderManager.value) return to.name === 'messages' ? '/panel/messages' : to.name === 'notifications' ? '/panel/notifications' : '/panel'
   }
   return true
 })

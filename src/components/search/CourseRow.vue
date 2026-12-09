@@ -5,7 +5,7 @@
  * a status pill bottom-left, the price bottom-right, the heart top-right. Everything the kurum wrote is shown as text.
  * `action` replaces the heart (the saved page puts "Kaldır" there); `note` adds a small line next to the pill.
  */
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import type { CourseCard } from '@/api/types'
 import SaveButton from '@/components/search/SaveButton.vue'
 import PriceText from '@/components/search/PriceText.vue'
@@ -17,6 +17,8 @@ const props = withDefaults(defineProps<{ card: CourseCard; level?: 2 | 3; showHe
 const emit = defineEmits<{ failed: [text: string]; changed: [saved: boolean] }>()
 
 const branch = computed(() => branchText(props.card))
+/** A photo that does not load shows the empty tile, not a broken image. */
+const photoFailed = ref(false)
 const place = computed(() => placeText(props.card).join(', '))
 const distance = computed(() => distanceText(props.card.distanceKm))
 const days = computed(() => scheduleSummary(props.card.schedule))
@@ -26,7 +28,7 @@ const people = computed(() => [agesText(props.card), t.courses.formats[props.car
 <template>
   <li class="row" :data-course="card.id">
     <RouterLink :to="`/courses/${card.id}`" class="thumb" tabindex="-1" aria-hidden="true">
-      <img v-if="card.thumbnailUrl" :src="card.thumbnailUrl" :alt="t.search.photoAlt(card.name)" width="320" height="240" loading="lazy" decoding="async" />
+      <img v-if="card.thumbnailUrl && !photoFailed" @error="photoFailed = true" :src="card.thumbnailUrl" :alt="t.search.photoAlt(card.name)" width="320" height="240" loading="lazy" decoding="async" />
       <span v-else class="empty" />
     </RouterLink>
 

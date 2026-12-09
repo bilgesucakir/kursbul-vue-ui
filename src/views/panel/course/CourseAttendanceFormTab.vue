@@ -5,6 +5,7 @@
  * reloads the roster when the date or time changes; an open one keeps its own entries and is saved with its `version`.
  * Reads work on every plan; Kaydet and Sil need the plan feature ATTENDANCE.
  */
+import BackLink from '@/components/ui/BackLink.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { attendanceApi } from '@/api/attendance'
@@ -294,7 +295,7 @@ const who = (name: string | null) => name ?? t.attendance.list.deletedAccount
 
 <template>
   <div v-if="course && pid" class="att-form">
-    <p class="back"><RouterLink :to="base" data-test="back">{{ t.attendance.back }}</RouterLink></p>
+    <BackLink :to="base" :label="t.attendance.back" />
 
     <SkeletonRows v-if="state === 'loading'" :rows="4" />
     <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="init" />
@@ -403,7 +404,6 @@ const who = (name: string | null) => name ?? t.attendance.list.deletedAccount
 </template>
 
 <style scoped>
-.back { margin: 0 0 var(--s3); }
 .att-form h2 { margin-bottom: var(--s2); }
 .meta { display: flex; flex-wrap: wrap; gap: 0 var(--s4); margin: 0 0 var(--s4); }
 .when { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s3) var(--s4); }

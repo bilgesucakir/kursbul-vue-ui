@@ -9,6 +9,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import NavLink from '@/components/ui/NavLink.vue'
 import LanguageSwitch from '@/components/LanguageSwitch.vue'
 import { session } from '@/auth/session'
+import { unread, useUnreadNotifications } from '@/composables/useUnreadNotifications'
 import { t } from '@/i18n'
 
 const route = useRoute()
@@ -18,6 +19,12 @@ const accountMenu = ref<HTMLDetailsElement | null>(null)
 const loggedIn = session.isAuthenticated
 const initials = session.initials
 const isManager = computed(() => loggedIn.value && session.isProviderManager.value)
+// The bell: any signed-in, verified account; its count is kept by the composable (sign-in, route change, every 60 s).
+const showBell = computed(() => loggedIn.value && session.isVerified.value)
+const bellTo = computed(() => (isManager.value ? '/panel/notifications' : '/notifications'))
+const bellCount = computed(() => unread.state.count)
+const bellBadge = computed(() => (bellCount.value > 99 ? '99+' : String(bellCount.value)))
+useUnreadNotifications()
 // The panel routes are flat, so mark "Kurum paneli" on every page under /panel.
 const inPanel = computed(() => route.path === '/panel' || route.path.startsWith('/panel/'))
 function closeAccountMenu(): void {
@@ -72,6 +79,20 @@ async function logout(): Promise<void> {
     <RouterLink to="/" class="brand">
       <span :aria-label="t.brand">{{ t.brand.slice(0, -3) }}<span class="brand-accent">{{ t.brand.slice(-3) }}</span></span>
       <span v-if="isManager" class="side-tag"><span>{{ t.panel.brandTagTop }}</span> <span>{{ t.panel.brandTagBottom }}</span></span>
+    </RouterLink>
+    <!-- The bell stays outside the folded menu so it is one tap away on a phone -->
+    <RouterLink v-if="showBell" v-slot="{ href, navigate }" :to="bellTo" custom>
+      <a
+        :href="href"
+        class="bell"
+        :aria-label="t.notifications.bell(bellCount)"
+        :aria-current="route.path === bellTo ? 'page' : undefined"
+        data-test="bell"
+        @click="navigate"
+      >
+        <AppIcon name="bell" />
+        <span v-if="bellCount > 0" class="badge" aria-hidden="true" data-test="bell-count">{{ bellBadge }}</span>
+      </a>
     </RouterLink>
     <button
       type="button"
@@ -163,6 +184,36 @@ async function logout(): Promise<void> {
 }
 .menu-toggle:hover { background: var(--sunk); }
 
+/* The bell: icon with a count badge, always visible (outside the folded menu). On a phone it sits next to Menü. */
+.bell {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  margin-inline-start: auto;
+  color: var(--ink);
+  border-radius: var(--radius-pill);
+  text-decoration: none;
+}
+.bell:hover { background: var(--surface); text-decoration: none; color: var(--ink); }
+.bell[aria-current='page'] { background: var(--primary-soft); color: var(--primary-text); }
+.badge {
+  position: absolute;
+  top: 2px;
+  inset-inline-end: 0;
+  min-width: 1.25rem;
+  padding: 0 var(--s1);
+  font-size: var(--fs-small);
+  font-weight: var(--fw-strong);
+  line-height: 1.25rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--on-primary);
+  background: var(--primary);
+  border-radius: var(--radius-pill);
+}
+
 /* Narrow: links and account sit in a panel under the header, opened by "Menü" */
 .site-menu { display: none; flex-basis: 100%; padding-bottom: var(--s3); }
 .site-menu.open { display: block; }
@@ -218,6 +269,8 @@ async function logout(): Promise<void> {
 
 @media (min-width: 900px) {
   .menu-toggle { display: none; }
+  /* After the menu (links, language, account): the far right of the header */
+  .bell { order: 3; margin-inline-start: 0; }
   /* Wordmark on the left; the links sit together on the right, next to language and account */
   .site-menu { display: flex; flex: 1; align-items: center; justify-content: flex-end; gap: var(--s5); flex-basis: auto; padding-bottom: 0; }
   .main-nav ul { display: flex; gap: var(--s1); }

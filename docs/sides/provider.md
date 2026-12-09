@@ -40,6 +40,7 @@ So the panel opens on what is waiting, not on numbers, and the rarely used thing
 
 - **Header:** the same `SiteHeader` as the public site. For managers the wordmark is the lockup "kursbul **Kurumlar / için**" and goes to the main page; "Kurum paneli" is marked on every panel page.
 - **Side menu (15rem):** the kurum's name on top (a switcher if the person ever manages more than one; today `UNIQUE(account_id)` makes it one). Then the six items. The **Kurum** pages show under it only while one of them is open.
+- **Bell:** the header also has the notification bell with the unread count; it opens `/panel/notifications` (the same inbox as the user side, inside the panel frame). See [notifications.md](../tabs/notifications.md).
 - **Counts** sit at the right end of a menu line, as a plain number in the primary colour: "Başvurular 5" = 5 applications nobody in the kurum has opened yet, "Mesajlar 2" = 2 threads with unread messages. No red bubbles: a number is enough and stays calm.
 - **Read state is shared by the whole kurum and kept simple (owner, 2026-12-06):** an application or a thread counts as new until **any** manager opens it; opening it clears it for everyone. Who opened it is not stored or shown. (API change needed: API STATUS section 4 item 5.)
 - **Content:** page title (h1, `--fs-title`) on the left, the page's one main action on the right of the same line. Under 900px the menu becomes wrapping rows above the content (today's behaviour); the phone app has its own tab bar (section 7).

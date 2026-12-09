@@ -14,6 +14,7 @@ kursbul            Kurs ara  Kurslarım  Başvurularım  Mesajlar   TR EN  (o) H
                                                                            Çıkış yap
 ```
 
+- **Bell:** a bell with the unread count sits in the header (outside the folded menu on phones) and opens `/notifications`; see [notifications.md](../tabs/notifications.md). Account menu: Bildirimler (email switches).
 - **Not signed in:** Kurs ara, then "Giriş yap" and "Kayıt ol". Search, course pages and provider pages are open to everyone (API doc 04).
 - The words follow the side: the user *applies*, so "Başvurularım" and "Kurslarım".
 - Pages marked `meta.userOnly` send a provider manager to the panel instead.
@@ -27,6 +28,7 @@ kursbul            Kurs ara  Kurslarım  Başvurularım  Mesajlar   TR EN  (o) H
 | Header | `/applications` | [my-applications.md](../tabs/my-applications.md) | every application and its status |
 | Header | `/messages` | [messages.md](../tabs/messages.md) (user section) | **shared page with a provider section** |
 | Hesap menu | `/account` | [profile.md](../tabs/profile.md) | the person's own account; **shared with the provider side** |
+| Header (bell) | `/notifications` | [notifications.md](../tabs/notifications.md) | in-app inbox; **shared page with the provider side** |
 | Hesap menu | `/saved` | [saved.md](../tabs/saved.md) | courses saved with the heart |
 | Hesap menu | `/promotions` | [promotions.md](../tabs/promotions.md) | sponsor deals for Kursbul users (planned, not certain) |
 

@@ -10,6 +10,7 @@ const items = computed<TabItem[]>(() => [
   { to: '/account', label: t.account.menu.profile, exact: true },
   // Interests are for USER accounts only (doc 17); a manager never sees the tab.
   ...(session.state.accountType === 'USER' ? [{ to: '/account/interests', label: t.account.menu.interests }] : []),
+  { to: '/account/notifications', label: t.notifications.accountMenu },
   { to: '/account/security', label: t.account.menu.security },
   { to: '/account/logins', label: t.account.menu.logins },
   { to: '/account/data', label: t.account.menu.data },

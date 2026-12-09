@@ -4,6 +4,7 @@
  * with their enrolments and Kişisel ücret, delete (manual students only), the Aidat history (StudentDues), the Malzeme section (StudentEquipment)
  * and, for Yoklama, a link to the Yoklama tab of each of the student's courses (there is no per-student attendance endpoint yet). Everything is readable on every plan; writes are hidden without STUDENT_MANAGEMENT.
  */
+import BackLink from '@/components/ui/BackLink.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '@/api/client'
@@ -254,8 +255,10 @@ async function confirmDelete(): Promise<void> {
   </EmptyState>
 
   <template v-else-if="student">
+    <BackLink to="/panel/students" :label="t.students.backToList" />
     <header class="head">
-      <h1>{{ fullName || t.students.unnamed }}</h1>
+      <h1>{{ t.students.page.title }}</h1>
+      <p class="name" data-test="student-name">{{ fullName || t.students.unnamed }}</p>
       <p class="line"><StatusText :kind="student.status === 'ACTIVE' ? 'active' : 'passive'" /></p>
     </header>
 
@@ -341,7 +344,8 @@ async function confirmDelete(): Promise<void> {
 
 <style scoped>
 .head { margin-bottom: var(--s4); }
-.head h1 { margin: 0 0 var(--s2); overflow-wrap: anywhere; }
+.head h1 { margin: 0 0 var(--s1); }
+.name { margin: 0 0 var(--s2); font-size: var(--fs-section); font-weight: 600; overflow-wrap: anywhere; }
 .line { margin: 0; }
 .facts { display: grid; grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr); gap: var(--s1) var(--s4); margin: 0 0 var(--s4); }
 .facts dt { color: var(--muted); }

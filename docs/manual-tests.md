@@ -145,7 +145,7 @@ Sign in as a kurum owner (and later as staff). Have a published course (with and
 | 7.9 | Tick it, save, open the student | **Kişisel ücret** shows the discounted price, with the course's regular price under it |
 | 7.10 | Same, but end the İndirim in another tab (Program ve ücret) before saving | A message that the course has no active discount now; nothing typed is lost; untick and save works |
 | 7.11 | Öğrenciler list with a few students | Columns Öğrenci, Yaş, Kurslar, Kaynak, Uygulamada; a passive student shows "Pasif" under the name |
-| 7.12 | Search a name (try a Turkish letter written without its accent), pick a course, a source, **Durum**, **Sırala**, then reload and go back | The address holds `?q=&course=&status=&source=&sort=`; the list follows; reload and back keep them; "Süzgeçleri temizle" resets |
+| 7.12 | Search a name (try a Turkish letter written without its accent), pick a course, a source, **Durum**, **Sırala**, then reload and go back | The address holds `?q=&course=&status=&source=&sort=`; the list follows; reload and back keep them; "Filtreleri temizle" resets |
 | 7.13 | A search with no result | "Aramanıza uyan öğrenci yok" with the clear button |
 | 7.14 | A student page: change the first name, **Kaydet**; in a second browser change the same student first | The saved message; in the second browser "Bu öğrenciyi başka biri değiştirmiş." with **Son hâlini yükle** |
 | 7.15 | **Pasife al**, then **Aktif yap**; on a student with an application enrolment try **Pasife al** | Status words change; the refusal for the application enrolment is said in words |
@@ -192,7 +192,7 @@ Sign in as a kurum owner (and later as staff). Have a published course with a we
 | 8.13 | Open one, tick the absent student, change the time by a few minutes, **Kaydet** | "Yoklama kaydedildi."; the list shows the new counts and "Düzenleyen" with your name |
 | 8.14 | Open the same yoklama in a second browser, save a change there, then save a change in the first | "Bu yoklamayı başka biri değiştirmiş. Son hâli yüklendi; değişikliklerinizi yeniden yapın." and the latest list is shown |
 | 8.15 | **Sil** | A dialog names the date and time, says "Bu işlem geri alınamaz."; Vazgeç keeps it; confirming returns to the list with "Yoklama silindi." |
-| 8.16 | List with many yoklamas, then a date range | Pages of 20 with the address holding `?page=`; `?from=&to=` follow the fields; reload and Back keep them; a range with the start after the end is refused under the field; "Süzgeçleri temizle" resets |
+| 8.16 | List with many yoklamas, then a date range | Pages of 20 with the address holding `?page=`; `?from=&to=` follow the fields; reload and Back keep them; a range with the start after the end is refused under the field; "Filtreleri temizle" resets |
 | 8.17 | **Excel'e aktar** with the KVKK box unticked | A message under the box; nothing is downloaded |
 | 8.18 | Tick it, pick this month, **İndir** | A file `kursbul-<course>-yoklama-<from>-<to>.xlsx` is saved; the page says it was downloaded; F12, Network: the request has no token in its address (the Authorization header is used) |
 | 8.19 | Open the file in **Excel** (and in Numbers or LibreOffice if you have them) | Sheet Yoklama with Tarih, Saat, Öğrenci, Durum (Geldi / Gelmedi) and Not, one row per student per yoklama, oldest first; sheet Bilgi with the KVKK warning; Turkish letters are right |

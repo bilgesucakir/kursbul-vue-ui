@@ -39,6 +39,7 @@ describe('AccountMenu', () => {
     const links = w.findAll('a').map((a) => ({ text: a.text(), href: a.attributes('href'), current: a.attributes('aria-current') }))
     expect(links).toEqual([
       { text: t.account.menu.profile, href: '/account', current: undefined },
+      { text: t.notifications.accountMenu, href: '/account/notifications', current: undefined },
       { text: t.account.menu.security, href: '/account/security', current: 'page' },
       { text: t.account.menu.logins, href: '/account/logins', current: undefined },
       { text: t.account.menu.data, href: '/account/data', current: undefined },
@@ -54,7 +55,7 @@ describe('AccountMenu', () => {
     const w = mount(AccountMenu, { global: { plugins: [router] } })
     const links = w.findAll('a').map((a) => ({ text: a.text(), href: a.attributes('href'), current: a.attributes('aria-current') }))
     expect(links[1]).toEqual({ text: t.account.menu.interests, href: '/account/interests', current: 'page' })
-    expect(links).toHaveLength(5)
+    expect(links).toHaveLength(6)
     session.state.accountType = null
   })
 })

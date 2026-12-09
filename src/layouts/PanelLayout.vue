@@ -86,6 +86,9 @@ watch(
 
 /** The logo next to the name; without one, the first letters of the first two words in a tinted square. */
 const logoUrl = computed(() => currentProvider.current.value?.logo?.urls.small ?? null)
+/** A logo file that does not load (missing on the image host) shows the initials instead of a broken image. */
+const logoFailed = ref(false)
+watch(logoUrl, () => (logoFailed.value = false))
 const initials = computed(() => {
   const words = (currentProvider.current.value?.name ?? '').trim().split(/\s+/).filter((w) => /^\p{L}/u.test(w)).slice(0, 2)
   return words.map((w) => Array.from(w)[0]).join('').toLocaleUpperCase('tr-TR')
@@ -103,7 +106,7 @@ function onSelect(e: Event): void {
     <aside class="side">
       <template v-if="store.providers.length">
         <div class="who">
-          <img v-if="logoUrl" :src="logoUrl" alt="" class="logo" width="40" height="40" decoding="async" />
+          <img v-if="logoUrl && !logoFailed" :src="logoUrl" alt="" class="logo" width="40" height="40" decoding="async" @error="logoFailed = true" />
           <span v-else class="logo initials" aria-hidden="true">{{ initials }}</span>
           <div class="who-text">
             <p class="provider-name">{{ currentProvider.current.value?.name }}</p>
