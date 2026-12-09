@@ -1,7 +1,10 @@
 <script setup lang="ts">
 /** Program ve ücret tab (docs/tabs/panel-courses.md section 2): period, weekly schedule, capacity, price, İndirim, equipment, other fees. */
+import { computed } from 'vue'
 import DiscountSection from '@/components/panel/course/DiscountSection.vue'
 import ScheduleEditor from '@/components/panel/course/ScheduleEditor.vue'
+import DateRangeField from '@/components/ui/DateRangeField.vue'
+import type { DateRange } from '@/components/ui/DateRangeField.vue'
 import FormField from '@/components/ui/FormField.vue'
 import { t } from '@/i18n'
 import { useCourseEditor } from '@/panel/courseEditor'
@@ -9,6 +12,15 @@ import { BILLING_PERIODS, changeFree, emptyFee, LIMITS, PERIOD_TYPES } from '@/p
 import type { Tri } from '@/panel/courseForm'
 
 const { form, errors, readOnly, save } = useCourseEditor()
+
+/** The start and end date are one range field. */
+const dateRange = computed<DateRange>({
+  get: () => ({ from: form.startDate, to: form.endDate }),
+  set: (v) => {
+    form.startDate = v.from
+    form.endDate = v.to
+  },
+})
 
 function removeFee(i: number): void {
   form.otherFees.splice(i, 1)
@@ -33,52 +45,43 @@ function setEquipment(v: Tri): void {
 <template>
   <form id="course-form" class="course-form" novalidate @submit.prevent="save">
     <fieldset class="bare" :disabled="readOnly">
-      <section aria-labelledby="sec-period">
+      <section aria-labelledby="sec-period" class="surface">
         <h2 id="sec-period">{{ t.courses.section.period }}</h2>
-        <FormField :label="t.courses.periodType" :error="errors.periodType" v-slot="f">
+        <FormField :label="t.courses.periodType" :error="errors.periodType" width="short" v-slot="f">
           <select :id="f.id" v-model="form.periodType" :aria-describedby="f.describedby" :aria-invalid="f.invalid">
             <option value="">{{ t.provider.choose }}</option>
             <option v-for="p in PERIOD_TYPES" :key="p" :value="p">{{ t.courses.periods[p] }}</option>
           </select>
         </FormField>
-        <div v-if="form.periodType && form.periodType !== 'ALL_YEAR'" class="pair">
-          <FormField :label="t.courses.startDate" :error="errors.dates" v-slot="f">
-            <input :id="f.id" v-model="form.startDate" type="date" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-          </FormField>
-          <FormField :label="t.courses.endDate" v-slot="f">
-            <input :id="f.id" v-model="form.endDate" type="date" :aria-invalid="errors.dates ? 'true' : undefined" />
-          </FormField>
-        </div>
+        <FormField v-if="form.periodType && form.periodType !== 'ALL_YEAR'" :label="t.courses.dateRange" :error="errors.dates" v-slot="f">
+          <DateRangeField v-model="dateRange" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" />
+        </FormField>
         <p v-else-if="errors.dates" class="field-error" role="alert">{{ errors.dates }}</p>
       </section>
 
-      <section aria-labelledby="sec-schedule">
+      <section aria-labelledby="sec-schedule" class="surface">
         <h2 id="sec-schedule">{{ t.courses.section.schedule }}</h2>
         <ScheduleEditor :form="form" :errors="errors" />
-        <FormField class="capacity" :label="t.courses.capacity" :hint="t.courses.capacityHint" :error="errors.capacity" optional v-slot="f">
+        <FormField class="capacity" :label="t.courses.capacity" :hint="t.courses.capacityHint" :error="errors.capacity" optional width="num" v-slot="f">
           <input :id="f.id" v-model="form.capacity" type="text" inputmode="numeric" maxlength="6" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
         </FormField>
       </section>
 
-      <section aria-labelledby="sec-price">
+      <section aria-labelledby="sec-price" class="surface">
         <h2 id="sec-price">{{ t.courses.section.price }}</h2>
         <fieldset class="choices" tabindex="-1" :aria-invalid="errors.free ? 'true' : undefined">
           <legend>{{ t.courses.isFree }}</legend>
-          <label class="check">
-            <input type="radio" name="course-free" value="yes" :checked="form.free === 'yes'" @change="changeFree(form, 'yes')" />
-            <span>{{ t.courses.freeYes }}</span>
-          </label>
-          <label class="check">
-            <input type="radio" name="course-free" value="no" :checked="form.free === 'no'" @change="changeFree(form, 'no')" />
-            <span>{{ t.courses.freeNo }}</span>
-          </label>
+          <div class="chips">
+            <label class="chip"><input type="radio" name="course-free" value="yes" :checked="form.free === 'yes'" @change="changeFree(form, 'yes')" /><span>{{ t.courses.freeYes }}</span></label>
+            <label class="chip"><input type="radio" name="course-free" value="no" :checked="form.free === 'no'" @change="changeFree(form, 'no')" /><span>{{ t.courses.freeNo }}</span></label>
+          </div>
         </fieldset>
         <p v-if="errors.free" class="field-error" role="alert">{{ errors.free }}</p>
-        <div v-if="form.free === 'no'" class="pair">
-          <FormField :label="t.courses.price" :error="errors.price" v-slot="f">
+        <div v-if="form.free === 'no'" class="field-row">
+          <FormField :label="t.courses.price" :error="errors.price" width="money" v-slot="f">
             <input :id="f.id" v-model="form.priceAmount" type="text" inputmode="decimal" autocomplete="off" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
           </FormField>
-          <FormField :label="t.courses.billing" :error="errors.billingPeriod" v-slot="f">
+          <FormField :label="t.courses.billing" :error="errors.billingPeriod" width="short" v-slot="f">
             <select :id="f.id" v-model="form.billingPeriod" :aria-describedby="f.describedby" :aria-invalid="f.invalid">
               <option value="">{{ t.provider.choose }}</option>
               <option v-for="b in BILLING_PERIODS" :key="b" :value="b">{{ t.courses.billings[b] }}</option>
@@ -91,30 +94,28 @@ function setEquipment(v: Tri): void {
         </FormField>
       </section>
 
-      <section aria-labelledby="sec-discount">
+      <section aria-labelledby="sec-discount" class="surface">
         <h2 id="sec-discount">{{ t.courses.section.discount }}</h2>
         <DiscountSection :form="form" :errors="errors" />
       </section>
 
-      <section aria-labelledby="sec-equipment">
+      <section aria-labelledby="sec-equipment" class="surface">
         <h2 id="sec-equipment">{{ t.courses.section.equipment }}</h2>
         <fieldset class="choices" tabindex="-1" :aria-invalid="errors.equipment && form.equipmentNeeded === '' ? 'true' : undefined">
           <legend>{{ t.courses.equipmentNeeded }}</legend>
-          <label class="check">
-            <input type="radio" name="course-equipment" value="no" :checked="form.equipmentNeeded === 'no'" @change="setEquipment('no')" />
-            <span>{{ t.courses.equipmentNo }}</span>
-          </label>
-          <label class="check">
-            <input type="radio" name="course-equipment" value="yes" :checked="form.equipmentNeeded === 'yes'" @change="setEquipment('yes')" />
-            <span>{{ t.courses.equipmentYes }}</span>
-          </label>
+          <div class="chips">
+            <label class="chip"><input type="radio" name="course-equipment" value="no" :checked="form.equipmentNeeded === 'no'" @change="setEquipment('no')" /><span>{{ t.courses.equipmentNo }}</span></label>
+            <label class="chip"><input type="radio" name="course-equipment" value="yes" :checked="form.equipmentNeeded === 'yes'" @change="setEquipment('yes')" /><span>{{ t.courses.equipmentYes }}</span></label>
+          </div>
         </fieldset>
         <template v-if="form.equipmentNeeded === 'yes'">
           <fieldset class="group" tabindex="-1" :aria-invalid="errors.equipment ? 'true' : undefined">
             <legend>{{ t.courses.equipmentHow }}</legend>
-            <label class="check"><input v-model="form.equipmentProvided" type="checkbox" /><span>{{ t.courses.equipmentProvided }}</span></label>
-            <label class="check"><input v-model="form.equipmentBuy" type="checkbox" /><span>{{ t.courses.equipmentBuy }}</span></label>
-            <label class="check"><input v-model="form.equipmentRent" type="checkbox" /><span>{{ t.courses.equipmentRent }}</span></label>
+            <div class="checks">
+              <label class="check"><input v-model="form.equipmentProvided" type="checkbox" /><span>{{ t.courses.equipmentProvided }}</span></label>
+              <label class="check"><input v-model="form.equipmentBuy" type="checkbox" /><span>{{ t.courses.equipmentBuy }}</span></label>
+              <label class="check"><input v-model="form.equipmentRent" type="checkbox" /><span>{{ t.courses.equipmentRent }}</span></label>
+            </div>
           </fieldset>
           <FormField
             v-if="form.equipmentBuy || form.equipmentRent"
@@ -132,18 +133,14 @@ function setEquipment(v: Tri): void {
         <p v-if="errors.equipment" class="field-error" role="alert">{{ errors.equipment }}</p>
       </section>
 
-      <section aria-labelledby="sec-fees">
+      <section aria-labelledby="sec-fees" class="surface">
         <h2 id="sec-fees">{{ t.courses.section.fees }}</h2>
         <fieldset class="choices" tabindex="-1" :aria-invalid="errors.otherFees && form.hasOtherFees === '' ? 'true' : undefined">
           <legend>{{ t.courses.hasOtherFees }}</legend>
-          <label class="check">
-            <input type="radio" name="course-fees" value="no" :checked="form.hasOtherFees === 'no'" @change="setHasFees('no')" />
-            <span>{{ t.courses.feesNo }}</span>
-          </label>
-          <label class="check">
-            <input type="radio" name="course-fees" value="yes" :checked="form.hasOtherFees === 'yes'" @change="setHasFees('yes')" />
-            <span>{{ t.courses.feesYes }}</span>
-          </label>
+          <div class="chips">
+            <label class="chip"><input type="radio" name="course-fees" value="no" :checked="form.hasOtherFees === 'no'" @change="setHasFees('no')" /><span>{{ t.courses.feesNo }}</span></label>
+            <label class="chip"><input type="radio" name="course-fees" value="yes" :checked="form.hasOtherFees === 'yes'" @change="setHasFees('yes')" /><span>{{ t.courses.feesYes }}</span></label>
+          </div>
         </fieldset>
         <template v-if="form.hasOtherFees === 'yes'">
           <p class="muted">{{ t.courses.feesIntro }}</p>
@@ -165,17 +162,19 @@ function setEquipment(v: Tri): void {
 
 <style scoped>
 .course-form { max-width: var(--w-form); }
-.course-form section { margin-bottom: var(--s6); }
+.course-form section { margin-bottom: var(--s4); }
+.course-form section h2 { margin-bottom: var(--s4); }
 .bare { border: 0; padding: 0; margin: 0; min-width: 0; }
-.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s4); }
-.choices { border: 0; padding: 0; margin: 0 0 var(--s3); min-width: 0; }
-.choices legend { font-weight: 600; padding: 0; margin-bottom: var(--s2); }
-.group { border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s3) var(--s4); margin: 0 0 var(--s4); min-width: 0; }
-.group legend { font-weight: 600; padding-inline: var(--s1); }
-.capacity { margin-top: var(--s4); }
+.field-row { margin-bottom: var(--s4); }
+.choices { border: 0; padding: 0; margin: 0 0 var(--s4); min-width: 0; }
+.choices legend { font-weight: var(--fw-label); padding: 0; margin-bottom: var(--s2); float: left; width: 100%; }
+.choices legend + * { clear: both; }
+.chips .chip { position: relative; white-space: normal; padding-block: var(--s1); }
+.group { border: 0; background: var(--sunk); border-radius: var(--radius-card); padding: var(--s3) var(--s4); margin: 0 0 var(--s4); min-width: 0; }
+.group legend { font-weight: var(--fw-label); padding: 0; float: left; width: 100%; margin-bottom: var(--s2); }
+.group legend + * { clear: both; }
 .fee-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 var(--s3); }
 .fee-row :deep(.form-field) { flex: 1 1 14rem; min-width: 0; }
 .fee-row .btn { margin-bottom: var(--s4); }
-.field-error { color: var(--error); font-weight: 600; font-size: var(--fs-small); margin: var(--s1) 0 var(--s3); }
-@media (max-width: 599px) { .pair { grid-template-columns: minmax(0, 1fr); } }
+.field-error { color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); margin: var(--s1) 0 var(--s3); }
 </style>

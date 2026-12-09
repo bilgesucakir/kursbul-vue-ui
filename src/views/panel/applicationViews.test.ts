@@ -9,6 +9,7 @@ import { applicationCount } from '@/panel/applicationCount'
 import { setLang, t } from '@/i18n'
 import ApplicationsView from './ApplicationsView.vue'
 import ApplicationView from './ApplicationView.vue'
+import { picker } from './pickerTest'
 
 vi.mock('@/api/applications', () => ({
   providerApplicationApi: {
@@ -197,8 +198,8 @@ describe('panel application page', () => {
     await w.find('[data-test=tryout-form]').trigger('submit')
     await flushPromises()
     expect(providerApplicationApi.tryoutInvitation).not.toHaveBeenCalled()
-    await w.find('[data-test=tryout-date]').setValue('2099-01-10')
-    await w.find('[data-test=tryout-time]').setValue('17:30')
+    picker(w, '[data-test=tryout-date]').set('2099-01-10')
+    picker(w, '[data-test=tryout-time]').set('17:30')
     await w.find('[data-test=tryout-place]').setValue('Spor salonu')
     vi.mocked(providerApplicationApi.tryoutInvitation).mockResolvedValue(detail({ status: 'TRYOUT_PENDING', version: 4 }) as never)
     await w.find('[data-test=tryout-form]').trigger('submit')

@@ -10,5 +10,10 @@ const title = computed(() => t.pages[props.page as keyof typeof t.pages] ?? '')
 
 <template>
   <h1>{{ title }}</h1>
-  <EmptyState :title="t.placeholder.title" :text="t.placeholder.text" />
+  <div class="surface soon"><EmptyState :title="t.placeholder.title" :text="t.placeholder.text" /></div>
 </template>
+
+<style scoped>
+.soon { margin-top: var(--s4); }
+.soon :deep(.empty) { padding: 0; }
+</style>

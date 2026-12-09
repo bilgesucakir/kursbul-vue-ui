@@ -88,6 +88,7 @@ const isOwner = computed(() => canManageTeam(currentProvider.role.value))
   <template v-else-if="membership">
     <p v-if="!membership.enforce" class="alert info" data-test="pre-launch">{{ t.provider.membership.preLaunch }}</p>
 
+    <div class="surface plan">
     <dl class="facts">
       <div>
         <dt>{{ t.provider.membership.plan }}</dt>
@@ -102,10 +103,11 @@ const isOwner = computed(() => canManageTeam(currentProvider.role.value))
     <p v-if="renewLine">{{ renewLine }}</p>
     <p v-if="sourceLine">{{ sourceLine }}</p>
     <p v-if="membership.purchasedByYou">{{ t.provider.membership.purchasedByYou }}</p>
+    </div>
 
-    <section v-if="limits.length" aria-labelledby="allows-title">
+    <section v-if="limits.length" class="sec" aria-labelledby="allows-title">
       <h2 id="allows-title">{{ t.provider.membership.allows }}</h2>
-      <ul class="rows">
+      <ul class="rows surface">
         <li v-for="l in limits" :key="l.e.key" class="row">
           <span>{{ l.label }}</span>
           <span class="muted">{{ usageText(l.e) }}</span>
@@ -113,7 +115,7 @@ const isOwner = computed(() => canManageTeam(currentProvider.role.value))
       </ul>
     </section>
 
-    <section aria-labelledby="where-title">
+    <section class="sec" aria-labelledby="where-title">
       <h2 id="where-title">{{ t.provider.membership.whereTitle }}</h2>
       <p>{{ t.provider.membership.whereText }}</p>
       <p v-if="!isOwner" class="muted">{{ t.provider.membership.ownerNote }}</p>
@@ -122,10 +124,13 @@ const isOwner = computed(() => canManageTeam(currentProvider.role.value))
 </template>
 
 <style scoped>
-.facts { display: grid; gap: var(--s3); margin: 0 0 var(--s4); }
-.facts div { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); }
-.facts dt { min-width: 8rem; color: var(--muted); }
-.facts dd { margin: 0; font-weight: 700; }
-.rows { list-style: none; margin: 0 0 var(--s4); padding: 0; border-top: 1px solid var(--line); max-width: var(--w-form); }
-.row { display: flex; justify-content: space-between; gap: var(--s4); padding: var(--s3) 0; border-bottom: 1px solid var(--line); }
+.plan { max-width: var(--w-form); }
+.plan p { margin: var(--s2) 0 0; }
+.facts { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s7); margin: 0; }
+.facts dt { color: var(--muted); font-size: var(--fs-small); }
+.facts dd { margin: 0; font-size: 1.5rem; font-weight: var(--fw-strong); }
+.sec { margin-top: var(--s5); }
+.rows { list-style: none; margin: 0 0 var(--s4); padding: var(--s2); max-width: var(--w-form); }
+.row { display: flex; justify-content: space-between; gap: var(--s4); padding: var(--s3); border-radius: var(--radius); }
+.row:hover { background: var(--sunk); }
 </style>

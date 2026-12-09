@@ -172,7 +172,8 @@ const doneText = computed(() => (result.value ? importResultText(result.value) :
 
     <section aria-labelledby="imp-columns" class="block" data-test="columns">
       <h2 id="imp-columns">{{ t.equipment.import.columnsTitle }}</h2>
-      <table class="cols">
+      <div class="table-frame">
+      <table class="rows cols">
         <caption class="visually-hidden">{{ t.equipment.import.columnsLabel }}</caption>
         <thead>
           <tr>
@@ -203,6 +204,7 @@ const doneText = computed(() => (result.value ? importResultText(result.value) :
           </tr>
         </tbody>
       </table>
+      </div>
       <ul class="rules" data-test="rules">
         <li v-for="r in t.equipment.import.rules" :key="r">{{ r }}</li>
       </ul>
@@ -226,7 +228,7 @@ const doneText = computed(() => (result.value ? importResultText(result.value) :
 
     <section v-if="!blocked" aria-labelledby="imp-file" class="block">
       <h2 id="imp-file">{{ t.equipment.import.fileTitle }}</h2>
-      <form class="form" novalidate @submit.prevent="runCheck">
+      <form class="form surface" novalidate @submit.prevent="runCheck">
         <FormField :label="t.equipment.import.fileLabel" :hint="t.equipment.import.fileHint" :error="fileError" v-slot="f">
           <input
             :id="f.id"
@@ -272,18 +274,17 @@ const doneText = computed(() => (result.value ? importResultText(result.value) :
 .block { margin-bottom: var(--s6); }
 .block h2 { font-size: var(--fs-item); }
 .form { max-width: var(--w-form); }
-.cols { width: 100%; border-collapse: collapse; margin-bottom: var(--s3); }
-.cols th, .cols td { text-align: start; padding: var(--s2) var(--s3); border-bottom: 1px solid var(--line); vertical-align: top; }
-.cols thead th { background: var(--sunk); font-size: var(--fs-small); font-weight: 400; color: var(--muted); }
-.cols tbody th { font-weight: 600; }
-.rules { margin: 0; padding-inline-start: var(--s5); max-width: var(--w-text); }
+.table-frame { margin-bottom: var(--s3); }
+.cols tbody th { text-align: start; font-size: inherit; color: inherit; font-weight: 600; padding: var(--s3); white-space: nowrap; }
+.cols td { vertical-align: top; }
+.rules { margin: var(--s3) 0 0; padding-inline-start: var(--s5); max-width: var(--w-text); }
 .rules li { margin-bottom: var(--s1); }
 .manual { margin: var(--s3) 0 0; }
 @media (max-width: 699px) {
   .cols thead { display: none; }
   .cols, .cols tbody, .cols tr, .cols th, .cols td { display: block; }
-  .cols tr { border-bottom: 1px solid var(--line); padding: var(--s2) 0; }
-  .cols th, .cols td { border: 0; padding: var(--s1) 0; }
+  .cols tr { padding: var(--s2) 0; }
+  .cols th, .cols td, .cols tbody th { padding: var(--s1) var(--s3); white-space: normal; }
   .cols [data-label]::before { content: attr(data-label) ': '; color: var(--muted); font-size: var(--fs-small); font-weight: 400; }
 }
 </style>

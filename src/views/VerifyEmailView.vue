@@ -92,6 +92,6 @@ async function logout(): Promise<void> {
     <button class="btn secondary block" type="button" :disabled="countdown > 0" @click="resend">
       {{ countdown > 0 ? t.verify.resendIn(countdown) : t.verify.resend }}
     </button>
-    <button class="btn secondary block" type="button" @click="logout">{{ t.verify.logout }}</button>
+    <button class="btn quiet block" type="button" @click="logout">{{ t.verify.logout }}</button>
   </section>
 </template>

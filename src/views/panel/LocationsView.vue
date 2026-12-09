@@ -51,7 +51,7 @@ function describe(l: ProviderLocation): string {
   const place = placeLine(l)
   if (place) parts.push(place)
   parts.push(l.showExactAddress ? (l.hasCoordinates ? t.provider.locations.onMap : t.provider.locations.noPin) : t.provider.locations.hidden)
-  return parts.join(' · ')
+  return parts.join(', ')
 }
 
 function openForm(target: ProviderLocation | 'new'): void {
@@ -131,7 +131,7 @@ const deleteTitle = computed(() => t.provider.locations.deleteTitle(toDelete.val
     <EmptyState v-else-if="locations.length === 0" :title="t.provider.locations.emptyTitle" :text="t.provider.locations.emptyText">
       <button type="button" class="btn" @click="openForm('new')">{{ t.provider.locations.add }}</button>
     </EmptyState>
-    <ul v-else class="rows" :aria-label="t.provider.locations.listLabel">
+    <ul v-else class="rows surface" :aria-label="t.provider.locations.listLabel">
       <li v-for="l in locations" :key="l.id" class="row">
         <div class="grow">
           <strong class="name">{{ l.label || t.provider.locations.unnamed }}</strong>
@@ -156,9 +156,10 @@ const deleteTitle = computed(() => t.provider.locations.deleteTitle(toDelete.val
 </template>
 
 <style scoped>
-.rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-.row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); padding: var(--s3) 0; border-bottom: 1px solid var(--line); }
+.rows { list-style: none; margin: 0; padding: var(--s2); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); padding: var(--s3); border-radius: var(--radius); }
+.row:hover { background: var(--sunk); }
 .grow { flex: 1 1 16rem; min-width: 0; }
-.name { font-size: var(--fs-item); overflow-wrap: anywhere; }
-.line { display: block; }
+.name { overflow-wrap: anywhere; }
+.line { display: block; font-size: var(--fs-small); }
 </style>

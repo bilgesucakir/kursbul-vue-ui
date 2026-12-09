@@ -109,21 +109,21 @@ const filterId = (n: string): string => `app-filter-${n}`
 </script>
 
 <template>
-  <div class="filters" role="group" :aria-label="t.panelApps.filterLabel">
-    <div v-if="!oneCourse">
+  <div class="filters field-row" role="group" :aria-label="t.panelApps.filterLabel">
+    <div v-if="!oneCourse" class="f">
       <label :for="filterId('course')">{{ t.panelApps.course }}</label>
       <select :id="filterId('course')" :value="filters.course" data-test="course-filter" @change="onCourse">
         <option value="">{{ t.panelApps.allCourses }}</option>
         <option v-for="c in courses" :key="c.id" :value="c.id">{{ c.name }}</option>
       </select>
     </div>
-    <div>
+    <div class="f">
       <label :for="filterId('status')">{{ t.panelApps.status }}</label>
       <select :id="filterId('status')" :value="filters.status" data-test="status-filter" @change="onStatus">
         <option v-for="s in PROVIDER_STATUS_FILTERS" :key="s" :value="s">{{ statusOptionLabel(s) }}</option>
       </select>
     </div>
-    <div>
+    <div class="f">
       <label :for="filterId('sort')">{{ t.panelApps.sort }}</label>
       <select :id="filterId('sort')" :value="filters.sort" data-test="sort" @change="onSort">
         <option v-for="s in APPLICATION_SORTS" :key="s" :value="s">{{ t.panelApps.sorts[s] }}</option>
@@ -141,52 +141,45 @@ const filterId = (n: string): string => `app-filter-${n}`
     <button type="button" class="btn secondary" @click="clear">{{ t.panelApps.clear }}</button>
   </EmptyState>
   <template v-else>
-    <table class="rows">
-      <caption class="visually-hidden">{{ t.panelApps.listLabel }}</caption>
-      <thead>
-        <tr>
-          <th scope="col">{{ t.panelApps.cols.applicant }}</th>
-          <th scope="col">{{ t.panelApps.cols.age }}</th>
-          <th v-if="!oneCourse" scope="col">{{ t.panelApps.cols.course }}</th>
-          <th scope="col">{{ t.panelApps.cols.status }}</th>
-          <th scope="col">{{ t.panelApps.cols.date }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="a in items" :key="a.id" data-test="row">
-          <td class="name">
-            <RouterLink :to="`/panel/applications/${encodeURIComponent(a.id)}`" class="link" data-test="row-link">{{ fullName({ firstName: a.applicantFirstName, lastName: a.applicantLastName }) }}</RouterLink>
-          </td>
-          <td :data-label="t.panelApps.cols.age">{{ ageText(a) }}</td>
-          <td v-if="!oneCourse" :data-label="t.panelApps.cols.course" class="course">{{ a.courseName }}</td>
-          <td :data-label="t.panelApps.cols.status"><div class="status">
-            <StatusText v-if="a.unseen" kind="new" data-test="row-new" />
-            <StatusText :kind="statusKind(a.status)" data-test="row-status" />
-          </div></td>
-          <td :data-label="t.panelApps.cols.date"><time :datetime="a.submittedAt" :title="formatDate(a.submittedAt)">{{ formatRelative(a.submittedAt) }}</time></td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="table-frame">
+      <table class="rows">
+        <caption class="visually-hidden">{{ t.panelApps.listLabel }}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ t.panelApps.cols.applicant }}</th>
+            <th scope="col">{{ t.panelApps.cols.age }}</th>
+            <th v-if="!oneCourse" scope="col">{{ t.panelApps.cols.course }}</th>
+            <th scope="col">{{ t.panelApps.cols.status }}</th>
+            <th scope="col" class="end">{{ t.panelApps.cols.date }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="a in items" :key="a.id" data-test="row">
+            <td class="name">
+              <RouterLink :to="`/panel/applications/${encodeURIComponent(a.id)}`" class="link" data-test="row-link">{{ fullName({ firstName: a.applicantFirstName, lastName: a.applicantLastName }) }}</RouterLink>
+            </td>
+            <td class="age">{{ ageText(a) }}</td>
+            <td v-if="!oneCourse" class="course">{{ a.courseName }}</td>
+            <td><div class="status">
+              <StatusText v-if="a.unseen" kind="new" data-test="row-new" />
+              <StatusText :kind="statusKind(a.status)" data-test="row-status" />
+            </div></td>
+            <td class="end"><time :datetime="a.submittedAt" :title="formatDate(a.submittedAt)">{{ formatRelative(a.submittedAt) }}</time></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
     <PagerNav :total-pages="totalPages" />
   </template>
 </template>
 
 <style scoped>
-.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--s3) var(--s4); margin-bottom: var(--s4); }
-.filters label { display: block; font-weight: 600; margin-bottom: var(--s1); }
-.filters select { width: 100%; }
-.rows { width: 100%; border-collapse: collapse; }
-.rows th { text-align: start; font-size: var(--fs-small); font-weight: 400; color: var(--muted); background: var(--sunk); padding: var(--s2) var(--s3); }
-.rows td { padding: var(--s3); border-bottom: 1px solid var(--line); vertical-align: top; }
-.name, .course { min-width: 0; overflow-wrap: anywhere; }
-.link { display: inline-flex; align-items: center; min-height: var(--target); font-size: var(--fs-item); font-weight: 600; }
-.status { display: flex; flex-direction: column; gap: var(--s1); }
-@media (max-width: 699px) {
-  .rows thead { display: none; }
-  .rows, .rows tbody, .rows tr, .rows td { display: block; }
-  .rows tr { border-bottom: 1px solid var(--line); padding: var(--s3) 0; }
-  .rows td { border: 0; padding: var(--s1) 0; }
-  .rows td[data-label]::before { content: attr(data-label) ': '; color: var(--muted); font-size: var(--fs-small); }
-  .rows .status { flex-direction: row; flex-wrap: wrap; gap: var(--s1) var(--s3); }
-}
+.filters { margin-bottom: var(--s4); }
+.f label { display: block; font-weight: var(--fw-label); margin-bottom: var(--s1); }
+.f select { width: var(--w-field-short); max-width: 100%; }
+.rows td { white-space: nowrap; }
+.rows .end { text-align: right; }
+.link { font-weight: var(--fw-label); }
+.course { color: var(--muted); }
+.status { display: flex; flex-wrap: nowrap; gap: var(--s2); }
 </style>

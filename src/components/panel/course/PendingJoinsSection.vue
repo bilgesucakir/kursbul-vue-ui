@@ -118,7 +118,7 @@ const keepHint = computed(() => t.students.form.keepDiscountHint(props.discounte
 </script>
 
 <template>
-  <section aria-labelledby="pending-joins">
+  <section aria-labelledby="pending-joins" class="surface">
     <h2 id="pending-joins">{{ t.students.course.pendingTitle }}</h2>
     <p class="muted">{{ t.students.course.pendingExpire }}</p>
 
@@ -227,8 +227,10 @@ const keepHint = computed(() => t.students.form.keepDiscountHint(props.discounte
 </template>
 
 <style scoped>
-.list { list-style: none; margin: 0 0 var(--s3); padding: 0; border-top: 1px solid var(--line); }
-.join { padding: var(--s4) 0; border-bottom: 1px solid var(--line); }
+section { margin-bottom: var(--s4); }
+section h2 { margin-bottom: var(--s2); }
+.list { list-style: none; margin: var(--s3) 0; padding: 0; display: grid; gap: var(--s3); }
+.join { padding: var(--s4); background: var(--sunk); border-radius: var(--radius-card); }
 .join h3 { margin-bottom: var(--s2); overflow-wrap: anywhere; }
 .facts { display: grid; grid-template-columns: minmax(7rem, max-content) minmax(0, 1fr); gap: var(--s1) var(--s4); margin: 0 0 var(--s2); }
 .facts dt { color: var(--muted); }
@@ -236,14 +238,14 @@ const keepHint = computed(() => t.students.form.keepDiscountHint(props.discounte
 .block { display: block; }
 .when { margin: 0 0 var(--s3); }
 .matches { margin-bottom: var(--s3); }
-.matches h4 { margin: 0 0 var(--s1); font-size: 1rem; }
+.matches h4 { margin: 0 0 var(--s1); font-size: var(--fs-base); }
 .matches ul { margin: 0; padding-inline-start: var(--s5); }
 .matches li { margin-bottom: var(--s2); }
-.accept { max-width: var(--w-form); margin-top: var(--s3); padding: var(--s4); border: 1px solid var(--line); border-radius: var(--radius); }
+.accept { max-width: var(--w-form); margin-top: var(--s3); padding: var(--s4); background: var(--surface); border-radius: var(--radius-card); }
 .bare { border: 0; padding: 0; margin: 0 0 var(--s3); min-width: 0; }
-.bare legend { font-weight: 600; padding: 0; margin-bottom: var(--s2); }
+.bare legend { font-weight: var(--fw-label); padding: 0; margin-bottom: var(--s2); }
 .choose { margin-inline-start: var(--s5); }
-.field-error { color: var(--error); font-weight: 600; font-size: var(--fs-small); margin: var(--s1) 0 0; }
+.field-error { color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); margin: var(--s1) 0 0; }
 @media (max-width: 599px) {
   .facts { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .facts dd { margin-bottom: var(--s2); }

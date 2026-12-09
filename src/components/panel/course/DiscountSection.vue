@@ -4,6 +4,7 @@
  * an optional last day, and the price people will see with the old one struck through. Not for free courses.
  */
 import { computed, useId } from 'vue'
+import DateField from '@/components/ui/DateField.vue'
 import FormField from '@/components/ui/FormField.vue'
 import { formatLira, todayIso } from '@/format'
 import { t } from '@/i18n'
@@ -32,18 +33,19 @@ function choose(c: DiscountChoice): void {
   <p v-if="form.free === 'yes'" class="muted">{{ t.courses.discountFree }}</p>
   <p v-else-if="form.free === ''" class="muted">{{ t.courses.discountNeedsPrice }}</p>
   <template v-else>
-    <p class="muted">{{ t.courses.discountIntro }}</p>
     <fieldset class="choices">
       <legend class="visually-hidden">{{ t.courses.section.discount }}</legend>
-      <label v-for="c in CHOICES" :key="c" class="check">
-        <input type="radio" :name="group" :value="c" :checked="form.discountChoice === c" @change="choose(c)" />
-        <span>{{ t.courses.discountChoices[c] }}</span>
-      </label>
+      <div class="chips">
+        <label v-for="c in CHOICES" :key="c" class="chip">
+          <input type="radio" :name="group" :value="c" :checked="form.discountChoice === c" @change="choose(c)" />
+          <span>{{ t.courses.discountChoices[c] }}</span>
+        </label>
+      </div>
     </fieldset>
 
     <template v-if="form.discountChoice !== 'NONE'">
-      <div class="pair">
-        <FormField :label="form.discountChoice === 'PERCENT' ? t.courses.discountPercent : t.courses.discountAmount" :error="errors.discountValue" v-slot="f">
+      <div class="field-row">
+        <FormField :label="form.discountChoice === 'PERCENT' ? t.courses.discountPercent : t.courses.discountAmount" :error="errors.discountValue" width="money" v-slot="f">
           <input
             :id="f.id"
             v-model="form.discountValue"
@@ -54,8 +56,8 @@ function choose(c: DiscountChoice): void {
             :aria-invalid="f.invalid"
           />
         </FormField>
-        <FormField :label="t.courses.discountEnds" optional :hint="t.courses.discountEndsHint" v-slot="f">
-          <input :id="f.id" v-model="form.discountEndsAt" type="date" :aria-describedby="f.describedby" />
+        <FormField :label="t.courses.discountEnds" optional :hint="t.courses.discountEndsHint" width="date" v-slot="f">
+          <DateField v-model="form.discountEndsAt" :id="f.id" :describedby="f.describedby" />
         </FormField>
       </div>
       <p v-if="ended" class="alert warning" role="note">{{ t.courses.discountEnded }}</p>
@@ -72,12 +74,12 @@ function choose(c: DiscountChoice): void {
 </template>
 
 <style scoped>
-.choices { border: 0; padding: 0; margin: 0 0 var(--s3); min-width: 0; display: flex; flex-wrap: wrap; gap: 0 var(--s5); }
-.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s4); }
+.choices { border: 0; padding: 0; margin: 0 0 var(--s4); min-width: 0; }
+.chips .chip { position: relative; }
+.field-row { margin-bottom: var(--s4); }
 .preview { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s2); margin: 0 0 var(--s4); padding: var(--s3) var(--s4); background: var(--sunk); border-radius: var(--radius); }
-.preview-label { font-weight: 600; }
+.preview-label { font-weight: var(--fw-label); }
 .old { color: var(--muted); }
 .now { font-size: var(--fs-item); }
 .unit { color: var(--muted); }
-@media (max-width: 599px) { .pair { grid-template-columns: minmax(0, 1fr); } }
 </style>

@@ -22,14 +22,15 @@ const options: Lang[] = ['tr', 'en']
 </template>
 
 <style scoped>
-/* Plain words in the header: the active language in ink, the other one quiet. No boxes. */
-.lang { display: inline-flex; }
+/* Plain small words in the header: the active language on a surface, the other one quiet. No borders. */
+.lang { display: inline-flex; gap: var(--s1); }
 button {
   min-width: var(--target);
   min-height: var(--target);
-  padding: 0 var(--s1);
+  padding: 0 var(--s2);
   font: inherit;
   font-size: var(--fs-small);
+  font-weight: var(--fw-label);
   color: var(--muted);
   background: transparent;
   border: 0;
@@ -37,5 +38,5 @@ button {
   cursor: pointer;
 }
 button:hover { color: var(--ink); background: var(--sunk); }
-button[aria-pressed='true'] { color: var(--ink); font-weight: 700; }
+button[aria-pressed='true'] { color: var(--ink); background: var(--surface); }
 </style>

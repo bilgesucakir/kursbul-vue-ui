@@ -11,12 +11,13 @@ import { ApiError } from '@/api/client'
 import { referenceApi } from '@/api/reference'
 import { searchApi } from '@/api/search'
 import type { CourseCard, District, City, Neighborhood, Paged } from '@/api/types'
+import ActiveFilters from '@/components/search/ActiveFilters.vue'
 import CourseRow from '@/components/search/CourseRow.vue'
+import FlagChip from '@/components/search/FlagChip.vue'
 import SearchFilterPanel from '@/components/search/SearchFilterPanel.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
-import FormField from '@/components/ui/FormField.vue'
 import PageMessage from '@/components/ui/PageMessage.vue'
 import PagerNav from '@/components/ui/PagerNav.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
@@ -136,8 +137,6 @@ const onRadius = (e: Event): void => {
   const n = Number((e.target as HTMLSelectElement).value)
   change(withValue(filters.value, 'radiusKm', n === DEFAULT_RADIUS ? null : n))
 }
-const onIncludeOnline = (e: Event): void => change(withValue(filters.value, 'includeOnline', (e.target as HTMLInputElement).checked ? true : null))
-const onOnlineOnly = (e: Event): void => change(withValue(filters.value, 'online', (e.target as HTMLInputElement).checked ? true : null))
 const onSort = (e: Event): void => {
   const v = (e.target as HTMLSelectElement).value
   change(withValue(filters.value, 'sort', v === effectiveSortDefault.value ? null : (v as never)))
@@ -228,6 +227,14 @@ const total = computed(() => (view.value === 'list' && status.value === 'ready' 
 const radiusNow = computed(() => filters.value.radiusKm ?? DEFAULT_RADIUS)
 const radiusOptions = computed(() => (RADIUS_STEPS.includes(radiusNow.value) ? RADIUS_STEPS : [...RADIUS_STEPS, radiusNow.value].sort((a, b) => a - b)))
 const wider = computed(() => widerRadius(filters.value))
+/** Where the results are, in a word or two: the chosen district or city, or "near you" with a position. */
+const context = computed(() => {
+  const f = filters.value
+  if (f.lat !== undefined) return t.search.nearYou
+  if (f.districtId !== undefined) return districts.value.find((d) => d.id === f.districtId)?.name ?? ''
+  if (f.cityId !== undefined) return cities.value.find((c) => c.id === f.cityId)?.name ?? ''
+  return ''
+})
 
 function setView(v: SearchView): void {
   if (v !== view.value) void go({ view: v, page: 1 })
@@ -248,96 +255,95 @@ function closePanel(): void {
     <PageMessage :kind="notice?.kind ?? 'info'" :message="notice?.text ?? null" />
 
     <form class="bar" role="search" @submit.prevent="submitQuery">
-      <FormField :label="t.search.queryLabel" v-slot="f">
-        <input :id="f.id" v-model="qDraft" type="search" :maxlength="MAX_QUERY_LENGTH" autocomplete="off" :placeholder="t.search.queryPlaceholder" />
-      </FormField>
-      <button type="submit" class="btn" data-test="submit">{{ t.search.submit }}</button>
+      <div class="field-big">
+        <AppIcon name="search" />
+        <label for="search-q" class="visually-hidden">{{ t.search.queryLabel }}</label>
+        <input id="search-q" v-model="qDraft" type="search" :maxlength="MAX_QUERY_LENGTH" autocomplete="off" :placeholder="t.search.queryPlaceholder" />
+      </div>
+      <button type="submit" class="btn big" data-test="submit">{{ t.search.submit }}</button>
     </form>
 
-    <fieldset class="place">
-      <legend>{{ t.search.place }}</legend>
-      <p v-if="placesFailed" class="muted" role="alert">{{ t.search.placesFailed }}</p>
-      <div v-if="filters.lat === undefined && !filters.online" class="selects">
-        <FormField :label="t.search.city" v-slot="f">
-          <select :id="f.id" :value="filters.cityId ?? ''" data-test="city" @change="onCity">
-            <option value="">{{ t.search.anyCity }}</option>
-            <option v-for="c in cities" :key="c.id" :value="c.id">{{ c.name }}</option>
-          </select>
-        </FormField>
-        <FormField v-if="filters.cityId !== undefined" :label="t.search.district" v-slot="f">
-          <select :id="f.id" :value="filters.districtId ?? ''" data-test="district" @change="onDistrict">
-            <option value="">{{ t.search.anyDistrict }}</option>
-            <option v-for="d in districts" :key="d.id" :value="d.id">{{ d.name }}</option>
-          </select>
-        </FormField>
-        <FormField v-if="filters.districtId !== undefined && neighborhoods.length" :label="t.search.neighborhood" v-slot="f">
-          <select :id="f.id" :value="filters.neighborhoodId ?? ''" data-test="neighborhood" @change="onNeighborhood">
-            <option value="">{{ t.search.anyNeighborhood }}</option>
-            <option v-for="n in neighborhoods" :key="n.id" :value="n.id">{{ n.name }}</option>
-          </select>
-        </FormField>
-      </div>
-
-      <div v-if="filters.lat !== undefined" class="point">
-        <p class="usingpoint">{{ t.search.usingLocation }}</p>
-        <FormField :label="t.search.distance" v-slot="f">
-          <select :id="f.id" :value="radiusNow" data-test="radius" @change="onRadius">
-            <option v-for="r in radiusOptions" :key="r" :value="r">{{ t.search.km(r) }}</option>
-          </select>
-        </FormField>
-        <button type="button" class="btn quiet" data-test="remove-location" @click="change(withoutPoint(filters))">{{ t.search.removeLocation }}</button>
-      </div>
-      <template v-else-if="!filters.online">
-        <button type="button" class="btn secondary" :disabled="locating" data-test="locate" @click="locate">
-          <AppIcon name="map-pin" />{{ locating ? t.search.locating : t.search.useMyLocation }}
-        </button>
-        <p class="muted note">{{ t.search.locationNote }}</p>
-      </template>
-
-      <label v-if="hasPlace && !filters.online" class="check pick">
-        <input type="checkbox" :checked="filters.includeOnline === true" data-test="include-online" @change="onIncludeOnline" />
-        <span>{{ t.search.includeOnline }}</span>
-      </label>
-      <label class="check pick">
-        <input type="checkbox" :checked="filters.online === true" data-test="online-only" @change="onOnlineOnly" />
-        <span>{{ t.search.online }}</span>
-      </label>
-    </fieldset>
-
-    <div class="toolbar">
-      <div class="switch" role="group" :aria-label="t.search.viewLabel">
-        <button type="button" :class="['btn', 'secondary', { on: view === 'list' }]" :aria-pressed="view === 'list'" data-test="view-list" @click="setView('list')">{{ t.search.viewList }}</button>
-        <button type="button" :class="['btn', 'secondary', { on: view === 'map' }]" :aria-pressed="view === 'map'" data-test="view-map" @click="setView('map')">
-          <AppIcon name="map-pin" />{{ t.search.viewMap }}
-        </button>
-      </div>
-      <button
-        ref="opener"
-        type="button"
-        class="btn secondary filters-toggle"
-        aria-controls="filter-panel"
-        :aria-expanded="panelOpen"
-        data-test="filters-open"
-        @click="panelOpen = true"
-      >{{ filterCount ? t.search.filtersButtonCount(filterCount) : t.search.filtersButton }}</button>
-      <FormField v-if="view === 'list'" :label="t.search.sortLabel" class="sort" v-slot="f">
-        <select :id="f.id" :value="effectiveSort(filters)" data-test="sort" @change="onSort">
-          <option v-for="s in sortOptions" :key="s" :value="s">{{ t.search.sorts[s] }}</option>
-        </select>
-      </FormField>
-    </div>
-
     <div class="layout">
-      <SearchFilterPanel :filters="filters" :total="total" :open="panelOpen" @change="change" @clear="change(clearPanelFilters(filters))" @close="closePanel" />
+      <SearchFilterPanel :filters="filters" :total="total" :open="panelOpen" @change="change" @clear="change(clearPanelFilters(filters))" @close="closePanel">
+        <template #place>
+          <fieldset class="place">
+            <legend>{{ t.search.place }}</legend>
+            <p v-if="placesFailed" class="muted" role="alert">{{ t.search.placesFailed }}</p>
+            <template v-if="filters.lat === undefined && !filters.online">
+              <select :value="filters.cityId ?? ''" :aria-label="t.search.city" data-test="city" @change="onCity">
+                <option value="">{{ t.search.anyCity }}</option>
+                <option v-for="c in cities" :key="c.id" :value="c.id">{{ c.name }}</option>
+              </select>
+              <select :value="filters.districtId ?? ''" :disabled="filters.cityId === undefined" :aria-label="t.search.district" data-test="district" @change="onDistrict">
+                <option value="">{{ t.search.anyDistrict }}</option>
+                <option v-for="d in districts" :key="d.id" :value="d.id">{{ d.name }}</option>
+              </select>
+              <select v-if="filters.districtId !== undefined && neighborhoods.length" :value="filters.neighborhoodId ?? ''" :aria-label="t.search.neighborhood" data-test="neighborhood" @change="onNeighborhood">
+                <option value="">{{ t.search.anyNeighborhood }}</option>
+                <option v-for="n in neighborhoods" :key="n.id" :value="n.id">{{ n.name }}</option>
+              </select>
+            </template>
+
+            <template v-if="filters.lat !== undefined">
+              <p class="using">{{ t.search.usingLocation }}</p>
+              <select :value="radiusNow" :aria-label="t.search.distance" data-test="radius" @change="onRadius">
+                <option v-for="r in radiusOptions" :key="r" :value="r">{{ t.search.km(r) }}</option>
+              </select>
+              <button type="button" class="btn quiet small" data-test="remove-location" @click="change(withoutPoint(filters))">{{ t.search.removeLocation }}</button>
+            </template>
+            <template v-else-if="!filters.online">
+              <div class="locate">
+                <button type="button" class="btn quiet" :disabled="locating" data-test="locate" @click="locate">
+                  <AppIcon name="map-pin" />{{ locating ? t.search.locating : t.search.useMyLocation }}
+                </button>
+                <p class="muted">{{ t.search.locationNote }}</p>
+              </div>
+            </template>
+
+            <div class="chips">
+              <FlagChip v-if="hasPlace && !filters.online" :label="t.search.includeOnline" :model-value="filters.includeOnline === true" data-test="include-online" @update:model-value="change(withValue(filters, 'includeOnline', $event ? true : null))" />
+              <FlagChip :label="t.search.online" :model-value="filters.online === true" data-test="online-only" @update:model-value="change(withValue(filters, 'online', $event ? true : null))" />
+            </div>
+          </fieldset>
+        </template>
+      </SearchFilterPanel>
 
       <div class="results">
+        <div class="head">
+          <p class="count" aria-live="polite">
+            <template v-if="total !== null"><strong data-test="count">{{ t.search.resultCount(total) }}</strong><span v-if="context" class="muted ctx">{{ context }}</span></template>
+          </p>
+          <div class="tools">
+            <button
+              ref="opener"
+              type="button"
+              class="btn secondary filters-toggle"
+              aria-controls="filter-panel"
+              :aria-expanded="panelOpen"
+              data-test="filters-open"
+              @click="panelOpen = true"
+            >{{ filterCount ? t.search.filtersButtonCount(filterCount) : t.search.filtersButton }}</button>
+            <label v-if="view === 'list'" class="sort">
+              <span>{{ t.search.sortLabel }}</span>
+              <select :value="effectiveSort(filters)" data-test="sort" @change="onSort">
+                <option v-for="s in sortOptions" :key="s" :value="s">{{ t.search.sorts[s] }}</option>
+              </select>
+            </label>
+            <div class="seg" role="group" :aria-label="t.search.viewLabel">
+              <button type="button" :aria-pressed="view === 'list'" data-test="view-list" @click="setView('list')">{{ t.search.viewList }}</button>
+              <button type="button" :aria-pressed="view === 'map'" data-test="view-map" @click="setView('map')">{{ t.search.viewMap }}</button>
+            </div>
+          </div>
+        </div>
+
+        <ActiveFilters :filters="filters" @change="change" />
+
         <SearchMap v-if="view === 'map'" :filters="filters" />
 
         <template v-else>
           <ErrorState v-if="status === 'error'" :message="loadError" @retry="load" />
           <SkeletonRows v-else-if="status === 'loading' && !result" :rows="6" photo />
           <template v-else-if="result">
-            <p class="count" aria-live="polite" data-test="count">{{ t.search.resultCount(result.totalElements) }}</p>
             <EmptyState v-if="result.items.length === 0" :title="t.search.emptyTitle" :text="t.search.emptyText">
               <div class="btn-row">
                 <button type="button" class="btn secondary" data-test="clear-all" @click="change({})">{{ t.search.clearAll }}</button>
@@ -357,28 +363,40 @@ function closePanel(): void {
 
 <style scoped>
 .search { padding-bottom: var(--s6); }
-.bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s3); margin-bottom: var(--s3); }
-.bar :deep(.form-field) { flex: 1 1 16rem; margin-bottom: 0; }
-.place { border: 0; padding: 0; margin: 0 0 var(--s3); min-width: 0; }
-.place > legend { padding: 0; font-weight: 700; margin-bottom: var(--s2); }
-.selects { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0 var(--s4); }
-.point { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 var(--s4); }
-.point :deep(.form-field) { margin-bottom: 0; }
-.usingpoint { margin: 0; flex-basis: 100%; font-weight: 600; }
-.note { margin: var(--s2) 0; }
-.pick { align-items: center; min-height: var(--target); margin-bottom: 0; }
-.pick input { margin-top: 0; }
-.toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s3); margin: var(--s3) 0; padding-top: var(--s3); border-top: 1px solid var(--line); }
-.switch { display: flex; gap: var(--s2); }
-.switch .on { background: var(--primary-soft); font-weight: 700; }
-.toolbar :deep(.form-field) { margin-bottom: 0; }
-.filters-toggle { display: none; }
-.layout { display: grid; grid-template-columns: var(--w-menu) minmax(0, 1fr); gap: var(--s5); align-items: start; }
+h1 { font-size: var(--fs-display); margin-bottom: var(--s4); }
+.bar { display: flex; gap: var(--s3); max-width: calc(var(--w-field-search) + var(--s7) + var(--s6)); margin-bottom: var(--s6); }
+.field-big { position: relative; flex: 1 1 auto; min-width: 0; }
+.field-big .icon { position: absolute; inset-inline-start: var(--s4); top: 50%; translate: 0 -50%; color: var(--faint); pointer-events: none; }
+.field-big input { width: 100%; min-height: calc(var(--target) + var(--s3)); padding-inline-start: calc(var(--s4) + var(--icon) + var(--s3)); font-size: var(--fs-item); }
+.btn.big { min-height: calc(var(--target) + var(--s3)); padding-inline: var(--s5); font-size: var(--fs-item); }
+
+.layout { display: block; }
+.place { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; flex-direction: column; gap: var(--s2); }
+.place legend { padding: 0; font-weight: var(--fw-label); margin-bottom: var(--s2); }
+.place select { width: 100%; }
+.place .chips { margin-top: var(--s1); }
+.place .btn { align-self: flex-start; }
+.using { margin: 0; }
+.locate { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1); }
+.locate .btn { padding-inline-start: var(--s2); }
+.locate p { margin: 0; }
+
 .results { min-width: 0; }
-.count { margin: 0 0 var(--s2); font-weight: 600; }
-.list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-@media (max-width: 759px) {
-  .layout { display: block; }
-  .filters-toggle { display: inline-flex; }
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); margin-bottom: var(--s4); }
+.count { margin: 0; display: flex; align-items: baseline; gap: var(--s2); }
+.ctx { font-size: var(--fs-base); }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
+.sort { display: inline-flex; align-items: center; gap: var(--s2); color: var(--muted); }
+.sort select { min-height: calc(var(--target) - var(--s2)); padding-block: var(--s1); }
+.filters-toggle { display: inline-flex; }
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s3); }
+
+@media (min-width: 960px) {
+  .layout { display: grid; grid-template-columns: var(--w-filters) minmax(0, 1fr); gap: var(--s6); align-items: start; }
+  .filters-toggle { display: none; }
+}
+@media (max-width: 599px) {
+  h1 { font-size: var(--fs-title); }
+  .bar { margin-bottom: var(--s5); }
 }
 </style>

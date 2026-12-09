@@ -31,8 +31,7 @@ const rowName = (name: string | null, line: number) => name ?? `#${line}`
 <template>
   <section aria-labelledby="imp-preview" data-test="preview">
     <h2 id="imp-preview">{{ t.equipment.import.previewTitle }}</h2>
-    <p class="muted">{{ t.equipment.import.previewIntro }}</p>
-
+    <div class="table-frame">
     <table class="rows" data-test="preview-rows">
       <caption class="visually-hidden">{{ t.equipment.import.previewLabel }}</caption>
       <thead>
@@ -50,7 +49,7 @@ const rowName = (name: string | null, line: number) => name ?? `#${line}`
           <td class="name" :data-label="t.equipment.import.cols.name">{{ r.name ?? '' }}</td>
           <td class="num" :data-label="t.equipment.import.cols.quantity">{{ r.quantity ?? '' }}</td>
           <td class="status" :data-label="t.equipment.import.cols.status">
-            <span v-if="r.status === 'ERROR'" class="error-text" data-test="row-error">{{ rowStatusText(r, skipped) }}</span>
+            <span v-if="r.status === 'ERROR'" class="pill bad" data-test="row-error"><span class="dot" aria-hidden="true" />{{ rowStatusText(r, skipped) }}</span>
             <span v-else data-test="row-status">{{ rowStatusText(r, skipped) }}</span>
             <span v-if="mergedNote(r)" class="merged" data-test="row-merged">{{ mergedNote(r) }}</span>
           </td>
@@ -68,8 +67,9 @@ const rowName = (name: string | null, line: number) => name ?? `#${line}`
         </tr>
       </tbody>
     </table>
+    </div>
 
-    <section aria-labelledby="imp-summary" class="summary" data-test="summary">
+    <section aria-labelledby="imp-summary" class="summary surface" data-test="summary">
       <h2 id="imp-summary">{{ t.equipment.import.summaryTitle }}</h2>
       <p class="found" data-test="found">{{ t.equipment.import.found(plan.fileRows) }}</p>
       <div v-for="s in sections" :key="s.kind" class="section" :data-test="`section-${s.kind}`">
@@ -102,17 +102,17 @@ const rowName = (name: string | null, line: number) => name ?? `#${line}`
 </template>
 
 <style scoped>
-.rows { width: 100%; border-collapse: collapse; margin-bottom: var(--s5); }
-.rows th { text-align: start; font-size: var(--fs-small); font-weight: 400; color: var(--muted); background: var(--sunk); padding: var(--s2) var(--s3); }
-.rows td { padding: var(--s2) var(--s3); border-bottom: 1px solid var(--line); vertical-align: top; }
+.table-frame { margin-bottom: var(--s5); }
+.rows td { vertical-align: top; }
 .rows tr.skipped .name, .rows tr.skipped .num { color: var(--muted); }
+.rows th.num { text-align: end; }
 .num { text-align: end; font-variant-numeric: tabular-nums; }
 .name { min-width: 0; overflow-wrap: anywhere; }
 .status { overflow-wrap: anywhere; }
 .merged { display: block; margin-top: var(--s1); color: var(--muted); font-size: var(--fs-small); }
-.error-text { color: var(--error); font-weight: 600; }
 .action :deep(.choice) { margin: 0; }
 .summary { max-width: var(--w-text); }
+h2 { margin-top: 0; }
 .found { font-weight: 700; }
 .section { margin-bottom: var(--s3); }
 .heading { margin: 0 0 var(--s1); font-weight: 600; }
@@ -123,7 +123,7 @@ const rowName = (name: string | null, line: number) => name ?? `#${line}`
 @media (max-width: 699px) {
   .rows thead { display: none; }
   .rows, .rows tbody, .rows tr, .rows td { display: block; }
-  .rows tr { border-bottom: 1px solid var(--line); padding: var(--s2) 0; }
+  .rows tr { padding: var(--s2) 0; }
   .rows td { border: 0; padding: var(--s1) 0; }
   .rows td.num { text-align: start; }
   .rows td[data-label]::before { content: attr(data-label) ': '; color: var(--muted); font-size: var(--fs-small); }

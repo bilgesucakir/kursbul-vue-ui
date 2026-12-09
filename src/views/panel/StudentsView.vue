@@ -141,40 +141,39 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
   <StudentPlanNotice v-if="showPlanNotice" />
   <p v-if="pendingJoins > 0" class="alert info" role="note" data-test="pending-joins">{{ t.students.pendingJoins(pendingJoins) }}</p>
 
-  <form class="search" role="search" novalidate @submit.prevent="apply">
-    <div class="field-q">
+  <form class="search field-row" role="search" novalidate @submit.prevent="apply">
+    <div class="f f-q">
       <label for="stu-q">{{ t.students.list.searchLabel }}</label>
       <input id="stu-q" v-model="draft.q" type="search" maxlength="100" autocomplete="off" />
     </div>
-    <div>
+    <div class="f">
       <label for="stu-course">{{ t.students.list.courseLabel }}</label>
       <select id="stu-course" v-model="draft.course">
         <option value="">{{ t.students.list.allCourses }}</option>
         <option v-for="c in courses" :key="c.id" :value="c.id">{{ c.name }}</option>
       </select>
     </div>
-    <div>
+    <div class="f">
       <label for="stu-source">{{ t.students.list.sourceLabel }}</label>
       <select id="stu-source" v-model="draft.source">
         <option value="">{{ t.students.list.allSources }}</option>
         <option v-for="s in STUDENT_SOURCES" :key="s" :value="s">{{ t.students.list.sources[s] }}</option>
       </select>
     </div>
-    <div class="btn-row">
+    <div class="btn-row actions">
       <button type="submit" class="btn secondary">{{ t.students.list.search }}</button>
       <button v-if="filtered" type="button" class="btn quiet" @click="clear">{{ t.students.list.clear }}</button>
     </div>
   </form>
 
-  <div class="bar">
-    <FilterBar :items="statusItems" :label="t.students.list.filterLabel" />
+  <FilterBar :items="statusItems" :label="t.students.list.filterLabel">
     <div class="sort">
       <label for="stu-sort">{{ t.students.list.sortLabel }}</label>
       <select id="stu-sort" :value="filters.sort" @change="onSort">
         <option v-for="s in STUDENT_SORTS" :key="s" :value="s">{{ t.students.list.sorts[s] }}</option>
       </select>
     </div>
-  </div>
+  </FilterBar>
 
   <SkeletonRows v-if="state === 'loading'" :rows="4" />
   <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
@@ -185,55 +184,47 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
     <button type="button" class="btn secondary" @click="clear">{{ t.students.list.clear }}</button>
   </EmptyState>
   <template v-else>
-    <table class="rows">
-      <caption class="visually-hidden">{{ t.students.list.listLabel }}</caption>
-      <thead>
-        <tr>
-          <th scope="col">{{ t.students.list.cols.name }}</th>
-          <th scope="col">{{ t.students.list.cols.age }}</th>
-          <th scope="col">{{ t.students.list.cols.courses }}</th>
-          <th scope="col">{{ t.students.list.cols.source }}</th>
-          <th scope="col">{{ t.students.list.cols.inApp }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="s in items" :key="s.id">
-          <td class="name">
-            <RouterLink :to="`/panel/students/${encodeURIComponent(s.id)}`" class="link">{{ s.firstName }} {{ s.lastName }}</RouterLink>
-            <StatusText v-if="s.status === 'PASSIVE'" kind="passive" class="passive" />
-          </td>
-          <td :data-label="t.students.list.cols.age">{{ s.age }}</td>
-          <td :data-label="t.students.list.cols.courses" class="courses">{{ courseNames(s) || t.students.list.noCourses }}</td>
-          <td :data-label="t.students.list.cols.source">{{ t.students.list.sources[s.source] }}</td>
-          <td :data-label="t.students.list.cols.inApp">{{ s.linkedToAccount ? t.students.list.yes : t.students.list.no }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="table-frame">
+      <table class="rows">
+        <caption class="visually-hidden">{{ t.students.list.listLabel }}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ t.students.list.cols.name }}</th>
+            <th scope="col">{{ t.students.list.cols.age }}</th>
+            <th scope="col">{{ t.students.list.cols.courses }}</th>
+            <th scope="col">{{ t.students.list.cols.source }}</th>
+            <th scope="col">{{ t.students.list.cols.inApp }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="s in items" :key="s.id">
+            <td class="name">
+              <RouterLink :to="`/panel/students/${encodeURIComponent(s.id)}`" class="link">{{ s.firstName }} {{ s.lastName }}</RouterLink>
+              <StatusText v-if="s.status === 'PASSIVE'" kind="passive" class="passive" />
+            </td>
+            <td>{{ s.age }}</td>
+            <td class="courses">{{ courseNames(s) || t.students.list.noCourses }}</td>
+            <td>{{ t.students.list.sources[s.source] }}</td>
+            <td>{{ s.linkedToAccount ? t.students.list.yes : t.students.list.no }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
     <PagerNav :total-pages="totalPages" />
   </template>
 </template>
 
 <style scoped>
-.search { display: grid; grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)); gap: var(--s3) var(--s4); align-items: end; margin-bottom: var(--s4); }
-.search label { display: block; font-weight: 600; margin-bottom: var(--s1); }
-.search input, .search select { width: 100%; }
-.search .btn-row { grid-column: 1 / -1; }
-.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); margin-bottom: var(--s3); }
-.sort { display: flex; align-items: center; gap: var(--s2); }
-.sort select { width: auto; }
-.rows { width: 100%; border-collapse: collapse; }
-.rows th { text-align: start; font-size: var(--fs-small); font-weight: 400; color: var(--muted); background: var(--sunk); padding: var(--s2) var(--s3); }
-.rows td { padding: var(--s3); border-bottom: 1px solid var(--line); vertical-align: top; }
-.name { min-width: 0; overflow-wrap: anywhere; }
-.link { font-size: var(--fs-item); font-weight: 600; }
-.passive { display: flex; margin-top: var(--s1); font-weight: 400; }
-.courses { overflow-wrap: anywhere; }
-@media (max-width: 699px) {
-  .search { grid-template-columns: minmax(0, 1fr); }
-  .rows thead { display: none; }
-  .rows, .rows tbody, .rows tr, .rows td { display: block; }
-  .rows tr { border-bottom: 1px solid var(--line); padding: var(--s3) 0; }
-  .rows td { border: 0; padding: var(--s1) 0; }
-  .rows td[data-label]::before { content: attr(data-label) ': '; color: var(--muted); font-size: var(--fs-small); }
-}
+.search { margin-bottom: var(--s4); }
+.search .f label { display: block; font-weight: var(--fw-label); margin-bottom: var(--s1); }
+.search .f input, .search .f select { width: var(--w-field-short); max-width: 100%; }
+.search .f-q input { width: var(--w-field-range); }
+.search .actions { min-height: var(--target); }
+.sort { display: flex; align-items: center; gap: var(--s2); margin-inline-start: auto; }
+.sort label { color: var(--muted); font-size: var(--fs-small); font-weight: var(--fw-label); }
+.sort select { width: auto; min-height: var(--chip-h); padding-block: var(--s1); }
+.rows td { white-space: nowrap; vertical-align: middle; }
+.rows td.courses { white-space: normal; min-width: 12rem; color: var(--muted); }
+.link { font-size: var(--fs-item); font-weight: var(--fw-label); }
+.passive { margin-inline-start: var(--s2); }
 </style>

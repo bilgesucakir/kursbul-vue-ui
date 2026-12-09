@@ -52,8 +52,26 @@ describe('StatusText', () => {
     for (const kind of ['new', 'waiting', 'accepted', 'rejected'] as const) {
       const w = mount(StatusText, { props: { kind } })
       expect(w.text().trim()).toBe(t.status[kind])
-      expect(w.find('svg').attributes('aria-hidden')).toBe('true')
+      expect(w.classes()).toContain('pill')
+      expect(w.find('.dot').attributes('aria-hidden')).toBe('true')
     }
+  })
+
+  it('maps kinds to the pill colours', () => {
+    expect(mount(StatusText, { props: { kind: 'accepted' } }).classes()).toContain('ok')
+    expect(mount(StatusText, { props: { kind: 'waiting' } }).classes()).toContain('warn')
+    expect(mount(StatusText, { props: { kind: 'overdue' } }).classes()).toContain('bad')
+    expect(mount(StatusText, { props: { kind: 'new' } }).classes()).toContain('info')
+    const neutral = mount(StatusText, { props: { kind: 'draft' } }).classes()
+    expect(neutral).not.toContain('ok')
+    expect(neutral).not.toContain('bad')
+  })
+})
+
+describe('FormField width', () => {
+  it('defaults to the normal field width and maps the width prop to a class', () => {
+    expect(field({}).find('.form-field').classes()).toContain('w-normal')
+    expect(field({ width: 'date' }).find('.form-field').classes()).toContain('w-date')
   })
 })
 

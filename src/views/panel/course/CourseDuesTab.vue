@@ -18,6 +18,7 @@ import ExportForm from '@/components/panel/ExportForm.vue'
 import NoticeBar from '@/components/panel/NoticeBar.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
+import DateField from '@/components/ui/DateField.vue'
 import FormField from '@/components/ui/FormField.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import StatusText from '@/components/ui/StatusText.vue'
@@ -276,7 +277,6 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
         {{ t.dues.export.open }}
       </button>
     </div>
-    <p class="muted intro">{{ t.dues.intro }}</p>
 
     <NoticeBar :notice="notice" />
     <DuesPlanNotice v-if="showPlanNotice" />
@@ -297,9 +297,8 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
       <template v-else-if="data">
         <p class="summary" role="status" data-test="summary">{{ summary }}</p>
 
-        <div v-if="missing.length" class="check filter">
-          <input id="dues-only-missing" v-model="onlyMissing" type="checkbox" data-test="only-missing" />
-          <label for="dues-only-missing">{{ t.dues.filterMissing }}</label>
+        <div v-if="missing.length" class="chips filter">
+          <label class="chip"><input v-model="onlyMissing" type="checkbox" data-test="only-missing" /><span>{{ t.dues.filterMissing }}</span></label>
         </div>
 
         <section v-if="bulkResult" class="alert warning skipped" aria-labelledby="dues-skipped" data-test="skipped">
@@ -315,7 +314,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
           <RouterLink :to="`/panel/courses/${encodeURIComponent(course.id)}/members`" class="btn secondary">{{ t.dues.membersLink }}</RouterLink>
         </EmptyState>
 
-        <section v-if="showRecorded" aria-labelledby="dues-recorded" class="block">
+        <section v-if="showRecorded" aria-labelledby="dues-recorded" class="block surface">
           <h3 id="dues-recorded">{{ t.dues.recordedTitle }}</h3>
           <ul class="rows" :aria-label="t.dues.recordedLabel">
             <li v-for="r in records" :key="r.id" :class="{ cancelled: r.status === 'CANCELLED' }" :data-test="`record-${r.id}`">
@@ -334,7 +333,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
           </ul>
         </section>
 
-        <section v-if="missing.length" aria-labelledby="dues-missing" class="block">
+        <section v-if="missing.length" aria-labelledby="dues-missing" class="block surface">
           <div class="subhead">
             <h3 id="dues-missing">{{ t.dues.missingTitle }}</h3>
             <div v-if="canWrite" class="btn-row">
@@ -391,8 +390,8 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 
         <div v-if="canWrite && selected.length" class="bulk-bar" role="region" :aria-label="t.dues.bulk.record" data-test="bulk-bar">
           <p class="count" role="status" data-test="bulk-count">{{ t.dues.bulk.selected(selected.length) }}</p>
-          <FormField :label="t.dues.bulk.paidOn" :hint="t.dues.bulk.hint" :error="bulkError" v-slot="f">
-            <input :id="f.id" v-model="bulkPaidOn" type="date" :max="today" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="bulk-paid-on" />
+          <FormField :label="t.dues.bulk.paidOn" :error="bulkError" width="date" v-slot="f">
+            <DateField v-model="bulkPaidOn" :id="f.id" :max="today" :invalid="!!f.invalid" :describedby="f.describedby" data-test="bulk-paid-on" />
           </FormField>
           <button type="button" class="btn" :disabled="bulkBusy" data-test="bulk-save" @click="recordSelected">{{ bulkBusy ? t.dues.bulk.recording : t.dues.bulk.record }}</button>
         </div>
@@ -402,24 +401,25 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 </template>
 
 <style scoped>
-.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3) var(--s4); margin-bottom: var(--s2); }
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3) var(--s4); margin-bottom: var(--s4); }
 .head h2 { margin: 0; }
-.intro { margin: 0 0 var(--s4); max-width: var(--w-text); }
-.summary { margin: 0 0 var(--s3); font-size: var(--fs-item); font-weight: 600; }
+.summary { margin: 0 0 var(--s3); font-size: var(--fs-item); font-weight: var(--fw-label); }
 .filter { margin-bottom: var(--s4); }
-.block { margin-bottom: var(--s6); }
-.block h3 { font-size: var(--fs-item); }
-.subhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); }
+.filter .chip { position: relative; }
+.block { margin-bottom: var(--s4); }
+.block h3 { font-size: var(--fs-section); margin-bottom: var(--s3); }
+.subhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); margin-bottom: var(--s2); }
 .subhead h3 { margin: 0; }
-.rows { list-style: none; margin: var(--s2) 0 0; padding: 0; border-top: 1px solid var(--line); }
-.rows li { padding: var(--s3) 0; border-bottom: 1px solid var(--line); }
+.rows { list-style: none; margin: var(--s2) 0 0; padding: 0; display: grid; gap: var(--s1); }
+.rows li { padding: var(--s3) var(--s4); border-radius: var(--radius); }
+.rows li:hover { background: var(--sunk); }
 .rows li.cancelled .name, .rows li.cancelled .amount { color: var(--muted); }
 .line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s4); }
-.name { font-size: var(--fs-item); font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
+.name { font-size: var(--fs-item); font-weight: var(--fw-label); overflow-wrap: anywhere; min-width: 0; }
 .tick { display: flex; align-items: center; gap: var(--s3); min-height: var(--target); cursor: pointer; }
 .tick input { flex: none; width: var(--icon); height: var(--icon); margin: 0; }
-.amount { font-weight: 600; }
-.diff { padding: 0 var(--s2); color: var(--warning); background: var(--warning-soft); border-radius: var(--radius); font-size: var(--fs-small); font-weight: 600; }
+.amount { font-weight: var(--fw-label); margin-inline-start: auto; }
+.diff { padding: 0 var(--s2); color: var(--warning); background: var(--warning-soft); border-radius: var(--radius-pill); font-size: var(--fs-small); font-weight: var(--fw-label); }
 .meta, .note { display: flex; flex-wrap: wrap; gap: 0 var(--s4); margin: var(--s1) 0 0; }
 .actions { margin-top: var(--s2); }
 .skipped h3 { margin: 0 0 var(--s1); font-size: var(--fs-item); }
@@ -433,12 +433,12 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
   flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--s2) var(--s4);
-  margin-top: var(--s5);
+  margin-top: var(--s4);
   padding: var(--s3) var(--s4);
-  background: var(--surface);
-  border-top: 1px solid var(--line);
+  background: var(--raised);
+  border-radius: var(--radius-card);
 }
-.bulk-bar .count { flex: 1 1 100%; margin: 0; font-weight: 600; }
+.bulk-bar .count { flex: 1 1 100%; margin: 0; font-weight: var(--fw-label); }
 .bulk-bar :deep(.form-field) { margin-bottom: 0; }
 .bulk-bar .btn { margin-bottom: 0; }
 </style>

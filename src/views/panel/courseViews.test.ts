@@ -114,6 +114,13 @@ describe('/panel/courses', () => {
     expect(w.find('a[href="/panel/courses/new"]').text()).toBe(t.courses.add)
   })
 
+  it('shows the status filter as chips (the current one marked), the status as a pill and the table on a frame', async () => {
+    vi.mocked(courseApi.list).mockResolvedValue({ items: [summary() as never], page: 0, size: 20, totalElements: 1, totalPages: 1 })
+    const w = await mountList('/panel/courses?status=PUBLISHED')
+    expect(w.findAll('nav.filters a[aria-current=page]')).toHaveLength(1)
+    expect(w.find('.table-frame table.rows .pill').exists()).toBe(true)
+  })
+
   it('sends the sort from the address to the API', async () => {
     vi.mocked(courseApi.list).mockResolvedValue({ items: [], page: 0, size: 20, totalElements: 1, totalPages: 1 })
     await mountList('/panel/courses?sort=NAME_ASC&status=DRAFT')

@@ -177,17 +177,16 @@ function photoSrc(p: PublicCourse['photos'][number], i: number): string {
       <header class="head">
         <h1>{{ c.name }}</h1>
         <p class="by">
-          <span>{{ t.course.provider }}:</span>
-          <RouterLink :to="`/providers/${c.provider.id}`" class="provider" data-test="provider-link">{{ c.provider.name }}</RouterLink>
+          <RouterLink :to="`/providers/${c.provider.id}`" class="provider" data-test="provider-link"><span class="visually-hidden">{{ t.course.provider }}: </span>{{ c.provider.name }}</RouterLink>
         </p>
         <div class="actions">
           <RouterLink v-if="canApply && c.acceptingApplications" :to="applyTo" class="btn" data-test="apply" @click="count('apply')">{{ t.course.apply }}</RouterLink>
           <SaveButton :course-id="c.id" :course-name="c.name" @failed="show('error', $event)" @changed="clear" />
         </div>
-        <p v-if="!c.acceptingApplications" class="closed" data-test="not-accepting">{{ t.course.notAccepting }}</p>
+        <p v-if="!c.acceptingApplications" class="closed" data-test="not-accepting"><span class="pill"><span class="dot" aria-hidden="true" /><span>{{ t.course.notAccepting }}</span></span></p>
       </header>
 
-      <section v-if="c.photos.length" class="block" aria-labelledby="photos-title">
+      <section v-if="c.photos.length" class="gallery-block" aria-labelledby="photos-title">
         <h2 id="photos-title" class="visually-hidden">{{ t.course.photos }}</h2>
         <ul class="gallery">
           <li v-for="(p, i) in c.photos" :key="p.id" :class="{ first: i === 0 }">
@@ -210,7 +209,7 @@ function photoSrc(p: PublicCourse['photos'][number], i: number): string {
           </div>
         </dl>
         <ul v-if="badges.length" class="words" :aria-label="t.course.badgesLabel">
-          <li v-for="b in badges" :key="b">{{ b }}</li>
+          <li v-for="b in badges" :key="b" class="pill info"><span class="dot" aria-hidden="true" /><span>{{ b }}</span></li>
         </ul>
       </section>
 
@@ -305,7 +304,6 @@ function photoSrc(p: PublicCourse['photos'][number], i: number): string {
 
       <section v-if="c.providerContact && (c.providerContact.phone || c.providerContact.email)" class="block" aria-labelledby="contact-title">
         <h2 id="contact-title">{{ t.course.contact }}</h2>
-        <p class="muted">{{ t.course.contactPublic }}</p>
         <dl class="facts">
           <div v-if="c.providerContact.phone" class="fact">
             <dt>{{ t.course.phone }}</dt>
@@ -324,29 +322,32 @@ function photoSrc(p: PublicCourse['photos'][number], i: number): string {
 <style scoped>
 .course { padding-bottom: var(--s6); }
 .head { margin-bottom: var(--s5); }
-.by { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s2); margin: 0 0 var(--s3); }
+.by { margin: 0 0 var(--s3); }
 .provider { display: inline-flex; align-items: center; min-height: var(--target); font-weight: 700; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
-.closed { margin: var(--s3) 0 0; font-weight: 600; }
-.block { margin-bottom: var(--s5); padding-top: var(--s3); border-top: 1px solid var(--line); }
+.closed { margin: var(--s3) 0 0; }
+.gallery-block { margin-bottom: var(--s4); }
+.block { margin-bottom: var(--s4); padding: var(--s5); background: var(--surface); border-radius: var(--radius-card); }
+.block h2 { margin-bottom: var(--s3); }
 .block h3 { margin-top: var(--s4); }
 .text { white-space: pre-line; overflow-wrap: anywhere; }
 .facts { margin: 0; }
 .fact { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: var(--s3); padding: var(--s1) 0; }
 .fact dt { color: var(--muted); }
 .fact dd { margin: 0; }
-.words { list-style: none; display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); margin: var(--s3) 0 0; padding: 0; font-weight: 600; }
+.words { list-style: none; display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s3) 0 0; padding: 0; }
 .lessons, .plain { list-style: none; margin: 0 0 var(--s2); padding: 0; }
 .lessons li { display: flex; gap: var(--s4); padding: var(--s1) 0; }
 .lessons strong { min-width: 7rem; }
-.bigprice { margin-bottom: var(--s2); }
+.bigprice { margin-bottom: var(--s2); text-align: start; }
+.bigprice :deep(.line) { justify-content: flex-start; }
 .stop { display: flex; flex-wrap: wrap; gap: 0 var(--s4); padding: var(--s1) 0; }
 .access { display: flex; gap: var(--s4); padding: var(--s1) 0; }
 .tap { display: inline-flex; align-items: center; min-height: var(--target); }
 .gallery { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s3); }
 .gallery li { flex: 0 1 calc(50% - var(--s3)); min-width: 0; }
 .gallery li.first { flex-basis: 100%; }
-.gallery img { display: block; width: 100%; height: auto; border-radius: var(--radius); background: var(--sunk); }
+.gallery img { display: block; width: 100%; height: auto; border-radius: var(--radius-card); background: var(--sunk); }
 .gallery.small li { flex-basis: calc(50% - var(--s3)); }
-@media (max-width: 599px) { .fact { grid-template-columns: 1fr; gap: 0; } }
+@media (max-width: 599px) { .fact { grid-template-columns: 1fr; gap: 0; } .block { padding: var(--s4); } }
 </style>

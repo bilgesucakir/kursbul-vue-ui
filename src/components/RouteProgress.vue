@@ -12,7 +12,7 @@ import { t } from '@/i18n'
 
 <style scoped>
 .progress { position: fixed; inset: 0 0 auto 0; height: var(--bar); z-index: 20; overflow: hidden; opacity: 0; animation: show 0s 0.2s forwards; }
-.progress-bar { height: 100%; width: 40%; background: var(--primary); }
+.progress-bar { height: 100%; width: 40%; background: var(--primary); border-radius: var(--radius-pill); }
 @keyframes show { to { opacity: 1; } }
 @media (prefers-reduced-motion: no-preference) {
   .progress-bar { animation: slide 1.1s ease-in-out infinite; }

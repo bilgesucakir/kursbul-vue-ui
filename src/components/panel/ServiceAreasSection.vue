@@ -71,7 +71,7 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <section aria-labelledby="areas-title" class="areas">
+  <section aria-labelledby="areas-title" class="areas surface">
     <h2 id="areas-title">{{ t.provider.info.serviceAreas }}</h2>
     <p class="muted">{{ t.provider.info.serviceAreasIntro }}</p>
 
@@ -108,8 +108,9 @@ async function save(): Promise<void> {
 </template>
 
 <style scoped>
-.areas { margin-top: var(--s6); }
-.rows { list-style: none; margin: 0 0 var(--s4); padding: 0; border-top: 1px solid var(--line); }
-.row { display: flex; align-items: center; gap: var(--s3); padding: var(--s2) 0; border-bottom: 1px solid var(--line); }
+.areas { margin-top: var(--s5); max-width: var(--w-form); }
+.rows { list-style: none; margin: 0 0 var(--s4); padding: 0; }
+.row { display: flex; align-items: center; gap: var(--s3); padding: var(--s2) var(--s3); border-radius: var(--radius); }
+.row:hover { background: var(--sunk); }
 .grow { flex: 1; }
 </style>

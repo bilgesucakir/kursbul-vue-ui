@@ -40,16 +40,16 @@ watch(value, (v) => (model.value = v))
 <template>
   <fieldset class="field date-select" :aria-describedby="describedBy">
     <legend>{{ label ?? t.common.birthDate }}</legend>
-    <div class="row">
-      <select v-model="day" :aria-label="t.date.day" autocomplete="bday-day" required :aria-invalid="invalidDay || undefined">
+    <div class="pair row">
+      <select v-model="day" class="w-day" :aria-label="t.date.day" autocomplete="bday-day" required :aria-invalid="invalidDay || undefined">
         <option value="" disabled>{{ t.date.day }}</option>
         <option v-for="d in days" :key="d" :value="d">{{ d }}</option>
       </select>
-      <select v-model="month" :aria-label="t.date.month" autocomplete="bday-month" required>
+      <select v-model="month" class="w-month" :aria-label="t.date.month" autocomplete="bday-month" required>
         <option value="" disabled>{{ t.date.month }}</option>
         <option v-for="(name, i) in t.date.months" :key="name" :value="i + 1">{{ name }}</option>
       </select>
-      <select v-model="year" :aria-label="t.date.year" autocomplete="bday-year" required>
+      <select v-model="year" class="w-year" :aria-label="t.date.year" autocomplete="bday-year" required>
         <option value="" disabled>{{ t.date.year }}</option>
         <option v-for="y in years" :key="y" :value="y">{{ y }}</option>
       </select>
@@ -64,5 +64,9 @@ watch(value, (v) => (model.value = v))
 .date-select { border: 0; padding: 0; margin: 0 0 var(--s4); min-width: 0; }
 .date-select legend { font-weight: 600; margin-bottom: var(--s1); padding: 0; }
 .hint-text { margin: var(--s1) 0 0; font-size: var(--fs-small); color: var(--muted); }
-.row { display: grid; grid-template-columns: 1fr 1.6fr 1.2fr; gap: var(--s2); }
+/* Day and year are short, the month name needs more room; on a phone they share the line */
+.row { flex-wrap: nowrap; }
+.w-day { flex: 0 1 var(--w-field-num); min-width: 0; }
+.w-month { flex: 1 1 var(--w-field-short); min-width: 0; max-width: var(--w-field-short); }
+.w-year { flex: 0 1 var(--w-field-money); min-width: 0; }
 </style>

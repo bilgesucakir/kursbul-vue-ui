@@ -32,7 +32,7 @@ watch(() => [props.providerId, props.courseId, props.reloadKey], load)
 </script>
 
 <template>
-  <section aria-labelledby="course-students">
+  <section aria-labelledby="course-students" class="surface">
     <h2 id="course-students">{{ t.students.course.studentsTitle }}</h2>
     <SkeletonRows v-if="state === 'loading'" :rows="2" />
     <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
@@ -53,7 +53,10 @@ watch(() => [props.providerId, props.courseId, props.reloadKey], load)
 </template>
 
 <style scoped>
-.list { list-style: none; margin: 0 0 var(--s3); padding: 0; border-top: 1px solid var(--line); }
-.list li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s1) var(--s4); padding: var(--s3) 0; border-bottom: 1px solid var(--line); }
-.name { font-size: var(--fs-item); font-weight: 600; overflow-wrap: anywhere; }
+section { margin-bottom: var(--s4); }
+section h2 { margin-bottom: var(--s3); }
+.list { list-style: none; margin: 0 0 var(--s3); padding: 0; display: grid; gap: var(--s1); }
+.list li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s1) var(--s4); padding: var(--s2) var(--s3); border-radius: var(--radius); }
+.list li:hover { background: var(--sunk); }
+.name { font-size: var(--fs-item); font-weight: var(--fw-label); overflow-wrap: anywhere; }
 </style>

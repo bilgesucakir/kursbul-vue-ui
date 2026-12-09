@@ -41,12 +41,12 @@ function toggleDisability(type: DisabilityType, on: boolean): void {
 <template>
   <form id="course-form" class="course-form" novalidate @submit.prevent="save">
     <fieldset class="bare" :disabled="readOnly">
-      <section aria-labelledby="sec-basics">
+      <section aria-labelledby="sec-basics" class="surface">
         <h2 id="sec-basics">{{ t.courses.section.basics }}</h2>
         <FormField :label="t.courses.name" :error="errors.name" v-slot="f">
           <input :id="f.id" v-model="form.name" type="text" required :maxlength="LIMITS.name" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
         </FormField>
-        <FormField :label="t.courses.type" :error="errors.type" v-slot="f">
+        <FormField :label="t.courses.type" width="short" :error="errors.type" v-slot="f">
           <select
             :id="f.id"
             :value="form.type"
@@ -58,7 +58,7 @@ function toggleDisability(type: DisabilityType, on: boolean): void {
             <option v-for="c in COURSE_TYPES" :key="c" :value="c">{{ t.courses.types[c] }}</option>
           </select>
         </FormField>
-        <FormField :label="t.courses.lessonFormat" :error="errors.lessonFormat" v-slot="f">
+        <FormField :label="t.courses.lessonFormat" width="short" :error="errors.lessonFormat" v-slot="f">
           <select :id="f.id" v-model="form.lessonFormat" :aria-describedby="f.describedby" :aria-invalid="f.invalid">
             <option value="">{{ t.provider.choose }}</option>
             <option v-for="c in LESSON_FORMATS" :key="c" :value="c">{{ t.courses.formats[c] }}</option>
@@ -69,14 +69,14 @@ function toggleDisability(type: DisabilityType, on: boolean): void {
         </FormField>
       </section>
 
-      <section aria-labelledby="sec-branch">
+      <section aria-labelledby="sec-branch" class="surface">
         <h2 id="sec-branch">{{ t.courses.section.branch }}</h2>
         <BranchPicker :form="form" :errors="errors" />
       </section>
 
-      <section aria-labelledby="sec-place">
+      <section aria-labelledby="sec-place" class="surface">
         <h2 id="sec-place">{{ t.courses.section.place }}</h2>
-        <FormField :label="t.courses.place" :error="errors.locationMode" v-slot="f">
+        <FormField :label="t.courses.place" width="short" :error="errors.locationMode" v-slot="f">
           <select :id="f.id" v-model="form.locationMode" :aria-describedby="f.describedby" :aria-invalid="f.invalid" @change="form.locationId = ''">
             <option value="">{{ t.provider.choose }}</option>
             <option v-for="m in modes" :key="m" :value="m">{{ t.courses.placeModes[m] }}</option>
@@ -98,27 +98,26 @@ function toggleDisability(type: DisabilityType, on: boolean): void {
         <p v-else-if="errors.location" class="field-error" role="alert">{{ errors.location }}</p>
       </section>
 
-      <section aria-labelledby="sec-who">
+      <section aria-labelledby="sec-who" class="surface">
         <h2 id="sec-who">{{ t.courses.section.who }}</h2>
-        <FormField v-if="sports" :label="t.courses.gender" :error="errors.gender" v-slot="f">
+        <FormField v-if="sports" :label="t.courses.gender" width="short" :error="errors.gender" v-slot="f">
           <select :id="f.id" v-model="form.gender" :aria-describedby="f.describedby" :aria-invalid="f.invalid">
             <option v-for="g in GENDERS" :key="g" :value="g">{{ t.courses.genders[g] }}</option>
           </select>
         </FormField>
 
         <template v-if="grades">
-          <label class="check">
-            <input v-model="form.allGradeLevels" type="checkbox" />
-            <span>{{ t.courses.allGrades }}</span>
-          </label>
-          <div v-if="!form.allGradeLevels" class="pair">
-            <FormField :label="t.courses.gradeMin" :error="errors.grades" v-slot="f">
+          <div class="checks">
+            <label class="check"><input v-model="form.allGradeLevels" type="checkbox" /><span>{{ t.courses.allGrades }}</span></label>
+          </div>
+          <div v-if="!form.allGradeLevels" class="field-row">
+            <FormField :label="t.courses.gradeMin" width="short" :error="errors.grades" v-slot="f">
               <select :id="f.id" v-model="form.gradeMin" :aria-describedby="f.describedby" :aria-invalid="f.invalid">
                 <option value="">{{ t.provider.choose }}</option>
                 <option v-for="g in GRADE_VALUES" :key="g" :value="String(g)">{{ t.courses.grade(g) }}</option>
               </select>
             </FormField>
-            <FormField :label="t.courses.gradeMax" v-slot="f">
+            <FormField :label="t.courses.gradeMax" width="short" v-slot="f">
               <select :id="f.id" v-model="form.gradeMax" :aria-invalid="errors.grades ? 'true' : undefined">
                 <option value="">{{ t.provider.choose }}</option>
                 <option v-for="g in GRADE_VALUES" :key="g" :value="String(g)">{{ t.courses.grade(g) }}</option>
@@ -128,51 +127,42 @@ function toggleDisability(type: DisabilityType, on: boolean): void {
           <p v-else-if="errors.grades" class="field-error" role="alert">{{ errors.grades }}</p>
         </template>
         <template v-else-if="form.type">
-          <div class="pair">
-            <FormField :label="t.courses.ageMin" :error="errors.age" v-slot="f">
+          <div class="field-row">
+            <FormField :label="t.courses.ageMin" width="num" :error="errors.age" v-slot="f">
               <input :id="f.id" v-model="form.ageMin" type="text" inputmode="numeric" maxlength="3" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
             </FormField>
-            <FormField :label="t.courses.ageMax" optional v-slot="f">
+            <FormField :label="t.courses.ageMax" width="num" optional v-slot="f">
               <input :id="f.id" v-model="form.ageMax" type="text" inputmode="numeric" maxlength="3" :aria-invalid="errors.age ? 'true' : undefined" />
             </FormField>
           </div>
-          <p class="muted hint-line">{{ t.courses.ageMaxHint }}</p>
         </template>
 
-        <FormField :label="t.courses.level" optional v-slot="f">
+        <FormField :label="t.courses.level" width="short" optional v-slot="f">
           <select :id="f.id" v-model="form.level">
             <option value="">{{ t.provider.choose }}</option>
             <option v-for="l in LEVELS" :key="l" :value="l">{{ t.courses.levels[l] }}</option>
           </select>
         </FormField>
 
-        <label class="check">
-          <input v-model="form.freeTrial" type="checkbox" />
-          <span>{{ t.courses.freeTrial }}</span>
-        </label>
+        <div class="checks">
+          <label class="check"><input v-model="form.freeTrial" type="checkbox" /><span>{{ t.courses.freeTrial }}</span></label>
+          <template v-if="sports">
+            <label class="check"><input v-model="form.tryoutRequired" type="checkbox" /><span>{{ t.courses.tryout }}</span></label>
+            <label class="check"><input v-model="form.para" type="checkbox" /><span>{{ t.courses.para }}</span></label>
+            <label class="check"><input v-model="form.healthReportRequired" type="checkbox" aria-describedby="health-report-hint" /><span>{{ t.courses.healthReport }}</span></label>
+          </template>
+        </div>
         <template v-if="sports">
-          <label class="check">
-            <input v-model="form.tryoutRequired" type="checkbox" />
-            <span>{{ t.courses.tryout }}</span>
-          </label>
           <p v-if="errors.tryoutRequired" class="field-error" role="alert">{{ errors.tryoutRequired }}</p>
-          <label class="check">
-            <input v-model="form.para" type="checkbox" />
-            <span>{{ t.courses.para }}</span>
-          </label>
           <p v-if="errors.para" class="field-error" role="alert">{{ errors.para }}</p>
-          <label class="check">
-            <input v-model="form.healthReportRequired" type="checkbox" aria-describedby="health-report-hint" />
-            <span>{{ t.courses.healthReport }}</span>
-          </label>
           <p id="health-report-hint" class="muted hint-line">{{ t.courses.healthReportHint }}</p>
           <p v-if="errors.healthReportRequired" class="field-error" role="alert">{{ errors.healthReportRequired }}</p>
         </template>
       </section>
 
-      <section aria-labelledby="sec-access">
+      <section aria-labelledby="sec-access" class="surface">
         <h2 id="sec-access">{{ t.courses.section.access }}</h2>
-        <FormField :label="t.courses.approach" :error="errors.disabilityApproach" v-slot="f">
+        <FormField :label="t.courses.approach" width="short" :error="errors.disabilityApproach" v-slot="f">
           <select :id="f.id" v-model="form.disabilityApproach" :aria-describedby="f.describedby" :aria-invalid="f.invalid">
             <option value="">{{ t.provider.choose }}</option>
             <option v-for="a in APPROACHES" :key="a" :value="a">{{ t.courses.approaches[a] }}</option>
@@ -181,10 +171,12 @@ function toggleDisability(type: DisabilityType, on: boolean): void {
         <template v-if="form.disabilityApproach && form.disabilityApproach !== 'STANDARD'">
           <fieldset class="group" tabindex="-1" :aria-invalid="errors.disabilityTypes ? 'true' : undefined">
             <legend>{{ t.courses.disabilityTypes }}</legend>
-            <label v-for="type in COURSE_DISABILITY_TYPES" :key="type" class="check">
-              <input type="checkbox" :checked="form.disabilityTypes.includes(type)" @change="toggleDisability(type, ($event.target as HTMLInputElement).checked)" />
-              <span>{{ t.provider.info.disabilityTypeLabels[type] }}</span>
-            </label>
+            <div class="chips">
+              <label v-for="type in COURSE_DISABILITY_TYPES" :key="type" class="chip">
+                <input type="checkbox" :checked="form.disabilityTypes.includes(type)" @change="toggleDisability(type, ($event.target as HTMLInputElement).checked)" />
+                <span>{{ t.provider.info.disabilityTypeLabels[type] }}</span>
+              </label>
+            </div>
             <p v-if="errors.disabilityTypes" class="field-error" role="alert">{{ errors.disabilityTypes }}</p>
           </fieldset>
           <FormField v-if="form.disabilityTypes.includes('OTHER')" :label="t.provider.info.disabilityOther" :error="errors.disabilityOtherText" v-slot="f">
@@ -192,21 +184,20 @@ function toggleDisability(type: DisabilityType, on: boolean): void {
           </FormField>
         </template>
         <p v-else-if="errors.disabilityTypes" class="field-error" role="alert">{{ errors.disabilityTypes }}</p>
-        <FormField :label="t.courses.adaptations" :hint="t.courses.adaptationsHint" :error="errors.adaptationsText" optional v-slot="f">
+        <FormField :label="t.courses.adaptations" :error="errors.adaptationsText" optional v-slot="f">
           <textarea :id="f.id" v-model="form.adaptationsText" rows="3" :maxlength="LIMITS.adaptations" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
         </FormField>
-        <label class="check">
-          <input v-model="form.companionAllowed" type="checkbox" />
-          <span>{{ t.courses.companion }}</span>
-        </label>
+        <div class="checks">
+          <label class="check"><input v-model="form.companionAllowed" type="checkbox" /><span>{{ t.courses.companion }}</span></label>
+        </div>
         <FormField :label="t.courses.healthWarnings" :hint="t.courses.healthWarningsHint" :error="errors.healthWarnings" optional v-slot="f">
           <textarea :id="f.id" v-model="form.healthWarnings" rows="3" :maxlength="LIMITS.healthWarnings" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
         </FormField>
       </section>
 
-      <section aria-labelledby="sec-instructors">
+      <section aria-labelledby="sec-instructors" class="surface">
         <h2 id="sec-instructors">{{ t.courses.section.instructors }}</h2>
-        <FormField :label="t.courses.instructorCount" :error="errors.instructorCount" optional v-slot="f">
+        <FormField :label="t.courses.instructorCount" width="num" :error="errors.instructorCount" optional v-slot="f">
           <input :id="f.id" v-model="form.instructorCount" type="text" inputmode="numeric" maxlength="3" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
         </FormField>
         <FormField :label="t.courses.instructorNames" :error="errors.instructorNames" optional v-slot="f">
@@ -219,12 +210,14 @@ function toggleDisability(type: DisabilityType, on: boolean): void {
 
 <style scoped>
 .course-form { max-width: var(--w-form); }
-.course-form section { margin-bottom: var(--s6); }
+.course-form section { margin-bottom: var(--s4); }
+.course-form section h2 { margin-bottom: var(--s4); }
 .bare { border: 0; padding: 0; margin: 0; min-width: 0; }
-.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s4); }
-.group { border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s3) var(--s4); margin: 0 0 var(--s4); min-width: 0; }
-.group legend { font-weight: 600; padding-inline: var(--s1); }
+.field-row { margin-bottom: var(--s4); }
+.chips .chip { position: relative; white-space: normal; padding-block: var(--s1); }
+.group { border: 0; background: var(--sunk); border-radius: var(--radius-card); padding: var(--s3) var(--s4); margin: 0 0 var(--s4); min-width: 0; }
+.group legend { font-weight: var(--fw-label); padding: 0; float: left; width: 100%; margin-bottom: var(--s2); }
+.group legend + * { clear: both; }
 .hint-line { margin: calc(-1 * var(--s2)) 0 var(--s4); }
-.field-error { color: var(--error); font-weight: 600; font-size: var(--fs-small); margin: var(--s1) 0 var(--s3); }
-@media (max-width: 599px) { .pair { grid-template-columns: minmax(0, 1fr); } }
+.field-error { color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); margin: var(--s1) 0 var(--s3); }
 </style>

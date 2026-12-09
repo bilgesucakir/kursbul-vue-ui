@@ -241,7 +241,7 @@ async function confirmDelete(): Promise<void> {
     <NoticeBar :notice="notice" />
     <EquipmentPlanNotice v-if="showPlanNotice" />
 
-    <dl class="numbers" data-test="numbers">
+    <dl class="numbers surface" data-test="numbers">
       <div><dt>{{ t.equipment.numbers.total }}</dt><dd data-test="total">{{ item.totalQuantity }}</dd></div>
       <div><dt>{{ t.equipment.numbers.out }}</dt><dd data-test="out">{{ item.outQuantity }}</dd></div>
       <div><dt>{{ t.equipment.numbers.available }}</dt><dd data-test="available">{{ item.availableQuantity }}</dd></div>
@@ -256,12 +256,12 @@ async function confirmDelete(): Promise<void> {
 
     <section aria-labelledby="item-edit" class="block">
       <h2 id="item-edit">{{ t.equipment.item.editTitle }}</h2>
-      <form class="form" novalidate @submit.prevent="save">
+      <form class="form surface" novalidate @submit.prevent="save">
         <FormField :label="t.equipment.form.name" :error="errors.name" v-slot="f">
           <input :id="f.id" v-model="form.name" type="text" maxlength="200" autocomplete="off" :disabled="!canWrite" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="name" />
         </FormField>
         <FormField :label="t.equipment.form.note" optional :error="errors.note" v-slot="f">
-          <textarea :id="f.id" v-model="form.note" rows="3" :disabled="!canWrite" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="note" />
+          <textarea :id="f.id" v-model="form.note" rows="2" :disabled="!canWrite" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="note" />
         </FormField>
         <div v-if="canWrite" class="btn-row">
           <button type="submit" class="btn secondary" :disabled="busy !== null || !dirty" data-test="save">{{ busy === 'save' ? t.equipment.working : t.equipment.save }}</button>
@@ -276,6 +276,7 @@ async function confirmDelete(): Promise<void> {
       <ErrorState v-else-if="loansState === 'error'" :message="loansError" @retry="loadLoans" />
       <p v-else-if="loans.length === 0" class="muted" data-test="open-none">{{ t.equipment.item.openNone }}</p>
       <template v-else>
+        <div class="table-frame">
         <table class="rows">
           <caption class="visually-hidden">{{ t.equipment.item.openLabel }}</caption>
           <thead>
@@ -303,6 +304,7 @@ async function confirmDelete(): Promise<void> {
             </tr>
           </tbody>
         </table>
+        </div>
         <p v-if="loansTotal > loans.length" class="muted">{{ t.equipment.item.openMore }}</p>
       </template>
     </section>
@@ -313,6 +315,7 @@ async function confirmDelete(): Promise<void> {
       <ErrorState v-else-if="historyState === 'error'" :message="historyError" @retry="loadHistory" />
       <p v-else-if="lines.length === 0" class="muted" data-test="history-none">{{ t.equipment.item.historyNone }}</p>
       <template v-else>
+        <div class="table-frame">
         <table class="rows">
           <caption class="visually-hidden">{{ t.equipment.item.historyLabel }}</caption>
           <thead>
@@ -330,6 +333,7 @@ async function confirmDelete(): Promise<void> {
             </tr>
           </tbody>
         </table>
+        </div>
         <PagerNav :total-pages="historyPages" />
       </template>
     </section>
@@ -337,7 +341,6 @@ async function confirmDelete(): Promise<void> {
     <section v-if="canWrite" aria-labelledby="item-remove" class="block">
       <h2 id="item-remove">{{ t.equipment.item.removeTitle }}</h2>
       <p v-if="everGiven" class="hint" data-test="has-loans">{{ t.equipment.item.removeHasLoans }}</p>
-      <p v-else class="hint">{{ t.equipment.item.removeHint }}</p>
       <button v-if="canDelete" type="button" class="btn danger" :disabled="busy !== null" data-test="delete" @click="deleteOpen = true">{{ t.equipment.item.remove }}</button>
     </section>
 
@@ -356,10 +359,10 @@ async function confirmDelete(): Promise<void> {
 .head { margin-bottom: var(--s3); }
 .head .back { margin: 0 0 var(--s2); }
 .head h1 { margin: 0; overflow-wrap: anywhere; }
-.numbers { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s6); margin: 0 0 var(--s4); }
+.numbers { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s7); margin: 0 0 var(--s4); padding: var(--s4) var(--s5); }
 .numbers div { display: grid; gap: var(--s1); }
 .numbers dt { color: var(--muted); font-size: var(--fs-small); }
-.numbers dd { margin: 0; font-size: var(--fs-section); font-weight: 700; font-variant-numeric: tabular-nums; }
+.numbers dd { margin: 0; font-size: 1.5rem; font-weight: var(--fw-strong); font-variant-numeric: tabular-nums; }
 .actions { margin-bottom: var(--s6); }
 .none { display: inline-flex; align-items: center; min-height: var(--target); }
 .block { margin-bottom: var(--s6); }
@@ -367,18 +370,19 @@ async function confirmDelete(): Promise<void> {
 .block h2:focus { outline: none; }
 .form { max-width: var(--w-form); }
 .hint { margin: 0 0 var(--s3); color: var(--muted); }
-.rows { width: 100%; border-collapse: collapse; margin-bottom: var(--s3); }
-.rows th { text-align: start; font-size: var(--fs-small); font-weight: 400; color: var(--muted); background: var(--sunk); padding: var(--s2) var(--s3); }
-.rows td { padding: var(--s3); border-bottom: 1px solid var(--line); vertical-align: top; }
+.table-frame { margin-bottom: var(--s3); }
+.rows td { vertical-align: top; }
+.rows th.num { text-align: end; }
 .num { text-align: end; font-variant-numeric: tabular-nums; }
 .name, .what { min-width: 0; overflow-wrap: anywhere; }
+.rows td:not(.what):not(.name) { white-space: nowrap; }
 .link { font-weight: 600; }
-.overdue { display: flex; margin-top: var(--s1); }
+.overdue { display: inline-flex; margin-inline-start: var(--s2); }
 @media (max-width: 699px) {
   .rows thead { display: none; }
   .rows, .rows tbody, .rows tr, .rows td { display: block; }
-  .rows tr { border-bottom: 1px solid var(--line); padding: var(--s3) 0; }
-  .rows td { border: 0; padding: var(--s1) 0; }
+  .rows tr { padding: var(--s3) 0; }
+  .rows td, .rows td:not(.what):not(.name) { padding: var(--s1) var(--s3); white-space: normal; }
   .rows td.num { text-align: start; }
   .rows td[data-label]::before { content: attr(data-label) ': '; color: var(--muted); font-size: var(--fs-small); }
 }

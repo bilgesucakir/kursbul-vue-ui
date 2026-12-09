@@ -1,12 +1,11 @@
 <script setup lang="ts">
 /**
- * The branch filter: a closed section that loads the branches (doc 14) of the chosen course types, or of all five when none is chosen,
- * with a search box and checkboxes. The branches are read only when the section is opened.
+ * The branch filter: chips of the branches (doc 14) of the chosen course types, or of all five when none is chosen. The first few
+ * (and every chosen one) are shown; "+ N branş" opens the rest with a search box. Chosen branches always stay visible.
  */
 import { computed, ref, watch } from 'vue'
 import { referenceApi } from '@/api/reference'
 import type { Branch, CourseType } from '@/api/types'
-import FormField from '@/components/ui/FormField.vue'
 import { branchName, filterByName, sortByName } from '@/account/interests'
 import { lang, t } from '@/i18n'
 import { COURSE_TYPES } from '@/search/filters'
@@ -14,9 +13,10 @@ import { COURSE_TYPES } from '@/search/filters'
 const props = defineProps<{ types: CourseType[] | undefined; modelValue: number[] | undefined }>()
 const emit = defineEmits<{ 'update:modelValue': [ids: number[] | undefined] }>()
 
+const FEW = 8
 const MAX_SHOWN = 40
-const open = ref((props.modelValue?.length ?? 0) > 0)
-const state = ref<'idle' | 'loading' | 'ready' | 'error'>('idle')
+const expanded = ref(false)
+const state = ref<'loading' | 'ready' | 'error'>('loading')
 const branches = ref<Branch[]>([])
 const query = ref('')
 let token = 0
@@ -38,27 +38,18 @@ async function load(): Promise<void> {
   }
 }
 
-function onToggle(e: Event): void {
-  open.value = (e.target as HTMLDetailsElement).open
-  if (open.value && state.value === 'idle') void load()
-}
-
 // Choosing other types changes which branches exist.
-watch(
-  () => props.types?.join(','),
-  () => {
-    if (open.value) void load()
-  },
-)
-if (open.value) void load()
+watch(() => props.types?.join(','), () => void load())
+void load()
 
+const all = computed(() => sortByName(branches.value, lang.value))
 const shown = computed(() => {
-  const all = sortByName(branches.value, lang.value)
-  const matches = filterByName(all, query.value, lang.value)
-  const chosen = all.filter((b) => selected.value.includes(b.id))
-  const rest = matches.filter((b) => !selected.value.includes(b.id)).slice(0, MAX_SHOWN)
+  const chosen = all.value.filter((b) => selected.value.includes(b.id))
+  const pool = expanded.value ? filterByName(all.value, query.value, lang.value) : all.value
+  const rest = pool.filter((b) => !selected.value.includes(b.id)).slice(0, expanded.value ? MAX_SHOWN : Math.max(0, FEW - chosen.length))
   return [...chosen, ...rest]
 })
+const hiddenCount = computed(() => Math.max(0, all.value.length - shown.value.length))
 
 function tick(id: number, on: boolean): void {
   const set = new Set(selected.value)
@@ -70,38 +61,28 @@ function tick(id: number, on: boolean): void {
 </script>
 
 <template>
-  <details class="branch" :open="open" @toggle="onToggle">
-    <summary>
-      {{ t.search.group.branch }}
-      <span v-if="selected.length" class="count">{{ t.search.branchSelected(selected.length) }}</span>
-    </summary>
-    <div class="body">
-      <p v-if="state === 'loading'" class="muted" role="status">{{ t.search.branchLoading }}</p>
-      <p v-else-if="state === 'error'" class="muted" role="alert">{{ t.search.branchFailed }}</p>
-      <template v-else-if="state === 'ready'">
-        <FormField :label="t.search.branchSearch" v-slot="f">
-          <input :id="f.id" v-model="query" type="search" autocomplete="off" maxlength="60" />
-        </FormField>
-        <p v-if="shown.length === 0" class="muted">{{ t.search.branchNone }}</p>
-        <ul v-else class="list">
-          <li v-for="b in shown" :key="b.id">
-            <label class="check pick">
-              <input type="checkbox" :checked="selected.includes(b.id)" @change="tick(b.id, ($event.target as HTMLInputElement).checked)" />
-              <span>{{ branchName(b, lang) }}</span>
-            </label>
-          </li>
-        </ul>
-      </template>
-    </div>
-  </details>
+  <fieldset v-if="state !== 'ready' || all.length > 0" class="branch">
+    <legend>{{ t.search.group.branch }}</legend>
+    <p v-if="state === 'loading'" class="muted" role="status">{{ t.search.branchLoading }}</p>
+    <p v-else-if="state === 'error'" class="muted" role="alert">{{ t.search.branchFailed }}</p>
+    <template v-else>
+      <input v-if="expanded" v-model="query" type="search" class="find" autocomplete="off" maxlength="60" :aria-label="t.search.branchSearch" :placeholder="t.search.branchSearch" />
+      <p v-if="shown.length === 0" class="muted">{{ t.search.branchNone }}</p>
+      <div v-else class="chips">
+        <label v-for="b in shown" :key="b.id" class="chip">
+          <input type="checkbox" :checked="selected.includes(b.id)" @change="tick(b.id, ($event.target as HTMLInputElement).checked)" />
+          <span>{{ branchName(b, lang) }}</span>
+        </label>
+        <button v-if="!expanded && hiddenCount > 0" type="button" class="btn quiet small" @click="expanded = true">{{ t.search.branchMore(hiddenCount) }}</button>
+        <button v-else-if="expanded" type="button" class="btn quiet small" @click="((expanded = false), (query = ''))">{{ t.search.branchLess }}</button>
+      </div>
+    </template>
+  </fieldset>
 </template>
 
 <style scoped>
-.branch { margin: 0 0 var(--s4); }
-summary { cursor: pointer; font-weight: 700; min-height: var(--target); display: flex; align-items: center; gap: var(--s2); }
-.count { font-weight: 400; color: var(--muted); }
-.body { padding-top: var(--s2); }
-.list { list-style: none; margin: 0; padding: 0; max-height: 16rem; overflow: auto; }
-.pick { align-items: center; min-height: var(--target); margin-bottom: 0; }
-.pick input { margin-top: 0; }
+.branch { border: 0; padding: 0; margin: 0; min-width: 0; }
+.branch legend { padding: 0; font-weight: var(--fw-label); margin-bottom: var(--s2); }
+.chip { position: relative; }
+.find { width: 100%; margin-bottom: var(--s2); }
 </style>

@@ -31,12 +31,13 @@ const v = computed(() => priceView(props.price))
 </template>
 
 <style scoped>
+.price { text-align: end; }
 .price p { margin: 0; }
-.line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s2); }
-.old { color: var(--muted); }
-.now { font-size: var(--fs-item); }
-.unit { color: var(--muted); }
+.line { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: 0 var(--s2); }
+.old { color: var(--faint); font-size: var(--fs-small); }
+.now { font-size: var(--fs-item); font-weight: var(--fw-title); }
+.unit { color: var(--muted); font-size: var(--fs-small); }
 .note { font-size: var(--fs-small); }
-.discount { font-weight: 700; }
+.discount { font-weight: 700; color: var(--success); }
 .until { color: var(--muted); }
 </style>

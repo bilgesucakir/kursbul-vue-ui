@@ -94,7 +94,7 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
   </EmptyState>
   <template v-else>
     <ul class="rows" :aria-label="t.myApps.listLabel">
-      <li v-for="a in items" :key="a.id" class="row" data-test="row">
+      <li v-for="a in items" :key="a.id" class="row surface" data-test="row">
         <div class="main">
           <RouterLink :to="`/applications/${encodeURIComponent(a.id)}`" class="title" data-test="row-link">{{ a.courseName }}</RouterLink>
           <p class="line">{{ forWhom(a) }}</p>
@@ -112,10 +112,10 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
 </template>
 
 <style scoped>
-.rows { list-style: none; margin: var(--s3) 0 0; padding: 0; }
-.row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s2) var(--s5); padding: var(--s4) 0; border-bottom: 1px solid var(--line); }
+.rows { list-style: none; margin: var(--s3) 0 var(--s4); padding: 0; display: grid; gap: var(--s3); }
+.row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: var(--s2) var(--s5); padding: var(--s4) var(--s5); }
 .main { flex: 1 1 16rem; min-width: 0; }
-.side { flex: 0 1 18rem; min-width: 0; }
-.title { display: inline-flex; align-items: center; min-height: var(--target); font-size: var(--fs-item); font-weight: 600; overflow-wrap: anywhere; }
+.side { flex: 0 1 18rem; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1); }
+.title { display: inline-flex; align-items: center; min-height: var(--target); font-size: var(--fs-item); font-weight: var(--fw-label); overflow-wrap: anywhere; }
 .line { margin: 0; overflow-wrap: anywhere; }
 </style>

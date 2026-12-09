@@ -6,6 +6,7 @@
  */
 import { computed, useId } from 'vue'
 import FormField from '@/components/ui/FormField.vue'
+import TimeField from '@/components/ui/TimeField.vue'
 import { t } from '@/i18n'
 import type { ProviderErrors } from '@/panel/providerForm'
 import { changeMode, HOURS_MODES, hoursSummary, hoursToRequest, startHours, validateHours } from '@/panel/workingHours'
@@ -18,6 +19,10 @@ const props = defineProps<{
   saved: boolean
   disabled?: boolean
 }>()
+
+/** The first and last time in the list: shops open early and some close late, so a wider list than the picker's default. */
+const FIRST = '05:00'
+const LAST = '23:30'
 
 const uid = useId()
 const apiError = computed(() => props.errors.hours)
@@ -52,27 +57,22 @@ function tick(i: number, on: boolean): void {
     <template v-else>
       <fieldset class="modes">
         <legend>{{ t.provider.hours.days }}</legend>
-        <label v-for="m in HOURS_MODES" :key="m" class="check">
-          <input type="radio" :name="`${uid}-mode`" :value="m" :checked="hours.mode === m" :disabled="disabled" @change="pick(m)" />
-          <span>{{ t.provider.hours.modes[m] }}</span>
-        </label>
+        <div class="chips">
+          <label v-for="m in HOURS_MODES" :key="m" class="chip">
+            <input type="radio" :name="`${uid}-mode`" :value="m" :checked="hours.mode === m" :disabled="disabled" @change="pick(m)" />
+            <span>{{ t.provider.hours.modes[m] }}</span>
+          </label>
+        </div>
       </fieldset>
 
       <fieldset v-if="hours.mode !== 'CUSTOM'" class="range">
         <legend>{{ t.provider.hours.rangeDays[hours.mode] }}</legend>
-        <div class="pair">
-          <FormField :label="t.provider.hours.opens" v-slot="f">
-            <input :id="f.id" v-model="hours.range.opensAt" type="time" :disabled="disabled" :aria-invalid="errors['hours.range'] ? 'true' : undefined" />
+        <div class="field-row">
+          <FormField :label="t.provider.hours.opens" width="time" v-slot="f">
+            <TimeField v-model="hours.range.opensAt" :id="f.id" :disabled="disabled" :invalid="!!errors['hours.range']" :min="FIRST" :max="LAST" />
           </FormField>
-          <FormField :label="t.provider.hours.closes" :error="errors['hours.range']" v-slot="f">
-            <input
-              :id="f.id"
-              v-model="hours.range.closesAt"
-              type="time"
-              :disabled="disabled"
-              :aria-describedby="f.describedby"
-              :aria-invalid="f.invalid"
-            />
+          <FormField :label="t.provider.hours.closes" :error="errors['hours.range']" width="time" v-slot="f">
+            <TimeField v-model="hours.range.closesAt" :id="f.id" :disabled="disabled" :describedby="f.describedby" :invalid="!!f.invalid" :min="FIRST" :max="LAST" />
           </FormField>
         </div>
       </fieldset>
@@ -80,30 +80,31 @@ function tick(i: number, on: boolean): void {
       <div v-else class="days">
         <div v-for="(d, i) in hours.days" :key="i" class="day" role="group" :aria-labelledby="`${uid}-day-${i}`">
           <div class="day-row">
-            <span :id="`${uid}-day-${i}`" class="day-name">{{ t.courses.days[i] }}</span>
-            <label class="check day-open">
+            <label class="chip day-chip">
               <input type="checkbox" :checked="d.open" :disabled="disabled" @change="tick(i, ($event.target as HTMLInputElement).checked)" />
-              <span>{{ t.provider.hours.open }}</span>
+              <span :id="`${uid}-day-${i}`">{{ t.courses.days[i] }}</span>
             </label>
             <div v-if="d.open" class="day-times">
               <label class="visually-hidden" :for="`${uid}-o-${i}`">{{ t.provider.hours.dayOpens(t.courses.days[i]!) }}</label>
-              <input
-                :id="`${uid}-o-${i}`"
+              <TimeField
                 v-model="d.opensAt"
-                type="time"
+                :id="`${uid}-o-${i}`"
                 :disabled="disabled"
-                :aria-describedby="errors[`hours.day.${i}`] ? `${uid}-e-${i}` : undefined"
-                :aria-invalid="errors[`hours.day.${i}`] ? 'true' : undefined"
+                :min="FIRST"
+                :max="LAST"
+                :describedby="errors[`hours.day.${i}`] ? `${uid}-e-${i}` : undefined"
+                :invalid="!!errors[`hours.day.${i}`]"
               />
-              <span aria-hidden="true">–</span>
+              <span aria-hidden="true" class="dash">–</span>
               <label class="visually-hidden" :for="`${uid}-c-${i}`">{{ t.provider.hours.dayCloses(t.courses.days[i]!) }}</label>
-              <input
-                :id="`${uid}-c-${i}`"
+              <TimeField
                 v-model="d.closesAt"
-                type="time"
+                :id="`${uid}-c-${i}`"
                 :disabled="disabled"
-                :aria-describedby="errors[`hours.day.${i}`] ? `${uid}-e-${i}` : undefined"
-                :aria-invalid="errors[`hours.day.${i}`] ? 'true' : undefined"
+                :min="FIRST"
+                :max="LAST"
+                :describedby="errors[`hours.day.${i}`] ? `${uid}-e-${i}` : undefined"
+                :invalid="!!errors[`hours.day.${i}`]"
               />
             </div>
             <span v-else class="muted day-times">{{ t.provider.hours.closed }}</span>
@@ -131,28 +132,20 @@ function tick(i: number, on: boolean): void {
 
 <style scoped>
 .hours { border: 0; padding: 0; margin: 0 0 var(--s4); min-width: 0; }
-.hours > legend { font-weight: 600; padding: 0; margin-bottom: var(--s2); }
+.hours > legend { font-weight: var(--fw-label); padding: 0; margin-bottom: var(--s2); }
 .none { margin: 0 0 var(--s3); }
 .modes, .range { border: 0; padding: 0; margin: 0 0 var(--s3); min-width: 0; }
-.modes { display: flex; flex-wrap: wrap; gap: 0 var(--s5); }
-.modes legend, .range legend { font-weight: 600; padding: 0; margin-bottom: var(--s1); }
-.modes .check { align-items: center; min-height: var(--target); margin-bottom: 0; }
-.modes .check input { margin-top: 0; }
-.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s4); }
-.days { margin: 0 0 var(--s3); }
-.day { border-top: 1px solid var(--line); padding: var(--s2) 0; }
-.day:last-child { border-bottom: 1px solid var(--line); }
-.day-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s4); }
-.day-name { flex: 1 1 30%; min-width: 0; }
-.day-open { flex: none; margin: 0; align-items: center; min-height: var(--target); }
-.day-open input { margin-top: 0; }
-.day-times { flex: 2 1 50%; min-width: 0; display: flex; align-items: center; gap: var(--s2); }
-.day-times input { flex: 1 1 0; min-width: 0; }
+.modes legend, .range legend { font-weight: var(--fw-label); padding: 0; margin-bottom: var(--s2); }
+.range .field-row { margin-bottom: var(--s2); }
+.days { display: grid; gap: var(--s2); margin: 0 0 var(--s3); }
+.day-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); }
+.day-chip { flex: none; min-width: 6.5rem; justify-content: center; }
+.day-times { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
+.day-times .dash { color: var(--faint); }
 .holidays { margin: 0 0 var(--s3); align-items: center; min-height: var(--target); }
 .holidays input { margin-top: 0; }
-.preview { background: var(--sunk); border-radius: var(--radius); padding: var(--s3) var(--s4); margin: 0 0 var(--s3); }
+.preview { background: var(--sunk); border-radius: var(--radius-card); padding: var(--s3) var(--s4); margin: 0 0 var(--s3); }
 .preview p { margin: 0; }
-.preview .preview-label { font-weight: 600; margin-bottom: var(--s1); }
+.preview .preview-label { font-weight: var(--fw-label); margin-bottom: var(--s1); }
 .field-error { color: var(--error); font-weight: 600; font-size: var(--fs-small); margin: var(--s1) 0 var(--s3); }
-@media (max-width: 599px) { .day-times { flex: 1 1 100%; } }
 </style>

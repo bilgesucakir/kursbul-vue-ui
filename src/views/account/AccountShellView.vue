@@ -66,5 +66,8 @@ watch(() => route.path, () => (notice.value = null))
 </template>
 
 <style scoped>
-.account-area :deep(form) { max-width: var(--w-form); } /* fields stay a readable width inside the page column */
+/* Each section is its own surface, separated by space; they keep a form's width */
+.account-area :deep(.panel) { max-width: var(--w-form); margin-bottom: var(--s5); }
+.account-area :deep(.panel h2) { margin-bottom: var(--s4); }
+.account-area :deep(.panel p) { margin-top: 0; }
 </style>

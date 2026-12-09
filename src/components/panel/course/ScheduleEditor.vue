@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** The weekly schedule: one row per lesson (day, start, end), 1 to 21 rows (API doc 16). */
 import FormField from '@/components/ui/FormField.vue'
+import TimeField from '@/components/ui/TimeField.vue'
 import { t } from '@/i18n'
 import { emptySlot, LIMITS, WEEK_DAYS } from '@/panel/courseForm'
 import type { CourseErrors, CourseForm } from '@/panel/courseForm'
@@ -20,27 +21,20 @@ function remove(i: number): void {
 </script>
 
 <template>
-  <p class="muted">{{ t.courses.slotsIntro }}</p>
   <p v-if="errors.slots" class="field-error" role="alert">{{ errors.slots }}</p>
   <fieldset v-for="(s, i) in form.slots" :key="s.key" class="slot">
     <legend>{{ t.courses.slot(i + 1) }}</legend>
-    <div class="slot-grid">
-      <FormField :label="t.courses.day" v-slot="f">
+    <div class="field-row slot-grid">
+      <FormField :label="t.courses.day" width="short" v-slot="f">
         <select :id="f.id" v-model="s.day">
           <option v-for="d in WEEK_DAYS" :key="d" :value="String(d)">{{ t.courses.days[d - 1] }}</option>
         </select>
       </FormField>
-      <FormField :label="t.courses.start" v-slot="f">
-        <input :id="f.id" v-model="s.start" type="time" :aria-invalid="errors[`slot.${i}`] ? 'true' : undefined" />
+      <FormField :label="t.courses.start" width="time" v-slot="f">
+        <TimeField v-model="s.start" :id="f.id" :invalid="!!errors[`slot.${i}`]" />
       </FormField>
-      <FormField :label="t.courses.end" :error="errors[`slot.${i}`]" v-slot="f">
-        <input
-          :id="f.id"
-          v-model="s.end"
-          type="time"
-          :aria-describedby="f.describedby"
-          :aria-invalid="f.invalid"
-        />
+      <FormField :label="t.courses.end" :error="errors[`slot.${i}`]" width="time" v-slot="f">
+        <TimeField v-model="s.end" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" />
       </FormField>
     </div>
     <button type="button" class="btn quiet small" :disabled="form.slots.length <= 1" @click="remove(i)">
@@ -51,9 +45,10 @@ function remove(i: number): void {
 </template>
 
 <style scoped>
-.slot { border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s3) var(--s4); margin: 0 0 var(--s3); min-width: 0; }
-.slot legend { font-weight: 600; padding-inline: var(--s1); }
-.slot-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 var(--s4); }
-.field-error { color: var(--error); font-weight: 600; font-size: var(--fs-small); margin: 0 0 var(--s3); }
-@media (max-width: 599px) { .slot-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .slot-grid > :first-child { grid-column: 1 / -1; } }
+/* no tinted box: filled fields would disappear on it; space separates the lessons */
+.slot { border: 0; padding: 0; margin: 0 0 var(--s5); min-width: 0; }
+.slot legend { font-weight: var(--fw-label); padding: 0; float: left; width: 100%; margin-bottom: var(--s2); }
+.slot legend + * { clear: both; }
+.slot-grid { margin-bottom: var(--s2); }
+.field-error { color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); margin: 0 0 var(--s3); }
 </style>

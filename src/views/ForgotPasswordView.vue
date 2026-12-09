@@ -50,13 +50,12 @@ async function confirm(): Promise<void> {
     <PageMessage kind="success" :message="info" />
 
     <form v-if="step === 'request'" @submit.prevent="request">
-      <p>{{ t.forgot.requestIntro }}</p>
       <label class="field">
         <span>{{ t.common.email }}</span>
         <input v-model="email" type="email" autocomplete="username" required />
       </label>
       <button class="btn block" type="submit" :disabled="busy">{{ t.forgot.requestSubmit }}</button>
-      <button class="btn secondary block" type="button" @click="step = 'confirm'">{{ t.forgot.confirmTitle }}</button>
+      <button class="btn quiet block" type="button" @click="step = 'confirm'">{{ t.forgot.confirmTitle }}</button>
     </form>
 
     <form v-else-if="step === 'confirm'" @submit.prevent="confirm">

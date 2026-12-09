@@ -52,7 +52,7 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
 </script>
 
 <template>
-  <section aria-labelledby="stu-dues" class="block" data-test="dues-history">
+  <section aria-labelledby="stu-dues" class="block surface" data-test="dues-history">
     <h2 id="stu-dues">{{ t.dues.history.title }}</h2>
     <p class="muted">{{ t.dues.history.intro }}</p>
     <SkeletonRows v-if="state === 'loading'" :rows="2" />
@@ -78,14 +78,15 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
 </template>
 
 <style scoped>
-.block { margin-bottom: var(--s6); }
-.block h2 { font-size: var(--fs-item); }
-.rows { list-style: none; margin: 0 0 var(--s3); padding: 0; border-top: 1px solid var(--line); }
-.rows li { padding: var(--s3) 0; border-bottom: 1px solid var(--line); }
+.block { margin-bottom: var(--s4); }
+.block h2 { margin-bottom: var(--s3); }
+.rows { list-style: none; margin: 0 0 var(--s3); padding: 0; display: grid; gap: var(--s1); }
+.rows li { padding: var(--s3) var(--s4); border-radius: var(--radius); }
+.rows li:hover { background: var(--sunk); }
 .rows li.cancelled .what, .rows li.cancelled .period, .rows li.cancelled .amount { color: var(--muted); }
 .line { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s4); }
-.what { font-weight: 600; overflow-wrap: anywhere; }
-.period { font-weight: 600; }
+.what { font-weight: var(--fw-label); overflow-wrap: anywhere; }
+.period { font-weight: var(--fw-label); }
 .meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s4); margin: var(--s1) 0 0; }
-.amount { font-weight: 600; }
+.amount { font-weight: var(--fw-label); }
 </style>

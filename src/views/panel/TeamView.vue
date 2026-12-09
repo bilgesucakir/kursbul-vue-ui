@@ -195,57 +195,66 @@ async function confirmRemove(): Promise<void> {
     <SkeletonRows v-if="status === 'loading'" :rows="3" />
     <ErrorState v-else-if="status === 'error'" :message="loadError" @retry="load" />
     <template v-else>
-      <p v-if="limitText" class="limit" data-test="limit">{{ limitText }}</p>
+      <p v-if="limitText" class="muted limit" data-test="limit">{{ limitText }}</p>
       <p v-if="limit.full" class="alert warning" role="note">{{ t.provider.team.full }}</p>
 
-      <form v-if="inviteOpen" class="invite" novalidate @submit.prevent="sendInvite">
+      <form v-if="inviteOpen" class="invite surface" novalidate @submit.prevent="sendInvite">
         <h2>{{ t.provider.team.formTitle }}</h2>
-        <FormField :label="t.provider.team.email" :error="inviteError" v-slot="f">
+        <FormField :label="t.provider.team.email" :hint="t.provider.team.formHint" :error="inviteError" v-slot="f">
           <input :id="f.id" ref="emailInput" :value="inviteEmail" type="email" autocomplete="off" maxlength="254" :aria-describedby="f.describedby" :aria-invalid="f.invalid" @input="inviteEmail = ($event.target as HTMLInputElement).value" />
         </FormField>
-        <FormField :label="t.provider.team.role" :hint="t.provider.team.formHint" v-slot="f">
-          <select :id="f.id" v-model="inviteRole" :aria-describedby="f.describedby">
-            <option value="STAFF">{{ roleName('STAFF') }}</option>
-            <option value="OWNER">{{ roleName('OWNER') }}</option>
-          </select>
-        </FormField>
+        <fieldset class="role-choice">
+          <legend>{{ t.provider.team.role }}</legend>
+          <div class="chips">
+            <label class="chip"><input v-model="inviteRole" type="radio" name="invite-role" value="STAFF" /><span>{{ roleName('STAFF') }}</span></label>
+            <label class="chip"><input v-model="inviteRole" type="radio" name="invite-role" value="OWNER" /><span>{{ roleName('OWNER') }}</span></label>
+          </div>
+        </fieldset>
         <div class="btn-row">
           <button type="submit" class="btn" :disabled="inviting">{{ inviting ? t.provider.team.sending : t.provider.team.send }}</button>
           <button type="button" class="btn quiet" :disabled="inviting" @click="inviteOpen = false">{{ t.provider.cancel }}</button>
         </div>
       </form>
 
-      <h2 class="sec">{{ t.provider.team.members }}</h2>
-      <ul class="rows" :aria-label="t.provider.team.members">
-        <li v-for="m in members" :key="m.accountId" class="row">
-          <div class="grow">
-            <strong>{{ fullName(m) }}</strong>
-            <span v-if="m.accountId === myAccountId" class="muted you">{{ t.provider.team.you }}</span>
-            <span class="muted line">{{ m.email }} · {{ t.provider.team.joined(formatDateTime(m.joinedAt)) }}</span>
-          </div>
-          <span class="role">{{ roleName(m.role) }}</span>
-          <div class="btn-row">
-            <button v-if="!isOnlyOwner(members, m.accountId)" type="button" class="btn quiet small" :aria-label="t.provider.team.changeRoleFor(fullName(m))" @click="roleTarget = { member: m, role: m.role === 'OWNER' ? 'STAFF' : 'OWNER' }">
-              {{ t.provider.team.changeRole }}
-            </button>
-            <button v-if="m.accountId !== myAccountId" type="button" class="btn quiet small" :aria-label="t.provider.team.removeMemberFor(fullName(m))" @click="removeTarget = m">
-              {{ t.provider.team.removeMember }}
-            </button>
-          </div>
-        </li>
-      </ul>
+      <section class="sec" aria-labelledby="team-members">
+        <h2 id="team-members">{{ t.provider.team.members }}</h2>
+        <ul class="people surface" :aria-label="t.provider.team.members">
+          <li v-for="m in members" :key="m.accountId" class="person">
+            <div class="grow">
+              <strong>{{ fullName(m) }}</strong>
+              <span v-if="m.accountId === myAccountId" class="muted you">{{ t.provider.team.you }}</span>
+              <span class="muted line">{{ m.email }}</span>
+              <span class="muted line">{{ t.provider.team.joined(formatDateTime(m.joinedAt)) }}</span>
+            </div>
+            <span class="pill">{{ roleName(m.role) }}</span>
+            <div class="btn-row">
+              <button v-if="!isOnlyOwner(members, m.accountId)" type="button" class="btn quiet small" :aria-label="t.provider.team.changeRoleFor(fullName(m))" @click="roleTarget = { member: m, role: m.role === 'OWNER' ? 'STAFF' : 'OWNER' }">
+                {{ t.provider.team.changeRole }}
+              </button>
+              <button v-if="m.accountId !== myAccountId" type="button" class="btn quiet small" :aria-label="t.provider.team.removeMemberFor(fullName(m))" @click="removeTarget = m">
+                {{ t.provider.team.removeMember }}
+              </button>
+            </div>
+          </li>
+        </ul>
+      </section>
 
-      <h2 class="sec">{{ t.provider.team.invitations }}</h2>
-      <p v-if="!invitations.length" class="muted">{{ t.provider.team.noInvitations }}</p>
-      <ul v-else class="rows" :aria-label="t.provider.team.invitations">
-        <li v-for="i in invitations" :key="i.id" class="row">
-          <div class="grow">
-            <strong class="mail">{{ i.email }}</strong>
-            <span class="muted line">{{ roleName(i.role) }} · {{ expiry(i) }}</span>
-          </div>
-          <button type="button" class="btn quiet small" :aria-label="t.provider.team.revokeFor(i.email)" @click="revoke(i)">{{ t.provider.team.revoke }}</button>
-        </li>
-      </ul>
+      <section class="sec" aria-labelledby="team-invitations">
+        <h2 id="team-invitations">{{ t.provider.team.invitations }}</h2>
+        <div class="surface">
+          <p v-if="!invitations.length" class="muted none">{{ t.provider.team.noInvitations }}</p>
+          <ul v-else class="people" :aria-label="t.provider.team.invitations">
+            <li v-for="i in invitations" :key="i.id" class="person">
+              <div class="grow">
+                <strong class="mail">{{ i.email }}</strong>
+                <span class="muted line">{{ expiry(i) }}</span>
+              </div>
+              <span class="pill">{{ roleName(i.role) }}</span>
+              <button type="button" class="btn quiet small" :aria-label="t.provider.team.revokeFor(i.email)" @click="revoke(i)">{{ t.provider.team.revoke }}</button>
+            </li>
+          </ul>
+        </div>
+      </section>
     </template>
   </template>
 
@@ -272,14 +281,19 @@ async function confirmRemove(): Promise<void> {
 </template>
 
 <style scoped>
-.limit { margin: 0 0 var(--s3); }
-.invite { max-width: var(--w-form); margin-bottom: var(--s5); padding: var(--s4); border: 1px solid var(--line); border-radius: var(--radius); }
+.limit { margin: 0 0 var(--s4); }
+.invite { max-width: var(--w-form); margin-bottom: var(--s5); }
+.invite h2 { margin-bottom: var(--s3); }
+.role-choice { border: 0; margin: 0 0 var(--s4); padding: 0; min-width: 0; }
+.role-choice legend { padding: 0; font-weight: var(--fw-label); margin-bottom: var(--s1); }
 .sec { margin-top: var(--s5); }
-.rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-.row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); padding: var(--s3) 0; border-bottom: 1px solid var(--line); }
+.people { list-style: none; margin: 0; padding: var(--s2); }
+ul.people.surface { padding: var(--s2); }
+.person { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); padding: var(--s3); border-radius: var(--radius); }
+.person:hover { background: var(--sunk); }
 .grow { flex: 1 1 16rem; min-width: 0; overflow-wrap: anywhere; }
-.line { display: block; }
-.you { margin-inline-start: var(--s2); }
-.role { min-width: 5rem; font-weight: 600; }
+.line { display: block; font-size: var(--fs-small); }
+.you { margin-inline-start: var(--s2); font-size: var(--fs-small); }
 .mail { overflow-wrap: anywhere; }
+.none { margin: 0; padding: var(--s2) var(--s3); }
 </style>

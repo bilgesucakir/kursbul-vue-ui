@@ -14,7 +14,8 @@ import { loginLocation } from '@/auth/returnPath'
 import { errorMessage, t } from '@/i18n'
 import { heartMode, savedCourses } from '@/search/saved'
 
-const props = defineProps<{ courseId: string; courseName: string }>()
+/** `compact`: only the heart is seen (the words stay for screen readers); used on a result card. */
+const props = defineProps<{ courseId: string; courseName: string; compact?: boolean }>()
 const emit = defineEmits<{ failed: [text: string]; changed: [saved: boolean] }>()
 
 const route = useRoute()
@@ -42,7 +43,7 @@ async function toggle(): Promise<void> {
   <button
     v-if="heartMode === 'save'"
     type="button"
-    :class="['btn', 'secondary', 'small', 'heart', { on: saved }]"
+    :class="['btn', compact ? 'quiet' : 'secondary', 'small', 'heart', { on: saved, round: compact }]"
     :aria-pressed="saved"
     :aria-busy="busy"
     :disabled="busy"
@@ -50,29 +51,29 @@ async function toggle(): Promise<void> {
     @click="toggle"
   >
     <AppIcon :name="saved ? 'heart-filled' : 'heart'" />
-    <span>{{ saved ? t.saved.saved : t.saved.save }}</span>
+    <span :class="{ 'visually-hidden': compact }">{{ saved ? t.saved.saved : t.saved.save }}</span>
     <span class="visually-hidden">: {{ courseName }}</span>
   </button>
   <RouterLink
     v-else-if="heartMode === 'login'"
     :to="login"
-    class="btn secondary small heart"
+    :class="['btn', compact ? 'quiet' : 'secondary', 'small', 'heart', { round: compact }]"
     :title="t.saved.signInToSave"
     data-test="heart-login"
   >
     <AppIcon name="heart" />
-    <span>{{ t.saved.save }}</span>
+    <span :class="{ 'visually-hidden': compact }">{{ t.saved.save }}</span>
     <span class="visually-hidden">: {{ courseName }}. {{ t.saved.signInToSave }}</span>
   </RouterLink>
   <RouterLink
     v-else-if="heartMode === 'verify'"
     to="/verify-email"
-    class="btn secondary small heart"
+    :class="['btn', compact ? 'quiet' : 'secondary', 'small', 'heart', { round: compact }]"
     :title="t.saved.verifyToSave"
     data-test="heart-verify"
   >
     <AppIcon name="heart" />
-    <span>{{ t.saved.save }}</span>
+    <span :class="{ 'visually-hidden': compact }">{{ t.saved.save }}</span>
     <span class="visually-hidden">: {{ courseName }}. {{ t.saved.verifyToSave }}</span>
   </RouterLink>
 </template>
@@ -80,4 +81,8 @@ async function toggle(): Promise<void> {
 <style scoped>
 .heart { white-space: nowrap; }
 .heart.on { background: var(--primary-soft); }
+/* On a card: a round heart, no word */
+.heart.round { width: var(--target); height: var(--target); padding: 0; border-radius: 50%; color: var(--faint); }
+.heart.round:hover:not(:disabled) { background: var(--field); color: var(--ink); }
+.heart.round.on { background: none; color: var(--primary); }
 </style>

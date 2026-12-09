@@ -69,9 +69,8 @@ onMounted(load)
 </script>
 
 <template>
-  <section aria-labelledby="logins-title" class="block-section">
+  <section aria-labelledby="logins-title" class="surface panel">
     <h2 id="logins-title">{{ t.account.logins.title }}</h2>
-    <p>{{ t.account.logins.intro }}</p>
 
     <ErrorState v-if="loadError" :message="loadError" @retry="load" />
     <SkeletonRows v-else-if="!identities" :rows="2" />
@@ -89,9 +88,9 @@ onMounted(load)
     </ul>
   </section>
 
-  <section v-if="identities" aria-labelledby="add-title" class="block-section">
+  <section v-if="identities" aria-labelledby="add-title" class="surface panel">
     <h2 id="add-title">{{ t.account.logins.addTitle }}</h2>
-    <p>{{ missingGoogle || missingApple ? t.account.logins.addIntro : t.account.logins.allLinked }}</p>
+    <p v-if="!missingGoogle && !missingApple">{{ t.account.logins.allLinked }}</p>
     <div class="social">
       <LinkGoogleButton v-if="missingGoogle" @linked="onLinked" @error="onLinkError" />
       <LinkAppleButton v-if="missingApple" @linked="onLinked" @error="onLinkError" />
@@ -111,11 +110,10 @@ onMounted(load)
 </template>
 
 <style scoped>
-.block-section { margin-bottom: var(--s7); }
-.rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-.row { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: center; justify-content: space-between; padding: var(--s3) 0; border-bottom: 1px solid var(--line); }
+.rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); }
+.row { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: center; justify-content: space-between; padding: var(--s3) var(--s4); background: var(--sunk); border-radius: var(--radius); }
 .row-main { min-width: 0; }
 .row p { margin: 0; overflow-wrap: anywhere; }
-.row-title { font-weight: 600; font-size: var(--fs-item); }
-.social { justify-items: start; }
+.row-title { font-weight: var(--fw-label); font-size: var(--fs-item); }
+.social { justify-items: stretch; max-width: 25rem; }
 </style>

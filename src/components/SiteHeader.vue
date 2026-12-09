@@ -16,6 +16,7 @@ const menuOpen = ref(false)
 const accountMenu = ref<HTMLDetailsElement | null>(null)
 
 const loggedIn = session.isAuthenticated
+const initials = session.initials
 const isManager = computed(() => loggedIn.value && session.isProviderManager.value)
 // The panel routes are flat, so mark "Kurum paneli" on every page under /panel.
 const inPanel = computed(() => route.path === '/panel' || route.path.startsWith('/panel/'))
@@ -69,7 +70,7 @@ async function logout(): Promise<void> {
   <div class="header-inner">
     <!-- For a provider manager the wordmark carries "Kurumlar / için" on two lines: one lockup -->
     <RouterLink to="/" class="brand">
-      <span>{{ t.brand }}</span>
+      <span :aria-label="t.brand">{{ t.brand.slice(0, -3) }}<span class="brand-accent">{{ t.brand.slice(-3) }}</span></span>
       <span v-if="isManager" class="side-tag"><span>{{ t.panel.brandTagTop }}</span> <span>{{ t.panel.brandTagBottom }}</span></span>
     </RouterLink>
     <button
@@ -99,9 +100,11 @@ async function logout(): Promise<void> {
         <LanguageSwitch />
         <details v-if="loggedIn" ref="accountMenu" class="account">
           <summary>
-            <AppIcon name="user" />
+            <span class="avatar" aria-hidden="true">
+              <template v-if="initials">{{ initials }}</template>
+              <AppIcon v-else name="user" />
+            </span>
             {{ t.nav.account }}
-            <AppIcon name="chevron-down" />
           </summary>
           <ul class="account-list" :aria-label="t.a11y.accountMenu">
             <li><NavLink to="/account">{{ t.nav.myAccount }}</NavLink></li>
@@ -120,7 +123,7 @@ async function logout(): Promise<void> {
 </template>
 
 <style scoped>
-.site-header { border-bottom: 1px solid var(--line); }
+/* No line under the header: the page background and space do the separating */
 .header-inner {
   max-width: var(--w-site);
   margin: 0 auto;
@@ -132,6 +135,7 @@ async function logout(): Promise<void> {
   gap: var(--s2) var(--s5);
 }
 .brand { text-decoration: none; min-height: var(--target); display: inline-flex; align-items: center; gap: var(--s2); }
+.brand:hover { text-decoration: none; color: var(--ink); }
 /* Two short lines, together about the wordmark's height, in the same colour: it reads as one name */
 .side-tag {
   display: inline-flex;
@@ -140,7 +144,7 @@ async function logout(): Promise<void> {
   font-weight: 700;
   line-height: 0.95;
   letter-spacing: 0;
-  color: var(--primary);
+  color: var(--primary-text);
 }
 
 .menu-toggle {
@@ -152,7 +156,7 @@ async function logout(): Promise<void> {
   font: inherit;
   font-weight: 600;
   color: var(--ink);
-  background: transparent;
+  background: var(--surface);
   border: 0;
   border-radius: var(--radius);
   cursor: pointer;
@@ -167,44 +171,57 @@ async function logout(): Promise<void> {
   display: flex;
   align-items: center;
   min-height: var(--target);
-  padding: 0 var(--s2);
-  color: var(--ink);
+  padding: 0 var(--s3);
+  color: var(--muted);
+  font-weight: 500;
   text-decoration: none;
   font: inherit;
   background: transparent;
   border: 0;
+  border-radius: var(--radius);
   width: 100%;
   text-align: start;
   cursor: pointer;
 }
-.main-nav :deep(a:hover), .account-list :deep(a:hover), .account-list button:hover { background: var(--sunk); }
-.main-nav :deep(a[aria-current='page']), .account-list :deep(a[aria-current='page']) { color: var(--primary); font-weight: 700; }
-.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); padding-top: var(--s2); }
+.main-nav :deep(a:hover), .account-list :deep(a:hover), .account-list button:hover { background: var(--surface); color: var(--ink); text-decoration: none; }
+.main-nav :deep(a[aria-current='page']), .account-list :deep(a[aria-current='page']) { background: var(--surface); color: var(--ink); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); padding-top: var(--s2); }
 
+/* Account button: a round initials avatar and the word, no border */
 .account summary {
   display: inline-flex;
   align-items: center;
   gap: var(--s2);
   min-height: var(--target);
-  padding: 0 var(--s3);
+  padding: var(--s1) var(--s3) var(--s1) var(--s1);
   cursor: pointer;
   list-style: none;
   font-weight: 600;
   color: var(--ink);
-  border-radius: var(--radius);
+  background: var(--surface);
+  border-radius: var(--radius-pill);
 }
 .account summary:hover, .account[open] summary { background: var(--sunk); }
 .account summary::-webkit-details-marker { display: none; }
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  color: var(--primary-text);
+  font-size: var(--fs-small);
+  font-weight: 700;
+}
 .account-list { margin-top: var(--s1); }
-
-
 
 @media (min-width: 900px) {
   .menu-toggle { display: none; }
   /* Wordmark on the left; the links sit together on the right, next to language and account */
   .site-menu { display: flex; flex: 1; align-items: center; justify-content: flex-end; gap: var(--s5); flex-basis: auto; padding-bottom: 0; }
-  .main-nav ul { display: flex; gap: var(--s2); }
-  .main-nav :deep(a) { width: auto; padding: 0 var(--s3); }
+  .main-nav ul { display: flex; gap: var(--s1); }
+  .main-nav :deep(a) { width: auto; }
   .actions { padding-top: 0; position: relative; }
   .account { position: relative; }
   .account-list {
@@ -212,10 +229,12 @@ async function logout(): Promise<void> {
     right: 0;
     z-index: 5;
     min-width: var(--w-dropdown);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    padding: var(--s1);
+    background: var(--raised);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-pop);
+    padding: var(--s2);
   }
+  .account-list :deep(a:hover), .account-list button:hover { background: var(--sunk); }
+  .account-list :deep(a[aria-current='page']) { background: var(--primary-soft); color: var(--primary-text); }
 }
 </style>

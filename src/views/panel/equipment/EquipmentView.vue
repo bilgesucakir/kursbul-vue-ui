@@ -119,41 +119,37 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
       <RouterLink to="/panel/equipment/new" class="btn" data-test="add">{{ t.equipment.list.add }}</RouterLink>
     </div>
   </PageHeader>
-  <p class="muted intro">{{ t.equipment.intro }}</p>
 
   <NoticeBar :notice="notice" />
   <EquipmentPlanNotice v-if="showPlanNotice" />
-  <p v-if="overdue > 0" class="alert warning" data-test="overdue-line">
-    <RouterLink to="/panel/equipment/overdue">{{ t.equipment.list.overdue(overdue) }}</RouterLink>
-    <span class="overdue-hint">{{ t.equipment.list.overdueHint }}</span>
+  <p v-if="overdue > 0" class="overdue" data-test="overdue-line">
+    <RouterLink to="/panel/equipment/overdue" class="pill bad"><span class="dot" aria-hidden="true" />{{ t.equipment.list.overdue(overdue) }}</RouterLink>
   </p>
 
-  <form class="search" role="search" novalidate @submit.prevent="search">
+  <form class="search field-row" role="search" novalidate @submit.prevent="search">
     <div class="field-q">
       <label for="eq-q">{{ t.equipment.list.searchLabel }}</label>
       <input id="eq-q" v-model="draft" type="search" maxlength="100" autocomplete="off" data-test="q" />
     </div>
-    <div class="btn-row">
-      <button type="submit" class="btn secondary">{{ t.equipment.list.search }}</button>
-      <button v-if="q" type="button" class="btn quiet" @click="clear">{{ t.equipment.list.clear }}</button>
-    </div>
+    <button type="submit" class="btn secondary">{{ t.equipment.list.search }}</button>
+    <button v-if="q" type="button" class="btn quiet" @click="clear">{{ t.equipment.list.clear }}</button>
   </form>
 
   <SkeletonRows v-if="state === 'loading'" :rows="4" />
   <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
   <EmptyState v-else-if="empty && !q" :title="t.equipment.list.emptyTitle" :text="t.equipment.list.emptyText">
     <template v-if="canWrite">
-      <RouterLink to="/panel/equipment/new" class="btn">{{ t.equipment.list.add }}</RouterLink>
-      <p class="muted">
-        {{ t.equipment.list.emptyUploadPrefix }}
-        <RouterLink to="/panel/equipment/import">{{ t.equipment.add.upload }}</RouterLink>
-      </p>
+      <div class="btn-row">
+        <RouterLink to="/panel/equipment/new" class="btn">{{ t.equipment.list.add }}</RouterLink>
+        <RouterLink to="/panel/equipment/import" class="btn secondary">{{ t.equipment.list.upload }}</RouterLink>
+      </div>
     </template>
   </EmptyState>
   <EmptyState v-else-if="empty" :title="t.equipment.list.emptyFilterTitle" :text="t.equipment.list.emptyFilterText">
     <button type="button" class="btn secondary" @click="clear">{{ t.equipment.list.clear }}</button>
   </EmptyState>
   <template v-else>
+    <div class="table-frame">
     <table class="rows" data-test="items">
       <caption class="visually-hidden">{{ t.equipment.list.listLabel }}</caption>
       <thead>
@@ -188,6 +184,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
         </tr>
       </tbody>
     </table>
+    </div>
     <PagerNav :total-pages="totalPages" />
   </template>
 
@@ -195,25 +192,25 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 </template>
 
 <style scoped>
-.intro { margin: 0 0 var(--s4); max-width: var(--w-text); }
-.overdue-hint { margin-inline-start: var(--s3); }
-.search { display: grid; grid-template-columns: minmax(0, 2fr) auto; gap: var(--s3) var(--s4); align-items: end; margin-bottom: var(--s4); max-width: var(--w-site); }
-.search label { display: block; font-weight: 600; margin-bottom: var(--s1); }
-.search input { width: 100%; }
-.rows { width: 100%; border-collapse: collapse; margin-bottom: var(--s3); }
-.rows th { text-align: start; font-size: var(--fs-small); font-weight: 400; color: var(--muted); background: var(--sunk); padding: var(--s2) var(--s3); }
-.rows td { padding: var(--s3); border-bottom: 1px solid var(--line); vertical-align: middle; }
+.overdue { margin: 0 0 var(--s4); }
+.overdue .pill:hover { text-decoration: none; }
+.search { margin: var(--s4) 0; }
+.search label { display: block; font-weight: var(--fw-label); margin-bottom: var(--s1); }
+.search input { width: min(100%, var(--w-field)); }
+.table-frame { margin-bottom: var(--s3); }
+.rows td { white-space: nowrap; }
+.rows th.num { text-align: end; }
 .num { text-align: end; font-variant-numeric: tabular-nums; }
-.name { min-width: 0; overflow-wrap: anywhere; }
-.link { font-size: var(--fs-item); font-weight: 600; }
-.actions .btn-row { gap: var(--s2); }
+.name { min-width: 0; }
+.link { font-weight: 600; }
+.actions .btn-row { gap: var(--s2); justify-content: flex-end; }
+.rows th:last-child { text-align: end; }
 .none { display: inline-flex; align-items: center; min-height: var(--target); }
 @media (max-width: 699px) {
-  .search { grid-template-columns: minmax(0, 1fr); }
   .rows thead { display: none; }
   .rows, .rows tbody, .rows tr, .rows td { display: block; }
-  .rows tr { border-bottom: 1px solid var(--line); padding: var(--s3) 0; }
-  .rows td { border: 0; padding: var(--s1) 0; }
+  .rows tr { padding: var(--s3) 0; }
+  .rows td { padding: var(--s1) var(--s3); white-space: normal; }
   .rows td.num { text-align: start; }
   .rows td[data-label]::before { content: attr(data-label) ': '; color: var(--muted); font-size: var(--fs-small); }
 }

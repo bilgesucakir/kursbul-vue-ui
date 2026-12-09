@@ -57,21 +57,21 @@ defineProps<{
 .legal-text code { font-size: 0.9em; overflow-wrap: anywhere; }
 .version { color: var(--muted); font-size: var(--fs-small); margin-top: var(--s6); }
 
-/* The consent boxes: a quoted box (the ☐ is part of the text, not a form control) */
+/* The consent boxes: a soft blue block (the ☐ is part of the text, not a form control) */
 .legal-text blockquote {
   margin: 0 0 var(--s4);
   padding: var(--s3) var(--s4);
-  border: 1px solid var(--line);
-  border-left: 4px solid var(--primary);
-  border-radius: var(--radius);
-  background: var(--sunk);
+  border-radius: var(--radius-card);
+  background: var(--primary-soft);
 }
 .legal-text blockquote :deep(p) { margin: 0; }
 
-/* Tables scroll sideways on phones; the region can be reached with the keyboard */
-.table-scroll { overflow-x: auto; margin: 0 0 var(--s5); border-block: 1px solid var(--line); }
-.table-scroll table { border-collapse: collapse; width: 100%; min-width: 36rem; font-size: 0.95rem; }
-.table-scroll th, .table-scroll td { text-align: left; vertical-align: top; padding: var(--s2) var(--s3); border-bottom: 1px solid var(--line); }
-.table-scroll tbody tr:last-child td { border-bottom: 0; }
-.table-scroll th { background: var(--sunk); font-weight: 700; white-space: nowrap; }
+/* Tables scroll sideways on phones; the region can be reached with the keyboard. On a surface, no lines. */
+.table-scroll { overflow-x: auto; margin: 0 0 var(--s5); background: var(--surface); border-radius: var(--radius-card); padding: 6px; }
+.table-scroll table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 36rem; font-size: 0.95rem; }
+.table-scroll th, .table-scroll td { text-align: left; vertical-align: top; padding: var(--s2) var(--s3); }
+.table-scroll tbody tr:nth-child(even) td { background: var(--sunk); }
+.table-scroll tbody td:first-child { border-radius: var(--radius) 0 0 var(--radius); }
+.table-scroll tbody td:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
+.table-scroll th { color: var(--faint); font-size: var(--fs-small); font-weight: var(--fw-label); white-space: nowrap; }
 </style>

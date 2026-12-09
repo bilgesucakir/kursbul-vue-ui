@@ -82,7 +82,7 @@ const closedKind = (l: EquipmentLoan) => (l.status === 'GIVEN_AWAY' ? 'loanGiven
 </script>
 
 <template>
-  <section aria-labelledby="stu-equipment" class="block" data-test="equipment">
+  <section aria-labelledby="stu-equipment" class="block surface" data-test="equipment">
     <h2 id="stu-equipment">{{ t.equipment.title }}</h2>
     <SkeletonRows v-if="state === 'loading'" :rows="2" />
     <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
@@ -135,15 +135,16 @@ const closedKind = (l: EquipmentLoan) => (l.status === 'GIVEN_AWAY' ? 'loanGiven
 </template>
 
 <style scoped>
-.block { margin-bottom: var(--s6); }
-.block h2 { font-size: var(--fs-item); }
-.block h3 { font-size: 1rem; margin: var(--s4) 0 var(--s1); }
-.held { margin: 0 0 var(--s2); font-weight: 700; }
-.rows { list-style: none; margin: 0 0 var(--s3); padding: 0; border-top: 1px solid var(--line); }
-.rows li { padding: var(--s3) 0; border-bottom: 1px solid var(--line); }
-.line { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s4); }
-.what { font-weight: 600; overflow-wrap: anywhere; }
-.qty { font-weight: 600; }
+.block { margin-bottom: var(--s4); }
+.block h2 { margin-bottom: var(--s3); }
+.block h3 { font-size: var(--fs-base); margin: var(--s4) 0 var(--s2); color: var(--muted); }
+.held { margin: 0 0 var(--s2); font-weight: var(--fw-strong); }
+.rows { list-style: none; margin: 0 0 var(--s3); padding: 0; display: grid; gap: var(--s1); }
+.rows li { padding: var(--s3) var(--s4); border-radius: var(--radius); }
+.rows li:hover { background: var(--sunk); }
+.line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s4); }
+.what { font-weight: var(--fw-label); overflow-wrap: anywhere; }
+.qty { font-weight: var(--fw-label); }
 .meta { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); margin: var(--s1) 0 var(--s2); }
 .list-link { margin: var(--s4) 0 0; }
 </style>

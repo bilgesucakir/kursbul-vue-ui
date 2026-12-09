@@ -102,17 +102,17 @@ async function save(): Promise<void> {
     <header class="head"><h1>{{ t.equipment.adjust.title }}</h1></header>
     <NoticeBar :notice="notice" />
     <EquipmentPlanNotice v-if="plan.planBlocked.value" />
-    <form v-else class="form" novalidate @submit.prevent="save">
+    <form v-else class="form surface" novalidate @submit.prevent="save">
       <p class="current" data-test="current">{{ t.equipment.adjust.current(item.name, item.totalQuantity, item.outQuantity) }}</p>
       <ChoiceGroup v-model="form.reason" :legend="t.equipment.adjust.reasonLegend" :options="options" :error="errors.reason" />
       <template v-if="form.reason">
-        <FormField :label="amountLabel" :hint="amountHint" :error="errors.amount" v-slot="f">
+        <FormField :label="amountLabel" :hint="amountHint" :error="errors.amount" width="num" v-slot="f">
           <input :id="f.id" v-model="form.amount" type="text" inputmode="numeric" autocomplete="off" required :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="amount" />
         </FormField>
         <p class="total" aria-live="polite" data-test="new-total"><template v-if="preview !== null">{{ t.equipment.adjust.newTotal(preview) }}</template></p>
       </template>
       <FormField :label="t.equipment.form.note" optional :hint="t.equipment.form.noteHint" :error="errors.note" v-slot="f">
-        <textarea :id="f.id" v-model="form.note" rows="3" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="note" />
+        <textarea :id="f.id" v-model="form.note" rows="2" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="note" />
       </FormField>
       <div class="btn-row">
         <button type="submit" class="btn" :disabled="busy" data-test="save">{{ busy ? t.equipment.working : t.equipment.adjust.save }}</button>

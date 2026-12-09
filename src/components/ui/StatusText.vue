@@ -1,63 +1,47 @@
 <script setup lang="ts">
-/** A status is always a word plus a small icon; colour only helps (DESIGN.md). */
+/** A status is always a word in a pill with a dot; colour only helps (DESIGN.md 5). */
 import { computed } from 'vue'
-import AppIcon from './AppIcon.vue'
-import type { IconName } from './AppIcon.vue'
 import { t } from '@/i18n'
 
 export type StatusKind = 'new' | 'waiting' | 'accepted' | 'rejected' | 'draft' | 'published' | 'archived' | 'hold' | 'active' | 'passive' | 'paid' | 'notRecorded' | 'cancelled' | 'loanOpen' | 'loanReturned' | 'loanGivenAway' | 'overdue' | 'submitted' | 'inReview' | 'tryout' | 'notAccepted' | 'withdrawn' | 'left' | 'removed' | 'courseGone'
 
+type Tone = 'ok' | 'warn' | 'bad' | 'neutral' | 'info'
+
 const props = defineProps<{ kind: StatusKind }>()
 
-const ICONS: Record<StatusKind, IconName> = {
-  new: 'circle-dot',
-  waiting: 'clock',
-  accepted: 'check',
-  rejected: 'x-circle',
-  draft: 'circle-dot',
-  published: 'check',
-  archived: 'x-circle',
-  hold: 'x-circle',
-  active: 'check',
-  passive: 'x-circle',
-  paid: 'check',
-  notRecorded: 'circle-dot',
-  cancelled: 'x-circle',
-  loanOpen: 'circle-dot',
-  loanReturned: 'check',
-  loanGivenAway: 'check',
-  overdue: 'clock',
-  submitted: 'circle-dot',
-  inReview: 'clock',
-  tryout: 'clock',
-  notAccepted: 'x-circle',
-  withdrawn: 'x-circle',
-  left: 'x-circle',
-  removed: 'x-circle',
-  courseGone: 'x-circle',
+const TONES: Record<StatusKind, Tone> = {
+  new: 'info',
+  waiting: 'warn',
+  accepted: 'ok',
+  rejected: 'bad',
+  draft: 'neutral',
+  published: 'ok',
+  archived: 'neutral',
+  hold: 'bad',
+  active: 'ok',
+  passive: 'neutral',
+  paid: 'ok',
+  notRecorded: 'neutral',
+  cancelled: 'neutral',
+  loanOpen: 'info',
+  loanReturned: 'ok',
+  loanGivenAway: 'neutral',
+  overdue: 'bad',
+  submitted: 'neutral',
+  inReview: 'info',
+  tryout: 'warn',
+  notAccepted: 'neutral',
+  withdrawn: 'neutral',
+  left: 'neutral',
+  removed: 'neutral',
+  courseGone: 'neutral',
 }
-const icon = computed(() => ICONS[props.kind])
+const tone = computed(() => TONES[props.kind])
 </script>
 
 <template>
-  <span :class="['status', kind]">
-    <AppIcon :name="icon" />
+  <span :class="['pill', tone === 'neutral' ? '' : tone, kind]">
+    <span class="dot" aria-hidden="true" />
     <span>{{ t.status[kind] }}</span>
   </span>
 </template>
-
-<style scoped>
-.status { display: inline-flex; align-items: center; gap: var(--s1); font-weight: 600; }
-.new { color: var(--primary); }
-.waiting, .tryout { color: var(--warning); }
-.inReview { color: var(--primary); }
-.submitted { color: var(--ink); }
-.accepted { color: var(--success); }
-.rejected, .archived, .passive, .notRecorded, .cancelled, .loanGivenAway, .notAccepted, .withdrawn, .left, .removed, .courseGone { color: var(--muted); }
-.loanOpen { color: var(--primary); }
-.loanReturned { color: var(--success); }
-.overdue { color: var(--error); }
-.draft { color: var(--ink); }
-.published, .active, .paid { color: var(--success); }
-.hold { color: var(--error); }
-</style>

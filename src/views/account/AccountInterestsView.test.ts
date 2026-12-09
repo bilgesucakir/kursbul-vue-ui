@@ -73,7 +73,6 @@ describe('AccountInterestsView', () => {
     expect(boxes.filter((b) => (b.element as HTMLInputElement).checked)).toHaveLength(1)
     expect(w.get('[data-test="count"]').text()).toBe('1 / 20 seçildi')
     expect(w.get('button[type="submit"]').attributes('disabled')).toBeDefined() // nothing changed yet
-    expect(w.find('[data-test="unchanged"]').exists()).toBe(true)
     expect(accountApi.branchInterests).toHaveBeenCalledWith('acc-1')
   })
 

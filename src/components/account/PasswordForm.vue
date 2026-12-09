@@ -49,11 +49,10 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <section aria-labelledby="password-title" class="block-section">
+  <section aria-labelledby="password-title" class="surface panel">
     <h2 id="password-title">{{ t.account.password.title }}</h2>
     <p v-if="!hasPassword">{{ t.account.password.none }}</p>
     <form v-else novalidate @submit.prevent="submit">
-      <p class="muted">{{ t.account.password.sessionsNote }}</p>
       <FormField :label="t.account.password.current" :error="errs.current" v-slot="f">
         <input :id="f.id" v-model="currentPassword" type="password" autocomplete="current-password" maxlength="128"
           :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
@@ -62,13 +61,10 @@ async function submit(): Promise<void> {
         <input :id="f.id" v-model="newPassword" type="password" autocomplete="new-password" maxlength="128"
           :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
       </FormField>
+      <p class="muted">{{ t.account.password.sessionsNote }}</p>
       <button class="btn" type="submit" :disabled="busy">
         {{ busy ? t.account.password.working : t.account.password.submit }}
       </button>
     </form>
   </section>
 </template>
-
-<style scoped>
-.block-section { margin-bottom: var(--s7); }
-</style>

@@ -262,7 +262,7 @@ async function confirmDelete(): Promise<void> {
     <NoticeBar :notice="notice" :reload-label="t.courses.reloadLatest" @reload="reloadLatest" />
     <StudentPlanNotice v-if="showPlanNotice" />
 
-    <dl class="facts">
+    <dl class="facts surface">
       <dt>{{ t.students.page.source }}</dt>
       <dd>{{ t.students.list.sources[student.source] }}</dd>
       <dt>{{ t.students.page.inApp }}</dt>
@@ -273,7 +273,7 @@ async function confirmDelete(): Promise<void> {
       <StudentFormFields :key="fillCount" :form="form" :errors="errors" :disabled="!canWrite" />
     </form>
 
-    <section v-if="canWrite" aria-labelledby="stu-status" class="block">
+    <section v-if="canWrite" aria-labelledby="stu-status" class="block surface">
       <h2 id="stu-status">{{ t.students.page.statusTitle }}</h2>
       <p class="hint">{{ t.students.page.passiveHint }}</p>
       <button
@@ -300,7 +300,7 @@ async function confirmDelete(): Promise<void> {
     />
 
     <StudentDues :provider-id="pid ?? ''" :student-id="student.id" />
-    <section aria-labelledby="stu-attendance" class="block later">
+    <section aria-labelledby="stu-attendance" class="block later surface">
       <h2 id="stu-attendance">{{ t.students.later.attendance }}</h2>
       <ul v-if="attendanceCourses.length" class="att-links" data-test="attendance-links">
         <li v-for="c in attendanceCourses" :key="c.id">
@@ -312,7 +312,7 @@ async function confirmDelete(): Promise<void> {
     </section>
     <StudentEquipment :provider-id="pid ?? ''" :student-id="student.id" />
 
-    <section v-if="canWrite" aria-labelledby="stu-remove" class="block">
+    <section v-if="canWrite" aria-labelledby="stu-remove" class="block surface">
       <h2 id="stu-remove">{{ t.students.remove.title }}</h2>
       <p class="hint">{{ deleteRule }}</p>
       <button v-if="canDeleteStudent(student.source)" type="button" class="btn danger" :disabled="busy !== null" @click="deleteOpen = true">
@@ -341,15 +341,15 @@ async function confirmDelete(): Promise<void> {
 
 <style scoped>
 .head { margin-bottom: var(--s4); }
-.head h1 { margin: 0 0 var(--s1); overflow-wrap: anywhere; }
+.head h1 { margin: 0 0 var(--s2); overflow-wrap: anywhere; }
 .line { margin: 0; }
-.facts { display: grid; grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr); gap: var(--s1) var(--s4); margin: 0 0 var(--s5); }
+.facts { display: grid; grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr); gap: var(--s1) var(--s4); margin: 0 0 var(--s4); }
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; }
 .student-form { max-width: var(--w-form); }
-.block { margin-bottom: var(--s6); }
+.block { margin-bottom: var(--s4); }
+.block h2 { margin-bottom: var(--s3); }
 .hint { margin: 0 0 var(--s3); color: var(--muted); }
-.later h2 { font-size: var(--fs-item); }
 .later p { margin: 0; }
 .att-links { list-style: none; margin: 0 0 var(--s3); padding: 0; }
 .att-links li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s4); min-height: var(--target); }
@@ -365,10 +365,10 @@ async function confirmDelete(): Promise<void> {
   gap: var(--s2) var(--s4);
   margin-top: var(--s5);
   padding: var(--s3) var(--s4);
-  background: var(--surface);
-  border-top: 1px solid var(--line);
+  background: var(--raised);
+  border-radius: var(--radius-card);
 }
-.save-bar p { margin: 0; font-weight: 600; }
+.save-bar p { margin: 0; font-weight: var(--fw-label); }
 @media (max-width: 599px) {
   .facts { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .facts dd { margin-bottom: var(--s2); }

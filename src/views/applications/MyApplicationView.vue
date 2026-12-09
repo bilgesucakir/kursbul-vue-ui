@@ -115,7 +115,7 @@ const dialog = computed(() => {
 </script>
 
 <template>
-  <p class="back"><RouterLink to="/applications" class="tap">{{ t.myApps.back }}</RouterLink></p>
+  <p class="back"><RouterLink to="/applications" class="btn quiet small">{{ t.myApps.back }}</RouterLink></p>
   <SkeletonRows v-if="state === 'loading'" :rows="5" />
   <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
   <EmptyState v-else-if="state === 'notfound'" :title="t.appView.notFoundTitle" :text="t.appView.notFoundText" :level="1" data-test="notfound">
@@ -123,11 +123,13 @@ const dialog = computed(() => {
   </EmptyState>
 
   <article v-else-if="app" class="detail">
-    <header>
+    <header class="head">
       <h1>{{ app.courseName }}</h1>
-      <p class="line">{{ t.appView.provider }}: {{ app.providerName }}</p>
-      <p class="line"><StatusText :kind="statusKind(app.status)" data-test="status" /></p>
-      <p v-if="app.courseId" class="line"><RouterLink :to="`/courses/${encodeURIComponent(app.courseId)}`" class="tap" data-test="course-link">{{ t.myApps.viewCourse }}</RouterLink></p>
+      <p class="line meta">
+        <span>{{ app.providerName }}</span>
+        <StatusText :kind="statusKind(app.status)" data-test="status" />
+        <RouterLink v-if="app.courseId" :to="`/courses/${encodeURIComponent(app.courseId)}`" class="tap" data-test="course-link">{{ t.myApps.viewCourse }}</RouterLink>
+      </p>
     </header>
 
     <PageMessage :kind="notice?.kind ?? 'info'" :message="notice?.text ?? null" />
@@ -136,7 +138,7 @@ const dialog = computed(() => {
     <ApplicationAnswers :app="app" side="user" />
     <ApplicationTimeline :app="app" :provider="false" />
 
-    <section v-if="anyAction" class="actions" aria-labelledby="act-title">
+    <section v-if="anyAction" class="surface" aria-labelledby="act-title">
       <h2 id="act-title">{{ t.appView.actions }}</h2>
       <div class="btn-row">
         <button v-if="actions.withdraw" type="button" class="btn secondary" :disabled="busy" data-test="withdraw" @click="confirm = 'withdraw'">{{ t.myApps.withdraw }}</button>
@@ -144,7 +146,6 @@ const dialog = computed(() => {
         <button v-if="canHealth" type="button" class="btn secondary" :disabled="busy" data-test="health-withdraw" @click="confirm = 'health'">{{ t.myApps.healthWithdraw }}</button>
       </div>
     </section>
-    <p v-else class="muted">{{ t.myApps.noActions }}</p>
 
     <ConfirmDialog
       :open="confirm !== null"
@@ -159,11 +160,12 @@ const dialog = computed(() => {
 </template>
 
 <style scoped>
-.back { margin: 0 0 var(--s3); }
+.back { margin: 0 0 var(--s2); }
 .tap { display: inline-flex; align-items: center; min-height: var(--target); }
-.detail { max-width: var(--w-text); padding-bottom: var(--s6); }
-.line { margin: 0 0 var(--s1); overflow-wrap: anywhere; }
-.detail h1 { overflow-wrap: anywhere; }
-.actions { margin-top: var(--s5); padding-top: var(--s3); border-top: 1px solid var(--line); }
-.actions h2 { font-size: var(--fs-item); }
+.detail { max-width: var(--w-text); padding-bottom: var(--s6); display: flex; flex-direction: column; gap: var(--s4); }
+.head h1 { overflow-wrap: anywhere; margin-bottom: var(--s2); }
+.line { margin: 0; overflow-wrap: anywhere; }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); }
+.detail h2 { font-size: var(--fs-item); margin: 0 0 var(--s3); }
+.detail :deep(.page-message:empty) { display: none; }
 </style>

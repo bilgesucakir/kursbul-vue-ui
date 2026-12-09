@@ -13,6 +13,7 @@ import { currentProvider } from '@/panel/currentProvider'
 import CourseDuesRecordTab from './course/CourseDuesRecordTab.vue'
 import CourseDuesTab from './course/CourseDuesTab.vue'
 import DuesView from './DuesView.vue'
+import { picker } from './pickerTest'
 
 vi.mock('@/api/providers', () => ({ providerApi: { membership: vi.fn() } }))
 vi.mock('@/api/courses', () => ({ courseApi: { list: vi.fn() } }))
@@ -191,9 +192,8 @@ describe('the Aidat tab of a course', () => {
     vi.mocked(duesApi.course).mockResolvedValue(view({ billingPeriod: 'PER_SESSION', reference: '2026-09-14' }) as never)
     const session = await mountTab(`${BASE}?period=2026-09-14`, CourseDuesTab, { billingPeriod: 'PER_SESSION' })
     expect(session.w.find('[data-test=term-label]').exists()).toBe(false)
-    expect(session.w.find<HTMLInputElement>('[data-test=period-date]').element.value).toBe('2026-09-14')
-    await session.w.find('[data-test=period-date]').setValue('2026-09-21')
-    await session.w.find('[data-test=period-date]').trigger('change')
+    expect(picker(session.w, '[data-test=period-date]').value).toBe('2026-09-14')
+    picker(session.w, '[data-test=period-date]').set('2026-09-21')
     await flushPromises()
     expect(session.router.currentRoute.value.query.period).toBe('2026-09-21')
     session.w.unmount()
@@ -236,7 +236,7 @@ describe('the Aidat tab of a course', () => {
       const { w } = await open()
       expect(w.find('[data-test=will-record]').text()).toBe('Kaydedilecek tutar: 1.200 TL')
       expect(w.find('[data-test=amount]').exists()).toBe(false)
-      expect(w.find<HTMLInputElement>('[data-test=paid-on]').element.value).toBe('2026-12-08')
+      expect(picker(w, '[data-test=paid-on]').value).toBe('2026-12-08')
       await w.find('[data-test=quick-form]').trigger('submit')
       await flushPromises()
       expect(duesApi.record).toHaveBeenCalledWith('p1', 'c1', { studentId: '4', period: '2026-12-01', paidOn: '2026-12-08' })
@@ -269,7 +269,7 @@ describe('the Aidat tab of a course', () => {
       const { w } = await open()
       await w.find('[data-test=different-amount]').trigger('click')
       await w.find('[data-test=amount]').setValue('abc')
-      await w.find('[data-test=paid-on]').setValue('2026-12-20')
+      picker(w, '[data-test=paid-on]').set('2026-12-20')
       await w.find('[data-test=quick-form]').trigger('submit')
       await flushPromises()
       expect(w.text()).toContain(t.dues.fields.amountInvalid)
@@ -348,7 +348,8 @@ describe('the Aidat tab of a course', () => {
     it('refuses a paid-on day after today', async () => {
       const { w } = await mountTab(BASE, CourseDuesTab)
       await w.findAll('[data-test=pick]')[0]!.setValue(true)
-      await w.find('[data-test=bulk-paid-on]').setValue('2026-12-30')
+      ;(w.findComponent<{ new (): object }>('[data-test=bulk-paid-on]').vm as unknown as { $emit: (e: string, v: string) => void }).$emit('update:modelValue', '2026-12-30')
+      await flushPromises()
       await w.find('[data-test=bulk-save]').trigger('click')
       await flushPromises()
       expect(w.text()).toContain(t.dues.fields.paidOnFuture)
@@ -500,7 +501,7 @@ describe('one aidat record', () => {
     const { w } = await open()
     expect(w.find<HTMLInputElement>('[data-test=amount]').element.value).toBe('1200')
     await w.find('[data-test=amount]').setValue('1.000')
-    await w.find('[data-test=paid-on]').setValue('2026-12-02')
+    picker(w, '[data-test=paid-on]').set('2026-12-02')
     await w.find('[data-test=note]').setValue('düzeltildi')
     await w.find('[data-test=correct-form]').trigger('submit')
     await flushPromises()
@@ -617,7 +618,7 @@ describe('the Aidat page', () => {
     return { w, router }
   }
 
-  it('reads this year up to today by default and shows a plain table with the sum', async () => {
+  it('reads this year up to today by default and shows the sum blocks and a plain table', async () => {
     const { w } = await openPage()
     expect(duesApi.totals).toHaveBeenCalledWith('p1', { from: '2026-01-01', to: '2026-12-08', courseId: undefined })
     const rows = w.findAll('[data-test=totals-row]')
@@ -628,15 +629,17 @@ describe('the Aidat page', () => {
     ])
     expect(w.find('[data-test=totals-sum]').text()).toContain('17')
     expect(w.find('[data-test=totals-sum]').text()).toContain('18.500,50 TL')
+    expect(w.findAll('.stat')).toHaveLength(2)
+    expect(w.find('.totals').classes()).toContain('surface')
     expect(w.find('h1').text()).toBe('Aidat')
   })
 
   it('keeps the range and the course in the address', async () => {
     const { w, router } = await openPage('/panel/dues?from=2026-11-01&to=2026-11-30&courseId=c1')
     expect(duesApi.totals).toHaveBeenLastCalledWith('p1', { from: '2026-11-01', to: '2026-11-30', courseId: 'c1' })
-    expect(w.find<HTMLInputElement>('[data-test=from]').element.value).toBe('2026-11-01')
+    expect(picker(w, '[data-test=range]').value).toEqual({ from: '2026-11-01', to: '2026-11-30' })
     expect(w.find<HTMLSelectElement>('[data-test=course]').element.value).toBe('c1')
-    await w.find('[data-test=from]').setValue('2026-10-01')
+    picker(w, '[data-test=range]').set({ from: '2026-10-01', to: '2026-11-30' })
     await w.find('[data-test=course]').setValue('')
     await w.find('[data-test=totals-form]').trigger('submit')
     await flushPromises()
@@ -646,7 +649,7 @@ describe('the Aidat page', () => {
 
   it('refuses a range that runs backwards', async () => {
     const { w, router } = await openPage()
-    await w.find('[data-test=from]').setValue('2026-12-30')
+    picker(w, '[data-test=range]').set({ from: '2026-12-30', to: '2026-12-08' })
     await w.find('[data-test=totals-form]').trigger('submit')
     expect(w.text()).toContain(t.dues.page.rangeOrder)
     expect(router.currentRoute.value.query).toEqual({})
@@ -680,7 +683,7 @@ describe('the Aidat page', () => {
     vi.mocked(duesApi.exportAll).mockResolvedValue('kursbul-aidat-2026-12-01.xlsx')
     const { w } = await openPage()
     await w.find('[data-test=export-toggle]').trigger('click')
-    expect(w.text()).toContain(t.dues.export.introAll)
+    expect(w.text()).toContain(t.dues.export.kvkk)
     await w.find('[data-test=export] input[type=checkbox]').setValue(true)
     await w.find('[data-test=export] form').trigger('submit')
     await flushPromises()

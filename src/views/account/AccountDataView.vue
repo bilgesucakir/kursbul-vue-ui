@@ -29,7 +29,7 @@ async function download(): Promise<void> {
 
 <template>
   <div v-if="ctx.account.value">
-    <section aria-labelledby="export-title" class="block-section">
+    <section aria-labelledby="export-title" class="surface panel">
       <h2 id="export-title">{{ t.account.data.downloadTitle }}</h2>
       <p>{{ t.account.data.downloadText }}</p>
       <button class="btn" type="button" :disabled="busy" @click="download">
@@ -39,7 +39,3 @@ async function download(): Promise<void> {
     <DeleteAccountSection :has-password="ctx.account.value.hasPassword" />
   </div>
 </template>
-
-<style scoped>
-.block-section { margin-bottom: var(--s7); }
-</style>

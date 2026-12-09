@@ -5,6 +5,7 @@
  * lesson date, ONE_TIME no picker. The chosen period is said in words ("Aralık 2026"). The tab keeps the period in the address.
  */
 import { computed, ref, useId, watch } from 'vue'
+import DateField from '@/components/ui/DateField.vue'
 import FormField from '@/components/ui/FormField.vue'
 import MonthSelect from './MonthSelect.vue'
 import type { BillingPeriod } from '@/api/types'
@@ -46,7 +47,8 @@ function onMonth(value: string): void {
   problem.value = periodAllowed(props.billing, value, props.today) ? '' : t.dues.period.notAllowed
   if (!problem.value) go(normalizePeriod(props.billing, value))
 }
-function onDate(): void {
+function onDate(picked: string): void {
+  dateText.value = picked
   const value = normalizePeriod(props.billing, dateText.value)
   if (!value) {
     problem.value = ''
@@ -74,23 +76,14 @@ function onDate(): void {
         />
         <button type="button" class="btn secondary" :disabled="!canNext" data-test="next" @click="go(next)">{{ t.dues.period.next }}</button>
       </div>
-      <p v-if="kind === 'year'" class="muted">{{ t.dues.period.yearStartHint }}</p>
     </template>
 
     <template v-else>
       <div class="date">
-        <FormField :label="billing === 'PER_TERM' ? t.dues.period.termDate : t.dues.period.lessonDate" :error="problem" v-slot="f">
-          <input
-            :id="f.id"
-            v-model="dateText"
-            type="date"
-            :aria-describedby="f.describedby"
-            :aria-invalid="f.invalid"
-            data-test="period-date"
-            @change="onDate"
-          />
+        <FormField :label="billing === 'PER_TERM' ? t.dues.period.termDate : t.dues.period.lessonDate" :error="problem" width="date" v-slot="f">
+          <DateField :model-value="dateText" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" data-test="period-date" @update:model-value="onDate" />
         </FormField>
-        <FormField v-if="billing === 'PER_TERM'" :label="t.dues.period.termLabel" optional :hint="t.dues.period.termLabelHint" v-slot="f">
+        <FormField v-if="billing === 'PER_TERM'" :label="t.dues.period.termLabel" optional width="short" v-slot="f">
           <input
             :id="f.id"
             :value="label"
@@ -112,11 +105,9 @@ function onDate(): void {
 
 <style scoped>
 .picker { margin-bottom: var(--s4); }
-.steps { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s3) var(--s4); }
-.date { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s4); max-width: var(--w-form); }
+.steps { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s2) var(--s3); }
+.date { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s2) var(--s4); }
+.date > :deep(.form-field) { margin-bottom: 0; }
 .current { margin: var(--s3) 0 0; font-size: var(--fs-item); font-weight: 600; }
 .problem { margin: var(--s2) 0 0; color: var(--error); font-weight: 600; font-size: var(--fs-small); }
-@media (max-width: 599px) {
-  .date { grid-template-columns: minmax(0, 1fr); }
-}
 </style>

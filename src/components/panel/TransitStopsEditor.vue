@@ -28,7 +28,7 @@ function describe(s: { mode: string; distanceM: number | null; lineRefs: string[
   if (s.distanceM !== null) parts.push(t.provider.locations.transitMeters(s.distanceM))
   if (s.lineRefs.length) parts.push(t.provider.locations.transitLines(s.lineRefs.join(', ')))
   parts.push(t.provider.locations.transitWheelchair[s.wheelchair] ?? '')
-  return parts.filter(Boolean).join(' · ')
+  return parts.filter(Boolean).join(', ')
 }
 
 async function suggest(): Promise<void> {
@@ -96,7 +96,7 @@ async function removeStop(stop: TransitStop): Promise<void> {
 </script>
 
 <template>
-  <section class="transit" aria-labelledby="transit-title">
+  <section class="transit surface" aria-labelledby="transit-title">
     <h3 id="transit-title">{{ L.transit }}</h3>
     <p class="muted">{{ L.transitIntro }}</p>
 
@@ -134,7 +134,7 @@ async function removeStop(stop: TransitStop): Promise<void> {
                 />
                 <span>
                   <strong>{{ s.name }}</strong>
-                  <span class="muted line">{{ describe(s) }}<template v-if="s.alreadyAdded"> · {{ L.transitAlready }}</template></span>
+                  <span class="muted line">{{ describe(s) }}<template v-if="s.alreadyAdded">, {{ L.transitAlready }}</template></span>
                 </span>
               </label>
             </li>
@@ -152,10 +152,12 @@ async function removeStop(stop: TransitStop): Promise<void> {
 
 <style scoped>
 .transit { margin-top: var(--s5); }
-.sub { font-size: 1rem; margin: var(--s3) 0 var(--s1); }
-.rows { list-style: none; margin: 0 0 var(--s3); padding: 0; border-top: 1px solid var(--line); }
-.row { display: flex; align-items: center; gap: var(--s3); padding: var(--s2) 0; border-bottom: 1px solid var(--line); }
+.transit h3 { margin-bottom: var(--s2); }
+.sub { font-size: var(--fs-base); margin: var(--s3) 0 var(--s2); }
+.rows { list-style: none; margin: 0 0 var(--s3); padding: 0; }
+.row { display: flex; align-items: center; gap: var(--s3); padding: var(--s2) var(--s3); border-radius: var(--radius); }
+.row:hover { background: var(--sunk); }
 .row .check { margin-bottom: 0; }
 .grow { flex: 1; min-width: 0; }
-.line { display: block; }
+.line { display: block; font-size: var(--fs-small); }
 </style>

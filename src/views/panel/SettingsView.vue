@@ -128,7 +128,7 @@ async function confirm(): Promise<void> {
   <EmptyState v-if="!isOwner" :title="t.provider.settings.ownerOnly" />
   <template v-else>
     <NoticeBar :notice="notice" />
-    <section aria-labelledby="delete-provider-title" class="danger-zone">
+    <section aria-labelledby="delete-provider-title" class="danger-zone surface">
       <h2 id="delete-provider-title">{{ t.provider.settings.title }}</h2>
       <p>{{ t.provider.settings.text }}</p>
       <ul class="goes">
@@ -136,7 +136,7 @@ async function confirm(): Promise<void> {
       </ul>
 
       <form v-if="hasPassword" novalidate @submit.prevent="openDialog">
-        <FormField :label="t.account.password.current" :hint="t.provider.settings.passwordHint" :error="fieldError" v-slot="f">
+        <FormField :label="t.account.password.current" :hint="t.provider.settings.passwordHint" :error="fieldError" width="short" v-slot="f">
           <input :id="f.id" v-model="password" type="password" autocomplete="current-password" maxlength="128" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
         </FormField>
         <button class="btn danger" type="submit" :disabled="busy">{{ t.provider.settings.open }}</button>
@@ -148,7 +148,7 @@ async function confirm(): Promise<void> {
       </div>
 
       <form v-else-if="hasPassword === false" novalidate @submit.prevent="openDialog">
-        <FormField :label="t.common.code" :error="fieldError" v-slot="f">
+        <FormField :label="t.common.code" :error="fieldError" width="short" v-slot="f">
           <input :id="f.id" v-model="code" class="code-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
         </FormField>
         <div class="btn-row">
@@ -176,6 +176,7 @@ async function confirm(): Promise<void> {
 
 <style scoped>
 .danger-zone { max-width: var(--w-form); }
+.danger-zone p { margin-top: 0; }
 .danger-zone h2 { color: var(--error); }
 .goes { margin: 0 0 var(--s4); padding-inline-start: var(--s5); }
 </style>

@@ -16,7 +16,9 @@ import NoticeBar from '@/components/panel/NoticeBar.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
+import DateField from '@/components/ui/DateField.vue'
 import FormField from '@/components/ui/FormField.vue'
+import TimeField from '@/components/ui/TimeField.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import { flashText, setFlash, takeFlash } from '@/auth/flash'
 import { useNotice } from '@/composables/useNotice'
@@ -73,8 +75,6 @@ const canWrite = computed(() => plan.canWrite.value)
 const showPlanNotice = computed(() => plan.planBlocked.value && canManageAttendance(currentProvider.role.value))
 const counts = computed(() => countRows(rows.value))
 const latest = computed(() => latestDate())
-/** The time field shows seconds only when the yoklama has some (the API keeps them). */
-const timeStep = computed(() => (time.value.length > 5 ? 1 : undefined))
 const suggestions = computed<LessonSuggestion[]>(() => (canWrite.value && course.value ? lessonSuggestions(course.value.scheduleSlots ?? []) : []))
 const canSave = computed(() => canWrite.value && busy.value === null && !rosterBusy.value && (!isNew.value || rows.value.length > 0))
 
@@ -316,35 +316,39 @@ const who = (name: string | null) => name ?? t.attendance.list.deletedAccount
       <template v-if="!isNew || canWrite">
         <form novalidate @submit.prevent="save">
           <div class="when">
-            <FormField :label="t.attendance.form.date" v-slot="f">
-              <input :id="f.id" v-model="date" type="date" required :max="latest" :disabled="!canWrite" data-test="date" @change="onWhenChange" />
+            <FormField :label="t.attendance.form.date" width="date" v-slot="f">
+              <DateField
+                :id="f.id"
+                :model-value="date"
+                :max="latest"
+                :disabled="!canWrite"
+                data-test="date"
+                @update:model-value="(v: string) => { date = v; onWhenChange() }"
+              />
             </FormField>
             <div>
-              <FormField :label="t.attendance.form.time" :hint="t.attendance.form.timeHint" :error="errors.time" v-slot="f">
-                <input
+              <FormField :label="t.attendance.form.time" :error="errors.time" width="time" v-slot="f">
+                <TimeField
                   :id="f.id"
-                  v-model="time"
-                  type="time"
-                  required
-                  :step="timeStep"
+                  :model-value="time"
                   :disabled="!canWrite"
-                  :aria-describedby="f.describedby"
-                  :aria-invalid="f.invalid"
+                  :invalid="!!f.invalid"
+                  :describedby="f.describedby"
                   data-test="time"
-                  @change="onWhenChange"
+                  @update:model-value="(v: string) => { time = v; onWhenChange() }"
                 />
               </FormField>
               <p v-if="existingId" class="existing"><RouterLink :to="`${base}/${encodeURIComponent(existingId)}`" data-test="existing">{{ t.attendance.form.existing }}</RouterLink></p>
             </div>
           </div>
 
-          <div v-if="suggestions.length" class="suggest" role="group" :aria-label="t.attendance.form.suggestions">
+          <div v-if="suggestions.length" class="suggest chips" role="group" :aria-label="t.attendance.form.suggestions">
             <span class="muted">{{ t.attendance.form.suggestions }}</span>
             <button
               v-for="s in suggestions"
               :key="`${s.date} ${s.time}`"
               type="button"
-              class="btn secondary small"
+              class="chip"
               data-test="suggestion"
               :aria-pressed="s.date === date && s.time === time"
               @click="pick(s)"
@@ -402,10 +406,9 @@ const who = (name: string | null) => name ?? t.attendance.list.deletedAccount
 .back { margin: 0 0 var(--s3); }
 .att-form h2 { margin-bottom: var(--s2); }
 .meta { display: flex; flex-wrap: wrap; gap: 0 var(--s4); margin: 0 0 var(--s4); }
-.when { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s4); max-width: var(--w-form); }
+.when { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s3) var(--s4); }
 .existing { margin: calc(-1 * var(--s2)) 0 var(--s4); }
-.suggest { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin: 0 0 var(--s5); }
-.suggest .btn[aria-pressed='true'] { background: var(--primary-soft); }
+.suggest { align-items: center; margin: 0 0 var(--s4); }
 .save-bar {
   position: sticky;
   bottom: 0;
@@ -415,14 +418,11 @@ const who = (name: string | null) => name ?? t.attendance.list.deletedAccount
   align-items: center;
   justify-content: space-between;
   gap: var(--s2) var(--s4);
-  margin-top: var(--s5);
+  margin-top: var(--s4);
   padding: var(--s3) var(--s4);
-  background: var(--surface);
-  border-top: 1px solid var(--line);
+  background: var(--raised);
+  border-radius: var(--radius-card);
 }
-.counts { display: flex; flex-wrap: wrap; gap: 0 var(--s4); margin: 0; font-weight: 600; font-size: var(--fs-item); }
-.remove { margin-top: var(--s6); }
-@media (max-width: 599px) {
-  .when { grid-template-columns: minmax(0, 1fr); }
-}
+.counts { display: flex; flex-wrap: wrap; gap: 0 var(--s4); margin: 0; font-weight: var(--fw-label); font-size: var(--fs-item); }
+.remove { margin-top: var(--s5); }
 </style>

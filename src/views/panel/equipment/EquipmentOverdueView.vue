@@ -68,13 +68,13 @@ const canWrite = computed(() => plan.canWrite.value)
     <p class="back"><RouterLink to="/panel/equipment">{{ t.equipment.backToList }}</RouterLink></p>
     <h1>{{ t.equipment.overdue.title }}</h1>
   </header>
-  <p class="muted intro">{{ t.equipment.overdue.intro }}</p>
   <NoticeBar :notice="notice" />
 
   <SkeletonRows v-if="state === 'loading'" :rows="3" />
   <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
-  <p v-else-if="items.length === 0" class="empty" data-test="empty">{{ t.equipment.overdue.empty }}</p>
+  <p v-else-if="items.length === 0" class="empty muted" data-test="empty">{{ t.equipment.overdue.empty }}</p>
   <template v-else>
+    <div class="table-frame">
     <table class="rows" data-test="overdue">
       <caption class="visually-hidden">{{ t.equipment.overdue.label }}</caption>
       <thead>
@@ -91,13 +91,17 @@ const canWrite = computed(() => plan.canWrite.value)
           <td class="name"><RouterLink :to="`/panel/students/${encodeURIComponent(l.studentId)}`" class="link">{{ student(l) }}</RouterLink></td>
           <td :data-label="t.equipment.overdue.cols.item" class="name"><RouterLink :to="itemPath(l)">{{ l.itemName }}</RouterLink></td>
           <td class="num" :data-label="t.equipment.overdue.cols.quantity">{{ l.outstandingQuantity }}</td>
-          <td :data-label="t.equipment.overdue.cols.expected">{{ l.expectedBackOn ? formatDay(l.expectedBackOn) : t.equipment.item.noExpected }}</td>
+          <td :data-label="t.equipment.overdue.cols.expected">
+            <span v-if="l.expectedBackOn" class="pill bad"><span class="dot" aria-hidden="true" />{{ formatDay(l.expectedBackOn) }}</span>
+            <template v-else>{{ t.equipment.item.noExpected }}</template>
+          </td>
           <td v-if="canWrite">
             <RouterLink :to="returnTo(l)" class="btn secondary small" :aria-label="t.equipment.student.takeBackFor(student(l))" data-test="take-back">{{ t.equipment.list.takeBack }}</RouterLink>
           </td>
         </tr>
       </tbody>
     </table>
+    </div>
     <PagerNav :total-pages="totalPages" />
   </template>
 </template>
@@ -106,19 +110,18 @@ const canWrite = computed(() => plan.canWrite.value)
 .head { margin-bottom: var(--s2); }
 .head .back { margin: 0 0 var(--s2); }
 .head h1 { margin: 0; }
-.intro { margin: 0 0 var(--s4); max-width: var(--w-text); }
-.empty { margin: var(--s5) 0; font-size: var(--fs-item); }
-.rows { width: 100%; border-collapse: collapse; margin-bottom: var(--s3); }
-.rows th { text-align: start; font-size: var(--fs-small); font-weight: 400; color: var(--muted); background: var(--sunk); padding: var(--s2) var(--s3); }
-.rows td { padding: var(--s3); border-bottom: 1px solid var(--line); vertical-align: top; }
+.empty { margin: var(--s5) 0; }
+.table-frame { margin-bottom: var(--s3); }
+.rows td { white-space: nowrap; }
+.rows th.num { text-align: end; }
 .num { text-align: end; font-variant-numeric: tabular-nums; }
-.name { min-width: 0; overflow-wrap: anywhere; }
+.name { min-width: 0; }
 .link { font-weight: 600; }
 @media (max-width: 699px) {
   .rows thead { display: none; }
   .rows, .rows tbody, .rows tr, .rows td { display: block; }
-  .rows tr { border-bottom: 1px solid var(--line); padding: var(--s3) 0; }
-  .rows td { border: 0; padding: var(--s1) 0; }
+  .rows tr { padding: var(--s3) 0; }
+  .rows td { padding: var(--s1) var(--s3); white-space: normal; }
   .rows td.num { text-align: start; }
   .rows td[data-label]::before { content: attr(data-label) ': '; color: var(--muted); font-size: var(--fs-small); }
 }

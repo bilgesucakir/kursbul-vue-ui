@@ -3,6 +3,7 @@
  * The fields of a record: the amount (a line with the pre-filled amount and "Farklı tutar gir"; always an input in a correction),
  * the paid-on day and an optional note. The values live in `fields` (src/panel/useDuesFields.ts); the parent validates.
  */
+import DateField from '@/components/ui/DateField.vue'
 import FormField from '@/components/ui/FormField.vue'
 import { formatLira } from '@/format'
 import { t } from '@/i18n'
@@ -19,40 +20,37 @@ defineProps<{
 
 <template>
   <div class="dues-fields">
-    <template v-if="!fields.alwaysAmount && !fields.revealed">
-      <p class="will" data-test="will-record">{{ prefill !== null ? t.dues.quick.willRecord(formatLira(prefill)) : t.dues.quick.willRecordNone }}</p>
-      <p v-if="amountHint" class="muted">{{ amountHint }}</p>
-      <p><button type="button" class="btn secondary small" data-test="different-amount" @click="fields.reveal()">{{ t.dues.actions.differentAmount }}</button></p>
-    </template>
-    <template v-else>
-      <FormField :label="t.dues.quick.amount" :hint="t.dues.quick.amountHint" :error="fields.errors.amount" v-slot="f">
-        <input
-          :id="f.id"
-          v-model="fields.amount"
-          type="text"
-          inputmode="decimal"
-          autocomplete="off"
-          :aria-describedby="f.describedby"
-          :aria-invalid="f.invalid"
-          data-test="amount"
-        />
+    <div class="row">
+      <template v-if="!fields.alwaysAmount && !fields.revealed">
+        <div class="will-box">
+          <p class="will" data-test="will-record">{{ prefill !== null ? t.dues.quick.willRecord(formatLira(prefill)) : t.dues.quick.willRecordNone }}</p>
+          <p v-if="amountHint" class="muted">{{ amountHint }}</p>
+          <button type="button" class="btn secondary small" data-test="different-amount" @click="fields.reveal()">{{ t.dues.actions.differentAmount }}</button>
+        </div>
+      </template>
+      <FormField v-else :label="t.dues.quick.amount" :error="fields.errors.amount" width="money" v-slot="f">
+        <div class="unit">
+          <input
+            :id="f.id"
+            v-model="fields.amount"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            :aria-describedby="f.describedby"
+            :aria-invalid="f.invalid"
+            data-test="amount"
+          />
+          <span aria-hidden="true">TL</span>
+        </div>
       </FormField>
+      <FormField :label="t.dues.quick.paidOn" :error="fields.errors.paidOn" width="date" v-slot="f">
+        <DateField v-model="fields.paidOn" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" :max="fields.today" data-test="paid-on" />
+      </FormField>
+    </div>
+    <template v-if="fields.alwaysAmount || fields.revealed">
       <p v-if="fields.different" class="muted" data-test="different-note">{{ t.dues.quick.differentNote }}</p>
       <p v-if="!fields.alwaysAmount"><button type="button" class="btn quiet small" data-test="same-amount" @click="fields.hide()">{{ t.dues.actions.sameAmount }}</button></p>
     </template>
-
-    <FormField :label="t.dues.quick.paidOn" :error="fields.errors.paidOn" v-slot="f">
-      <input
-        :id="f.id"
-        v-model="fields.paidOn"
-        type="date"
-        required
-        :max="fields.today"
-        :aria-describedby="f.describedby"
-        :aria-invalid="f.invalid"
-        data-test="paid-on"
-      />
-    </FormField>
     <FormField :label="t.dues.quick.note" optional :hint="t.dues.quick.noteHint" :error="fields.errors.note" v-slot="f">
       <input
         :id="f.id"
@@ -68,6 +66,13 @@ defineProps<{
 </template>
 
 <style scoped>
-.will { margin: 0 0 var(--s2); font-weight: 600; }
-.dues-fields p { margin-top: 0; }
+.row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s2) var(--s4); margin-bottom: var(--s4); }
+.row > .form-field { margin-bottom: 0; }
+.will-box { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); min-height: var(--target); }
+.will-box p { margin: 0; }
+.will { font-weight: 600; }
+.dues-fields > p { margin-top: 0; }
+.unit { position: relative; width: min(100%, var(--w-field-money)); }
+.unit input { width: 100%; padding-inline-end: 2.75rem; }
+.unit span { position: absolute; inset-block: 0; inset-inline-end: var(--s3); display: flex; align-items: center; color: var(--muted); pointer-events: none; }
 </style>

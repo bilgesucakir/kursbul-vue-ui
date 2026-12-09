@@ -130,15 +130,14 @@ const noCourses = computed(() => total.value === 0 && status.value === null)
 
   <NoticeBar :notice="notice" />
 
-  <div v-if="!noCourses" class="bar">
-    <FilterBar :items="filters" :label="t.courses.filterLabel" />
+  <FilterBar v-if="!noCourses" :items="filters" :label="t.courses.filterLabel">
     <div class="sort">
       <label for="course-sort">{{ t.courses.sortLabel }}</label>
       <select id="course-sort" :value="sort" @change="onSort">
         <option v-for="s in SORTS" :key="s" :value="s">{{ t.courses.sorts[s] }}</option>
       </select>
     </div>
-  </div>
+  </FilterBar>
 
   <SkeletonRows v-if="state === 'loading'" :rows="4" />
   <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
@@ -149,51 +148,45 @@ const noCourses = computed(() => total.value === 0 && status.value === null)
     <RouterLink :to="linkTo(null)" class="btn secondary">{{ t.courses.showAll }}</RouterLink>
   </EmptyState>
   <template v-else>
-    <table class="rows">
-      <caption class="visually-hidden">{{ t.courses.listLabel }}</caption>
-      <thead>
-        <tr>
-          <th scope="col">{{ t.courses.cols.course }}</th>
-          <th scope="col">{{ t.courses.cols.status }}</th>
-          <th scope="col">{{ t.courses.cols.applications }}</th>
-          <th scope="col">{{ t.courses.cols.updated }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="c in items" :key="c.id">
-          <td class="name">
-            <RouterLink :to="`/panel/courses/${encodeURIComponent(c.id)}`" class="link">{{ c.name }}</RouterLink>
-            <span class="muted line">{{ kindLine(c) }}</span>
-          </td>
-          <td :data-label="t.courses.cols.status">
-            <StatusText :kind="kind(c)" />
-            <span v-if="c.hasActiveDiscount" class="discount">{{ t.courses.discounted }}</span>
-          </td>
-          <td :data-label="t.courses.cols.applications">{{ apps(c) }}</td>
-          <td :data-label="t.courses.cols.updated">{{ formatRelative(c.updatedAt) }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="table-frame">
+      <table class="rows">
+        <caption class="visually-hidden">{{ t.courses.listLabel }}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ t.courses.cols.course }}</th>
+            <th scope="col">{{ t.courses.cols.status }}</th>
+            <th scope="col">{{ t.courses.cols.applications }}</th>
+            <th scope="col" class="end">{{ t.courses.cols.updated }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="c in items" :key="c.id">
+            <td class="name">
+              <RouterLink :to="`/panel/courses/${encodeURIComponent(c.id)}`" class="link">{{ c.name }}</RouterLink>
+              <span class="muted line">{{ kindLine(c) }}</span>
+            </td>
+            <td>
+              <StatusText :kind="kind(c)" />
+              <span v-if="c.hasActiveDiscount" class="discount">{{ t.courses.discounted }}</span>
+            </td>
+            <td>{{ apps(c) }}</td>
+            <td class="end">{{ formatRelative(c.updatedAt) }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
     <PagerNav :total-pages="totalPages" />
   </template>
 </template>
 
 <style scoped>
-.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); margin-bottom: var(--s3); }
-.sort { display: flex; align-items: center; gap: var(--s2); }
-.sort select { width: auto; }
-.rows { width: 100%; border-collapse: collapse; }
-.rows th { text-align: start; font-size: var(--fs-small); font-weight: 400; color: var(--muted); background: var(--sunk); padding: var(--s2) var(--s3); }
-.rows td { padding: var(--s3); border-bottom: 1px solid var(--line); vertical-align: top; }
-.name { min-width: 0; overflow-wrap: anywhere; }
-.link { font-size: var(--fs-item); font-weight: 600; }
+.sort { display: flex; align-items: center; gap: var(--s2); margin-inline-start: auto; }
+.sort label { color: var(--muted); font-size: var(--fs-small); font-weight: var(--fw-label); }
+.sort select { width: auto; min-height: var(--chip-h); padding-block: var(--s1); }
+.rows td { white-space: nowrap; vertical-align: middle; }
+.name { white-space: normal; }
+.link { font-size: var(--fs-item); font-weight: var(--fw-label); }
 .line { display: block; }
-.discount { margin-inline-start: var(--s2); font-weight: 600; }
-@media (max-width: 699px) {
-  .rows thead { display: none; }
-  .rows, .rows tbody, .rows tr, .rows td { display: block; }
-  .rows tr { border-bottom: 1px solid var(--line); padding: var(--s3) 0; }
-  .rows td { border: 0; padding: var(--s1) 0; }
-  .rows td[data-label]::before { content: attr(data-label) ': '; color: var(--muted); font-size: var(--fs-small); }
-}
+.discount { margin-inline-start: var(--s2); font-weight: var(--fw-label); color: var(--success); font-size: var(--fs-small); }
+.end { text-align: right; }
 </style>

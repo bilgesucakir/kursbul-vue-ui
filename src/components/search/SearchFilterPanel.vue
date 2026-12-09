@@ -1,14 +1,21 @@
 <script setup lang="ts">
 /**
  * The filters of the course search (API doc 18, exactly what it supports). Every change is sent up as a whole new set of filters; the page
- * writes it into the address, so back and shared links work. Sports-only filters show only when Spor is chosen, grade only with Eğitim.
- * On phones the panel fills the screen when opened, and "Sonuçları göster" closes it again.
+ * writes it into the address, so back and shared links work. Sports-only filters show only when Spor is chosen; Sınıf is always there and picking a grade also picks Eğitim.
+ * The place (Konum) comes in through the `place` slot: the page owns the reference lists. From 960px the panel is a column beside the
+ * results; below that it fills the screen when opened, and "Sonuçları göster" closes it again.
  */
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import FormField from '@/components/ui/FormField.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
+import DateRangeField from '@/components/ui/DateRangeField.vue'
+import type { DateRange } from '@/components/ui/DateRangeField.vue'
+import TimeField from '@/components/ui/TimeField.vue'
 import BranchFilter from '@/components/search/BranchFilter.vue'
 import CheckGroup from '@/components/search/CheckGroup.vue'
+import FlagChip from '@/components/search/FlagChip.vue'
 import NumberField from '@/components/search/NumberField.vue'
+import PickChips from '@/components/search/PickChips.vue'
 import RadioGroup from '@/components/search/RadioGroup.vue'
 import type { Choice } from '@/components/search/CheckGroup.vue'
 import { t } from '@/i18n'
@@ -42,7 +49,7 @@ function onKey(e: KeyboardEvent): void {
 }
 
 onMounted(() => {
-  query = typeof window.matchMedia === 'function' ? window.matchMedia('(max-width: 759px)') : null
+  query = typeof window.matchMedia === 'function' ? window.matchMedia('(max-width: 959px)') : null
   narrow.value = query?.matches ?? false
   query?.addEventListener('change', onQuery)
   document.addEventListener('keydown', onKey)
@@ -64,22 +71,20 @@ watch(
 
 const f = computed(() => props.filters)
 const count = computed(() => activeFilterCount(props.filters))
+const startId = useId()
+const endId = useId()
 
 const set = <K extends keyof SearchFilters>(key: K, value: SearchFilters[K] | '' | null): void => emit('change', withValue(props.filters, key, value))
-const setFlag = (key: 'discounted' | 'noExtraFees' | 'freeTrial' | 'acceptingApplications' | 'para' | 'openToDisabilities' | 'wheelchairAccessible', e: Event): void =>
-  set(key, (e.target as HTMLInputElement).checked ? true : null)
+const flag = (key: 'discounted' | 'noExtraFees' | 'freeTrial' | 'acceptingApplications' | 'para' | 'openToDisabilities' | 'wheelchairAccessible', on: boolean): void =>
+  set(key, on ? true : null)
 
 const hasSports = computed(() => f.value.types?.includes('SPORTS') ?? false)
 const hasEducation = computed(() => f.value.types?.includes('EDUCATION') ?? false)
 
 const typeChoices = computed<Choice[]>(() => COURSE_TYPES.map((v) => ({ value: v, label: t.courses.types[v] ?? v })))
-const formatChoices = computed<Choice[]>(() => [
-  { value: '', label: t.search.anyFormat },
-  ...LESSON_FORMATS.map((v) => ({ value: v, label: t.courses.formats[v] ?? v })),
-])
-const dayChoices = computed<Choice[]>(() => t.courses.days.map((label, i) => ({ value: String(i + 1), label })))
+const formatChoices = computed<Choice[]>(() => LESSON_FORMATS.map((v) => ({ value: v, label: t.courses.formats[v] ?? v })))
+const dayChoices = computed<Choice[]>(() => t.picker.weekdays.map((label, i) => ({ value: String(i + 1), label, title: t.courses.days[i] })))
 const priceChoices = computed<Choice[]>(() => [
-  { value: 'all', label: t.search.priceAll },
   { value: 'free', label: t.search.priceFree },
   { value: 'paid', label: t.search.pricePaid },
 ])
@@ -104,7 +109,7 @@ const approachChoices = computed<Choice[]>(() => [
 const featureChoices = computed<Choice[]>(() => ACCESSIBILITY_FEATURES.map((v) => ({ value: v, label: t.provider.locations.features[v] ?? v })))
 const gradeOptions = Array.from({ length: 13 }, (_, i) => i + 1)
 
-const priceMode = computed(() => (f.value.free === true ? 'free' : f.value.free === false ? 'paid' : 'all'))
+const priceMode = computed(() => (f.value.free === true ? 'free' : f.value.free === false ? 'paid' : ''))
 const tryoutMode = computed(() => (f.value.tryoutRequired === true ? 'yes' : f.value.tryoutRequired === false ? 'no' : ''))
 
 function onPriceMode(v: string): void {
@@ -113,16 +118,17 @@ function onPriceMode(v: string): void {
 function onTryout(v: string): void {
   set('tryoutRequired', v === 'yes' ? true : v === 'no' ? false : null)
 }
+/** Sınıf is always offered ("3. sınıf matematik"); a grade only applies to Eğitim courses, so picking one also picks Eğitim. */
 function onGrade(e: Event): void {
   const v = (e.target as HTMLSelectElement).value
-  set('grade', v === '' ? null : Number(v))
+  if (v === '') return set('grade', null)
+  const base = hasEducation.value ? props.filters : withTypes(props.filters, [...(f.value.types ?? []), 'EDUCATION'] as never)
+  emit('change', withValue(base, 'grade', Number(v)))
 }
-function onTime(key: 'startAfter' | 'endBefore', e: Event): void {
-  set(key, (e.target as HTMLInputElement).value || null)
-}
-function onDate(key: 'dateFrom' | 'dateTo', e: Event): void {
-  set(key, (e.target as HTMLInputElement).value || null)
-}
+const dates = computed<DateRange>({
+  get: () => ({ from: f.value.dateFrom ?? '', to: f.value.dateTo ?? '' }),
+  set: (v) => emit('change', withValue(withValue(props.filters, 'dateFrom', v.from || null), 'dateTo', v.to || null)),
+})
 </script>
 
 <template>
@@ -135,93 +141,115 @@ function onDate(key: 'dateFrom' | 'dateTo', e: Event): void {
     :aria-label="narrow ? undefined : t.search.filtersTitle"
     data-test="filter-panel"
   >
-    <h2 id="filter-title" ref="heading" tabindex="-1" class="title">{{ t.search.filtersTitle }}</h2>
+    <div class="head">
+      <h2 id="filter-title" ref="heading" tabindex="-1">{{ t.search.filtersTitle }}</h2>
+      <button v-if="count > 0" type="button" class="btn quiet small" data-test="clear-filters" @click="emit('clear')">{{ t.search.clearFilters }}</button>
+    </div>
 
-    <CheckGroup :legend="t.search.group.type" :options="typeChoices" :model-value="f.types" @update:model-value="emit('change', withTypes(filters, $event as never))" />
+    <div class="groups">
+      <slot name="place" />
 
-    <BranchFilter :types="f.types" :model-value="f.branchIds" @update:model-value="set('branchIds', $event)" />
+      <CheckGroup :legend="t.search.group.type" :options="typeChoices" :model-value="f.types" @update:model-value="emit('change', withTypes(filters, $event as never))" />
 
-    <NumberField :label="t.search.ageLabel" :hint="t.search.ageHint" :model-value="f.age" :min="0" :max="120" @update:model-value="set('age', $event)" />
-    <FormField v-if="hasEducation" :label="t.search.gradeLabel" :hint="t.search.gradeHint" v-slot="g">
-      <select :id="g.id" :value="f.grade ?? ''" :aria-describedby="g.describedby" @change="onGrade">
-        <option value="">{{ t.search.anyGrade }}</option>
-        <option v-for="n in gradeOptions" :key="n" :value="n">{{ t.courses.grade(n) }}</option>
-      </select>
-    </FormField>
+      <BranchFilter :types="f.types" :model-value="f.branchIds" @update:model-value="set('branchIds', $event)" />
 
-    <RadioGroup :legend="t.search.group.format" :options="formatChoices" :model-value="f.lessonFormat ?? ''" @update:model-value="set('lessonFormat', ($event || null) as never)" />
-
-    <CheckGroup
-      :legend="t.search.group.days"
-      :options="dayChoices"
-      :model-value="f.days?.map(String)"
-      @update:model-value="set('days', $event.map(Number))"
-    />
-    <FormField :label="t.search.startAfter" :hint="t.search.timeHint" v-slot="g">
-      <input :id="g.id" type="time" :value="f.startAfter ?? ''" :aria-describedby="g.describedby" @change="onTime('startAfter', $event)" />
-    </FormField>
-    <FormField :label="t.search.endBefore" v-slot="g">
-      <input :id="g.id" type="time" :value="f.endBefore ?? ''" @change="onTime('endBefore', $event)" />
-    </FormField>
-
-    <RadioGroup :legend="t.search.group.price" :options="priceChoices" :model-value="priceMode" @update:model-value="onPriceMode" />
-    <template v-if="f.free !== true">
-      <NumberField :label="t.search.minPrice" :model-value="f.minPrice" :min="0" :max="1000000" :whole="false" @update:model-value="set('minPrice', $event)" />
-      <NumberField :label="t.search.maxPrice" :hint="t.search.priceHint" :model-value="f.maxPrice" :min="0" :max="1000000" :whole="false" @update:model-value="set('maxPrice', $event)" />
-      <label class="check pick"><input type="checkbox" :checked="f.discounted === true" @change="setFlag('discounted', $event)" /><span>{{ t.search.discounted }}</span></label>
-    </template>
-    <label class="check pick"><input type="checkbox" :checked="f.noExtraFees === true" @change="setFlag('noExtraFees', $event)" /><span>{{ t.search.noExtraFees }}</span></label>
-
-    <fieldset v-if="hasSports" class="sports">
-      <legend>{{ t.search.group.sports }}</legend>
-      <RadioGroup :legend="t.search.gender" :options="genderChoices" :model-value="f.gender ?? ''" @update:model-value="set('gender', ($event || null) as never)" />
-      <label class="check pick"><input type="checkbox" :checked="f.para === true" @change="setFlag('para', $event)" /><span>{{ t.search.para }}</span></label>
-      <RadioGroup :legend="t.search.tryout" :options="tryoutChoices" :model-value="tryoutMode" @update:model-value="onTryout" />
-    </fieldset>
-
-    <details class="more">
-      <summary>{{ t.search.group.more }}</summary>
-      <div class="body">
-        <label class="check pick"><input type="checkbox" :checked="f.freeTrial === true" @change="setFlag('freeTrial', $event)" /><span>{{ t.search.freeTrial }}</span></label>
-        <label class="check pick"><input type="checkbox" :checked="f.acceptingApplications === true" @change="setFlag('acceptingApplications', $event)" /><span>{{ t.search.accepting }}</span></label>
-
-        <fieldset class="pair">
-          <legend>{{ t.search.sessionsPerWeek }}</legend>
-          <NumberField :label="t.search.from" :model-value="f.minSessionsPerWeek" :min="0" :max="100" @update:model-value="set('minSessionsPerWeek', $event)" />
-          <NumberField :label="t.search.to" :model-value="f.maxSessionsPerWeek" :min="0" :max="100" @update:model-value="set('maxSessionsPerWeek', $event)" />
-        </fieldset>
-        <fieldset class="pair">
-          <legend>{{ t.search.hoursPerWeek }}</legend>
-          <NumberField :label="t.search.from" :model-value="f.minHoursPerWeek" :min="0" :max="168" :whole="false" @update:model-value="set('minHoursPerWeek', $event)" />
-          <NumberField :label="t.search.to" :model-value="f.maxHoursPerWeek" :min="0" :max="168" :whole="false" @update:model-value="set('maxHoursPerWeek', $event)" />
-        </fieldset>
-
-        <CheckGroup :legend="t.search.period" :options="periodChoices" :model-value="f.periodTypes" @update:model-value="set('periodTypes', $event as never)" />
-        <FormField :label="t.search.dateFrom" :hint="t.search.dateHint" v-slot="g">
-          <input :id="g.id" type="date" :value="f.dateFrom ?? ''" :aria-describedby="g.describedby" @change="onDate('dateFrom', $event)" />
-        </FormField>
-        <FormField :label="t.search.dateTo" v-slot="g">
-          <input :id="g.id" type="date" :value="f.dateTo ?? ''" @change="onDate('dateTo', $event)" />
-        </FormField>
-
-        <CheckGroup :legend="t.search.providerType" :options="providerChoices" :model-value="f.providerTypes" @update:model-value="set('providerTypes', $event as never)" />
-        <CheckGroup :legend="t.search.equipment" :options="equipmentChoices" :model-value="f.equipment" @update:model-value="set('equipment', $event as never)" />
+      <div class="row">
+        <NumberField :label="t.search.ageLabel" :model-value="f.age" :min="0" :max="120" @update:model-value="set('age', $event)" />
+        <div class="grow">
+          <FormField :label="t.search.gradeLabel" width="full" v-slot="g">
+            <select :id="g.id" :value="f.grade ?? ''" data-test="grade" @change="onGrade">
+              <option value="">{{ t.search.anyGrade }}</option>
+              <option v-for="n in gradeOptions" :key="n" :value="n">{{ t.courses.grade(n) }}</option>
+            </select>
+          </FormField>
+        </div>
       </div>
-    </details>
 
-    <details class="more">
-      <summary>{{ t.search.group.accessibility }}</summary>
-      <div class="body">
-        <label class="check pick"><input type="checkbox" :checked="f.openToDisabilities === true" @change="setFlag('openToDisabilities', $event)" /><span>{{ t.search.openToDisabilities }}</span></label>
-        <label class="check pick"><input type="checkbox" :checked="f.wheelchairAccessible === true" @change="setFlag('wheelchairAccessible', $event)" /><span>{{ t.search.wheelchair }}</span></label>
-        <CheckGroup :legend="t.search.disabilityTypes" :options="disabilityChoices" :model-value="f.disabilityTypes" @update:model-value="set('disabilityTypes', $event as never)" />
-        <RadioGroup :legend="t.search.approach" :options="approachChoices" :model-value="f.disabilityApproach ?? ''" @update:model-value="set('disabilityApproach', ($event || null) as never)" />
-        <CheckGroup :legend="t.search.features" :options="featureChoices" :model-value="f.accessibilityFeatures" @update:model-value="set('accessibilityFeatures', $event as never)" />
-      </div>
-    </details>
+      <PickChips :legend="t.search.group.format" :options="formatChoices" :model-value="f.lessonFormat ?? ''" @update:model-value="set('lessonFormat', ($event || null) as never)" />
+
+      <CheckGroup compact :legend="t.search.group.days" :options="dayChoices" :model-value="f.days?.map(String)" @update:model-value="set('days', $event.map(Number))" />
+
+      <fieldset class="group">
+        <legend>{{ t.search.time }}</legend>
+        <div class="pair">
+          <label :for="startId" class="visually-hidden">{{ t.search.startAfter }}</label>
+          <TimeField :id="startId" clearable :placeholder="t.search.timeStart" :model-value="f.startAfter ?? ''" @update:model-value="set('startAfter', $event)" />
+          <span class="dash" aria-hidden="true">–</span>
+          <label :for="endId" class="visually-hidden">{{ t.search.endBefore }}</label>
+          <TimeField :id="endId" clearable :placeholder="t.search.timeEnd" :model-value="f.endBefore ?? ''" @update:model-value="set('endBefore', $event)" />
+        </div>
+      </fieldset>
+
+      <PickChips :legend="t.search.group.price" :options="priceChoices" :model-value="priceMode" @update:model-value="onPriceMode">
+        <FlagChip v-if="f.free !== true" :label="t.search.discounted" :model-value="f.discounted === true" @update:model-value="flag('discounted', $event)" />
+        <FlagChip :label="t.search.freeTrial" :model-value="f.freeTrial === true" @update:model-value="flag('freeTrial', $event)" />
+        <FlagChip :label="t.search.noExtraFees" :model-value="f.noExtraFees === true" @update:model-value="flag('noExtraFees', $event)" />
+      </PickChips>
+      <fieldset v-if="f.free !== true" class="group">
+        <legend>{{ t.search.monthlyPrice }}</legend>
+        <div class="pair">
+          <NumberField bare width="money" suffix="TL" :label="`${t.search.monthlyPrice}: ${t.search.minPrice}`" :placeholder="t.search.minPrice" :model-value="f.minPrice" :min="0" :max="1000000" :whole="false" @update:model-value="set('minPrice', $event)" />
+          <span class="dash" aria-hidden="true">–</span>
+          <NumberField bare width="money" suffix="TL" :label="`${t.search.monthlyPrice}: ${t.search.maxPrice}`" :placeholder="t.search.maxPrice" :model-value="f.maxPrice" :min="0" :max="1000000" :whole="false" @update:model-value="set('maxPrice', $event)" />
+        </div>
+      </fieldset>
+
+      <template v-if="hasSports">
+        <RadioGroup :legend="t.search.gender" :options="genderChoices" :model-value="f.gender ?? ''" @update:model-value="set('gender', ($event || null) as never)" />
+        <RadioGroup :legend="t.search.tryout" :options="tryoutChoices" :model-value="tryoutMode" @update:model-value="onTryout" />
+        <fieldset class="group">
+          <legend>{{ t.search.group.sports }}</legend>
+          <div class="chips"><FlagChip :label="t.search.para" :model-value="f.para === true" @update:model-value="flag('para', $event)" /></div>
+        </fieldset>
+      </template>
+
+      <details class="more">
+        <summary><span>{{ t.search.group.more }}</span><AppIcon name="chevron-down" /></summary>
+        <div class="groups inner">
+          <div class="chips"><FlagChip :label="t.search.accepting" :model-value="f.acceptingApplications === true" @update:model-value="flag('acceptingApplications', $event)" /></div>
+
+          <fieldset class="group">
+            <legend>{{ t.search.sessionsPerWeek }}</legend>
+            <div class="pair">
+              <NumberField bare :label="`${t.search.sessionsPerWeek}: ${t.search.from}`" :placeholder="t.search.from" :model-value="f.minSessionsPerWeek" :min="0" :max="100" @update:model-value="set('minSessionsPerWeek', $event)" />
+              <span class="dash" aria-hidden="true">–</span>
+              <NumberField bare :label="`${t.search.sessionsPerWeek}: ${t.search.to}`" :placeholder="t.search.to" :model-value="f.maxSessionsPerWeek" :min="0" :max="100" @update:model-value="set('maxSessionsPerWeek', $event)" />
+            </div>
+          </fieldset>
+          <fieldset class="group">
+            <legend>{{ t.search.hoursPerWeek }}</legend>
+            <div class="pair">
+              <NumberField bare :label="`${t.search.hoursPerWeek}: ${t.search.from}`" :placeholder="t.search.from" :model-value="f.minHoursPerWeek" :min="0" :max="168" :whole="false" @update:model-value="set('minHoursPerWeek', $event)" />
+              <span class="dash" aria-hidden="true">–</span>
+              <NumberField bare :label="`${t.search.hoursPerWeek}: ${t.search.to}`" :placeholder="t.search.to" :model-value="f.maxHoursPerWeek" :min="0" :max="168" :whole="false" @update:model-value="set('maxHoursPerWeek', $event)" />
+            </div>
+          </fieldset>
+
+          <CheckGroup :legend="t.search.period" :options="periodChoices" :model-value="f.periodTypes" @update:model-value="set('periodTypes', $event as never)" />
+          <FormField :label="t.search.dates" width="full" v-slot="g">
+            <DateRangeField v-model="dates" :id="g.id" />
+          </FormField>
+
+          <CheckGroup :legend="t.search.providerType" :options="providerChoices" :model-value="f.providerTypes" @update:model-value="set('providerTypes', $event as never)" />
+          <CheckGroup :legend="t.search.equipment" :options="equipmentChoices" :model-value="f.equipment" @update:model-value="set('equipment', $event as never)" />
+        </div>
+      </details>
+
+      <details class="more">
+        <summary><span>{{ t.search.group.accessibility }}</span><AppIcon name="chevron-down" /></summary>
+        <div class="groups inner">
+          <div class="chips">
+            <FlagChip :label="t.search.openToDisabilities" :model-value="f.openToDisabilities === true" @update:model-value="flag('openToDisabilities', $event)" />
+            <FlagChip :label="t.search.wheelchair" :model-value="f.wheelchairAccessible === true" @update:model-value="flag('wheelchairAccessible', $event)" />
+          </div>
+          <CheckGroup :legend="t.search.disabilityTypes" :options="disabilityChoices" :model-value="f.disabilityTypes" @update:model-value="set('disabilityTypes', $event as never)" />
+          <RadioGroup :legend="t.search.approach" :options="approachChoices" :model-value="f.disabilityApproach ?? ''" @update:model-value="set('disabilityApproach', ($event || null) as never)" />
+          <CheckGroup :legend="t.search.features" :options="featureChoices" :model-value="f.accessibilityFeatures" @update:model-value="set('accessibilityFeatures', $event as never)" />
+        </div>
+      </details>
+    </div>
 
     <div class="actions">
-      <button v-if="count > 0" type="button" class="btn quiet" data-test="clear-filters" @click="emit('clear')">{{ t.search.clearFilters }}</button>
       <button type="button" class="btn show" data-test="show-results" @click="emit('close')">
         {{ total === null ? t.search.showResults : t.search.showResultsCount(total) }}
       </button>
@@ -231,18 +259,38 @@ function onDate(key: 'dateFrom' | 'dateTo', e: Event): void {
 
 <style scoped>
 .panel { min-width: 0; }
-.title { font-size: var(--fs-item); margin: 0 0 var(--s3); }
-.pick { align-items: center; min-height: var(--target); margin-bottom: 0; }
-.pick input { margin-top: 0; }
-.sports, .pair { border: 0; padding: 0; margin: 0 0 var(--s3); min-width: 0; }
-.sports > legend, .pair > legend { padding: 0; font-weight: 700; margin-bottom: var(--s1); }
-.more { margin: 0 0 var(--s4); border-top: 1px solid var(--line); }
-.more > summary { cursor: pointer; font-weight: 700; min-height: var(--target); display: flex; align-items: center; }
-.body { padding-top: var(--s2); }
+.head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: var(--target); margin-bottom: var(--s3); }
+.head h2 { margin: 0; font-size: var(--fs-item); }
+.head h2:focus { outline: none; }
+.groups { display: flex; flex-direction: column; gap: var(--s5); }
+.groups :deep(.form-field) { margin-bottom: 0; }
+.group { border: 0; padding: 0; margin: 0; min-width: 0; }
+.group legend { padding: 0; font-weight: var(--fw-label); margin-bottom: var(--s2); }
+.row { display: flex; align-items: flex-end; gap: var(--s3); }
+.grow { flex: 1 1 0; min-width: 0; }
+.chip { position: relative; }
+.more > summary {
+  display: flex; align-items: center; gap: var(--s2); min-height: var(--target);
+  color: var(--primary-text); font-weight: var(--fw-label); cursor: pointer; list-style: none;
+}
+.more > summary::-webkit-details-marker { display: none; }
+.more > summary .icon { transition: transform 0.12s; }
+.more[open] > summary .icon { transform: rotate(180deg); }
+.inner { padding-top: var(--s3); }
 .actions { display: none; }
 
-/* Phones: the filters are a full-width panel, closed until "Filtreler" is pressed */
-@media (max-width: 759px) {
+/* From 960px the filters are a panel beside the results */
+@media (min-width: 960px) {
+  .panel {
+    position: sticky; top: var(--s4);
+    max-height: calc(100vh - 2 * var(--s4)); overflow-y: auto;
+    padding: var(--s4) var(--s4) var(--s5);
+    background: var(--surface); border-radius: var(--radius-card);
+  }
+}
+
+/* Narrower: the filters are a full-screen panel, closed until "Filtreler" is pressed */
+@media (max-width: 959px) {
   .panel { display: none; }
   .panel.open {
     display: block;
@@ -255,16 +303,12 @@ function onDate(key: 'dateFrom' | 'dateTo', e: Event): void {
   }
   .actions {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--s3);
     position: sticky;
     bottom: 0;
+    margin-top: var(--s5);
     padding: var(--s3) 0;
     background: var(--bg);
-    border-top: 1px solid var(--line);
   }
-  .show { flex: 1 1 12rem; }
+  .show { flex: 1 1 auto; }
 }
 </style>

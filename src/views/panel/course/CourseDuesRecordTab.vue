@@ -184,7 +184,7 @@ async function confirmCancel(): Promise<void> {
       <DuesPlanNotice v-if="showPlanNotice" />
       <p v-if="cancelled" class="alert info" role="note" data-test="cancelled-note">{{ t.dues.record.cancelledNote }}</p>
 
-      <dl class="facts" data-test="facts">
+      <dl class="facts surface" data-test="facts">
         <dt>{{ t.dues.record.student }}</dt>
         <dd><RouterLink :to="`/panel/students/${encodeURIComponent(record.studentId)}`">{{ name }}</RouterLink></dd>
         <dt>{{ t.dues.record.course }}</dt>
@@ -219,16 +219,15 @@ async function confirmCancel(): Promise<void> {
         </template>
       </dl>
 
-      <section v-if="canWrite && !cancelled" aria-labelledby="dues-correct" class="block">
+      <section v-if="canWrite && !cancelled" aria-labelledby="dues-correct" class="block surface">
         <h3 id="dues-correct">{{ t.dues.record.correctTitle }}</h3>
-        <p class="muted">{{ t.dues.record.correctIntro }}</p>
         <form class="form" novalidate data-test="correct-form" @submit.prevent="correct">
           <DuesFields :fields="fields" :prefill="record.prefillAmount" />
           <button type="submit" class="btn" :disabled="busy !== null" data-test="correct">{{ busy === 'correct' ? t.dues.record.correcting : t.dues.record.correct }}</button>
         </form>
       </section>
 
-      <section v-if="canWrite && !cancelled" aria-labelledby="dues-cancel" class="block">
+      <section v-if="canWrite && !cancelled" aria-labelledby="dues-cancel" class="block surface">
         <h3 id="dues-cancel">{{ t.dues.record.cancelTitle }}</h3>
         <p class="muted">{{ t.dues.record.cancelIntro }}</p>
         <form class="form" novalidate data-test="cancel-form" @submit.prevent="askCancel">
@@ -255,11 +254,11 @@ async function confirmCancel(): Promise<void> {
 
 <style scoped>
 .back { margin: 0 0 var(--s3); }
-.facts { display: grid; grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr); gap: var(--s1) var(--s4); margin: 0 0 var(--s5); }
+.facts { display: grid; grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr); gap: var(--s1) var(--s4); margin: 0 0 var(--s4); }
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
-.block { margin-bottom: var(--s6); }
-.block h3 { font-size: var(--fs-item); }
+.block { margin-bottom: var(--s4); }
+.block h3 { font-size: var(--fs-section); margin-bottom: var(--s3); }
 .form { max-width: var(--w-form); }
 @media (max-width: 599px) {
   .facts { grid-template-columns: minmax(0, 1fr); gap: 0; }
