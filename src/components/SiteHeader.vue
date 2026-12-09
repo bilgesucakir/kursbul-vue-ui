@@ -20,6 +20,9 @@ const accountMenu = ref<HTMLDetailsElement | null>(null)
 const loggedIn = session.isAuthenticated
 const initials = session.initials
 const isManager = computed(() => loggedIn.value && session.isProviderManager.value)
+// Admins get the entry "Yönetim paneli" in the account menu and a small "Admin" label next to the wordmark inside the admin panel.
+const isAdmin = computed(() => loggedIn.value && session.isAdmin.value)
+const inAdmin = computed(() => route.path === '/admin' || route.path.startsWith('/admin/'))
 // The bell: any signed-in, verified account; its count is kept by the composable (sign-in, route change, every 60 s).
 const showBell = computed(() => loggedIn.value && session.isVerified.value)
 const bellTo = computed(() => (isManager.value ? '/panel/notifications' : '/notifications'))
@@ -82,6 +85,7 @@ async function logout(): Promise<void> {
     <RouterLink to="/" class="brand">
       <span :aria-label="t.brand">{{ t.brand.slice(0, -3) }}<span class="brand-accent">{{ t.brand.slice(-3) }}</span></span>
       <span v-if="isManager" class="side-tag"><span>{{ t.panel.brandTagTop }}</span> <span>{{ t.panel.brandTagBottom }}</span></span>
+      <span v-else-if="inAdmin" class="side-tag" data-test="admin-tag">{{ t.admin.brandTag }}</span>
     </RouterLink>
     <!-- The bell stays outside the folded menu so it is one tap away on a phone -->
     <RouterLink v-if="showBell" v-slot="{ href, navigate }" :to="bellTo" custom>
@@ -133,6 +137,7 @@ async function logout(): Promise<void> {
           <ul class="account-list" :aria-label="t.a11y.accountMenu">
             <li><NavLink to="/account">{{ t.nav.myAccount }}</NavLink></li>
             <li v-if="!isManager"><NavLink to="/saved">{{ t.nav.saved }}</NavLink></li>
+            <li v-if="isAdmin"><NavLink to="/admin" :current="inAdmin" data-test="admin-entry">{{ t.admin.entry }}</NavLink></li>
             <li><button type="button" @click="logout">{{ t.nav.logout }}</button></li>
           </ul>
         </details>

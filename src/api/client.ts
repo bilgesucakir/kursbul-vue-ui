@@ -53,7 +53,7 @@ export function setAuthHandlers(h: AuthHandlers): void {
 }
 
 export interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   /** JSON-encoded, except a FormData (file upload), which is sent as multipart. */
   body?: unknown
   /** false for public endpoints (login, register...): no token, no refresh retry. Default true. */

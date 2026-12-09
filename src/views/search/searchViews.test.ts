@@ -259,6 +259,14 @@ describe('Kurs ara: filters live in the address', () => {
     expect(router.currentRoute.value.query).toEqual({ types: 'ART' })
   })
 
+  it('clears every filter with one button but keeps the text and the place', async () => {
+    const { w, router } = await mountSearch('/courses?q=voleybol&cityId=34&types=ART&age=9')
+    await w.get('[data-test="clear-all-tags"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ q: 'voleybol', cityId: '34' })
+    expect(w.find('[data-test="active-filters"]').exists()).toBe(false)
+  })
+
   it('keeps the map view in the address', async () => {
     const { w, router } = await mountSearch('/courses?types=ART')
     await w.get('[data-test="view-map"]').trigger('click')

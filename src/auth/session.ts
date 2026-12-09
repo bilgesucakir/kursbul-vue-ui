@@ -5,9 +5,11 @@
  *  - the account id comes from the login response (no /me endpoints).
  */
 import { reactive, computed } from 'vue'
+import { twoFactorApi } from '@/api/admin'
 import { accountApi, authApi } from '@/api/auth'
 import { ApiError, setAuthHandlers } from '@/api/client'
 import type { Account, AuthResponse } from '@/api/types'
+import { twoFactorChallenge } from './twoFactor'
 
 const REFRESH_KEY = 'kursbul.rt'
 /** Refresh a little before the token really expires. */
@@ -16,7 +18,7 @@ const EXPIRY_MARGIN_MS = 30_000
 const state = reactive({
   accountId: null as string | null,
   emailVerified: false,
-  /** USER or PROVIDER_MANAGER, from the account (UX only: the API decides access). null until loaded. */
+  /** USER, PROVIDER_MANAGER or ADMIN, from the account (UX only: the API decides access). null until loaded. */
   accountType: null as Account['accountType'] | null,
   /** For the initials on the account button; null until the account is read. */
   firstName: null as string | null,
@@ -57,6 +59,7 @@ function setFromAuth(r: AuthResponse): void {
 }
 
 function clear(): void {
+  twoFactorChallenge.clear()
   state.accountId = null
   state.emailVerified = false
   state.accountType = null
@@ -130,6 +133,8 @@ export const session = {
   isAuthenticated: computed(() => state.accountId !== null),
   isVerified: computed(() => state.emailVerified),
   isProviderManager: computed(() => state.accountType === 'PROVIDER_MANAGER'),
+  /** UX only (the admin routes check the role on every request). */
+  isAdmin: computed(() => state.accountType === 'ADMIN'),
   /** First letters of the first and last name ("AY"), or '' while the name is unknown. */
   initials: computed(() => {
     const letters = [state.firstName, state.lastName].map((n) => Array.from((n ?? '').trim())[0] ?? '')
@@ -155,8 +160,30 @@ export const session = {
     if (refreshTokenMemo && (await refresh())) await loadAccount()
   },
 
-  async login(email: string, password: string): Promise<void> {
-    setFromAuth(await authApi.login(email, password))
+  /**
+   * Password sign-in. An admin with two-factor on gets a challenge instead of a session: it is held in memory
+   * (src/auth/twoFactor.ts) and the answer is 'TWO_FACTOR'; the caller goes to /login/two-factor.
+   */
+  async login(email: string, password: string): Promise<'SESSION' | 'TWO_FACTOR'> {
+    const r = await authApi.login(email, password)
+    if (r.result === 'TWO_FACTOR_REQUIRED') {
+      twoFactorChallenge.hold(r)
+      return 'TWO_FACTOR'
+    }
+    setFromAuth(r)
+    await loadAccount()
+    return 'SESSION'
+  },
+
+  /**
+   * Second step: the 6-digit code or a recovery code. On success the challenge is dropped and the session starts like a
+   * normal sign-in. A wrong code keeps the challenge (the error is thrown on); expiry is checked by the caller first.
+   */
+  async verifyTwoFactor(code: string): Promise<void> {
+    const token = twoFactorChallenge.token()
+    if (!token) throw new ApiError(401, 'INVALID_TWO_FACTOR_CODE', 'No challenge')
+    setFromAuth(await twoFactorApi.verify(token, code))
+    twoFactorChallenge.clear()
     await loadAccount()
   },
 

@@ -4,8 +4,15 @@ import type { SocialSignInResponse } from '@/api/types'
 import { safeReturnPath } from './returnPath'
 import { session } from './session'
 import { setPendingSignup } from './pendingSignup'
+import { twoFactorChallenge, twoFactorLocation } from './twoFactor'
 
 export async function handleSocialResult(r: SocialSignInResponse, router: Router): Promise<void> {
+  if (r.result === 'TWO_FACTOR_REQUIRED') {
+    // An admin with two-factor on: the code page finishes the sign-in (the challenge stays in memory)
+    twoFactorChallenge.hold(r)
+    await router.replace(twoFactorLocation(safeReturnPath(router.currentRoute.value.query.redirect)))
+    return
+  }
   if (r.result === 'SESSION') {
     session.start(r)
     const back = safeReturnPath(router.currentRoute.value.query.redirect)

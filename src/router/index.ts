@@ -5,7 +5,7 @@ import { nextTick, ref } from 'vue'
 import { session } from '@/auth/session'
 import { pendingSignup } from '@/auth/pendingSignup'
 import { loginLocation } from '@/auth/returnPath'
-import type { Strings } from '@/i18n'
+import { twoFactorChallenge } from '@/auth/twoFactor'
 import { legalDocs } from '@/legal/legalDocs'
 
 declare module 'vue-router' {
@@ -17,7 +17,9 @@ declare module 'vue-router' {
     /** Anyone can open it without logging in. */
     public?: boolean
     /** Which frame the page sits in. Default: public. */
-    layout?: 'public' | 'panel' | 'auth'
+    layout?: 'public' | 'panel' | 'auth' | 'admin'
+    /** Only for ADMIN accounts (the admin panel). UX only: the API checks the role on every request. */
+    adminOnly?: boolean
     /** Only for PROVIDER_MANAGER accounts. UX only: the API still decides. */
     providerOnly?: boolean
     /** The user side only (Kurslarım, Başvurularım...): a provider manager is sent to the panel instead. */
@@ -28,16 +30,12 @@ declare module 'vue-router' {
 /** True while a navigation is waiting (lazy page chunk, guards). Drives the thin loading bar. */
 export const navigating = ref(false)
 
-const placeholder = (page: keyof Strings['pages']) => ({
-  component: () => import('@/views/PlaceholderView.vue'),
-  props: { page },
-})
-
 const auth = { layout: 'auth' } as const
 const panel = { layout: 'panel', providerOnly: true } as const
 const open = { layout: 'public', public: true } as const
 const signedIn = { layout: 'public' } as const
 const userSide = { layout: 'public', userOnly: true } as const
+const admin = { layout: 'admin', adminOnly: true } as const
 
 const routes: RouteRecordRaw[] = [
   { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue'), meta: { ...auth, guestOnly: true } },
@@ -52,6 +50,13 @@ const routes: RouteRecordRaw[] = [
     path: '/social-signup',
     name: 'socialSignup',
     component: () => import('@/views/SocialSignupView.vue'),
+    meta: { ...auth, guestOnly: true },
+  },
+  // Second step of an admin sign-in; the challenge is held in memory (without one the guard sends the visitor to /login)
+  {
+    path: '/login/two-factor',
+    name: 'loginTwoFactor',
+    component: () => import('@/views/TwoFactorLoginView.vue'),
     meta: { ...auth, guestOnly: true },
   },
   {
@@ -104,8 +109,29 @@ const routes: RouteRecordRaw[] = [
     }),
   ),
 
+  // Admin panel (docs/admin-panel.md): every menu tab has its route; the tabs not built yet show the shared "Yakında" page
+  { path: '/admin', name: 'admin', component: () => import('@/views/admin/AdminOverviewView.vue'), meta: admin },
+  { path: '/admin/two-factor', name: 'adminTwoFactor', component: () => import('@/views/admin/AdminTwoFactorView.vue'), meta: admin },
+  { path: '/admin/reports', name: 'adminReports', component: () => import('@/views/admin/AdminReportsView.vue'), meta: admin },
+  { path: '/admin/reports/:id', name: 'adminReport', component: () => import('@/views/admin/AdminReportView.vue'), meta: admin },
+  { path: '/admin/activity', name: 'adminActivity', component: () => import('@/views/admin/AdminActivityView.vue'), meta: admin },
+  { path: '/admin/accounts', name: 'adminAccounts', component: () => import('@/views/admin/AdminAccountsView.vue'), meta: admin },
+  { path: '/admin/accounts/:id', name: 'adminAccount', component: () => import('@/views/admin/AdminAccountView.vue'), meta: admin },
+  { path: '/admin/providers', name: 'adminProviders', component: () => import('@/views/admin/AdminProvidersView.vue'), meta: admin },
+  { path: '/admin/providers/:id', name: 'adminProvider', component: () => import('@/views/admin/AdminProviderView.vue'), meta: admin },
+  { path: '/admin/courses', name: 'adminCourses', component: () => import('@/views/admin/AdminCoursesView.vue'), meta: admin },
+  { path: '/admin/courses/:id', name: 'adminCourse', component: () => import('@/views/admin/AdminCourseView.vue'), meta: admin },
+  { path: '/admin/applications', name: 'adminApplications', component: () => import('@/views/admin/AdminApplicationsView.vue'), meta: admin },
+  { path: '/admin/applications/:id', name: 'adminApplication', component: () => import('@/views/admin/AdminApplicationView.vue'), meta: admin },
+  { path: '/admin/images', name: 'adminImages', component: () => import('@/views/admin/AdminImagesView.vue'), meta: admin },
+  { path: '/admin/memberships', name: 'adminMemberships', component: () => import('@/views/admin/AdminMembershipsView.vue'), meta: admin },
+  { path: '/admin/branches', name: 'adminBranches', component: () => import('@/views/admin/AdminBranchesView.vue'), meta: admin },
+  { path: '/admin/promotions', name: 'adminPromotions', component: () => import('@/views/admin/AdminPromotionsView.vue'), meta: admin },
+  { path: '/admin/promotions/new', name: 'adminPromotionNew', component: () => import('@/views/admin/AdminPromotionView.vue'), meta: admin },
+  { path: '/admin/promotions/:id', name: 'adminPromotion', component: () => import('@/views/admin/AdminPromotionView.vue'), meta: admin },
+
   // Provider panel
-  { path: '/panel', name: 'panelOverview', ...placeholder('panelOverview'), meta: panel },
+  { path: '/panel', name: 'panelOverview', component: () => import('@/views/panel/OverviewView.vue'), meta: panel },
   { path: '/panel/courses', name: 'panelCourses', component: () => import('@/views/panel/CoursesView.vue'), meta: panel },
   // One course: the shell holds the header, the tabs and the shared form; `new` is the same page without a saved course
   {
@@ -158,7 +184,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/panel/notifications', name: 'panelNotifications', component: () => import('@/views/notifications/NotificationsView.vue'), meta: panel },
   { path: '/panel/messages', name: 'panelMessages', component: () => import('@/views/messages/MessagesView.vue'), meta: panel },
   { path: '/panel/messages/:id', name: 'panelMessage', component: () => import('@/views/messages/MessagesView.vue'), meta: panel },
-  { path: '/panel/stats', name: 'panelStats', ...placeholder('panelStats'), meta: panel },
+  { path: '/panel/stats', name: 'panelStats', component: () => import('@/views/panel/StatsView.vue'), meta: panel },
   // Kurum: the provider itself (DESIGN.md section 6 item 12)
   { path: '/panel/provider', name: 'panelProvider', component: () => import('@/views/panel/ProviderInfoView.vue'), meta: panel },
   { path: '/panel/provider/locations', name: 'panelLocations', component: () => import('@/views/panel/LocationsView.vue'), meta: panel },
@@ -198,6 +224,8 @@ router.beforeEach(async (to) => {
     if (loggedIn) return session.isVerified.value ? '/' : '/verify-email'
     // The sign-up completion page makes no sense without a pending social sign-in.
     if (to.name === 'socialSignup' && !pendingSignup.signupToken) return '/login'
+    // Likewise the code page: no held challenge (a reload drops it, it is memory only) means sign in again.
+    if (to.name === 'loginTwoFactor' && !twoFactorChallenge.has()) return '/login'
     return true
   }
   if (to.meta.public) return true
@@ -208,6 +236,11 @@ router.beforeEach(async (to) => {
   if (to.meta.providerOnly) {
     await session.ensureAccount()
     if (!session.isProviderManager.value) return '/'
+  }
+  if (to.meta.adminOnly) {
+    // Only ADMIN accounts; everyone else goes to the home page (the API answers 403 anyway)
+    await session.ensureAccount()
+    if (!session.isAdmin.value) return '/'
   }
   if (to.meta.userOnly) {
     await session.ensureAccount()
