@@ -27,7 +27,7 @@ const tags = computed<Tag[]>(() => {
     const list = (f[key] ?? []) as NonNullable<SearchFilters[K]>
     for (const v of list) add(`${key}-${v}`, label(v), () => withValue(f, key, list.filter((x) => x !== v) as SearchFilters[K]))
   }
-  const flag = (key: 'discounted' | 'freeTrial' | 'noExtraFees' | 'para' | 'acceptingApplications' | 'openToDisabilities' | 'wheelchairAccessible' | 'online', label: string): void => {
+  const flag = (key: 'discounted' | 'freeTrial' | 'noExtraFees' | 'para' | 'acceptingApplications' | 'openToDisabilities' | 'wheelchairAccessible', label: string): void => {
     if (f[key]) add(key, label, () => withValue(f, key, null))
   }
 
@@ -49,7 +49,7 @@ const tags = computed<Tag[]>(() => {
   flag('para', t.search.para)
   if (f.tryoutRequired !== undefined) add('tryout', f.tryoutRequired ? t.search.tryoutYes : t.search.tryoutNo, () => withValue(f, 'tryoutRequired', null))
   flag('acceptingApplications', t.search.accepting)
-  flag('online', t.search.online)
+  if (f.online !== undefined) add('online', f.online ? t.search.online : t.search.inPerson, () => withValue(f, 'online', null))
   each('periodTypes', (v) => t.courses.periods[v] ?? v)
   if (f.dateFrom || f.dateTo) {
     const label = `${f.dateFrom ? formatDay(f.dateFrom) : ''} – ${f.dateTo ? formatDay(f.dateTo) : ''}`

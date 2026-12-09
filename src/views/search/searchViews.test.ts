@@ -142,7 +142,8 @@ describe('Kurs ara: filters live in the address', () => {
 
   it('writes a changed filter into the address and searches again; back returns to the earlier search', async () => {
     const { w, router } = await mountSearch('/courses')
-    await tick(w, 'Spor')
+    await w.get('[data-test="type-SPORTS"]').trigger('click')
+    await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ types: 'SPORTS' })
     expect(searchApi.courses).toHaveBeenLastCalledWith({ types: ['SPORTS'] }, 1)
     router.back()
@@ -153,7 +154,8 @@ describe('Kurs ara: filters live in the address', () => {
 
   it('a new search starts at page one', async () => {
     const { w, router } = await mountSearch('/courses?page=3&types=ART')
-    await tick(w, 'Müzik')
+    await w.get('[data-test="type-MUSIC"]').trigger('click')
+    await flushPromises()
     expect(router.currentRoute.value.query.page).toBeUndefined()
     expect(router.currentRoute.value.query.types).toBe('ART,MUSIC')
   })
@@ -170,7 +172,8 @@ describe('Kurs ara: filters live in the address', () => {
     const { w } = await mountSearch('/courses')
     expect(w.text()).not.toContain(t.search.para)
     expect(w.text()).toContain(t.search.gradeLabel)
-    await tick(w, 'Spor')
+    await w.get('[data-test="type-SPORTS"]').trigger('click')
+    await flushPromises()
     expect(w.text()).toContain(t.search.para)
   })
 

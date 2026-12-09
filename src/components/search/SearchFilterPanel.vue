@@ -11,7 +11,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import DateRangeField from '@/components/ui/DateRangeField.vue'
 import type { DateRange } from '@/components/ui/DateRangeField.vue'
 import TimeField from '@/components/ui/TimeField.vue'
-import BranchFilter from '@/components/search/BranchFilter.vue'
+import TypeBranchFilter from '@/components/search/TypeBranchFilter.vue'
 import CheckGroup from '@/components/search/CheckGroup.vue'
 import FlagChip from '@/components/search/FlagChip.vue'
 import NumberField from '@/components/search/NumberField.vue'
@@ -21,7 +21,6 @@ import type { Choice } from '@/components/search/CheckGroup.vue'
 import { t } from '@/i18n'
 import {
   ACCESSIBILITY_FEATURES,
-  COURSE_TYPES,
   DISABILITY_APPROACHES,
   DISABILITY_TYPES,
   EQUIPMENT_FILTERS,
@@ -30,6 +29,7 @@ import {
   PROVIDER_TYPES,
   activeFilterCount,
   withTypes,
+  withTypesAndBranches,
   withValue,
 } from '@/search/filters'
 import type { SearchFilters } from '@/search/filters'
@@ -81,7 +81,6 @@ const flag = (key: 'discounted' | 'noExtraFees' | 'freeTrial' | 'acceptingApplic
 const hasSports = computed(() => f.value.types?.includes('SPORTS') ?? false)
 const hasEducation = computed(() => f.value.types?.includes('EDUCATION') ?? false)
 
-const typeChoices = computed<Choice[]>(() => COURSE_TYPES.map((v) => ({ value: v, label: t.courses.types[v] ?? v })))
 const formatChoices = computed<Choice[]>(() => LESSON_FORMATS.map((v) => ({ value: v, label: t.courses.formats[v] ?? v })))
 const dayChoices = computed<Choice[]>(() => t.picker.weekdays.map((label, i) => ({ value: String(i + 1), label, title: t.courses.days[i] })))
 const priceChoices = computed<Choice[]>(() => [
@@ -149,21 +148,20 @@ const dates = computed<DateRange>({
     <div class="groups">
       <slot name="place" />
 
-      <CheckGroup :legend="t.search.group.type" :options="typeChoices" :model-value="f.types" @update:model-value="emit('change', withTypes(filters, $event as never))" />
-
-      <BranchFilter :types="f.types" :model-value="f.branchIds" @update:model-value="set('branchIds', $event)" />
+      <TypeBranchFilter :types="f.types" :branch-ids="f.branchIds" @change="(types, ids) => emit('change', withTypesAndBranches(filters, types, ids))" />
 
       <div class="row">
-        <NumberField :label="t.search.ageLabel" :model-value="f.age" :min="0" :max="120" @update:model-value="set('age', $event)" />
+        <NumberField :label="t.search.ageLabel" :model-value="f.age" :min="0" :max="120" :disabled="f.grade !== undefined" @update:model-value="set('age', $event)" />
         <div class="grow">
           <FormField :label="t.search.gradeLabel" width="full" v-slot="g">
-            <select :id="g.id" :value="f.grade ?? ''" data-test="grade" @change="onGrade">
+            <select :id="g.id" :value="f.grade ?? ''" :disabled="f.age !== undefined" data-test="grade" @change="onGrade">
               <option value="">{{ t.search.anyGrade }}</option>
               <option v-for="n in gradeOptions" :key="n" :value="n">{{ t.courses.grade(n) }}</option>
             </select>
           </FormField>
         </div>
       </div>
+      <p v-if="f.age !== undefined || f.grade !== undefined" class="muted small age-note" data-test="age-or-grade">{{ t.search.ageOrGrade }}</p>
 
       <PickChips :legend="t.search.group.format" :options="formatChoices" :model-value="f.lessonFormat ?? ''" @update:model-value="set('lessonFormat', ($event || null) as never)" />
 
@@ -281,9 +279,8 @@ const dates = computed<DateRange>({
 
 /* From 960px the filters are a panel beside the results */
 @media (min-width: 960px) {
+  /* No scroll area of its own: the panel grows with its content and scrolls with the page. */
   .panel {
-    position: sticky; top: var(--s4);
-    max-height: calc(100vh - 2 * var(--s4)); overflow-y: auto;
     padding: var(--s4) var(--s4) var(--s5);
     background: var(--surface); border-radius: var(--radius-card);
   }

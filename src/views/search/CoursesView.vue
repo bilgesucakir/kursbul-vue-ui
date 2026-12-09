@@ -13,7 +13,6 @@ import { searchApi } from '@/api/search'
 import type { CourseCard, District, City, Neighborhood, Paged } from '@/api/types'
 import ActiveFilters from '@/components/search/ActiveFilters.vue'
 import CourseRow from '@/components/search/CourseRow.vue'
-import FlagChip from '@/components/search/FlagChip.vue'
 import SearchFilterPanel from '@/components/search/SearchFilterPanel.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -40,11 +39,15 @@ import {
   widerRadius,
   withCity,
   withDistrict,
+  withDelivery,
   withPoint,
   withValue,
   withoutPoint,
+  deliveryOf,
 } from '@/search/filters'
-import type { SearchFilters, SearchView } from '@/search/filters'
+import type { Delivery, SearchFilters, SearchView } from '@/search/filters'
+
+const DELIVERIES: readonly Delivery[] = ['ANY', 'IN_PERSON', 'ONLINE']
 
 // The map code is its own chunk: nobody who stays on the list downloads it.
 const SearchMap = defineAsyncComponent(() => import('@/components/search/SearchMap.vue'))
@@ -144,7 +147,6 @@ const onSort = (e: Event): void => {
 
 const effectiveSortDefault = computed(() => (filters.value.lat !== undefined ? 'DISTANCE' : 'NEWEST'))
 const sortOptions = computed(() => availableSorts(filters.value))
-const hasPlace = computed(() => filters.value.lat !== undefined || filters.value.cityId !== undefined)
 
 // ---- "Konumumu kullan": the browser asks once; the position is kept to about 1 km, only in the address ----
 const locating = ref(false)
@@ -300,9 +302,21 @@ function closePanel(): void {
               </div>
             </template>
 
+          </fieldset>
+          <fieldset class="place delivery">
+            <legend>{{ t.search.delivery.legend }}</legend>
             <div class="chips">
-              <FlagChip v-if="hasPlace && !filters.online" :label="t.search.includeOnline" :model-value="filters.includeOnline === true" data-test="include-online" @update:model-value="change(withValue(filters, 'includeOnline', $event ? true : null))" />
-              <FlagChip :label="t.search.online" :model-value="filters.online === true" data-test="online-only" @update:model-value="change(withValue(filters, 'online', $event ? true : null))" />
+              <button
+                v-for="d in DELIVERIES"
+                :key="d"
+                type="button"
+                class="chip"
+                :aria-pressed="deliveryOf(filters) === d ? 'true' : 'false'"
+                :data-test="`delivery-${d}`"
+                @click="change(withDelivery(filters, d))"
+              >
+                {{ t.search.delivery[d] }}
+              </button>
             </div>
           </fieldset>
         </template>
