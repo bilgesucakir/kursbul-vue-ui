@@ -13,6 +13,7 @@ import AttendancePlanNotice from '@/components/panel/attendance/AttendancePlanNo
 import NoticeBar from '@/components/panel/NoticeBar.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
+import DateRangeField from '@/components/ui/DateRangeField.vue'
 import FormField from '@/components/ui/FormField.vue'
 import PagerNav from '@/components/ui/PagerNav.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
@@ -145,11 +146,8 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
     </div>
 
     <form class="range" role="search" novalidate @submit.prevent="apply">
-      <FormField :label="t.attendance.list.from" v-slot="f">
-        <input :id="f.id" v-model="draft.from" type="date" />
-      </FormField>
-      <FormField :label="t.attendance.list.to" :error="rangeError" v-slot="f">
-        <input :id="f.id" v-model="draft.to" type="date" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+      <FormField :label="t.attendance.list.range" :error="rangeError" v-slot="f">
+        <DateRangeField v-model="draft" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" />
       </FormField>
       <div class="btn-row range-actions">
         <button type="submit" class="btn secondary">{{ t.attendance.list.filter }}</button>
@@ -187,14 +185,13 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
 <style scoped>
 .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3) var(--s4); margin-bottom: var(--s4); }
 .head h2 { margin: 0; }
-.range { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s4); align-items: start; max-width: var(--w-form); margin-bottom: var(--s4); }
-.range-actions { grid-column: 1 / -1; margin-bottom: var(--s3); }
-.sessions { list-style: none; margin: 0 0 var(--s4); padding: 0; border-top: 1px solid var(--line); }
-.sessions li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s5); padding: var(--s3) 0; border-bottom: 1px solid var(--line); }
-.when { flex: 1 1 14rem; font-size: var(--fs-item); font-weight: 600; min-width: 0; }
-.counts { display: flex; flex-wrap: wrap; gap: 0 var(--s4); margin: 0; font-weight: 600; }
+.range { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s3) var(--s4); margin-bottom: var(--s4); }
+.range :deep(.form-field) { margin-bottom: 0; }
+.range-actions { min-height: var(--target); }
+.sessions { list-style: none; margin: 0 0 var(--s4); padding: var(--s2); display: grid; gap: var(--s1); background: var(--surface); border-radius: var(--radius-card); }
+.sessions li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s5); padding: var(--s3) var(--s4); border-radius: var(--radius); }
+.sessions li:hover { background: var(--sunk); }
+.when { flex: 1 1 14rem; font-size: var(--fs-item); font-weight: var(--fw-label); min-width: 0; }
+.counts { display: flex; flex-wrap: wrap; gap: 0 var(--s4); margin: 0; font-weight: var(--fw-label); }
 .who { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 0 var(--s4); margin: 0; color: var(--muted); font-size: var(--fs-small); }
-@media (max-width: 599px) {
-  .range { grid-template-columns: minmax(0, 1fr); }
-}
 </style>

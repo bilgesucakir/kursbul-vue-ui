@@ -9,7 +9,7 @@ const flash = flashKey ? flashText(flashKey) : null
 </script>
 
 <template>
-  <section class="landing">
+  <section class="landing surface">
     <PageMessage kind="success" :message="flash" />
     <h1>{{ t.landing.title }}</h1>
     <p class="intro">{{ t.landing.intro }}</p>
@@ -18,6 +18,8 @@ const flash = flashKey ? flashText(flashKey) : null
 </template>
 
 <style scoped>
-.landing { max-width: var(--w-text); padding-block: var(--s6); }
-.intro { font-size: var(--fs-item); margin: 0 0 var(--s5); }
+.landing { max-width: var(--w-text); margin-block: var(--s6); padding: var(--s6); }
+.landing h1 { font-size: var(--fs-display); }
+.intro { font-size: var(--fs-item); color: var(--muted); margin: 0 0 var(--s5); }
+@media (max-width: 599px) { .landing { padding: var(--s5); margin-block: var(--s4); } .landing h1 { font-size: var(--fs-title); } }
 </style>

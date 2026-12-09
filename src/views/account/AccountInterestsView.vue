@@ -98,7 +98,7 @@ onMounted(load)
 </script>
 
 <template>
-  <section aria-labelledby="interests-title">
+  <section aria-labelledby="interests-title" class="surface interests">
     <h2 id="interests-title">{{ t.account.interests.title }}</h2>
 
     <p v-if="!isUser" data-test="manager-note">{{ t.account.interests.managerOnly }}</p>
@@ -108,7 +108,7 @@ onMounted(load)
       <ErrorState v-if="loadError" :message="loadError" @retry="load" />
       <SkeletonRows v-else-if="!loaded" :rows="6" />
       <template v-else>
-        <FormField :label="t.account.interests.filterLabel" v-slot="f">
+        <FormField :label="t.account.interests.filterLabel" width="short" v-slot="f">
           <input :id="f.id" v-model="query" type="search" autocomplete="off" maxlength="60"
             :aria-describedby="f.describedby" />
         </FormField>
@@ -117,27 +117,24 @@ onMounted(load)
           <p class="count" data-test="count" aria-live="polite">
             {{ t.account.interests.count(selected.length, MAX_INTERESTS) }}
           </p>
-          <p v-if="limitHit" class="limit" role="alert" data-test="limit">{{ t.account.interests.limit(MAX_INTERESTS) }}</p>
+          <p v-if="limitHit" class="alert warning" role="alert" data-test="limit">{{ t.account.interests.limit(MAX_INTERESTS) }}</p>
 
           <p v-if="branches.length === 0">{{ t.account.interests.empty }}</p>
           <p v-else-if="groups.length === 0" data-test="no-match">{{ t.account.interests.noMatch }}</p>
 
           <fieldset v-for="g in groups" :key="g.type" class="group" :data-test="`group-${g.type}`">
             <legend>{{ t.courses.types[g.type] }}</legend>
-            <ul>
-              <li v-for="b in g.items" :key="b.id">
-                <label class="tick">
-                  <input type="checkbox" :checked="selected.includes(b.id)" :value="b.id" @change="onToggle(b.id, $event)" />
-                  <span>{{ branchName(b, lang) }}</span>
-                </label>
-              </li>
-            </ul>
+            <div class="chips">
+              <label v-for="b in g.items" :key="b.id" class="chip">
+                <input type="checkbox" :checked="selected.includes(b.id)" :value="b.id" @change="onToggle(b.id, $event)" />
+                <span>{{ branchName(b, lang) }}</span>
+              </label>
+            </div>
           </fieldset>
 
           <button class="btn" type="submit" :disabled="busy || !changed">
             {{ busy ? t.account.interests.saving : t.account.interests.save }}
           </button>
-          <p v-if="!changed && !busy" class="muted unchanged" data-test="unchanged">{{ t.account.interests.unchanged }}</p>
         </form>
       </template>
     </template>
@@ -145,13 +142,8 @@ onMounted(load)
 </template>
 
 <style scoped>
-.count { margin: 0 0 var(--s2); font-weight: 600; }
-.limit { margin: 0 0 var(--s3); color: var(--error); font-weight: 600; }
-.group { border: 0; border-top: 1px solid var(--line); margin: 0 0 var(--s4); padding: var(--s3) 0 0; min-width: 0; }
-.group legend { padding: 0; font-size: var(--fs-item); font-weight: 600; }
-.group ul { list-style: none; margin: var(--s2) 0 0; padding: 0; }
-.tick { display: flex; align-items: center; gap: var(--s3); min-height: var(--target); padding: var(--s1) 0; cursor: pointer; }
-.tick input { flex: none; margin: 0; }
-.tick span { overflow-wrap: anywhere; min-width: 0; }
-.unchanged { margin: var(--s2) 0 0; }
+.interests { max-width: var(--w-panel); }
+.count { margin: 0 0 var(--s3); font-weight: var(--fw-label); }
+.group { border: 0; margin: 0 0 var(--s5); padding: 0; min-width: 0; }
+.group legend { padding: 0; margin-bottom: var(--s2); font-size: var(--fs-item); font-weight: var(--fw-label); }
 </style>

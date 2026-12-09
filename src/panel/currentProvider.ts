@@ -67,6 +67,11 @@ export const currentProvider = {
   role: computed<ProviderRole | null>(() => current.value?.myRole ?? null),
   load,
   /** After a rename on Bilgiler the side menu shows the new name without another request. */
+  /** After a logo change the side menu shows it without another request. */
+  setLogo(id: string, logo: ProviderSummary['logo']): void {
+    const p = state.providers.find((x) => x.id === id)
+    if (p) p.logo = logo
+  },
   setName(id: string, name: string): void {
     const p = state.providers.find((x) => x.id === id)
     if (p) p.name = name

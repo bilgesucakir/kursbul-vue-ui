@@ -22,58 +22,64 @@ const showContact = computed(() => adult.value || !!props.form.studentPhone || !
 
 <template>
   <fieldset class="bare" :disabled="disabled">
-    <section aria-labelledby="stu-personal">
+    <section aria-labelledby="stu-personal" class="surface">
       <h2 id="stu-personal">{{ t.students.form.personal }}</h2>
-      <FormField :label="t.common.firstName" :error="errors.firstName" v-slot="f">
+      <div class="field-row">
+      <FormField :label="t.common.firstName" :error="errors.firstName" width="short" v-slot="f">
         <input :id="f.id" v-model="form.firstName" type="text" autocomplete="off" required maxlength="100" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
       </FormField>
-      <FormField :label="t.common.lastName" :error="errors.lastName" v-slot="f">
+      <FormField :label="t.common.lastName" :error="errors.lastName" width="short" v-slot="f">
         <input :id="f.id" v-model="form.lastName" type="text" autocomplete="off" required maxlength="100" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
       </FormField>
+      </div>
       <BirthDateSelect v-model="form.birthDate" :min-age="0" :max-age="110" :hint="age !== null ? t.students.form.age(age) : t.students.form.birthDateHint">
         <p v-if="errors.birthDate" class="field-error" role="alert">{{ errors.birthDate }}</p>
       </BirthDateSelect>
-      <FormField :label="t.students.form.gender" optional :error="errors.gender" v-slot="f">
+      <div class="field-row">
+      <FormField :label="t.students.form.gender" optional :error="errors.gender" width="short" v-slot="f">
         <select :id="f.id" v-model="form.gender" :aria-describedby="f.describedby" :aria-invalid="f.invalid">
           <option value="">{{ t.provider.choose }}</option>
           <option v-for="g in GENDERS" :key="g" :value="g">{{ t.students.form.genders[g] }}</option>
         </select>
       </FormField>
-      <FormField :label="t.students.form.grade" optional :hint="t.students.form.gradeHint" :error="errors.schoolGrade" v-slot="f">
+      <FormField :label="t.students.form.grade" optional :error="errors.schoolGrade" width="short" v-slot="f">
         <select :id="f.id" v-model="form.schoolGrade" :aria-describedby="f.describedby" :aria-invalid="f.invalid">
           <option value="">{{ t.provider.choose }}</option>
           <option v-for="g in GRADES" :key="g" :value="String(g)">{{ t.students.form.gradeOption(g) }}</option>
         </select>
       </FormField>
+      </div>
     </section>
 
-    <section aria-labelledby="stu-guardian">
+    <section aria-labelledby="stu-guardian" class="surface">
       <h2 id="stu-guardian">{{ t.students.form.guardian }}</h2>
       <p v-if="minor" class="muted note">{{ t.students.form.guardianMinor }}</p>
       <p v-else-if="adult" class="muted note">{{ t.students.form.guardianAdult }}</p>
-      <FormField :label="t.students.form.guardianFirstName" :optional="!minor" :error="errors.guardianFirstName" v-slot="f">
+      <div class="field-row">
+      <FormField width="short" :label="t.students.form.guardianFirstName" :optional="!minor" :error="errors.guardianFirstName" v-slot="f">
         <input :id="f.id" v-model="form.guardianFirstName" type="text" autocomplete="off" maxlength="100" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
       </FormField>
-      <FormField :label="t.students.form.guardianLastName" :optional="!minor" :error="errors.guardianLastName" v-slot="f">
+      <FormField width="short" :label="t.students.form.guardianLastName" :optional="!minor" :error="errors.guardianLastName" v-slot="f">
         <input :id="f.id" v-model="form.guardianLastName" type="text" autocomplete="off" maxlength="100" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
       </FormField>
-      <FormField :label="t.students.form.relationship" optional :error="errors.guardianRelationship" v-slot="f">
+      <FormField :label="t.students.form.relationship" optional :error="errors.guardianRelationship" width="short" v-slot="f">
         <select :id="f.id" v-model="form.guardianRelationship" :aria-describedby="f.describedby" :aria-invalid="f.invalid">
           <option value="">{{ t.provider.choose }}</option>
           <option v-for="r in RELATIONSHIPS" :key="r" :value="r">{{ t.students.form.relationships[r] }}</option>
         </select>
       </FormField>
-      <FormField :label="t.students.form.guardianPhone" optional :error="errors.guardianPhone" v-slot="f">
+      <FormField width="short" :label="t.students.form.guardianPhone" optional :error="errors.guardianPhone" v-slot="f">
         <input :id="f.id" v-model="form.guardianPhone" type="tel" inputmode="tel" autocomplete="off" :maxlength="STUDENT_LIMITS.phone" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
       </FormField>
+      </div>
       <FormField :label="t.students.form.guardianEmail" optional :error="errors.guardianEmail" v-slot="f">
         <input :id="f.id" v-model="form.guardianEmail" type="email" autocomplete="off" :maxlength="STUDENT_LIMITS.email" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
       </FormField>
     </section>
 
-    <section v-if="showContact" aria-labelledby="stu-contact">
+    <section v-if="showContact" aria-labelledby="stu-contact" class="surface">
       <h2 id="stu-contact">{{ t.students.form.contact }}</h2>
-      <FormField :label="t.students.form.studentPhone" optional :error="errors.studentPhone" v-slot="f">
+      <FormField :label="t.students.form.studentPhone" optional width="short" :error="errors.studentPhone" v-slot="f">
         <input :id="f.id" v-model="form.studentPhone" type="tel" inputmode="tel" autocomplete="off" :maxlength="STUDENT_LIMITS.phone" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
       </FormField>
       <FormField :label="t.students.form.studentEmail" optional :error="errors.studentEmail" v-slot="f">
@@ -82,8 +88,8 @@ const showContact = computed(() => adult.value || !!props.form.studentPhone || !
     </section>
     <p v-else-if="minor" class="muted note">{{ t.students.form.contactAdultOnly }}</p>
 
-    <section>
-      <FormField :label="t.students.form.note" optional :hint="t.students.form.noteHint" :error="errors.note" v-slot="f">
+    <section class="surface">
+      <FormField :label="t.students.form.note" optional :error="errors.note" v-slot="f">
         <textarea :id="f.id" v-model="form.note" rows="4" :maxlength="STUDENT_LIMITS.note" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
       </FormField>
     </section>
@@ -92,7 +98,10 @@ const showContact = computed(() => adult.value || !!props.form.studentPhone || !
 
 <style scoped>
 .bare { border: 0; padding: 0; margin: 0; min-width: 0; }
-section { margin-bottom: var(--s5); }
+section { margin-bottom: var(--s4); }
+section h2 { margin-bottom: var(--s4); }
+.field-row { margin-bottom: var(--s4); }
+section > :last-child { margin-bottom: 0; }
 .note { margin: 0 0 var(--s3); font-size: var(--fs-small); }
 .field-error { color: var(--error); font-weight: 600; font-size: var(--fs-small); margin: var(--s1) 0 0; }
 </style>

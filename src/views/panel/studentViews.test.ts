@@ -11,6 +11,7 @@ import { providerApi } from '@/api/providers'
 import { studentApi } from '@/api/students'
 import { COURSE_EDITOR } from '@/panel/courseEditor'
 import { currentProvider } from '@/panel/currentProvider'
+import DateField from '@/components/ui/DateField.vue'
 import { setLang, t } from '@/i18n'
 import StudentsView from './StudentsView.vue'
 import StudentNewView from './StudentNewView.vue'
@@ -521,7 +522,8 @@ describe('Üyeler tab of a course', () => {
     const d = new Date()
     d.setDate(d.getDate() + 10)
     const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-    await w.find('input[type=date]').setValue(iso)
+    w.findComponent(DateField).vm.$emit('update:modelValue', iso)
+    await flushPromises()
     await w.find('section[aria-labelledby=join-code] form').trigger('submit')
     await flushPromises()
     expect(courseJoinApi.saveCode).toHaveBeenCalledWith('p1', 'c1', { expiresAt: expect.any(String), enabled: true })

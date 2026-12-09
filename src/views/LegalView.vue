@@ -55,9 +55,9 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="legal-page">
+  <section class="legal-page surface">
     <p v-if="otherDoc" class="other-lang">
-      <RouterLink :to="otherDoc.path" :hreflang="otherDoc.lang" :lang="otherDoc.lang">{{ otherDoc.lang === 'en' ? t.legal.englishVersion : t.legal.turkishVersion }}</RouterLink>
+      <RouterLink :to="otherDoc.path" :hreflang="otherDoc.lang" :lang="otherDoc.lang" class="btn quiet">{{ otherDoc.lang === 'en' ? t.legal.englishVersion : t.legal.turkishVersion }}</RouterLink>
     </p>
     <LegalText v-if="state === 'ready'" :blocks="blocks" :version="version" :lang="lang" />
     <SkeletonRows v-else-if="state === 'loading'" :rows="6" />
@@ -66,6 +66,6 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.other-lang { margin: 0 0 var(--s4); }
-.other-lang a { display: inline-flex; align-items: center; min-height: var(--target); }
+.other-lang { margin: 0 0 var(--s3); }
+.other-lang .btn { padding-inline-start: 0; }
 </style>

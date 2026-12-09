@@ -52,38 +52,43 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <section aria-labelledby="profile-title">
+  <section aria-labelledby="profile-title" class="surface panel">
     <h2 id="profile-title">{{ t.account.profile.title }}</h2>
-    <p>{{ t.account.profile.intro }}</p>
     <form novalidate @submit.prevent="submit">
-      <FormField :label="t.common.firstName" :error="errs.firstName" v-slot="f">
-        <input :id="f.id" v-model="firstName" type="text" autocomplete="given-name" maxlength="100" required
-          :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-      </FormField>
-      <FormField :label="t.common.lastName" :error="errs.lastName" v-slot="f">
-        <input :id="f.id" v-model="lastName" type="text" autocomplete="family-name" maxlength="100" required
-          :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-      </FormField>
-      <FormField :label="t.account.profile.phone" :hint="t.account.profile.phoneHint" optional v-slot="f">
-        <input :id="f.id" v-model="phone" type="tel" autocomplete="tel" maxlength="30"
+      <div class="field-row">
+        <FormField :label="t.common.firstName" :error="errs.firstName" width="short" v-slot="f">
+          <input :id="f.id" v-model="firstName" type="text" autocomplete="given-name" maxlength="100" required
+            :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+        </FormField>
+        <FormField :label="t.common.lastName" :error="errs.lastName" width="short" v-slot="f">
+          <input :id="f.id" v-model="lastName" type="text" autocomplete="family-name" maxlength="100" required
+            :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+        </FormField>
+      </div>
+      <FormField :label="t.account.profile.phone" optional width="short" v-slot="f">
+        <input :id="f.id" v-model="phone" type="tel" autocomplete="tel" maxlength="30" placeholder="0532 123 45 67"
           :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
       </FormField>
       <button class="btn" type="submit" :disabled="busy">
         {{ busy ? t.account.profile.saving : t.account.profile.save }}
       </button>
     </form>
+  </section>
 
-    <h2 class="email-title">{{ t.account.profile.email }}</h2>
+  <section aria-labelledby="profile-email-title" class="surface panel">
+    <h2 id="profile-email-title">{{ t.account.profile.email }}</h2>
     <p class="email-line">
       <span class="email-value">{{ ctx.account.value?.email }}</span>
-      <span class="muted">{{ ctx.account.value?.emailVerified ? t.account.emailVerified : t.account.emailNotVerified }}</span>
+      <span :class="['pill', ctx.account.value?.emailVerified ? 'ok' : 'warn']">
+        <span class="dot" aria-hidden="true" />
+        {{ ctx.account.value?.emailVerified ? t.account.emailVerified : t.account.emailNotVerified }}
+      </span>
     </p>
-    <RouterLink to="/account/security">{{ t.account.profile.emailChange }}</RouterLink>
+    <RouterLink to="/account/security" class="btn secondary small">{{ t.account.profile.emailChange }}</RouterLink>
   </section>
 </template>
 
 <style scoped>
-.email-title { margin-top: var(--s6); }
-.email-line { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); align-items: baseline; margin: 0 0 var(--s2); }
-.email-value { overflow-wrap: anywhere; font-weight: 600; }
+.email-line { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); align-items: center; margin: 0 0 var(--s3); }
+.email-value { overflow-wrap: anywhere; font-weight: var(--fw-label); }
 </style>

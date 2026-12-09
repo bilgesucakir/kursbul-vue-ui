@@ -1,66 +1,72 @@
 # Kursbul design
 
-Decided by the owner on 2026-12-06. Read this before building or changing a screen. The values live in [`src/styles/tokens.css`](src/styles/tokens.css) and the shared parts in [`src/styles/main.css`](src/styles/main.css); never write a colour or size into a component. The iOS and Android apps use the same values.
+Decided by the owner on 2026-12-06; colours, type, shape and parts redone on 2026-12-09 (**Grafit + Figtree**, chosen from a preview of Kurs ara and Aidat). Read this before building or changing a screen. The values live in [`src/styles/tokens.css`](src/styles/tokens.css) and the shared parts in [`src/styles/main.css`](src/styles/main.css); never write a colour or size into a component. The iOS and Android apps use the same values.
 
-The proposal page these decisions came from: https://claude.ai/artifact/6G8PdoueVcjsZhqdxQi6x4 (private to the owner).
+The first proposal page (2026-12-06, superseded for colours and type): https://claude.ai/artifact/6G8PdoueVcjsZhqdxQi6x4 (private to the owner).
 
 ## 1. Who uses it and what for
 
 - **Parents and adult students** search for courses, save them and apply, mostly **on phones**.
 - **Course providers** (clubs, schools, municipalities, individual teachers) publish courses and handle applications, mostly **on computers**.
 
-Both sides must work on both. The site is a calm tool, Turkish first; the colour comes from course photos, not from decoration.
+Both sides must work on both. The site is a calm tool, Turkish first: flowing, high contrast, few words; the colour comes from course photos, not from decoration.
 
 ## 2. Colours
 
-One brand colour, **cobalt** (the blue of İznik tiles), for actions, links and the selected item. Everything else is neutral grey. Dark theme from the start, following the device setting.
+**Grafit** (decided by the owner on 2026-12-09, replacing the 2026-12-06 cobalt-on-white set): neutral charcoal and one blue, for actions, links and the selected item. Dark follows the device setting; light is the same system on pale grey. Contrast checked: text 4.5:1 or more on its background in both themes, checkbox outlines 3:1.
 
-| Token | Use | Light | Dark |
+| Token | Use | Light | Dark (Grafit) |
 |---|---|---|---|
-| `--bg` | page background (white) | `#FFFFFF` | `#121519` |
-| `--sunk` | table headers, quiet areas | `#F4F5F7` | `#0D1013` |
-| `--surface` | panels, inputs | `#FFFFFF` | `#1A1E24` |
-| `--ink` | text | `#1A1F26` | `#E8EBEF` |
-| `--muted` | secondary text | `#56606C` | `#A3ACB7` |
-| `--line` | dividers | `#DDE1E6` | `#2C323A` |
-| `--control` | borders of fields and checkboxes | `#7D8691` | `#7D8691` |
-| `--primary` | actions, links, selected | `#1F448C` | `#9DB8F0` |
-| `--primary-hover` | hover | `#183770` | `#B9CDF5` |
-| `--on-primary` | text on a primary button | `#FFFFFF` | `#0E1F40` |
-| `--primary-soft` | current menu item, info message | `#EAF0FA` | `#1C2A45` |
-| `--error` | errors, deleting | `#B3261E` | `#F2B8B5` |
-| `--success` | accepted, saved | `#1B6E3A` | `#8FD19E` |
-| `--error-soft` / `--success-soft` | error / success message background | `#FBECEB` / `#E8F4EC` | `#3A1D1C` / `#15291C` |
-| `--warning` / `--warning-soft` | warning text / background | `#7A4F00` / `#FFF4DB` | `#E8C06A` / `#33280F` |
+| `--bg` | page background | `#F4F5F7` | `#0E0F12` |
+| `--surface` | panels, cards, filter box, table frame | `#FFFFFF` | `#17191E` |
+| `--raised` | popovers, menus, dialogs (with `--shadow-pop`) | `#FFFFFF` | `#1F2228` |
+| `--sunk` | hovered rows, segmented control track, a quiet block inside a panel | `#F5F6F8` | `#1B1D22` |
+| `--field` / `--field-hover` | inputs, selects, chips (kept apart from `--sunk` so a field stays visible on a quiet block) | `#EBEEF2` / `#E2E6EB` | `#272B33` / `#30343D` |
+| `--ink` | text | `#111317` | `#F2F3F5` |
+| `--muted` | secondary text | `#4B5260` | `#ADB2BC` |
+| `--faint` | placeholders, table headers, small icons | `#626977` | `#8B919B` |
+| `--primary` / `--primary-hover` | actions, links, selected | `#2456C9` / `#1D47A8` | `#6C9BFF` / `#8DB2FF` |
+| `--on-primary` | text on a filled button or selected chip | `#FFFFFF` | `#0E0F12` |
+| `--primary-soft` / `--primary-text` | secondary button, current menu item, info message / its text | blue 9% / `#1F4BB3` | blue 13% / `#93B5FF` |
+| `--success`, `--warning`, `--error` (+ `-soft`) | statuses and messages | `#157347`, `#8A5A00`, `#B42323` | `#4ADE9A`, `#F5B84A`, `#FF8A8A` |
+| `--neutral-soft` | grey status pill | grey 10% | grey 12% |
+| `--line` | rare; avoid (see 4) | `#E5E7EB` | `#23262D` |
 
-All text colours reach 4.5:1 on their background and `--control` reaches 3:1, in both themes (checked on the proposal page). The Apple sign-in button keeps Apple's own black / white.
+The Apple sign-in button keeps Apple's own black / white.
 
 ## 3. Type
 
-- **Alegreya Sans** (SIL Open Font License), weights 400 and 700; 800 only for the `kursbul` wordmark. It has every Turkish letter. It looks small, so the base size is **18px**.
-- **Self-hosted** (the CSP allows only our own fonts) from the npm package `@fontsource/alegreya-sans` (pinned 5.3.0), imported in `src/main.ts`: only the latin and latin-ext files of weights 400, 700 and 800 (about 23 kB each). The licence is served at `/licenses/alegreya-sans-OFL.txt` (`public/licenses/`).
-- Sizes: page title 2rem, section 1.55rem, list item 1.2rem, text 1rem, small 0.85rem. Inputs never below 16px (iPhones zoom in).
+- **Figtree** (SIL Open Font License; decided 2026-12-09, replacing Alegreya Sans): clean and friendly, not decorative. Every Turkish letter. Base size **16px**.
+- **Self-hosted** (the CSP allows only our own fonts) from `@fontsource-variable/figtree` (pinned 5.3.1, no dependencies, no OSV advisories on 2026-12-09), imported in `src/main.ts`: the variable font, latin and latin-ext, normal style. Licence at `/licenses/figtree-OFL.txt`.
+- Sizes: landing title 2.5rem (Kurs ara only), page title 2rem (weight 750, tracking −0.02em), section 1.25rem, list item 1.125rem, text 1rem, small 0.875rem. Labels 600. Inputs never below 16px (iPhones zoom in). Numbers are tabular.
 - Sentence case everywhere; no all-capital labels. `lang="tr"` so İ / ı are right.
 
 ## 4. Spacing, shape, layout
 
 - Spacing steps 4, 8, 12, 16, 24, 32, 48px (`--s1` … `--s7`).
-- Corners **4px** on fields, buttons and panels; nothing fully round. 1px dividers; a shadow only on dialogs.
-- Widths: **one 960px frame** shared by header, page and footer, so the wordmark, page text and footer start at the same left edge and the menu ends at the same right edge (like Letterboxd's 950px frame). Header: wordmark left, links grouped on the right with language and account; the signed-in header fits on one line in Turkish and English down to 900px. Inside the frame, forms stay 560px and paragraphs 680px, sign-in card 448px (every control in it 400px wide, the widest Google draws its button), reading text 680px. Fields fill their column. Anything tappable is at least 44px tall.
-- The language switch is plain words (TR EN) in the header, the active one in ink; the account button and the phone menu button have no border. In dark mode field borders use the dimmer `--control` (#5f6873, still 3:1).
-- **Public site:** header with the wordmark and a few links; phones first.
-- **Provider panel:** a **left side menu** (wordmark, provider name, Genel bakış, Kurslar, Öğrenciler, Aidat, Malzeme, Başvurular, Mesajlar, Konumlar, Ekip, Üyelik, Ayarlar, with counts), which becomes one sideways-scrolling row at the top on narrow screens (the Kurum pages get a second row below it); tabs never wrap, the current one is scrolled into view, each is 44px tall.
-- **Course lists:** rows divided by lines, **with a photo** on the left (4:3), title, provider and district with distance, type · format · age · days, price on the right.
+- **Group with space and surfaces, not lines.** No divider lines between rows or sections, no outlined boxes, no outlined buttons. Related things sit together on one `--surface` panel; panels are separated by space. A border appears only on a focused field (blue) or an invalid one (red).
+- **Corners by what the thing is:** 8px fields, buttons, menu items, table rows (`--radius`); 12px panels, cards, messages, dialogs (`--radius-card`); fully round chips, status pills, avatars (`--radius-pill`). Shadows only on popovers, menus and dialogs.
+- **Fields are as wide as what they hold**, never wider than their column: age / count `--w-field-num`, price and time `--w-field-money` / `--w-field-time`, a date `--w-field-date`, a date range `--w-field-range`, a short select `--w-field-short`, a name or email `--w-field` (the default), the main search `--w-field-search`. Text areas fill the column. Short related fields sit side by side (`.pair` for from – to, `.field-row` for a row of fields).
+- **Labels:** one label per field, directly above it. A group of fields has one group label, not a label plus a second heading.
+- Widths: a **1200px frame** (`--w-site`) shared by header, page and footer; the panel content is at most 1080px; forms 560px, paragraphs 680px, sign-in card 448px. Anything tappable is at least 44px tall (chips 36px with an 8px gap).
+- Header: wordmark left, links grouped on the right with language (plain words TR EN) and the account button (a round initials avatar and "Hesap", no border).
+- **Public site:** phones first; Kurs ara has the filters in a left panel (`--w-filters`) and the results on the right; on phones the filters open from a button.
+- **Provider panel:** a **left side menu**: the kurum's **logo (40px, 8px corners; initials in a tinted square when there is none) beside its name**, the role in small text under the name, then the menu items (current one on a soft blue background), with counts as small round badges. It becomes one sideways-scrolling row at the top on narrow screens.
+- **Course lists:** each course on its own surface with a photo on the left (4:3), title, provider, then place and distance, days and times, age and format as a line of small facts with icons; status pill bottom left, price bottom right (old price struck through when discounted).
 
 ## 5. Parts that repeat
 
-- **Buttons:** one primary per screen; secondary for other choices; a quiet underlined button for “Vazgeç”; red only for deleting. While working the button says so (“Gönderiliyor…”).
-- **Fields:** label above, “(isteğe bağlı)” on optional ones, hint or error under the field. Errors say how to fix it.
-- **Messages:** a soft tinted block with no outline (changed 2026-12-07: outlines looked heavy): info (soft cobalt), success (soft green), error (soft red), warning (soft amber). Filter links in a row are separated by space, not dots. **No toasts:** nothing floats or disappears by itself. A message sits at the top of the content area, is announced to screen readers, and stays until the next action.
-- **Statuses:** always a word, with a small outline icon; colour only helps (Kabul edildi green, Reddedildi / Geri çekildi grey).
-- **Delete confirmation:** one dialog that names the item and what goes with it, “Bu işlem geri alınamaz.”
-- **Empty states:** say why it's empty and offer the one next step as a button.
-- **Tabs** with a cobalt underline; **pages** (Önceki 1 2 Sonraki), not endless scrolling.
+- **Buttons:** one **filled** primary per screen (Ara, Kaydet, Ödeme kaydet); **secondary** is a soft blue tint with no border (Göster, İndir, Excel'e aktar); **quiet** is blue text for small actions (Temizle, Vazgeç, Konumumu kullan); deleting is a soft red button, and the confirm button inside the delete dialog is filled red. While working the button says so ("Gönderiliyor…").
+- **Fields:** filled background, no border; label above, "(isteğe bağlı)" on optional ones, hint or error under the field. Errors say how to fix it. Helper text only where people would otherwise make a mistake.
+- **Choices:** several allowed → **chips** (`.chip` with `aria-pressed` or a hidden checkbox); one of a few → chips or a segmented control (`.seg`); many → a select. Radio lists only in forms where each choice needs a sentence.
+- **On/off statements in a form** ("Ücretsiz deneme dersi var", "Sağlık raporu gerekir", "Ekipman kurum tarafından verilir") are **tick boxes with their text** (`.check` rows in a `.checks` column), not chips: chips are for picking values (filters, branches, types). Decided by the owner 2026-12-09.
+- **Dates and times:** our own pickers, not the browser's: a date opens a Turkish month calendar (Pt … Pz, week starts Monday), a date range adds quick picks (Bu ay, Geçen ay, Bu yıl), a time opens a short list of half-hour times. Birth dates keep the day / month / year selects.
+- **Messages:** a soft tinted block with no outline (info blue, success green, error red, warning amber). **No toasts:** nothing floats or disappears by itself. A message sits at the top of the content area, is announced to screen readers, and stays until the next action. Legal or KVKK notes before an export are a short amber notice with the tick box inside it.
+- **Statuses:** a **pill** with a dot and a word (`.pill.ok` / `.warn` / `.bad` / neutral / `.info`); colour only helps.
+- **Tables:** on a surface (`.table-frame`), header in small faint text, no header band, no row lines; the row under the pointer gets `--sunk`; cells don't wrap; amounts right-aligned.
+- **Delete confirmation:** one dialog that names the item and what goes with it, "Bu işlem geri alınamaz."
+- **Empty states:** one short sentence and the one next step as a button.
+- **Page intros:** one sentence at most, or none. Tabs with a blue underline; **pages** (Önceki 1 2 Sonraki), not endless scrolling.
 
 ## 6. How screens behave
 
@@ -73,7 +79,7 @@ All text colours reach 4.5:1 on their background and `--control` reaches 3:1, in
 6. Only deleting asks “are you sure”.
 7. Loading lists show grey placeholder rows; buttons show what they are doing.
 8. Search filters are kept in the address, so back and shared links work.
-9. Photos are the only colour besides cobalt. No illustrations or stock photos of children.
+9. Photos are the only colour besides the one blue and the status colours. No illustrations or stock photos of children.
 10. Icons only where a word alone is slow (map, phone, save), from **our own small outline set** drawn as inline SVG in `AppIcon` (24 box, `currentColor`, 1.75 stroke, no icon library, no new dependency). Decorative by default; give `label` when an icon stands alone.
 11. Accessibility: visible focus, everything works with the keyboard, contrast as above, larger text settings must not break layouts.
 12. **Two sides, decided by the account type** (decided 2026-12-06, API doc 01 option A). The words follow the side: a user *applies* ("Başvurularım"), a provider *receives* ("Başvurular").
@@ -112,7 +118,7 @@ User-side pages (`meta.userOnly`) send a manager to the panel. Each side has its
 
 ## 7. Left out on purpose
 
-Gradients, violet, neon on dark, cream with rust, pill badges, a colour per course type, rounded cards with soft shadows everywhere, all-capital labels, emoji, stock photos, and the fonts design generators pick by default (Inter, Plus Jakarta Sans, Bricolage Grotesque).
+Divider lines, outlined boxes and outlined buttons, square corners, the browser's own date and time pickers, long helper texts, gradients, violet, neon on dark, cream with rust, a colour per course type, soft shadows on cards, all-capital labels, emoji, stock photos, and the fonts design generators pick by default (Inter, Plus Jakarta Sans, Bricolage Grotesque, Geist).
 
 ## 8. Shared parts (code)
 
@@ -134,4 +140,4 @@ Built in UI step 1. Use these instead of writing new ones; look at all of them o
 | Icons | `src/components/ui/AppIcon.vue` |
 | Language switch (TR / EN) | `src/components/LanguageSwitch.vue` |
 
-Buttons are CSS classes in `main.css`: `.btn` (primary), `.secondary`, `.danger`, `.quiet`, `.small`, `.block` (full width; a button is not full width by default), `.btn-row` for a row of buttons.
+Buttons are CSS classes in `main.css`: `.btn` (filled primary), `.secondary` (soft tint), `.danger` (soft red; `.danger.strong` filled, in the delete dialog only), `.quiet` (text), `.small`, `.block` (full width; a button is not full width by default), `.btn-row` for a row of buttons. Also in `main.css`: `.surface` / `.card` (panel), `.chips` + `.chip`, `.seg`, `.pill`, `.pair`, `.field-row`, `table.rows` / `table.data` in a `.table-frame`, `.alert`.

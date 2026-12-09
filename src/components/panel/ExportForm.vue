@@ -5,8 +5,10 @@
  * the texts. The file is fetched with the Authorization header and saved from a temporary object URL (src/api/download.ts); no
  * token is ever in an address. The result is said in the page message at the top (the parent shows it).
  */
-import { reactive, ref, useId } from 'vue'
+import { computed, reactive, ref, useId } from 'vue'
 import { ApiError } from '@/api/client'
+import DateRangeField from '@/components/ui/DateRangeField.vue'
+import type { DateRange } from '@/components/ui/DateRangeField.vue'
 import FormField from '@/components/ui/FormField.vue'
 import { errorMessage } from '@/i18n'
 import { inclusiveDays, turkishNow } from '@/panel/attendanceTime'
@@ -14,12 +16,12 @@ import { inclusiveDays, turkishNow } from '@/panel/attendanceTime'
 /** The words of one export form (the Yoklama and Aidat texts have this shape). */
 export interface ExportTexts {
   title: string
-  intro: string
   /** The date texts are left out by Malzeme (`noDates`). */
-  from?: string
-  to?: string
-  toHint?: string
+  range?: string
+  /** The one-sentence KVKK notice, shown as an amber alert with the tick box inside. */
   kvkk: string
+  /** The words next to the tick box. */
+  ack: string
   kvkkRequired: string
   fromRequired?: string
   toBeforeFrom?: string
@@ -46,8 +48,9 @@ const emit = defineEmits<{ notice: [kind: 'success' | 'error', text: string] }>(
 
 const id = useId()
 const today = turkishNow().date
-const from = ref(props.from || `${today.slice(0, 8)}01`)
-const to = ref(props.to || today)
+const range = ref<DateRange>({ from: props.from || `${today.slice(0, 8)}01`, to: props.to || today })
+const from = computed(() => range.value.from)
+const to = computed(() => range.value.to)
 const ack = ref(false)
 const busy = ref(false)
 const errors = reactive({ from: '', to: '', ack: '' })
@@ -85,34 +88,36 @@ async function download(): Promise<void> {
 </script>
 
 <template>
-  <section :aria-labelledby="`${id}-title`" class="export" data-test="export">
+  <section :aria-labelledby="`${id}-title`" class="export surface" data-test="export">
     <h2 :id="`${id}-title`">{{ texts.title }}</h2>
-    <p class="muted">{{ texts.intro }}</p>
     <form novalidate @submit.prevent="download">
-      <div v-if="!noDates" class="dates">
-        <FormField :label="texts.from ?? ''" :error="errors.from" v-slot="f">
-          <input :id="f.id" v-model="from" type="date" required :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-        </FormField>
-        <FormField :label="texts.to ?? ''" optional :hint="texts.toHint" :error="errors.to" v-slot="f">
-          <input :id="f.id" v-model="to" type="date" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-        </FormField>
+      <FormField v-if="!noDates" :label="texts.range ?? ''" :error="errors.from || errors.to" v-slot="f">
+        <DateRangeField v-model="range" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" />
+      </FormField>
+      <div class="alert warning notice">
+        <p>{{ texts.kvkk }}</p>
+        <div class="check">
+          <input :id="`${id}-kvkk`" v-model="ack" type="checkbox" :aria-describedby="errors.ack ? `${id}-kvkk-error` : undefined" :aria-invalid="errors.ack ? 'true' : undefined" />
+          <label :for="`${id}-kvkk`">{{ texts.ack }}</label>
+        </div>
+        <p v-if="errors.ack" :id="`${id}-kvkk-error`" class="err">{{ errors.ack }}</p>
       </div>
-      <div class="check">
-        <input :id="`${id}-kvkk`" v-model="ack" type="checkbox" :aria-describedby="errors.ack ? `${id}-kvkk-error` : undefined" :aria-invalid="errors.ack ? 'true' : undefined" />
-        <label :for="`${id}-kvkk`">{{ texts.kvkk }}</label>
-      </div>
-      <p v-if="errors.ack" :id="`${id}-kvkk-error`" class="err">{{ errors.ack }}</p>
-      <button type="submit" class="btn secondary" :disabled="busy">{{ busy ? texts.downloading : texts.download }}</button>
+      <button type="submit" class="btn secondary" :disabled="busy">
+        <svg class="dl" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11M7 11l5 5 5-5M5 20h14" /></svg>
+        {{ busy ? texts.downloading : texts.download }}
+      </button>
     </form>
   </section>
 </template>
 
 <style scoped>
-.export { max-width: var(--w-form); margin-bottom: var(--s6); padding: var(--s4); border: 1px solid var(--line); border-radius: var(--radius); }
-.export h2 { font-size: var(--fs-item); }
-.dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s4); }
-.err { margin: calc(-1 * var(--s2)) 0 var(--s3); color: var(--error); font-weight: 600; font-size: var(--fs-small); }
-@media (max-width: 599px) {
-  .dates { grid-template-columns: minmax(0, 1fr); }
-}
+.export { max-width: var(--w-form); margin-bottom: var(--s5); }
+.export h2 { font-size: var(--fs-section); margin-bottom: var(--s4); }
+.notice { margin: 0 0 var(--s4); }
+.notice p { margin: 0 0 var(--s2); }
+.notice .check { margin: 0; align-items: center; }
+.notice .check input { margin-top: 0; }
+.notice .check label { font-weight: var(--fw-label); }
+.err { margin: var(--s2) 0 0; color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); }
+.dl { width: var(--icon); height: var(--icon); fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 </style>

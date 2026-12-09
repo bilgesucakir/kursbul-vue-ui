@@ -58,11 +58,10 @@ const courseNames = (s: StudentSummary) => s.openCourses.map((c) => c.name).join
     <form class="search" role="search" novalidate @submit.prevent="search">
       <div class="field">
         <label :for="`${id}-q`">{{ t.equipment.give.studentSearch }}</label>
-        <input :id="`${id}-q`" v-model="term" type="search" maxlength="100" autocomplete="off" :aria-describedby="`${id}-q-hint`" data-test="student-q" />
+        <input :id="`${id}-q`" v-model="term" type="search" maxlength="100" autocomplete="off" data-test="student-q" />
       </div>
       <button type="submit" class="btn secondary" :disabled="searching" data-test="student-search">{{ searching ? t.equipment.give.searching : t.equipment.give.search }}</button>
     </form>
-    <p :id="`${id}-q-hint`" class="hint search-hint">{{ t.equipment.give.studentSearchHint }}</p>
 
     <template v-if="searched">
       <p v-if="results.length === 0" class="muted" data-test="search-none">{{ t.equipment.give.searchNone }}</p>
@@ -106,17 +105,17 @@ const courseNames = (s: StudentSummary) => s.openCourses.map((c) => c.name).join
 </template>
 
 <style scoped>
-.search { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s3) var(--s4); }
-.search .field { flex: 1 1 14rem; }
-.search label { display: block; font-weight: 600; margin-bottom: var(--s1); }
-.search input { width: 100%; }
-.hint { margin: var(--s1) 0 var(--s4); color: var(--muted); font-size: var(--fs-small); }
-.results, .chosen { list-style: none; margin: 0 0 var(--s4); padding: 0; border-top: 1px solid var(--line); }
-.results li, .chosen li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); min-height: var(--target); padding: var(--s2) 0; border-bottom: 1px solid var(--line); }
+.search { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s2) var(--s3); margin-bottom: var(--s4); }
+.search .field { margin: 0; }
+.search label { display: block; font-weight: var(--fw-label); margin-bottom: var(--s1); }
+.search input { width: min(100%, var(--w-field)); }
+.results, .chosen { list-style: none; margin: 0 0 var(--s4); padding: 0; }
+.results li, .chosen li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); min-height: var(--target); padding: var(--s2) var(--s3); border-radius: var(--radius); }
+.results li:hover, .chosen li:hover { background: var(--sunk); }
 .who { flex: 1 1 12rem; min-width: 0; display: grid; gap: var(--s1); }
 .student-name { flex: 1 1 10rem; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
 .in-list { padding-inline: var(--s3); }
-.qty input { width: 6rem; text-align: end; }
-.chosen-title { font-size: var(--fs-item); margin-top: var(--s4); }
+.qty input { width: var(--w-field-num); text-align: end; }
+.chosen-title { font-size: var(--fs-section); margin-top: var(--s5); }
 .row-error { flex-basis: 100%; margin: 0; color: var(--error); font-weight: 600; font-size: var(--fs-small); }
 </style>

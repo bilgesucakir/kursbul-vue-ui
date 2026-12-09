@@ -19,6 +19,7 @@ import GiveStudents from '@/components/panel/equipment/GiveStudents.vue'
 import NoticeBar from '@/components/panel/NoticeBar.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
+import DateField from '@/components/ui/DateField.vue'
 import FormField from '@/components/ui/FormField.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import { useNotice } from '@/composables/useNotice'
@@ -175,7 +176,7 @@ async function save(): Promise<void> {
       <p>{{ t.equipment.give.noneAvailable }}</p>
       <RouterLink :to="{ path: `/panel/equipment/${encodeURIComponent(item.id)}/increase`, query: { from: route.fullPath } }" class="btn">{{ t.equipment.list.increase }}</RouterLink>
     </div>
-    <form v-else class="form" novalidate @submit.prevent="save">
+    <form v-else class="form surface" novalidate @submit.prevent="save">
       <ChoiceGroup v-model="kind" :legend="t.equipment.give.kindLegend" :options="kindOptions" :error="errors.returnable" data-test="kind" />
       <ChoiceGroup v-model="who" :legend="t.equipment.give.whoLegend" :options="whoOptions" inline data-test="who" />
 
@@ -188,13 +189,13 @@ async function save(): Promise<void> {
         @failed="(m: string) => show('error', m)"
       />
       <template v-else>
-        <FormField :label="t.equipment.give.course" :error="errors.courseId" v-slot="f">
+        <FormField :label="t.equipment.give.course" :error="errors.courseId" width="short" v-slot="f">
           <select :id="f.id" v-model="form.courseId" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="course">
             <option value="">{{ t.equipment.give.courseChoose }}</option>
             <option v-for="c in courses" :key="c.id" :value="c.id">{{ c.name }}</option>
           </select>
         </FormField>
-        <FormField :label="t.equipment.give.courseQuantity" :hint="t.equipment.give.courseHint" :error="errors.courseQuantity" v-slot="f">
+        <FormField :label="t.equipment.give.courseQuantity" :error="errors.courseQuantity" width="num" v-slot="f">
           <input :id="f.id" v-model="form.courseQuantity" type="text" inputmode="numeric" autocomplete="off" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="course-quantity" />
         </FormField>
       </template>
@@ -202,16 +203,16 @@ async function save(): Promise<void> {
       <p v-if="showSum" class="sum" aria-live="polite" data-test="sum">{{ t.equipment.give.sum(sum, item.availableQuantity) }}</p>
       <p v-if="errors.sum" class="sum-error" role="alert" data-test="sum-error">{{ errors.sum }}</p>
 
-      <div class="dates">
-        <FormField :label="t.equipment.give.givenOn" :error="errors.givenOn" v-slot="f">
-          <input :id="f.id" v-model="form.givenOn" type="date" :max="today" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="given-on" />
+      <div class="dates field-row">
+        <FormField :label="t.equipment.give.givenOn" :error="errors.givenOn" width="date" v-slot="f">
+          <DateField v-model="form.givenOn" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" :max="today" data-test="given-on" />
         </FormField>
-        <FormField v-if="form.returnable === true" :label="t.equipment.give.expectedBackOn" optional :hint="t.equipment.give.expectedHint" :error="errors.expectedBackOn" v-slot="f">
-          <input :id="f.id" v-model="form.expectedBackOn" type="date" :min="form.givenOn || today" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="expected-on" />
+        <FormField v-if="form.returnable === true" :label="t.equipment.give.expectedBackOn" optional :error="errors.expectedBackOn" width="date" v-slot="f">
+          <DateField v-model="form.expectedBackOn" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" :min="form.givenOn || today" data-test="expected-on" />
         </FormField>
       </div>
       <FormField :label="t.equipment.give.note" optional :hint="t.equipment.form.noteHint" :error="errors.note" v-slot="f">
-        <textarea :id="f.id" v-model="form.note" rows="3" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="note" />
+        <textarea :id="f.id" v-model="form.note" rows="2" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="note" />
       </FormField>
 
       <p class="muted all-or-nothing">{{ t.equipment.give.allOrNothing }}</p>
@@ -229,12 +230,10 @@ async function save(): Promise<void> {
 .item-line { margin: 0; font-size: var(--fs-item); overflow-wrap: anywhere; }
 .available { margin: var(--s1) 0 0; font-weight: 700; }
 .form { max-width: var(--w-form); }
+.item-line strong { font-weight: var(--fw-strong); }
 .alert p { margin: 0 0 var(--s3); }
 .sum { margin: 0 0 var(--s2); font-weight: 700; }
 .sum-error { margin: 0 0 var(--s4); color: var(--error); font-weight: 600; }
-.dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s4); }
+.dates { margin-bottom: var(--s4); }
 .all-or-nothing { margin: 0 0 var(--s4); }
-@media (max-width: 599px) {
-  .dates { grid-template-columns: minmax(0, 1fr); }
-}
 </style>

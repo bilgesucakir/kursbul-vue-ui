@@ -15,6 +15,7 @@ import EquipmentPlanNotice from '@/components/panel/equipment/EquipmentPlanNotic
 import NoticeBar from '@/components/panel/NoticeBar.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
+import DateField from '@/components/ui/DateField.vue'
 import FormField from '@/components/ui/FormField.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import { useNotice } from '@/composables/useNotice'
@@ -89,8 +90,10 @@ const conditions = computed(() =>
   CONDITIONS.map((c) => ({
     value: c,
     label: t.equipment.conditions[c] ?? c,
-    hint: c === 'SAGLAM' ? t.equipment.ret.saglamHint : c === 'HASARLI' ? t.equipment.ret.hasarliHint : t.equipment.ret.kayipHint,
   })),
+)
+const conditionHint = computed(() =>
+  form.condition === 'SAGLAM' ? t.equipment.ret.saglamHint : form.condition === 'HASARLI' ? t.equipment.ret.hasarliHint : form.condition === 'KAYIP' ? t.equipment.ret.kayipHint : '',
 )
 
 async function save(): Promise<void> {
@@ -161,13 +164,14 @@ async function save(): Promise<void> {
       <div v-else-if="loan.outstandingQuantity === 0" class="alert info" role="note" data-test="closed">
         <strong>{{ t.equipment.ret.closedTitle }}</strong> {{ t.equipment.ret.closedText }}
       </div>
-      <form v-if="returnable" class="form" novalidate @submit.prevent="save">
-        <FormField :label="t.equipment.ret.quantity" :hint="t.equipment.ret.quantityHint(loan.outstandingQuantity)" :error="errors.quantity" v-slot="f">
+      <form v-if="returnable" class="form surface" novalidate @submit.prevent="save">
+        <FormField :label="t.equipment.ret.quantity" :error="errors.quantity" width="num" v-slot="f">
           <input :id="f.id" v-model="form.quantity" type="text" inputmode="numeric" autocomplete="off" required :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="quantity" />
         </FormField>
         <ChoiceGroup v-model="form.condition" :legend="t.equipment.ret.conditionLegend" :options="conditions" :error="errors.condition" data-test="condition" />
-        <FormField :label="t.equipment.ret.returnedOn" :error="errors.returnedOn" v-slot="f">
-          <input :id="f.id" v-model="form.returnedOn" type="date" :max="today" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="returned-on" />
+        <p v-if="conditionHint" class="muted condition-hint" aria-live="polite">{{ conditionHint }}</p>
+        <FormField :label="t.equipment.ret.returnedOn" :error="errors.returnedOn" width="date" v-slot="f">
+          <DateField v-model="form.returnedOn" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" :max="today" data-test="returned-on" />
         </FormField>
         <div class="btn-row">
           <button type="submit" class="btn" :disabled="busy" data-test="save">{{ busy ? t.equipment.working : t.equipment.ret.save }}</button>
@@ -182,7 +186,8 @@ async function save(): Promise<void> {
 <style scoped>
 .head { margin-bottom: var(--s3); }
 .head h1 { margin: 0; }
-.facts { display: grid; grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr); gap: var(--s1) var(--s4); margin: 0 0 var(--s5); }
+.facts { display: grid; grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr); gap: var(--s2) var(--s5); margin: 0 0 var(--s4); padding: var(--s4) var(--s5); background: var(--surface); border-radius: var(--radius-card); max-width: var(--w-form); }
+.condition-hint { margin: 0 0 var(--s4); }
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
 .form { max-width: var(--w-form); }

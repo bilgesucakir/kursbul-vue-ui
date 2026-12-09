@@ -101,10 +101,9 @@ async function accept(): Promise<void> {
   <PageHeader :title="t.provider.created.title" />
   <NoticeBar :notice="notice" />
 
-  <div ref="formEl" class="new-form">
+  <div ref="formEl" class="new-form surface">
     <form v-if="mode === 'create'" novalidate @submit.prevent="create">
-      <p>{{ t.provider.created.intro }}</p>
-      <FormField :label="t.provider.created.type" v-slot="f">
+      <FormField :label="t.provider.created.type" width="short" v-slot="f">
         <select :id="f.id" v-model="form.providerType">
           <option v-for="type in PROVIDER_TYPES" :key="type" :value="type">{{ t.provider.types[type] }}</option>
         </select>
@@ -113,12 +112,14 @@ async function accept(): Promise<void> {
         <input :id="f.id" v-model="form.name" type="text" required :maxlength="LIMITS.name" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
       </FormField>
       <p class="alert info">{{ t.provider.created.publicNote }}</p>
-      <FormField :label="t.provider.created.phone" :error="errors.phone" v-slot="f">
+      <div class="field-row contact">
+      <FormField :label="t.provider.created.phone" :error="errors.phone" width="short" v-slot="f">
         <input :id="f.id" v-model="form.phone" type="tel" autocomplete="off" :maxlength="LIMITS.phone" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
       </FormField>
       <FormField :label="t.provider.created.email" :error="errors.email" v-slot="f">
         <input :id="f.id" v-model="form.email" type="email" autocomplete="off" :maxlength="LIMITS.email" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
       </FormField>
+      </div>
       <div class="btn-row">
         <button class="btn" type="submit" :disabled="busy">{{ busy ? t.provider.created.submitting : t.provider.created.submit }}</button>
         <button class="btn quiet" type="button" :disabled="busy" @click="switchTo('join')">{{ t.provider.created.haveCode }}</button>
@@ -142,4 +143,5 @@ async function accept(): Promise<void> {
 
 <style scoped>
 .new-form { max-width: var(--w-form); }
+.contact { margin-bottom: var(--s4); }
 </style>

@@ -1,16 +1,21 @@
 <script setup lang="ts">
-/** The page title on the left and the page's one main action (the default slot) on the right of the same line. */
-defineProps<{ title: string }>()
+/** The page title (and an optional one-line lead) on the left and the page's actions (the default slot: one filled primary, secondary tints) on the right, aligned to the title's bottom. */
+defineProps<{ title: string; lead?: string }>()
 </script>
 
 <template>
   <header class="page-head">
-    <h1>{{ title }}</h1>
+    <div class="page-title">
+      <h1>{{ title }}</h1>
+      <p v-if="lead" class="lead">{{ lead }}</p>
+    </div>
     <div v-if="$slots.default" class="page-action"><slot /></div>
   </header>
 </template>
 
 <style scoped>
-.page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3) var(--s4); margin-bottom: var(--s4); }
+.page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s3) var(--s4); margin-bottom: var(--s5); }
+.page-title { min-width: 0; }
 .page-head h1 { margin: 0; }
+.page-action { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
 </style>

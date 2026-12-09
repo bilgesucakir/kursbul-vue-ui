@@ -9,6 +9,7 @@ import { computed, ref } from 'vue'
 import { ApiError } from '@/api/client'
 import { studentApi } from '@/api/students'
 import type { CourseSummary, Enrolment, Student } from '@/api/types'
+import DateField from '@/components/ui/DateField.vue'
 import FormField from '@/components/ui/FormField.vue'
 import { formatDay, formatLira, formatMonth, todayIso } from '@/format'
 import { errorMessage, lang, t } from '@/i18n'
@@ -169,7 +170,7 @@ async function enrol(): Promise<void> {
 </script>
 
 <template>
-  <section aria-labelledby="stu-courses" class="enrolments">
+  <section aria-labelledby="stu-courses" class="enrolments surface">
     <h2 id="stu-courses">{{ t.students.enrol.title }}</h2>
     <p v-if="student.enrolments.length === 0" class="muted">{{ t.students.enrol.none }}</p>
 
@@ -177,7 +178,7 @@ async function enrol(): Promise<void> {
       <li v-for="e in [...open, ...ended]" :key="e.id" class="item" :data-test="`enrolment-${e.id}`">
         <div class="head">
           <RouterLink :to="`/panel/courses/${encodeURIComponent(e.courseId)}`" class="course">{{ e.courseName }}</RouterLink>
-          <span :class="['state', { done: !e.open }]">{{ e.open ? t.students.enrol.open : t.students.enrol.ended }}</span>
+          <span :class="['pill', { ok: e.open }]"><span class="dot" aria-hidden="true" />{{ e.open ? t.students.enrol.open : t.students.enrol.ended }}</span>
         </div>
         <p class="muted source">{{ sourceText(e) }}</p>
 
@@ -200,11 +201,11 @@ async function enrol(): Promise<void> {
 
         <!-- change the dates and the personal price -->
         <form v-if="editing === e.id" class="inline" novalidate @submit.prevent="saveEdit(e)">
-          <FormField :label="t.students.enrol.start" :error="editErrors.startDate" v-slot="f">
-            <input :id="f.id" v-model="edit.startDate" type="date" required :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+          <FormField :label="t.students.enrol.start" :error="editErrors.startDate" width="date" v-slot="f">
+            <DateField v-model="edit.startDate" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" />
           </FormField>
-          <FormField :label="t.students.enrol.firstDues" optional :hint="t.students.enrol.firstDuesHint" :error="editErrors.firstDuesPeriodStart" v-slot="f">
-            <input :id="f.id" v-model="edit.firstDuesPeriodStart" type="date" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+          <FormField :label="t.students.enrol.firstDues" optional width="date" :hint="t.students.enrol.firstDuesHint" :error="editErrors.firstDuesPeriodStart" v-slot="f">
+            <DateField v-model="edit.firstDuesPeriodStart" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" />
           </FormField>
           <FormField
             v-if="!isFree(e.courseId)"
@@ -212,6 +213,7 @@ async function enrol(): Promise<void> {
             optional
             :hint="`${t.students.enrol.personalAmountHint} ${coursePrice(e.courseId)}.`"
             :error="editErrors.personalAmount"
+            width="money"
             v-slot="f"
           >
             <input :id="f.id" v-model="edit.personalAmount" type="text" inputmode="decimal" autocomplete="off" maxlength="14" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
@@ -226,8 +228,8 @@ async function enrol(): Promise<void> {
 
         <!-- end the enrolment -->
         <form v-else-if="ending === e.id" class="inline" novalidate @submit.prevent="confirmEnd(e)">
-          <FormField :label="t.students.enrol.endDate" optional :hint="t.students.enrol.endHint" :error="endError" v-slot="f">
-            <input :id="f.id" v-model="endDate" type="date" :max="todayIso()" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+          <FormField :label="t.students.enrol.endDate" optional width="date" :hint="t.students.enrol.endHint" :error="endError" v-slot="f">
+            <DateField v-model="endDate" :id="f.id" :max="todayIso()" :invalid="!!f.invalid" :describedby="f.describedby" />
           </FormField>
           <div class="btn-row">
             <button type="submit" class="btn small" :disabled="busy">{{ busy ? t.students.page.working : t.students.enrol.endConfirm }}</button>
@@ -257,8 +259,8 @@ async function enrol(): Promise<void> {
             <option v-for="c in choices" :key="c.id" :value="c.id">{{ c.name }}</option>
           </select>
         </FormField>
-        <FormField :label="t.students.form.startDate" optional :hint="t.students.form.startDateHint" :error="addError" v-slot="f">
-          <input :id="f.id" v-model="addStart" type="date" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+        <FormField :label="t.students.form.startDate" optional width="date" :hint="t.students.form.startDateHint" :error="addError" v-slot="f">
+          <DateField v-model="addStart" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" />
         </FormField>
         <label v-if="picked?.hasActiveDiscount" class="check">
           <input v-model="addKeep" type="checkbox" />
@@ -276,13 +278,12 @@ async function enrol(): Promise<void> {
 </template>
 
 <style scoped>
-.enrolments { margin-bottom: var(--s6); }
-.list { list-style: none; margin: 0 0 var(--s4); padding: 0; border-top: 1px solid var(--line); }
-.item { padding: var(--s3) 0; border-bottom: 1px solid var(--line); }
-.head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s1) var(--s4); }
-.course { font-size: var(--fs-item); font-weight: 600; overflow-wrap: anywhere; }
-.state { font-weight: 600; color: var(--success); }
-.state.done { color: var(--muted); }
+.enrolments { margin-bottom: var(--s4); }
+.enrolments h2 { margin-bottom: var(--s3); }
+.list { list-style: none; margin: 0 0 var(--s4); padding: 0; display: grid; gap: var(--s3); }
+.item { padding: var(--s4); background: var(--sunk); border-radius: var(--radius-card); }
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s1) var(--s4); }
+.course { font-size: var(--fs-item); font-weight: var(--fw-label); overflow-wrap: anywhere; }
 .source { margin: 0 0 var(--s2); }
 .facts { display: grid; grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr); gap: var(--s1) var(--s4); margin: 0 0 var(--s3); }
 .facts dt { color: var(--muted); }

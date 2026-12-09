@@ -166,21 +166,94 @@ describe('Kurs ara: filters live in the address', () => {
     expect(router.currentRoute.value.query).toEqual({ q: 'piyano' })
   })
 
-  it('shows the sports-only filters only when Spor is chosen, and the grade only with Eğitim', async () => {
+  it('shows the sports-only filters only when Spor is chosen, and Sınıf always', async () => {
     const { w } = await mountSearch('/courses')
     expect(w.text()).not.toContain(t.search.para)
-    expect(w.text()).not.toContain(t.search.gradeLabel)
+    expect(w.text()).toContain(t.search.gradeLabel)
     await tick(w, 'Spor')
     expect(w.text()).toContain(t.search.para)
-    expect(w.text()).not.toContain(t.search.gradeLabel)
-    await tick(w, 'Eğitim')
-    expect(w.text()).toContain(t.search.gradeLabel)
+  })
+
+  it('picking a grade also picks Eğitim ("3. sınıf matematik")', async () => {
+    const { w, router } = await mountSearch('/courses?q=matematik')
+    await w.get('[data-test="grade"]').setValue('3')
+    await flushPromises()
+    const q = router.currentRoute.value.query
+    expect(q.grade).toBe('3')
+    expect(String(q.types)).toContain('EDUCATION')
+    expect(q.q).toBe('matematik')
   })
 
   it('the discount filter is a plain checkbox that writes discounted=true', async () => {
     const { w, router } = await mountSearch('/courses')
     await tick(w, t.search.discounted)
     expect(router.currentRoute.value.query).toEqual({ discounted: 'true' })
+  })
+
+  /** Presses the chip button with exactly this text. */
+  async function chip(w: ReturnType<typeof mount>, label: string) {
+    const b = w.findAll('button.chip').find((x) => x.text() === label)
+    if (!b) throw new Error(`no chip "${label}"`)
+    await b.trigger('click')
+    await flushPromises()
+  }
+
+  it('lesson format chips: one pressed is that value, none or all pressed is no filter', async () => {
+    const { w, router } = await mountSearch('/courses')
+    await chip(w, 'Grup')
+    expect(router.currentRoute.value.query).toEqual({ lessonFormat: 'GROUP' })
+    await chip(w, 'Birebir') // both pressed: no filter, both still look pressed
+    expect(router.currentRoute.value.query).toEqual({})
+    expect(w.findAll('button.chip').filter((x) => ['Grup', 'Birebir'].includes(x.text())).every((x) => x.attributes('aria-pressed') === 'true')).toBe(true)
+    await chip(w, 'Grup') // only Birebir left
+    expect(router.currentRoute.value.query).toEqual({ lessonFormat: 'ONE_TO_ONE' })
+    await chip(w, 'Birebir') // none
+    expect(router.currentRoute.value.query).toEqual({})
+  })
+
+  it('price chips: Ücretsiz is free=true, Ücretli is free=false, both or none is unset', async () => {
+    const { w, router } = await mountSearch('/courses')
+    await chip(w, 'Ücretsiz')
+    expect(router.currentRoute.value.query).toEqual({ free: 'true' })
+    expect(w.find('input[aria-label^="Aylık ücret"]').exists()).toBe(false) // free only: no price range
+    await chip(w, 'Ücretsiz')
+    await chip(w, 'Ücretli')
+    expect(router.currentRoute.value.query).toEqual({ free: 'false' })
+    await chip(w, 'Ücretsiz')
+    expect(router.currentRoute.value.query).toEqual({})
+  })
+
+  it('the monthly price is two number fields with TL, written as minPrice and maxPrice', async () => {
+    const { w, router } = await mountSearch('/courses')
+    const [min, max] = w.findAll('input[aria-label^="Aylık ücret"]')
+    await min!.setValue('500')
+    await min!.trigger('change')
+    await flushPromises()
+    await max!.setValue('2500')
+    await max!.trigger('change')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ minPrice: '500', maxPrice: '2500' })
+  })
+
+  it('day chips write the days, and the time fields write startAfter', async () => {
+    const { w, router } = await mountSearch('/courses')
+    await w.findAll('.chips.compact input[type="checkbox"]')[2]!.setValue(true)
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ days: '3' })
+    await w.get('button[aria-haspopup="dialog"]').trigger('click') // the first time field: Başlangıç
+    await w.findAll('ul.slots li').find((li) => li.text() === '17:00')!.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ days: '3', startAfter: '17:00' })
+  })
+
+  it('shows the filters that are on as removable tags', async () => {
+    const { w, router } = await mountSearch('/courses?types=ART&age=9')
+    const tags = w.get('[data-test="active-filters"]')
+    expect(tags.text()).toContain('Sanat')
+    expect(tags.text()).toContain('9 yaş')
+    await tags.get('button[aria-label="9 yaş filtresini kaldır"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ types: 'ART' })
   })
 
   it('keeps the map view in the address', async () => {
@@ -224,7 +297,7 @@ describe('Kurs ara: the phone filter panel', () => {
 })
 
 describe('Kurs ara: results and states', () => {
-  it('shows a row: photo with alt text, name link, kurum, place, facts as separate spans, price', async () => {
+  it('shows a row: photo with alt text, branch, name link, kurum, one line of facts with icons, price', async () => {
     const { w } = await mountSearch('/courses')
     const row = w.get('[data-course="c1"]')
     expect(row.get('img').attributes('alt')).toBe(t.search.photoAlt('Kız Voleybol Okulu'))
@@ -232,8 +305,9 @@ describe('Kurs ara: results and states', () => {
     expect(row.get('h2 a').attributes('href')).toBe('/courses/c1')
     expect(row.text()).toContain('Kadıköy Voleybol Kulübü')
     expect(row.text()).toContain('Kadıköy')
-    const facts = row.findAll('.facts span').map((s) => s.text())
-    expect(facts).toEqual(['Spor', 'Voleybol', 'Grup', '8–12 yaş', 'Salı, Perşembe 17:00–18:00'])
+    expect(row.get('.branch').text()).toBe('Voleybol')
+    const facts = row.findAll('.fact').map((f) => f.text())
+    expect(facts).toEqual(['Kadıköy', 'Salı, Perşembe 17:00–18:00', '8–12 yaş, Grup'])
     expect(row.text()).not.toContain('·')
     expect(row.get('[data-test="now-price"]').text()).toBe('1.200 TL')
   })
@@ -382,7 +456,6 @@ describe('the course page', () => {
     expect(w.text()).toContain('Salı')
     expect(w.text()).toContain('17:00–18:00')
     expect(w.get('[data-test="now-price"]').text()).toBe('1.200 TL')
-    expect(w.text()).toContain(t.course.contactPublic)
     expect(w.get('[data-test="phone"]').attributes('href')).toBe('tel:+902125550000')
   })
 
@@ -487,7 +560,6 @@ describe('the provider page', () => {
     const { w } = await mountProvider()
     expect(w.get('h1').text()).toBe('Kadıköy Voleybol Kulübü')
     expect(w.get('img.logo').attributes('alt')).toBe(t.providerPage.logoAlt('Kadıköy Voleybol Kulübü'))
-    expect(w.text()).toContain(t.providerPage.contactPublic)
     expect(w.get('[data-test="phone"]').attributes('href')).toBe('tel:+902165550000')
     expect(w.get('[data-test="course-count"]').text()).toBe(t.providerPage.courseCount(1))
     expect(w.find('[data-course="c1"]').exists()).toBe(true)

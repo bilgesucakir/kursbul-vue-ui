@@ -50,6 +50,7 @@ function setYear(e: Event): void {
 </template>
 
 <style scoped>
-.month-select { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s4); }
-.part label { display: block; font-weight: 600; margin-bottom: var(--s1); }
+.month-select { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); }
+.part label { display: block; font-weight: var(--fw-label); margin-bottom: var(--s1); }
+.part select { width: auto; min-width: var(--w-field-num); }
 </style>

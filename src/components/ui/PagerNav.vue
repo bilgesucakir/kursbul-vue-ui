@@ -61,8 +61,8 @@ const items = computed<(number | null)[]>(() => {
   padding-inline: var(--s3);
   border-radius: var(--radius);
 }
-.pager a { text-decoration: none; border: 1px solid transparent; }
-.pager a:hover { background: var(--primary-soft); }
-.pager a[aria-current='page'] { border-color: var(--primary); font-weight: 700; }
-.pager .off, .pager .gap { color: var(--muted); }
+.pager a { text-decoration: none; color: var(--ink); background: var(--surface); font-weight: var(--fw-label); }
+.pager a:hover { background: var(--primary-soft); color: var(--primary-text); text-decoration: none; }
+.pager a[aria-current='page'] { background: var(--primary); color: var(--on-primary); font-weight: 700; }
+.pager .off, .pager .gap { color: var(--faint); }
 </style>

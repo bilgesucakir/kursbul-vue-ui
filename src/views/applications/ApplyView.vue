@@ -278,7 +278,7 @@ async function showFailure(e: unknown, c: PublicCourse): Promise<void> {
 
       <form v-else class="form" novalidate autocomplete="off" @submit.prevent="submit">
         <h1>{{ t.apply.heading(course.name) }}</h1>
-        <p class="by muted">{{ t.course.provider }}: {{ course.provider.name }}</p>
+        <p class="by muted">{{ course.provider.name }}</p>
 
         <PageMessage :kind="notice?.kind ?? 'info'" :message="notice?.text ?? null" />
         <PageMessage v-if="duplicate" kind="error">
@@ -288,83 +288,100 @@ async function showFailure(e: unknown, c: PublicCourse): Promise<void> {
         <p v-if="course.badges.tryoutRequired" class="alert info" role="note" data-test="tryout-note">{{ t.apply.tryoutNote }}</p>
 
         <!-- Who is applying -->
-        <fieldset id="apply-relationship" class="group">
+        <fieldset id="apply-relationship" class="surface group">
           <legend>{{ t.apply.whoLegend }}</legend>
-          <label v-for="r in RELATIONSHIPS" :key="r" class="check choice">
-            <input v-model="form.relationship" type="radio" name="relationship" :value="r" :data-test="`who-${r}`" />
-            <span>{{ t.apply.who[r] }}</span>
-          </label>
-          <p class="muted hint">{{ t.apply.whoHint[form.relationship] }}</p>
+          <div class="chips">
+            <label v-for="r in RELATIONSHIPS" :key="r" class="chip">
+              <input v-model="form.relationship" type="radio" name="relationship" :value="r" :data-test="`who-${r}`" />
+              <span>{{ t.apply.who[r] }}</span>
+            </label>
+          </div>
+          <p v-if="t.apply.whoHint[form.relationship]" class="muted hint">{{ t.apply.whoHint[form.relationship] }}</p>
           <p v-if="shown.relationship" class="err" role="alert">{{ shown.relationship }}</p>
         </fieldset>
 
         <!-- The applicant -->
-        <h2>{{ t.apply.applicantTitle }}</h2>
-        <FormField id="apply-firstName" :label="t.common.firstName" :error="shown.firstName" :hint="locked ? t.apply.locked : undefined" v-slot="f">
-          <input :id="f.id" v-model="form.firstName" type="text" maxlength="100" :readonly="locked" autocomplete="off" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="firstName" />
-        </FormField>
-        <FormField id="apply-lastName" :label="t.common.lastName" :error="shown.lastName" v-slot="f">
-          <input :id="f.id" v-model="form.lastName" type="text" maxlength="100" :readonly="locked" autocomplete="off" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="lastName" />
-        </FormField>
+        <section class="surface" aria-labelledby="applicant-title">
+          <h2 id="applicant-title">{{ t.apply.applicantTitle }}</h2>
+          <div class="field-row">
+            <FormField id="apply-firstName" :label="t.common.firstName" :error="shown.firstName" width="short" v-slot="f">
+              <input :id="f.id" v-model="form.firstName" type="text" maxlength="100" :readonly="locked" autocomplete="off" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="firstName" />
+            </FormField>
+            <FormField id="apply-lastName" :label="t.common.lastName" :error="shown.lastName" width="short" v-slot="f">
+              <input :id="f.id" v-model="form.lastName" type="text" maxlength="100" :readonly="locked" autocomplete="off" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="lastName" />
+            </FormField>
+          </div>
 
-        <div id="apply-birthDate">
-          <template v-if="locked">
-            <p class="label">{{ t.common.birthDate }}</p>
-            <p class="locked-value" data-test="birthDate-locked">{{ formatDay(form.birthDate) }}</p>
-            <p class="muted hint">{{ t.apply.locked }}</p>
-          </template>
-          <BirthDateSelect v-else :key="form.relationship" v-model="form.birthDate" :min-age="0" :max-age="100" :hint="[ageRule, t.apply.birthDateHint].filter(Boolean).join(' ')" />
-          <p v-if="locked && ageRule" class="muted hint">{{ ageRule }}</p>
-          <p v-if="ageToday && !shown.birthDate" class="muted hint" data-test="age-today">{{ ageToday }}</p>
-          <p v-if="shown.birthDate" class="err" role="alert" data-test="birthDate-error">{{ shown.birthDate }}</p>
-        </div>
+          <div id="apply-birthDate" class="block-field">
+            <template v-if="locked">
+              <p class="label">{{ t.common.birthDate }}</p>
+              <p class="locked-value" data-test="birthDate-locked">{{ formatDay(form.birthDate) }}</p>
+            </template>
+            <BirthDateSelect v-else :key="form.relationship" v-model="form.birthDate" :min-age="0" :max-age="100" :hint="ageRule || undefined" />
+            <p v-if="locked && ageRule" class="muted hint">{{ ageRule }}</p>
+            <p v-if="ageToday && !shown.birthDate" class="muted hint" data-test="age-today">{{ ageToday }}</p>
+            <p v-if="shown.birthDate" class="err" role="alert" data-test="birthDate-error">{{ shown.birthDate }}</p>
+          </div>
 
-        <FormField id="apply-gender" :label="t.apply.gender" :error="shown.gender" :hint="rule ? t.apply.genderRule[rule] : t.apply.genderWhy" v-slot="f">
-          <select :id="f.id" v-model="form.gender" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="gender">
-            <option value="" disabled>{{ t.apply.gender }}</option>
-            <option v-for="g in GENDERS" :key="g" :value="g">{{ t.apply.genders[g] }}</option>
-          </select>
-        </FormField>
+          <fieldset id="apply-gender" class="group block-field">
+            <legend>{{ t.apply.gender }}</legend>
+            <div class="chips">
+              <label v-for="g in GENDERS" :key="g" class="chip">
+                <input v-model="form.gender" type="radio" name="gender" :value="g" :data-test="`gender-${g}`" :aria-invalid="shown.gender ? 'true' : undefined" />
+                <span>{{ t.apply.genders[g] }}</span>
+              </label>
+            </div>
+            <p v-if="rule" class="muted hint">{{ t.apply.genderRule[rule] }}</p>
+            <p v-if="shown.gender" class="err" role="alert">{{ shown.gender }}</p>
+          </fieldset>
 
-        <FormField v-if="grade" id="apply-grade" :label="t.apply.grade" :error="shown.grade" :hint="gradeRule" v-slot="f">
-          <select :id="f.id" v-model="form.grade" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="grade">
-            <option value="" disabled>{{ t.apply.gradeChoose }}</option>
-            <option v-for="g in GRADES" :key="g" :value="String(g)">{{ t.apply.gradeOption(g) }}</option>
-          </select>
-        </FormField>
-
-        <FormField id="apply-phone" :label="t.apply.phone" optional :hint="t.apply.phoneHint" :error="shown.phone" v-slot="f">
-          <input :id="f.id" v-model="form.phone" type="tel" :maxlength="APPLY_LIMITS.phone" autocomplete="off" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="phone" />
-        </FormField>
-
-        <!-- The guardian: only under 18 -->
-        <section v-if="minor" class="block" aria-labelledby="guardian-title" data-test="guardian">
-          <h2 id="guardian-title">{{ t.apply.guardianTitle }}</h2>
-          <p class="muted">{{ t.apply.guardianIntro }}</p>
-          <FormField id="apply-guardianFirstName" :label="t.apply.guardianFirstName" :error="shown.guardianFirstName" v-slot="f">
-            <input :id="f.id" v-model="form.guardianFirstName" type="text" maxlength="100" autocomplete="off" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="guardianFirstName" />
-          </FormField>
-          <FormField id="apply-guardianLastName" :label="t.apply.guardianLastName" :error="shown.guardianLastName" v-slot="f">
-            <input :id="f.id" v-model="form.guardianLastName" type="text" maxlength="100" autocomplete="off" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-          </FormField>
-          <FormField id="apply-guardianPhone" :label="t.apply.guardianPhone" :error="shown.guardianPhone" v-slot="f">
-            <input :id="f.id" v-model="form.guardianPhone" type="tel" maxlength="30" autocomplete="off" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-          </FormField>
-          <FormField id="apply-guardianRelationship" :label="t.apply.relationship" :error="shown.guardianRelationship" v-slot="f">
-            <select :id="f.id" v-model="form.guardianRelationship" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="guardianRelationship">
-              <option value="" disabled>{{ t.apply.relationshipChoose }}</option>
-              <option v-for="r in GUARDIAN_RELATIONSHIPS" :key="r" :value="r">{{ t.appView.relationships[r] }}</option>
+          <FormField v-if="grade" id="apply-grade" :label="t.apply.grade" :error="shown.grade" :hint="gradeRule" width="short" v-slot="f">
+            <select :id="f.id" v-model="form.grade" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="grade">
+              <option value="" disabled>{{ t.apply.gradeChoose }}</option>
+              <option v-for="g in GRADES" :key="g" :value="String(g)">{{ t.apply.gradeOption(g) }}</option>
             </select>
+          </FormField>
+
+          <FormField id="apply-phone" :label="t.apply.phone" optional :error="shown.phone" width="short" v-slot="f">
+            <input :id="f.id" v-model="form.phone" type="tel" :maxlength="APPLY_LIMITS.phone" autocomplete="off" placeholder="0532 123 45 67" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="phone" />
           </FormField>
         </section>
 
+        <!-- The guardian: only under 18 -->
+        <section v-if="minor" class="surface" aria-labelledby="guardian-title" data-test="guardian">
+          <h2 id="guardian-title">{{ t.apply.guardianTitle }}</h2>
+          <p class="muted">{{ t.apply.guardianIntro }}</p>
+          <div class="field-row">
+            <FormField id="apply-guardianFirstName" :label="t.apply.guardianFirstName" :error="shown.guardianFirstName" width="short" v-slot="f">
+              <input :id="f.id" v-model="form.guardianFirstName" type="text" maxlength="100" autocomplete="off" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="guardianFirstName" />
+            </FormField>
+            <FormField id="apply-guardianLastName" :label="t.apply.guardianLastName" :error="shown.guardianLastName" width="short" v-slot="f">
+              <input :id="f.id" v-model="form.guardianLastName" type="text" maxlength="100" autocomplete="off" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+            </FormField>
+          </div>
+          <div class="field-row">
+            <FormField id="apply-guardianPhone" :label="t.apply.guardianPhone" :error="shown.guardianPhone" width="short" v-slot="f">
+              <input :id="f.id" v-model="form.guardianPhone" type="tel" maxlength="30" autocomplete="off" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+            </FormField>
+            <FormField id="apply-guardianRelationship" :label="t.apply.relationship" :error="shown.guardianRelationship" width="short" v-slot="f">
+              <select :id="f.id" v-model="form.guardianRelationship" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="guardianRelationship">
+                <option value="" disabled>{{ t.apply.relationshipChoose }}</option>
+                <option v-for="r in GUARDIAN_RELATIONSHIPS" :key="r" :value="r">{{ t.appView.relationships[r] }}</option>
+              </select>
+            </FormField>
+          </div>
+        </section>
+
         <!-- Note -->
-        <FormField id="apply-notes" :label="t.apply.notes" optional :hint="t.apply.notesHint" :error="shown.notes" v-slot="f">
-          <textarea :id="f.id" v-model="form.notes" rows="4" :maxlength="APPLY_LIMITS.notes" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="notes" />
-        </FormField>
+        <section class="surface" aria-labelledby="notes-title">
+          <h2 id="notes-title" class="visually-hidden">{{ t.apply.notesTitle }}</h2>
+          <FormField id="apply-notes" :label="t.apply.notes" optional :hint="t.apply.notesHint" :error="shown.notes" width="full" v-slot="f">
+            <textarea :id="f.id" v-model="form.notes" rows="4" :maxlength="APPLY_LIMITS.notes" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="notes" />
+          </FormField>
+        </section>
 
         <!-- Health warnings of the course -->
-        <section v-if="warnings || course.healthReportRequired" class="block" aria-labelledby="warn-title">
+        <section v-if="warnings || course.healthReportRequired" class="surface" aria-labelledby="warn-title">
           <h2 id="warn-title">{{ t.apply.warningsTitle }}</h2>
           <div v-if="warnings" class="alert warning" role="note" data-test="health-warnings">
             <p class="text">{{ course.healthWarnings }}</p>
@@ -376,24 +393,24 @@ async function showFailure(e: unknown, c: PublicCourse): Promise<void> {
         </section>
 
         <!-- Health answers: optional, with their own consent -->
-        <section class="block health" aria-labelledby="health-title" data-test="health-block">
+        <section class="surface health" aria-labelledby="health-title" data-test="health-block">
           <h2 id="health-title">{{ t.apply.healthTitle }} <span class="opt">{{ t.ui.optional }}</span></h2>
-          <p>{{ t.apply.healthWhy }}</p>
-          <p>{{ t.apply.healthWho }}</p>
-          <p class="alert warning" role="note">{{ t.apply.healthWarn }}</p>
-          <template v-if="body">
-            <FormField id="apply-height" :label="t.apply.height" optional :error="shown.height" :hint="t.apply.bodyHint" v-slot="f">
+          <p class="muted">{{ t.apply.healthWho }}</p>
+          <div v-if="body" class="field-row">
+            <FormField id="apply-height" :label="t.apply.height" optional :error="shown.height" width="num" v-slot="f">
               <input :id="f.id" v-model="form.height" type="text" inputmode="numeric" maxlength="3" autocomplete="off" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="height" />
             </FormField>
-            <FormField id="apply-weight" :label="t.apply.weight" optional :error="shown.weight" v-slot="f">
+            <FormField id="apply-weight" :label="t.apply.weight" optional :error="shown.weight" width="num" v-slot="f">
               <input :id="f.id" v-model="form.weight" type="text" inputmode="decimal" maxlength="5" autocomplete="off" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="weight" />
             </FormField>
-          </template>
-          <label class="check choice">
-            <input v-model="form.hasSupportNeeds" type="checkbox" data-test="support-needs" />
-            <span>{{ t.apply.supportNeeds }}</span>
-          </label>
-          <FormField v-if="form.hasSupportNeeds" id="apply-supportNeedsText" :label="t.apply.supportNeedsText" optional :hint="t.apply.supportNeedsHint" :error="shown.supportNeedsText" v-slot="f">
+          </div>
+          <div class="checks">
+            <label class="check">
+              <input v-model="form.hasSupportNeeds" type="checkbox" data-test="support-needs" />
+              <span>{{ t.apply.supportNeeds }}</span>
+            </label>
+          </div>
+          <FormField v-if="form.hasSupportNeeds" id="apply-supportNeedsText" :label="t.apply.supportNeedsText" optional :hint="t.apply.supportNeedsHint" :error="shown.supportNeedsText" width="full" v-slot="f">
             <textarea :id="f.id" v-model="form.supportNeedsText" rows="3" :maxlength="APPLY_LIMITS.supportText" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="support-text" />
           </FormField>
           <div v-if="health" id="apply-healthConsent" data-test="health-consent">
@@ -404,15 +421,14 @@ async function showFailure(e: unknown, c: PublicCourse): Promise<void> {
               :to="legalPath('healthConsent')"
               :version="versions?.healthConsent.version ?? null"
               :error="shown.healthConsent"
+              :note="t.apply.healthConsentNote"
             />
-            <p class="muted">{{ t.apply.healthConsentNote }}</p>
           </div>
         </section>
 
         <!-- Consents -->
-        <section class="block" aria-labelledby="consents-title">
+        <section class="surface" aria-labelledby="consents-title">
           <h2 id="consents-title">{{ t.apply.consentsTitle }}</h2>
-          <p class="muted">{{ t.apply.consentsNote }}</p>
           <div id="apply-privacyConsent">
             <ConsentBox
               v-model="form.privacyConsent"
@@ -452,20 +468,23 @@ async function showFailure(e: unknown, c: PublicCourse): Promise<void> {
 
 <style scoped>
 .apply { padding-bottom: var(--s6); }
-.form { max-width: var(--w-form); }
-.by { margin: 0 0 var(--s4); }
-.group { border: 0; padding: 0; margin: 0 0 var(--s5); min-width: 0; }
-.group legend { font-weight: 600; margin-bottom: var(--s1); padding: 0; }
-.choice { min-height: var(--target); align-items: center; margin-bottom: 0; }
-.hint { margin: var(--s1) 0 var(--s3); }
-.label { font-weight: 600; margin: 0 0 var(--s1); }
+/* One column of surfaces, separated by space */
+.form { max-width: var(--w-form); display: flex; flex-direction: column; gap: var(--s4); }
+.form > h1, .form > .by { margin: 0; }
+.form > :deep(.page-message:empty) { display: none; }
+.by { margin-bottom: var(--s1); }
+.form h2 { font-size: var(--fs-section); margin: 0 0 var(--s4); }
+.surface p { margin-top: 0; }
+.group { border: 0; margin: 0; min-width: 0; }
+.group legend { font-weight: var(--fw-label); margin-bottom: var(--s2); padding: 0; }
+fieldset.surface { padding: var(--s5); }
+.block-field { margin: 0 0 var(--s4); padding: 0; }
+.hint { margin: var(--s2) 0 0; }
+.label { font-weight: var(--fw-label); margin: 0 0 var(--s1); }
 .locked-value { margin: 0; min-height: var(--target); display: flex; align-items: center; }
-.err { margin: var(--s1) 0 var(--s3); color: var(--error); font-weight: 600; font-size: var(--fs-small); }
-.block { margin: var(--s5) 0; padding-top: var(--s3); border-top: 1px solid var(--line); }
-.health p { margin: 0 0 var(--s3); }
-.health .alert { margin-bottom: var(--s3); }
-.opt { font-weight: 400; color: var(--muted); font-size: 1rem; }
+.err { margin: var(--s2) 0 0; color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); }
+.opt { font-weight: 400; color: var(--muted); font-size: var(--fs-base); }
 .text { white-space: pre-line; overflow-wrap: anywhere; margin: 0; }
 .inline-link { margin-inline-start: var(--s2); }
-.submit { margin-top: var(--s5); }
+.submit { margin-top: var(--s2); }
 </style>

@@ -17,6 +17,7 @@ export type IconName =
   | 'close'
   | 'chevron-down'
   | 'chevron-right'
+  | 'chevron-left'
   | 'check'
   | 'clock'
   | 'x-circle'
@@ -39,6 +40,7 @@ const PATHS: Record<IconName, string[]> = {
   close: ['M6 6l12 12', 'M18 6L6 18'],
   'chevron-down': ['M6 9l6 6 6-6'],
   'chevron-right': ['M9 6l6 6-6 6'],
+  'chevron-left': ['M15 6l-6 6 6 6'],
   check: ['M5 12.5l4.5 4.5L19 7.5'],
   clock: ['M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z', 'M12 7v5l3 2'],
   'x-circle': ['M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z', 'M9 9l6 6', 'M15 9l-6 6'],

@@ -34,6 +34,6 @@ function submit(): void {
 </template>
 
 <style scoped>
-.quick { max-width: var(--w-form); margin: var(--s3) 0 var(--s4); padding: var(--s4); background: var(--sunk); border-radius: var(--radius); }
+.quick { max-width: var(--w-form); margin: var(--s3) 0 var(--s4); padding: var(--s4); background: var(--sunk); border-radius: var(--radius-card); }
 .quick h3 { margin: 0 0 var(--s3); font-size: var(--fs-item); overflow-wrap: anywhere; }
 </style>

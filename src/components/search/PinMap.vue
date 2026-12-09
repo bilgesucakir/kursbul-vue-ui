@@ -175,7 +175,7 @@ watch(
 </template>
 
 <style scoped>
-.pin-map { width: 100%; height: 26rem; border: 1px solid var(--control); border-radius: var(--radius); background: var(--sunk); }
+.pin-map { width: 100%; height: 26rem; border-radius: var(--radius-card); background: var(--sunk); }
 @media (max-width: 599px) { .pin-map { height: 20rem; } }
 </style>
 

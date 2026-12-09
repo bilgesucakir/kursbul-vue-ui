@@ -145,7 +145,7 @@ describe('ApplyView', () => {
 
   async function fillAdult(w: ReturnType<typeof mount>) {
     await w.find('[data-test=who-SELF]').setValue(true)
-    await w.find('[data-test=gender]').setValue('FEMALE')
+    await w.find('[data-test=gender-FEMALE]').setValue(true)
     await w.find('#apply-privacyConsent input').setValue(true)
   }
 

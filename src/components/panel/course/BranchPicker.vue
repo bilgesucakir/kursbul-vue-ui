@@ -61,7 +61,7 @@ function toggleSub(id: number, on: boolean): void {
   <p v-else-if="status === 'loading'" class="muted">{{ t.courses.branchLoading }}</p>
   <p v-else-if="status === 'error'" class="field-error" role="alert">{{ t.courses.branchLoadFailed }}</p>
   <template v-else>
-    <FormField :label="t.courses.branch" :error="errors.branch" v-slot="f">
+    <FormField :label="t.courses.branch" :error="errors.branch" width="short" v-slot="f">
       <select
         :id="f.id"
         :value="form.branch"
@@ -91,23 +91,27 @@ function toggleSub(id: number, on: boolean): void {
     <fieldset v-if="chosen && chosen.subBranches.length" class="group" tabindex="-1" :aria-invalid="errors.subBranchIds ? 'true' : undefined">
       <legend>{{ t.courses.subBranches }}</legend>
       <p class="muted">{{ t.courses.subBranchesHint }}</p>
-      <label v-for="s in chosen.subBranches" :key="s.id" class="check">
-        <input
-          type="checkbox"
-          :checked="form.subBranchIds.includes(s.id)"
-          :disabled="!form.subBranchIds.includes(s.id) && form.subBranchIds.length >= LIMITS.subBranches"
-          @change="toggleSub(s.id, ($event.target as HTMLInputElement).checked)"
-        />
-        <span>{{ name(s) }}</span>
-      </label>
+      <div class="chips">
+        <label v-for="s in chosen.subBranches" :key="s.id" class="chip">
+          <input
+            type="checkbox"
+            :checked="form.subBranchIds.includes(s.id)"
+            :disabled="!form.subBranchIds.includes(s.id) && form.subBranchIds.length >= LIMITS.subBranches"
+            @change="toggleSub(s.id, ($event.target as HTMLInputElement).checked)"
+          />
+          <span>{{ name(s) }}</span>
+        </label>
+      </div>
       <p v-if="errors.subBranchIds" class="field-error" role="alert">{{ errors.subBranchIds }}</p>
     </fieldset>
   </template>
 </template>
 
 <style scoped>
-.group { border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s3) var(--s4); margin: 0 0 var(--s4); min-width: 0; }
-.group legend { font-weight: 600; padding-inline: var(--s1); }
+.group { border: 0; background: var(--sunk); border-radius: var(--radius-card); padding: var(--s3) var(--s4); margin: 0 0 var(--s4); min-width: 0; }
+.group legend { font-weight: var(--fw-label); padding: 0; float: left; width: 100%; margin-bottom: var(--s2); }
+.group legend + * { clear: both; }
 .group p { margin: 0 0 var(--s2); }
-.field-error { color: var(--error); font-weight: 600; font-size: var(--fs-small); margin: var(--s1) 0 var(--s3); }
+.chips .chip { position: relative; }
+.field-error { color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); margin: var(--s1) 0 var(--s3); }
 </style>

@@ -6,7 +6,7 @@
  * The API answers the same whether or not the new address is taken, so the text never promises that a mail was sent.
  * After the change the API ends every other session; this one keeps working (the next call refreshes the token by itself).
  */
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import { accountApi } from '@/api/auth'
 import { ApiError } from '@/api/client'
 import FormField from '@/components/ui/FormField.vue'
@@ -30,12 +30,6 @@ const oldCode = ref('')
 const newCode = ref('')
 const errs = ref<{ email: string | null; password: string | null; code: string | null }>({ email: null, password: null, code: null })
 const busy = ref(false)
-
-const total = computed(() => (props.hasPassword ? 2 : 3))
-const stepNumber = computed(() => {
-  if (props.hasPassword) return stage.value === 'request' ? 1 : 2
-  return stage.value === 'old' ? 1 : stage.value === 'request' ? 2 : 3
-})
 
 function id(): string {
   return session.state.accountId ?? ''
@@ -134,10 +128,9 @@ function restart(): void {
 </script>
 
 <template>
-  <section aria-labelledby="email-title" class="block-section">
+  <section aria-labelledby="email-title" class="surface panel">
     <h2 id="email-title">{{ t.account.email.title }}</h2>
     <p>{{ t.account.email.current(email) }}</p>
-    <p class="muted">{{ t.account.email.step(stepNumber, total) }}</p>
 
     <!-- no password, step 1: a code to the current address -->
     <div v-if="stage === 'old'">
@@ -147,7 +140,6 @@ function restart(): void {
 
     <!-- new address (+ password, or the code from the current address) -->
     <form v-else-if="stage === 'request'" novalidate @submit.prevent="requestChange">
-      <p>{{ t.account.email.requestIntro }}</p>
       <FormField v-if="!hasPassword" :label="t.account.email.oldCode" :error="errs.code" v-slot="f">
         <input :id="f.id" v-model="oldCode" class="code-input" type="text" inputmode="numeric" autocomplete="one-time-code"
           maxlength="6" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
@@ -185,7 +177,3 @@ function restart(): void {
     </form>
   </section>
 </template>
-
-<style scoped>
-.block-section { margin-bottom: var(--s7); }
-</style>

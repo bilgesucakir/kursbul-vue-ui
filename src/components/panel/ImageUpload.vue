@@ -45,7 +45,7 @@ function onChange(e: Event): void {
       <button type="button" class="btn secondary small" :disabled="busy" :aria-label="`${image ? t.provider.info.imageChange : t.provider.info.imageAdd}: ${what}`" @click="input?.click()">
         {{ busy ? t.provider.info.imageUploading : image ? t.provider.info.imageChange : t.provider.info.imageAdd }}
       </button>
-      <button v-if="image" type="button" class="btn quiet small" :disabled="busy" :aria-label="`${t.provider.info.imageRemove}: ${what}`" @click="emit('remove')">
+      <button v-if="image" type="button" class="btn danger small" :disabled="busy" :aria-label="`${t.provider.info.imageRemove}: ${what}`" @click="emit('remove')">
         {{ t.provider.info.imageRemove }}
       </button>
     </div>
@@ -55,10 +55,10 @@ function onChange(e: Event): void {
 
 <style scoped>
 .upload { margin-bottom: var(--s4); }
-.preview { display: flex; align-items: center; justify-content: center; margin-bottom: var(--s2); background: var(--sunk); border-radius: var(--radius); overflow: hidden; }
+.preview { display: flex; align-items: center; justify-content: center; margin-bottom: var(--s3); background: var(--field); border-radius: var(--radius-card); overflow: hidden; }
 .preview.small { width: var(--w-thumb); aspect-ratio: 1; }
 .preview.medium { max-width: var(--w-form); aspect-ratio: 16 / 6; }
 .preview img { width: 100%; height: 100%; object-fit: contain; }
 .preview.medium img { object-fit: cover; }
-.hint { margin: var(--s1) 0 0; }
+.hint { margin: var(--s2) 0 0; }
 </style>

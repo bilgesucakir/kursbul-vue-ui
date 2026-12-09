@@ -148,8 +148,8 @@ const coords = computed(() =>
 </template>
 
 <style scoped>
-.map { width: 100%; height: 22rem; border: 1px solid var(--control); border-radius: var(--radius); background: var(--sunk); }
-.fallback { padding: var(--s3) var(--s4); background: var(--sunk); border-radius: var(--radius); }
+.map { width: 100%; height: 22rem; border-radius: var(--radius-card); background: var(--sunk); overflow: hidden; }
+.fallback { padding: var(--s3) var(--s4); background: var(--sunk); border-radius: var(--radius-card); }
 .fallback p { margin: 0; }
 .attribution { margin: var(--s1) 0 0; }
 .coords { margin: var(--s2) 0; font-weight: 600; font-variant-numeric: tabular-nums; }

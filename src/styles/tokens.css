@@ -1,42 +1,55 @@
 /*
  * Kursbul design tokens. The only place colours, sizes and spacing are defined.
- * Decisions and rules: DESIGN.md. The iOS and Android apps use the same values.
- * Light is the default; dark follows the device setting (prefers-color-scheme).
+ * Decisions and rules: DESIGN.md (Grafit + Figtree, decided 2026-12-09). The iOS and Android apps use the same values.
+ * Light is the default; dark (Grafit) follows the device setting (prefers-color-scheme).
+ * Rule of thumb: group with space and surfaces, not lines. Borders only on a focused or invalid field.
  */
 
 :root {
   color-scheme: light dark;
 
   /* Colours, light */
-  --bg: #ffffff;            /* page background */
-  --sunk: #f4f5f7;          /* table headers, quiet areas */
-  --surface: #ffffff;       /* panels, inputs */
-  --ink: #1a1f26;           /* text */
-  --muted: #56606c;         /* secondary text */
-  --line: #dde1e6;          /* dividers (decorative) */
-  --control: #7d8691;       /* borders of fields, checkboxes (3:1) */
-  --primary: #1f448c;       /* cobalt: actions, links, selected */
-  --primary-hover: #183770;
-  --on-primary: #ffffff;    /* text on a primary button */
-  --primary-soft: #eaf0fa;  /* current menu item, info message */
-  --error: #b3261e;         /* errors, deleting */
-  --success: #1b6e3a;       /* accepted, saved */
-  --success-soft: #e8f4ec;  /* success message background */
-  --error-soft: #fbeceb;    /* error message background */
-  --warning: #7a4f00;       /* warning text */
-  --warning-soft: #fff4db;  /* warning background */
+  --bg: #f4f5f7;            /* page background */
+  --surface: #ffffff;       /* panels, cards, filter box, table frame */
+  --raised: #ffffff;        /* popovers, menus, dialogs (with a shadow) */
+  --sunk: #f5f6f8;          /* quiet areas, hovered rows, segmented control track */
+  --field: #ebeef2;         /* inputs, selects, chips (filled, no border) */
+  --field-hover: #e2e6eb;
+  --ink: #111317;           /* text */
+  --muted: #4b5260;         /* secondary text */
+  --faint: #626977;         /* placeholders, table headers, icons next to text */
+  --line: #e5e7eb;          /* rare: only where space cannot separate (avoid) */
+  --control: #8a919c;       /* outline of checkboxes and radios (3:1) */
+  --primary: #2456c9;       /* actions, links, selected */
+  --primary-hover: #1d47a8;
+  --on-primary: #ffffff;    /* text on a primary button or selected chip */
+  --primary-text: #1f4bb3;  /* text on a tinted (secondary) button */
+  --primary-soft: rgb(36 86 201 / 0.09);  /* secondary button, current menu item, info message */
+  --primary-soft-hover: rgb(36 86 201 / 0.15);
+  --error: #b42323;         /* errors, deleting */
+  --error-soft: rgb(180 35 35 / 0.09);
+  --success: #157347;       /* accepted, saved, paid */
+  --success-soft: rgb(21 115 71 / 0.10);
+  --warning: #8a5a00;       /* warning text */
+  --warning-soft: rgb(214 150 20 / 0.14);
+  --neutral-soft: rgb(75 82 96 / 0.10); /* grey status pill */
   --focus: var(--primary);
 
-  /* Type: Alegreya Sans looks small, so the base is 18px */
-  --font: 'Alegreya Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --fs-base: 18px;
+  /* Type: Figtree, 16px base */
+  --font: 'Figtree Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --fs-base: 16px;
+  --fs-display: 2.5rem;  /* the one big title of a landing page (Kurs ara) */
   --fs-title: 2rem;      /* page title */
-  --fs-section: 1.55rem; /* section heading */
-  --fs-item: 1.2rem;     /* list item title */
-  --fs-small: 0.85rem;   /* notes, captions */
+  --fs-section: 1.25rem; /* section heading */
+  --fs-item: 1.125rem;   /* list item title */
+  --fs-small: 0.875rem;  /* notes, captions, table headers */
   --fs-tag: 0.65rem;     /* two-line tag next to the wordmark ("Kurumlar / için") */
+  --fw-label: 600;
+  --fw-strong: 700;
+  --fw-title: 750;
   --lh: 1.5;
   --lh-heading: 1.2;
+  --tracking-title: -0.02em;
 
   /* Spacing steps */
   --s1: 4px;
@@ -47,41 +60,66 @@
   --s6: 32px;
   --s7: 48px;
 
-  /* Shape and size */
-  --radius: 4px;
+  /* Shape: three corner sizes by what the thing is */
+  --radius: 8px;           /* fields, buttons, menu items, rows */
+  --radius-card: 12px;     /* panels, cards, messages, dialogs */
+  --radius-pill: 999px;    /* chips, status pills, avatar */
+
+  /* Sizes */
   --target: 44px;          /* minimum height of anything you tap */
-  --w-site: 960px;         /* one frame for header, page and footer: they share the same left and right edges */
+  --chip-h: 36px;          /* chip height (the chip row is the 44px target with its gap) */
+  --w-site: 1200px;        /* one frame for header, page and footer */
+  --w-panel: 1080px;       /* provider panel content */
   --w-form: 560px;
   --w-auth: 448px;         /* sign-in card: 400px inside, the widest Google's button gets */
   --w-text: 680px;
+  --w-filters: 20rem;      /* search filter column */
   --w-menu: 15rem;         /* provider panel side menu */
+  /* Fields are as wide as what they hold, not as wide as the page */
+  --w-field-num: 6rem;     /* age, count */
+  --w-field-money: 8rem;   /* price */
+  --w-field-time: 9.5rem;   /* time */
+  --w-field-date: 12rem;   /* one date */
+  --w-field-range: 16rem;  /* date range button */
+  --w-field-short: 14rem;  /* select, short text */
+  --w-field: 24rem;        /* name, email, a normal text field */
+  --w-field-search: 40rem; /* the main search field */
   --icon: 1.25rem;         /* AppIcon size */
   --bar: 3px;              /* route loading bar */
   --w-thumb: 7rem;         /* skeleton photo */
   --w-dropdown: 14rem;     /* account menu */
   --backdrop: rgb(0 0 0 / 0.45); /* behind a dialog */
-  --shadow-dialog: 0 8px 24px rgb(0 0 0 / 0.12); /* dialogs only */
+  --shadow-pop: 0 12px 32px rgb(15 22 38 / 0.16); /* popovers, menus and dialogs only */
+  --shadow-dialog: var(--shadow-pop);
 }
 
 @media (prefers-color-scheme: dark) {
+  /* Grafit: neutral charcoal, one blue */
   :root {
-    --bg: #121519;
-    --sunk: #0d1013;
-    --surface: #1a1e24;
-    --ink: #e8ebef;
-    --muted: #a3acb7;
-    --line: #2a3038;
-    --control: #5f6873;    /* 3:1 on the dark surfaces, without glaring */
-    --primary: #9db8f0;
-    --primary-hover: #b9cdf5;
-    --on-primary: #0e1f40;
-    --primary-soft: #1c2a45;
-    --error: #f2b8b5;
-    --success: #8fd19e;
-    --success-soft: #15291c;
-    --error-soft: #3a1d1c;
-    --warning: #e8c06a;
-    --warning-soft: #33280f;
-    --shadow-dialog: 0 8px 24px rgb(0 0 0 / 0.5);
+    --bg: #0e0f12;
+    --surface: #17191e;
+    --raised: #1f2228;
+    --sunk: #1b1d22;
+    --field: #272b33;
+    --field-hover: #30343d;
+    --ink: #f2f3f5;
+    --muted: #adb2bc;
+    --faint: #8b919b;
+    --line: #23262d;
+    --control: #6f757f;
+    --primary: #6c9bff;
+    --primary-hover: #8db2ff;
+    --on-primary: #0e0f12;
+    --primary-text: #93b5ff;
+    --primary-soft: rgb(108 155 255 / 0.13);
+    --primary-soft-hover: rgb(108 155 255 / 0.21);
+    --error: #ff8a8a;
+    --error-soft: rgb(255 122 122 / 0.13);
+    --success: #4ade9a;
+    --success-soft: rgb(74 222 154 / 0.13);
+    --warning: #f5b84a;
+    --warning-soft: rgb(245 184 74 / 0.12);
+    --neutral-soft: rgb(173 178 188 / 0.12);
+    --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.45);
   }
 }

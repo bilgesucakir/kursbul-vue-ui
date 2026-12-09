@@ -17,7 +17,7 @@ const madeBy = computed(() => (props.side === 'user' ? t.appView.madeByUser : t.
 
 <template>
   <div class="answers">
-    <section aria-labelledby="ans-applicant">
+    <section class="surface" aria-labelledby="ans-applicant">
       <h2 id="ans-applicant">{{ t.appView.applicant }}</h2>
       <dl class="facts">
         <div class="fact"><dt>{{ t.appView.name }}</dt><dd class="text" data-test="applicant-name">{{ fullName(a) }}</dd></div>
@@ -29,7 +29,7 @@ const madeBy = computed(() => (props.side === 'user' ? t.appView.madeByUser : t.
       </dl>
     </section>
 
-    <section v-if="app.guardian" aria-labelledby="ans-guardian">
+    <section v-if="app.guardian" class="surface" aria-labelledby="ans-guardian">
       <h2 id="ans-guardian">{{ t.appView.guardian }}</h2>
       <dl class="facts">
         <div class="fact"><dt>{{ t.appView.guardianName }}</dt><dd class="text" data-test="guardian-name">{{ fullName(app.guardian) }}</dd></div>
@@ -38,12 +38,12 @@ const madeBy = computed(() => (props.side === 'user' ? t.appView.madeByUser : t.
       </dl>
     </section>
 
-    <section v-if="app.notes" aria-labelledby="ans-notes">
+    <section v-if="app.notes" class="surface" aria-labelledby="ans-notes">
       <h2 id="ans-notes">{{ t.appView.notes }}</h2>
       <p class="text" data-test="notes">{{ app.notes }}</p>
     </section>
 
-    <section v-if="app.health" class="health" aria-labelledby="ans-health" data-test="health">
+    <section v-if="app.health" class="surface health" aria-labelledby="ans-health" data-test="health">
       <h2 id="ans-health">{{ t.appView.health }}</h2>
       <p class="muted">{{ side === 'user' ? t.appView.healthUserNote : t.appView.healthProviderNote }}</p>
       <dl class="facts">
@@ -59,15 +59,17 @@ const madeBy = computed(() => (props.side === 'user' ? t.appView.madeByUser : t.
 </template>
 
 <style scoped>
-.answers section { margin-bottom: var(--s5); }
-.answers h2 { font-size: var(--fs-item); }
+.answers { display: flex; flex-direction: column; gap: var(--s4); }
+.answers h2 { font-size: var(--fs-item); margin: 0 0 var(--s3); }
 .facts { margin: 0; }
 .fact { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: var(--s3); padding: var(--s1) 0; }
 .fact dt { color: var(--muted); }
 .fact dd { margin: 0; }
 .text { white-space: pre-line; overflow-wrap: anywhere; }
-.health { padding: var(--s3) var(--s4); border: 1px solid var(--line); border-left: 4px solid var(--primary); border-radius: var(--radius); background: var(--sunk); }
+/* Health answers sit in a tinted block of their own */
+.health { background: var(--primary-soft); }
 .health .muted { margin: 0 0 var(--s2); }
 p.text { margin: 0; }
+.answers > p { margin: 0; }
 @media (max-width: 599px) { .fact { grid-template-columns: 1fr; gap: 0; } }
 </style>

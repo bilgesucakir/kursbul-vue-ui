@@ -8,11 +8,15 @@
 import { computed, useId } from 'vue'
 import { t } from '@/i18n'
 
+export type FieldWidth = 'num' | 'money' | 'time' | 'date' | 'short' | 'normal' | 'full'
+
 const props = defineProps<{
   label: string
   optional?: boolean
   hint?: string
   error?: string | null
+  /** How wide the control is: as wide as what it holds (--w-field-* tokens). Default 'normal'. */
+  width?: FieldWidth
 }>()
 
 const id = useId()
@@ -29,7 +33,7 @@ const invalid = computed<'true' | undefined>(() => (props.error ? 'true' : undef
 </script>
 
 <template>
-  <div class="form-field">
+  <div :class="['form-field', `w-${width ?? 'normal'}`]">
     <label :for="id" class="form-field-label">
       {{ label }}
       <span v-if="optional" class="form-field-optional">{{ t.ui.optional }}</span>
@@ -41,7 +45,15 @@ const invalid = computed<'true' | undefined>(() => (props.error ? 'true' : undef
 </template>
 
 <style scoped>
-.form-field { margin-bottom: var(--s4); }
+.form-field { margin-bottom: var(--s4); --fw: var(--w-field); }
+.form-field.w-num { --fw: var(--w-field-num); }
+.form-field.w-money { --fw: var(--w-field-money); }
+.form-field.w-time { --fw: var(--w-field-time); }
+.form-field.w-date { --fw: var(--w-field-date); }
+.form-field.w-short { --fw: var(--w-field-short); }
+.form-field.w-full { --fw: 100%; }
+/* The slotted control: not wider than its column, and as wide as the chosen size */
+.form-field :slotted(input:not([type='checkbox']):not([type='radio'])), .form-field :slotted(select) { width: var(--fw); max-width: 100%; }
 .form-field-label { display: block; font-weight: 600; margin-bottom: var(--s1); }
 .form-field-optional { font-weight: 400; color: var(--muted); margin-inline-start: var(--s1); }
 .form-field-hint, .form-field-error { margin: var(--s1) 0 0; font-size: var(--fs-small); }

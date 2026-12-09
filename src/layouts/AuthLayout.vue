@@ -6,7 +6,7 @@ import { t } from '@/i18n'
 
 <template>
   <header class="site-header">
-    <RouterLink to="/" class="brand">{{ t.brand }}</RouterLink>
+    <RouterLink to="/" class="brand" :aria-label="t.brand">{{ t.brand.slice(0, -3) }}<span class="brand-accent">{{ t.brand.slice(-3) }}</span></RouterLink>
     <LanguageSwitch />
   </header>
   <main id="main" tabindex="-1" class="site-main">
@@ -20,11 +20,12 @@ import { t } from '@/i18n'
   width: 100%;
   max-width: var(--w-site);
   margin: 0 auto;
-  padding: var(--s2) var(--s4);
+  padding: var(--s3) var(--s4);
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 .brand { text-decoration: none; min-height: var(--target); display: inline-flex; align-items: center; }
+.brand:hover { text-decoration: none; color: var(--ink); }
 .site-main { padding: var(--s6) var(--s4) var(--s7); }
 </style>

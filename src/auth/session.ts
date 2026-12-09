@@ -18,6 +18,9 @@ const state = reactive({
   emailVerified: false,
   /** USER or PROVIDER_MANAGER, from the account (UX only: the API decides access). null until loaded. */
   accountType: null as Account['accountType'] | null,
+  /** For the initials on the account button; null until the account is read. */
+  firstName: null as string | null,
+  lastName: null as string | null,
   accessToken: null as string | null,
   /** epoch ms */
   expiresAt: 0,
@@ -57,6 +60,8 @@ function clear(): void {
   state.accountId = null
   state.emailVerified = false
   state.accountType = null
+  state.firstName = null
+  state.lastName = null
   state.accessToken = null
   state.expiresAt = 0
   refreshTokenMemo = null
@@ -74,7 +79,11 @@ function loadAccount(): Promise<void> {
   inflightAccount = (async () => {
     try {
       const account = await accountApi.get(id)
-      if (state.accountId === id) state.accountType = account.accountType
+      if (state.accountId === id) {
+        state.accountType = account.accountType
+        state.firstName = account.firstName
+        state.lastName = account.lastName
+      }
     } catch {
       // not fatal; the next ensureAccount() tries again
     } finally {
@@ -121,6 +130,11 @@ export const session = {
   isAuthenticated: computed(() => state.accountId !== null),
   isVerified: computed(() => state.emailVerified),
   isProviderManager: computed(() => state.accountType === 'PROVIDER_MANAGER'),
+  /** First letters of the first and last name ("AY"), or '' while the name is unknown. */
+  initials: computed(() => {
+    const letters = [state.firstName, state.lastName].map((n) => Array.from((n ?? '').trim())[0] ?? '')
+    return letters.join('').toLocaleUpperCase('tr-TR')
+  }),
 
   /** Makes sure the account type is known (one read, shared). Used by the router guard for the panel. */
   async ensureAccount(): Promise<void> {

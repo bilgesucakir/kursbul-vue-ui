@@ -10,6 +10,7 @@ import { ApiError } from '@/api/client'
 import { searchApi } from '@/api/search'
 import type { PublicPlace, PublicProvider } from '@/api/types'
 import CourseRow from '@/components/search/CourseRow.vue'
+import SocialIcon from '@/components/search/SocialIcon.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import PageMessage from '@/components/ui/PageMessage.vue'
@@ -21,6 +22,8 @@ import { formatPhone } from '@/format'
 import { errorMessage, t } from '@/i18n'
 import { waitInWords } from '@/search/courseText'
 import { externalUrl } from '@/search/safeLink'
+import { socialLinks } from '@/search/socialLink'
+import { SOCIAL_KEYS } from '@/panel/providerForm'
 
 const route = useRoute()
 useSaveSide()
@@ -57,10 +60,7 @@ watch(providerId, () => void load(), { immediate: true })
 const p = computed(() => provider.value)
 const website = computed(() => externalUrl(p.value?.website))
 const social = computed(() =>
-  Object.entries(p.value?.socialLinks ?? {}).flatMap(([key, value]) => {
-    const href = externalUrl(value)
-    return href ? [{ key, href, label: t.provider.info.socialKeys[key] ?? key }] : []
-  }),
+  socialLinks(p.value?.socialLinks, SOCIAL_KEYS).map((l) => ({ ...l, label: t.provider.info.socialKeys[l.key] ?? l.key })),
 )
 const hours = computed(() => (p.value?.workingHours?.days ?? []).map((d, i) => ({ key: d.day, name: t.courses.days[i] ?? '', open: d.open, time: d.open ? `${(d.opensAt ?? '').slice(0, 5)}–${(d.closesAt ?? '').slice(0, 5)}` : '' })))
 const ages = computed(() => (p.value ? t.search.ageRange(p.value.ageMin, p.value.ageMax) : ''))
@@ -122,14 +122,17 @@ const hasProfile = computed(() => !!p.value && (ages.value !== '' || !!p.value.a
 
       <section v-if="hasContact || website || social.length" class="block" aria-labelledby="contact-title">
         <h2 id="contact-title">{{ t.providerPage.contact }}</h2>
-        <p class="muted">{{ t.providerPage.contactPublic }}</p>
         <dl class="facts">
           <div v-if="p.contact?.phone" class="fact"><dt>{{ t.providerPage.phone }}</dt><dd><a :href="phoneHref" class="tap" data-test="phone">{{ formatPhone(p.contact.phone) }}</a></dd></div>
           <div v-if="p.contact?.email" class="fact"><dt>{{ t.providerPage.email }}</dt><dd><a :href="emailHref" class="tap" data-test="email">{{ p.contact.email }}</a></dd></div>
           <div v-if="website" class="fact"><dt>{{ t.providerPage.website }}</dt><dd><a :href="website" class="tap" rel="noopener noreferrer" target="_blank" data-test="website">{{ website }}</a></dd></div>
           <div v-if="social.length" class="fact">
             <dt>{{ t.providerPage.social }}</dt>
-            <dd class="links"><a v-for="s in social" :key="s.key" :href="s.href" class="tap" rel="noopener noreferrer" target="_blank">{{ s.label }}</a></dd>
+            <dd class="links">
+              <a v-for="s in social" :key="s.key" :href="s.href" class="tap social" rel="noopener noreferrer" target="_blank" :data-test="`social-${s.key}`">
+                <SocialIcon :name="s.key" /><span class="visually-hidden">{{ s.label }}: </span>{{ s.handle }}
+              </a>
+            </dd>
           </div>
         </dl>
       </section>
@@ -159,7 +162,7 @@ const hasProfile = computed(() => !!p.value && (ages.value !== '' || !!p.value.a
         </template>
       </section>
 
-      <section class="block" aria-labelledby="courses-title">
+      <section class="courses" aria-labelledby="courses-title">
         <h2 id="courses-title">{{ t.providerPage.courses }}</h2>
         <p class="muted" data-test="course-count">{{ t.providerPage.courseCount(p.publishedCourseCount) }}</p>
         <p v-if="p.courses.length === 0" data-test="no-courses">{{ t.providerPage.noCourses }}</p>
@@ -177,19 +180,23 @@ const hasProfile = computed(() => !!p.value && (ages.value !== '' || !!p.value.a
 .head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s4); margin-bottom: var(--s5); }
 .logo { display: block; width: var(--w-thumb); height: auto; border-radius: var(--radius); background: var(--sunk); }
 .kind { margin: 0; }
-.block { margin-bottom: var(--s5); padding-top: var(--s3); border-top: 1px solid var(--line); }
+.block { margin-bottom: var(--s4); padding: var(--s5); background: var(--surface); border-radius: var(--radius-card); }
+.block h2 { margin-bottom: var(--s3); }
 .block h3 { margin-top: var(--s4); }
 .text { white-space: pre-line; overflow-wrap: anywhere; }
 .facts { margin: 0; }
-.fact { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: var(--s3); padding: var(--s1) 0; }
+.fact { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: var(--s3); align-items: baseline; padding: var(--s1) 0; }
 .fact dt { color: var(--muted); }
 .fact dd { margin: 0; overflow-wrap: anywhere; }
-.links { display: flex; flex-wrap: wrap; gap: 0 var(--s4); }
+.links { display: flex; flex-wrap: wrap; gap: 0 var(--s5); margin: 0; font-size: inherit; justify-content: flex-start; } /* not the global .links (sign-in card links) */
+.social { gap: var(--s2); }
 .tap { display: inline-flex; align-items: center; min-height: var(--target); }
 .plain { list-style: none; margin: 0 0 var(--s2); padding: 0; }
 .day { display: flex; gap: var(--s4); padding: var(--s1) 0; }
 .day strong { min-width: 7rem; }
 .venue { display: grid; gap: 0; padding: var(--s2) 0; }
-.list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-@media (max-width: 599px) { .fact { grid-template-columns: 1fr; gap: 0; } }
+.courses { margin-bottom: var(--s4); }
+.courses h2 { margin-bottom: var(--s2); }
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s3); }
+@media (max-width: 599px) { .fact { grid-template-columns: 1fr; gap: 0; } .block { padding: var(--s4); } }
 </style>

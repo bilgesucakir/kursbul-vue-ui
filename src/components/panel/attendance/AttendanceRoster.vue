@@ -26,7 +26,7 @@ const describedby = (own: string | undefined) => [own, anyAbsent.value ? hintId 
 </script>
 
 <template>
-  <section aria-labelledby="att-roster-title" class="roster">
+  <section aria-labelledby="att-roster-title" class="roster surface">
     <div class="head">
       <h2 id="att-roster-title">{{ t.attendance.form.rosterTitle }}</h2>
       <div v-if="!disabled" class="btn-row">
@@ -72,12 +72,13 @@ const describedby = (own: string | undefined) => [own, anyAbsent.value ? hintId 
 <style scoped>
 .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); margin-bottom: var(--s2); }
 .head h2 { margin: 0; }
-.hint { margin: 0 0 var(--s2); color: var(--muted); }
-.rows { list-style: none; margin: var(--s3) 0 0; padding: 0; border-top: 1px solid var(--line); }
-.rows li { border-bottom: 1px solid var(--line); }
+.hint { margin: 0 0 var(--s2); color: var(--muted); font-size: var(--fs-small); }
+.rows { list-style: none; margin: var(--s3) 0 0; padding: 0; display: grid; gap: var(--s1); }
+.rows li { padding: 0 var(--s3); border-radius: var(--radius); }
+.rows li:hover { background: var(--sunk); }
 .tick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s3); min-height: var(--target); padding: var(--s2) 0; cursor: pointer; }
 .tick input { flex: none; width: var(--icon); height: var(--icon); margin: 0; }
-.name { font-size: var(--fs-item); font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
+.name { font-size: var(--fs-item); font-weight: var(--fw-label); overflow-wrap: anywhere; min-width: 0; }
 .passive { font-weight: 400; }
 .note { padding-inline-start: calc(var(--icon) + var(--s3)); }
 .note :deep(.form-field) { margin-bottom: var(--s3); }

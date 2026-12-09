@@ -4,7 +4,7 @@
  * chooses (the parent starts with an empty value). Each choice is at least 44px tall. `hideLegend` keeps the legend for screen readers
  * only (a row of Ekle / Atla in a table); `inline` puts the choices side by side.
  */
-import { useId } from 'vue'
+import { computed, useId } from 'vue'
 
 export interface Choice {
   value: string
@@ -12,7 +12,7 @@ export interface Choice {
   hint?: string
 }
 
-defineProps<{
+const props = defineProps<{
   legend: string
   options: Choice[]
   modelValue: string
@@ -22,13 +22,15 @@ defineProps<{
 }>()
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 const id = useId()
+/** Short choices (no sentence under them) are chips; a choice with a hint stays a radio row. */
+const chips = computed(() => !props.options.some((o) => o.hint))
 </script>
 
 <template>
   <fieldset class="choice" :aria-describedby="error ? `${id}-error` : undefined">
     <legend :class="{ 'visually-hidden': hideLegend }">{{ legend }}</legend>
-    <div :class="['options', { inline }]">
-      <label v-for="o in options" :key="o.value" class="option">
+    <div :class="chips ? 'chips' : ['options', { inline }]">
+      <label v-for="o in options" :key="o.value" :class="chips ? 'chip' : 'option'">
         <input
           type="radio"
           :name="id"
@@ -37,7 +39,8 @@ const id = useId()
           :aria-invalid="error ? 'true' : undefined"
           @change="emit('update:modelValue', o.value)"
         />
-        <span class="text">
+        <span v-if="chips">{{ o.label }}</span>
+        <span v-else class="text">
           <span class="label">{{ o.label }}</span>
           <span v-if="o.hint" class="hint">{{ o.hint }}</span>
         </span>
@@ -49,7 +52,8 @@ const id = useId()
 
 <style scoped>
 .choice { border: 0; margin: 0 0 var(--s4); padding: 0; min-width: 0; }
-legend { padding: 0; font-weight: 600; margin-bottom: var(--s1); }
+legend { padding: 0; font-weight: var(--fw-label); margin-bottom: var(--s2); }
+.chips { margin-bottom: var(--s1); }
 .options { display: grid; gap: var(--s1); }
 .options.inline { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); }
 .option { display: flex; align-items: flex-start; gap: var(--s2); min-height: var(--target); padding: var(--s2) 0; cursor: pointer; }

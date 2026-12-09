@@ -142,6 +142,8 @@ export interface ProviderSummary {
   name: string
   /** The caller's own role; null for an admin who is not a member. */
   myRole?: ProviderRole | null
+  /** The full answer has it; the side menu shows it next to the name. */
+  logo?: ImageResponse | null
 }
 
 export interface ImageResponse {

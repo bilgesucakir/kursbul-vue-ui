@@ -84,6 +84,13 @@ watch(
   { immediate: true },
 )
 
+/** The logo next to the name; without one, the first letters of the first two words in a tinted square. */
+const logoUrl = computed(() => currentProvider.current.value?.logo?.urls.small ?? null)
+const initials = computed(() => {
+  const words = (currentProvider.current.value?.name ?? '').trim().split(/\s+/).filter((w) => /^\p{L}/u.test(w)).slice(0, 2)
+  return words.map((w) => Array.from(w)[0]).join('').toLocaleUpperCase('tr-TR')
+})
+
 function onSelect(e: Event): void {
   currentProvider.select((e.target as HTMLSelectElement).value)
 }
@@ -95,17 +102,20 @@ function onSelect(e: Event): void {
   <div class="panel">
     <aside class="side">
       <template v-if="store.providers.length">
-        <p v-if="store.providers.length === 1" class="provider-name">{{ currentProvider.current.value?.name }}</p>
-        <div v-else class="switcher">
+        <div class="who">
+          <img v-if="logoUrl" :src="logoUrl" alt="" class="logo" width="40" height="40" decoding="async" />
+          <span v-else class="logo initials" aria-hidden="true">{{ initials }}</span>
+          <div class="who-text">
+            <p class="provider-name">{{ currentProvider.current.value?.name }}</p>
+            <p v-if="currentProvider.role.value" class="your-role" data-test="your-role">{{ t.provider.roles[currentProvider.role.value] }}</p>
+          </div>
+        </div>
+        <div v-if="store.providers.length > 1" class="switcher">
           <label for="provider-switch" class="provider-label">{{ t.panel.provider }}</label>
           <select id="provider-switch" :value="store.selectedId ?? ''" @change="onSelect">
             <option v-for="p in store.providers" :key="p.id" :value="p.id">{{ p.name }}</option>
           </select>
         </div>
-
-        <p v-if="currentProvider.role.value" class="your-role" data-test="your-role">
-          {{ t.panel.yourRole }} <strong>{{ t.provider.roles[currentProvider.role.value] }}</strong>
-        </p>
 
         <nav ref="menuEl" :aria-label="t.panel.menuLabel" class="menu">
           <ul>
@@ -147,16 +157,21 @@ function onSelect(e: Event): void {
 
 <style scoped>
 .panel { display: grid; grid-template-columns: var(--w-menu) minmax(0, 1fr); width: 100%; max-width: var(--w-site); margin: 0 auto; flex: 1; }
+/* No line between the menu and the content: space and the page background separate them */
 .side {
   display: flex;
   flex-direction: column;
-  gap: var(--s3);
+  gap: var(--s4);
   padding: var(--s5) var(--s4);
-  border-inline-end: 1px solid var(--line);
 }
-.provider-name { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
-.your-role { margin: calc(-1 * var(--s2)) 0 0; font-size: var(--fs-small); color: var(--muted); }
+.who { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
+.logo { flex: none; width: 40px; height: 40px; border-radius: var(--radius); object-fit: cover; background: var(--surface); }
+.logo.initials { display: grid; place-items: center; background: var(--primary-soft); color: var(--primary-text); font-weight: 700; font-size: var(--fs-small); }
+.who-text { min-width: 0; }
+.provider-name { margin: 0; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.your-role { margin: 2px 0 0; font-size: var(--fs-small); color: var(--faint); }
 .provider-label { display: block; font-size: var(--fs-small); color: var(--muted); margin-bottom: var(--s1); }
+.switcher select { width: 100%; }
 .menu ul { list-style: none; margin: 0; padding: 0; }
 .menu :deep(a) {
   display: flex;
@@ -169,17 +184,19 @@ function onSelect(e: Event): void {
   color: var(--ink);
   text-decoration: none;
 }
-.menu :deep(a:hover) { background: var(--bg); }
-.menu :deep(a[aria-current='page']) { background: var(--primary-soft); color: var(--primary); font-weight: 700; }
-.section-open > :deep(a) { font-weight: 700; color: var(--primary); }
+.menu :deep(a:hover) { background: var(--surface); text-decoration: none; color: var(--ink); }
+.menu :deep(a[aria-current='page']) { background: var(--primary-soft); color: var(--primary-text); font-weight: 700; }
+.section-open > :deep(a) { font-weight: 700; color: var(--primary-text); }
 .sub { margin-top: var(--s1); padding-inline-start: var(--s4); }
 .sub :deep(a) { min-height: calc(var(--target) - var(--s2)); font-size: var(--fs-small); color: var(--muted); }
-.count { min-width: var(--s5); text-align: end; font-size: var(--fs-small); }
+/* A small round badge; empty when there is nothing to count */
+.count { min-width: 1.4rem; height: 1.4rem; padding: 0 6px; display: inline-grid; place-items: center; border-radius: var(--radius-pill); background: var(--primary); color: var(--on-primary); font-size: 0.75rem; font-weight: 700; }
+.count:empty { display: none; }
 .content { padding: var(--s5) var(--s5) var(--s7); min-width: 0; }
 
 @media (max-width: 899px) {
   .panel { grid-template-columns: minmax(0, 1fr); min-height: 0; }
-  .side { flex-direction: row; flex-wrap: wrap; align-items: center; border-inline-end: 0; border-bottom: 1px solid var(--line); min-width: 0; }
+  .side { flex-direction: row; flex-wrap: wrap; align-items: center; min-width: 0; padding-bottom: var(--s2); }
   .menu { flex-basis: 100%; order: 3; min-width: 0; }
   /* Each tab row is one line that scrolls sideways when it is too wide; no wrapping, no fade */
   .menu ul { display: flex; flex-wrap: nowrap; gap: var(--s1); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
@@ -187,7 +204,6 @@ function onSelect(e: Event): void {
   .menu :deep(a) { white-space: nowrap; }
   /* The ring sits inside the tab: the scrolling row would clip one outside it */
   .menu :deep(a:focus-visible) { outline-offset: -3px; }
-  .count:empty { display: none; }
   .sub { margin-top: var(--s1); padding-inline-start: 0; }
   .sub :deep(a) { min-height: var(--target); }
   .content { padding-inline: var(--s4); }

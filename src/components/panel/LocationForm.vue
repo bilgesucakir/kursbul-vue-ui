@@ -135,10 +135,10 @@ const title = computed(() => (props.location ? t.provider.locations.editTitle : 
 </script>
 
 <template>
-  <section class="location-form" aria-labelledby="loc-form-title">
+  <section class="location-form surface" aria-labelledby="loc-form-title">
     <h2 id="loc-form-title">{{ title }}</h2>
     <form ref="formEl" novalidate @submit.prevent="submit">
-      <FormField :label="t.provider.locations.name" :hint="t.provider.locations.nameHint" :error="errors.label" optional v-slot="f">
+      <FormField :label="t.provider.locations.name" :error="errors.label" optional v-slot="f">
         <input :id="f.id" v-model="form.label" type="text" :maxlength="LOCATION_LIMITS.label" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
       </FormField>
 
@@ -155,7 +155,7 @@ const title = computed(() => (props.location ? t.provider.locations.editTitle : 
         @district="district = $event"
       />
 
-      <FormField :label="t.provider.locations.address" :hint="t.provider.locations.addressHint" :error="errors.addressLine" optional v-slot="f">
+      <FormField :label="t.provider.locations.address" :error="errors.addressLine" optional v-slot="f">
         <input :id="f.id" v-model="form.addressLine" type="text" autocomplete="street-address" :maxlength="LOCATION_LIMITS.address" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
       </FormField>
 
@@ -206,21 +206,22 @@ const title = computed(() => (props.location ? t.provider.locations.editTitle : 
         <p class="muted">{{ t.provider.locations.accessibilityIntro }}</p>
         <div v-for="k in ACCESSIBILITY_FEATURES" :key="k" class="question" role="radiogroup" :aria-labelledby="`${uid}-${k}`">
           <span :id="`${uid}-${k}`" class="q-label">{{ t.provider.locations.features[k] }}</span>
-          <label class="opt"><input v-model="form.accessibility[k]" type="radio" :name="`${uid}-${k}`" value="yes" /> {{ t.provider.yes }}</label>
-          <label class="opt"><input v-model="form.accessibility[k]" type="radio" :name="`${uid}-${k}`" value="no" /> {{ t.provider.no }}</label>
+          <div class="chips">
+            <label class="chip"><input v-model="form.accessibility[k]" type="radio" :name="`${uid}-${k}`" value="yes" /><span>{{ t.provider.yes }}</span></label>
+            <label class="chip"><input v-model="form.accessibility[k]" type="radio" :name="`${uid}-${k}`" value="no" /><span>{{ t.provider.no }}</span></label>
+          </div>
         </div>
         <p v-if="errors.accessibility" :id="`${uid}-access-err`" class="field-error" role="alert">{{ errors.accessibility }}</p>
       </fieldset>
 
-      <FormField :label="t.provider.locations.otherAccessibility" :hint="t.provider.locations.otherAccessibilityHint" :error="errors.otherAccessibilityText" optional v-slot="f">
-        <textarea :id="f.id" v-model="form.otherAccessibilityText" :maxlength="LOCATION_LIMITS.otherAccessibility" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+      <FormField :label="t.provider.locations.otherAccessibility" :error="errors.otherAccessibilityText" optional v-slot="f">
+        <textarea :id="f.id" v-model="form.otherAccessibilityText" rows="2" :maxlength="LOCATION_LIMITS.otherAccessibility" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
       </FormField>
 
       <label class="check">
-        <input v-model="form.primary" type="checkbox" :aria-describedby="`${uid}-primary`" />
+        <input v-model="form.primary" type="checkbox" />
         <span>{{ t.provider.locations.primaryLabel }}</span>
       </label>
-      <p :id="`${uid}-primary`" class="muted hint">{{ t.provider.locations.primaryHint }}</p>
 
       <div class="btn-row actions">
         <button class="btn" type="submit" :disabled="busy">{{ busy ? t.provider.saving : t.provider.save }}</button>
@@ -247,18 +248,17 @@ const title = computed(() => (props.location ? t.provider.locations.editTitle : 
 .find { margin-bottom: var(--s2); }
 .geo { margin: 0 0 var(--s3); font-weight: 600; }
 .map-area { margin: var(--s4) 0; }
+.location-form form { margin-bottom: 0; }
 .map-area h3 { margin-bottom: var(--s1); }
 .exact { margin-bottom: var(--s4); }
 .exact .check { margin-bottom: var(--s1); }
 .hint { margin: 0 0 var(--s2); font-size: var(--fs-small); }
 .field-error { color: var(--error); font-weight: 600; font-size: var(--fs-small); margin: var(--s1) 0 0; }
-.access { border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s3) var(--s4); margin: 0 0 var(--s4); }
-.access legend { font-weight: 600; padding-inline: var(--s1); }
-.access[aria-invalid='true'] { border-color: var(--error); }
-.question { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s4); padding: var(--s2) 0; border-top: 1px solid var(--line); }
-.question:first-of-type { border-top: 0; }
+.access { border: 0; background: var(--sunk); border-radius: var(--radius-card); padding: var(--s3) var(--s4); margin: 0 0 var(--s4); min-width: 0; }
+.access legend { font-weight: var(--fw-label); padding-inline: var(--s1); float: none; }
+.access[aria-invalid='true'] { outline: 1px solid var(--error); }
+.question { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s4); padding: var(--s1) 0; }
 .q-label { flex: 1 1 14rem; }
-.opt { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--target); }
 .actions { margin-top: var(--s5); }
 .transit-later { margin-top: var(--s5); }
 </style>

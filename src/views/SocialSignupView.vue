@@ -80,22 +80,23 @@ async function submit(): Promise<void> {
 <template>
   <section class="card auth">
     <h1>{{ t.social.title }}</h1>
-    <p>{{ t.social.intro }}</p>
     <PageMessage kind="error" :message="error" />
     <form novalidate @submit.prevent="submit">
-      <p class="muted">{{ t.common.email }}: {{ email }}</p>
-      <label class="field">
-        <span>{{ t.common.firstName }}</span>
-        <input v-model="firstName" type="text" autocomplete="given-name" maxlength="100" required
-          :aria-invalid="!!errs.firstName || undefined" aria-errormessage="err-first" />
-        <p v-if="errs.firstName" id="err-first" class="hint field-error">{{ errs.firstName }}</p>
-      </label>
-      <label class="field">
-        <span>{{ t.common.lastName }}</span>
-        <input v-model="lastName" type="text" autocomplete="family-name" maxlength="100" required
-          :aria-invalid="!!errs.lastName || undefined" aria-errormessage="err-last" />
-        <p v-if="errs.lastName" id="err-last" class="hint field-error">{{ errs.lastName }}</p>
-      </label>
+      <p class="muted email-line">{{ email }}</p>
+      <div class="names">
+        <label class="field">
+          <span>{{ t.common.firstName }}</span>
+          <input v-model="firstName" type="text" autocomplete="given-name" maxlength="100" required
+            :aria-invalid="!!errs.firstName || undefined" aria-errormessage="err-first" />
+          <p v-if="errs.firstName" id="err-first" class="hint field-error">{{ errs.firstName }}</p>
+        </label>
+        <label class="field">
+          <span>{{ t.common.lastName }}</span>
+          <input v-model="lastName" type="text" autocomplete="family-name" maxlength="100" required
+            :aria-invalid="!!errs.lastName || undefined" aria-errormessage="err-last" />
+          <p v-if="errs.lastName" id="err-last" class="hint field-error">{{ errs.lastName }}</p>
+        </label>
+      </div>
       <BirthDateSelect v-model="birthDate" described-by="age-rule">
         <p v-if="errs.birthDate && errs.birthDate !== t.register.adultNote" class="hint field-error">{{ errs.birthDate }}</p>
         <p id="age-rule" class="hint" :class="{ 'field-error': errs.birthDate === t.register.adultNote }">{{ t.register.adultNote }}</p>
@@ -109,3 +110,9 @@ async function submit(): Promise<void> {
     </div>
   </section>
 </template>
+
+<style scoped>
+.names { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s3); }
+@media (max-width: 479px) { .names { grid-template-columns: minmax(0, 1fr); } }
+.email-line { margin: 0 0 var(--s4); overflow-wrap: anywhere; }
+</style>

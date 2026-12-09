@@ -17,11 +17,13 @@ import ApplicationOutcome from '@/components/applications/ApplicationOutcome.vue
 import ApplicationTimeline from '@/components/applications/ApplicationTimeline.vue'
 import NoticeBar from '@/components/panel/NoticeBar.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
+import DateField from '@/components/ui/DateField.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import FormField from '@/components/ui/FormField.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import StatusText from '@/components/ui/StatusText.vue'
+import TimeField from '@/components/ui/TimeField.vue'
 import { useNotice } from '@/composables/useNotice'
 import { usePageTitle } from '@/composables/usePageTitle'
 import { applicationErrorMessage, fullName } from '@/applications/display'
@@ -205,14 +207,14 @@ function sendRemove(): void {
   </EmptyState>
 
   <article v-else-if="app" class="detail">
-    <header>
+    <header class="top">
       <h1>{{ name }}</h1>
       <p class="line">
-        <span class="muted">{{ t.appView.course }}:</span>
+        <span class="muted">{{ t.appView.course }}</span>
         <RouterLink v-if="app.courseId" :to="`/panel/courses/${encodeURIComponent(app.courseId)}/applications`" class="tap" data-test="course-link">{{ app.courseName }}</RouterLink>
         <span v-else>{{ app.courseName }}</span>
       </p>
-      <p class="line"><StatusText :kind="statusKind(app.status)" data-test="status" /></p>
+      <p class="line status"><StatusText :kind="statusKind(app.status)" data-test="status" /></p>
     </header>
 
     <NoticeBar :notice="notice" />
@@ -224,31 +226,33 @@ function sendRemove(): void {
         <ApplicationTimeline :app="app" :provider="true" />
       </div>
 
-      <aside class="right" aria-labelledby="act-title">
+      <aside class="right surface" aria-labelledby="act-title">
         <h2 id="act-title">{{ t.panelApps.actionsTitle }}</h2>
         <p v-if="!anyAction" class="muted" data-test="no-actions">{{ t.panelApps.noActions }}</p>
         <div v-else class="buttons">
           <button v-if="actions?.accept" type="button" class="btn" :disabled="busy" data-test="accept" @click="accept">{{ t.panelApps.accept }}</button>
           <button v-if="actions?.tryout" type="button" :class="['btn', { secondary: actions?.accept }]" :disabled="busy" data-test="tryout-open" @click="toggle('tryout')">{{ t.panelApps.tryoutOpen }}</button>
           <button v-if="actions?.review" type="button" class="btn secondary" :disabled="busy" data-test="review" @click="review">{{ t.panelApps.review }}</button>
-          <button v-if="actions?.reject" type="button" class="btn secondary" :disabled="busy" data-test="reject-open" @click="toggle('reject')">{{ t.panelApps.rejectOpen }}</button>
-          <button v-if="actions?.remove" type="button" class="btn secondary" :disabled="busy" data-test="remove-open" @click="toggle('remove')">{{ t.panelApps.removeOpen }}</button>
+          <button v-if="actions?.reject" type="button" class="btn danger" :disabled="busy" data-test="reject-open" @click="toggle('reject')">{{ t.panelApps.rejectOpen }}</button>
+          <button v-if="actions?.remove" type="button" class="btn danger" :disabled="busy" data-test="remove-open" @click="toggle('remove')">{{ t.panelApps.removeOpen }}</button>
         </div>
 
         <!-- Seçmeye çağır: date and time on the Turkish clock, place, a note -->
         <form v-if="openForm === 'tryout' && actions?.tryout" class="mini" novalidate data-test="tryout-form" @submit.prevent="sendTryout">
           <h3>{{ t.panelApps.tryoutTitle }}</h3>
-          <FormField :label="t.panelApps.tryoutDate" :error="tryoutErrors.date" v-slot="f">
-            <input :id="f.id" v-model="tryout.date" type="date" :min="minDate" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="tryout-date" />
-          </FormField>
-          <FormField :label="t.panelApps.tryoutTime" :hint="t.panelApps.tryoutTimeHint" :error="tryoutErrors.time" v-slot="f">
-            <input :id="f.id" v-model="tryout.time" type="time" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="tryout-time" />
-          </FormField>
+          <div class="field-row when">
+            <FormField :label="t.panelApps.tryoutDate" :error="tryoutErrors.date" width="date" v-slot="f">
+              <DateField v-model="tryout.date" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" :min="minDate" data-test="tryout-date" />
+            </FormField>
+            <FormField :label="t.panelApps.tryoutTime" :error="tryoutErrors.time" width="time" v-slot="f">
+              <TimeField v-model="tryout.time" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" data-test="tryout-time" />
+            </FormField>
+          </div>
           <FormField :label="t.panelApps.tryoutPlace" :error="tryoutErrors.place" v-slot="f">
             <input :id="f.id" v-model="tryout.place" type="text" :maxlength="ACTION_LIMITS.place" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="tryout-place" />
           </FormField>
           <FormField :label="t.panelApps.tryoutNotes" optional :error="tryoutErrors.notes" v-slot="f">
-            <textarea :id="f.id" v-model="tryout.notes" rows="3" :maxlength="ACTION_LIMITS.tryoutNotes" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+            <textarea :id="f.id" v-model="tryout.notes" rows="2" :maxlength="ACTION_LIMITS.tryoutNotes" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
           </FormField>
           <p class="seen" data-test="tryout-seen">{{ t.panelApps.tryoutSeen }}</p>
           <div class="btn-row">
@@ -266,12 +270,12 @@ function sendRemove(): void {
               <option v-for="r in REJECTION_REASONS" :key="r" :value="r">{{ t.appView.reasons[r] }}</option>
             </select>
           </FormField>
-          <FormField :label="t.panelApps.note" optional :hint="t.panelApps.noteHint" :error="noteError" v-slot="f">
-            <textarea :id="f.id" v-model="decision.note" rows="3" :maxlength="ACTION_LIMITS.note" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="reject-note" />
+          <FormField :label="t.panelApps.note" optional :error="noteError" v-slot="f">
+            <textarea :id="f.id" v-model="decision.note" rows="2" :maxlength="ACTION_LIMITS.note" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="reject-note" />
           </FormField>
           <p class="seen" data-test="reject-seen">{{ t.panelApps.seenByApplicant }}</p>
           <div class="btn-row">
-            <button type="submit" class="btn" :disabled="busy" data-test="reject-send">{{ busy ? t.panelApps.rejectSending : t.panelApps.rejectSend }}</button>
+            <button type="submit" class="btn danger" :disabled="busy" data-test="reject-send">{{ busy ? t.panelApps.rejectSending : t.panelApps.rejectSend }}</button>
             <button type="button" class="btn quiet" :disabled="busy" @click="closeForms">{{ t.panelApps.cancel }}</button>
           </div>
         </form>
@@ -279,17 +283,15 @@ function sendRemove(): void {
         <!-- Kurstan çıkar: an optional note (seen by the person), then one more question -->
         <form v-if="openForm === 'remove' && actions?.remove" class="mini" novalidate data-test="remove-form" @submit.prevent="askRemove">
           <h3>{{ t.panelApps.removeOpen }}</h3>
-          <FormField :label="t.panelApps.note" optional :hint="t.panelApps.noteHint" :error="noteError" v-slot="f">
-            <textarea :id="f.id" v-model="removalNote" rows="3" :maxlength="ACTION_LIMITS.note" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="remove-note" />
+          <FormField :label="t.panelApps.note" optional :error="noteError" v-slot="f">
+            <textarea :id="f.id" v-model="removalNote" rows="2" :maxlength="ACTION_LIMITS.note" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="remove-note" />
           </FormField>
           <p class="seen" data-test="remove-seen">{{ t.panelApps.removeSeen }}</p>
           <div class="btn-row">
-            <button type="submit" class="btn secondary" :disabled="busy" data-test="remove-send">{{ t.panelApps.removeOpen }}</button>
+            <button type="submit" class="btn danger" :disabled="busy" data-test="remove-send">{{ t.panelApps.removeOpen }}</button>
             <button type="button" class="btn quiet" :disabled="busy" @click="closeForms">{{ t.panelApps.cancel }}</button>
           </div>
         </form>
-
-        <p class="muted seen-note">{{ t.panelApps.seenNote }}</p>
       </aside>
     </div>
 
@@ -310,16 +312,19 @@ function sendRemove(): void {
 .tap { display: inline-flex; align-items: center; min-height: var(--target); }
 .detail { padding-bottom: var(--s6); }
 .detail h1 { overflow-wrap: anywhere; }
+.top { margin-bottom: var(--s4); }
 .line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s2); margin: 0 0 var(--s1); overflow-wrap: anywhere; }
-.cols { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: var(--s6); align-items: start; margin-top: var(--s4); }
-.right { padding: var(--s4); border: 1px solid var(--line); border-radius: var(--radius); }
+.line.status { margin-top: var(--s2); }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: var(--s6); align-items: start; margin-top: 0; }
+.right { padding: var(--s4); }
 .right h2 { font-size: var(--fs-item); }
-.buttons { display: flex; flex-direction: column; gap: var(--s3); }
+.buttons { display: flex; flex-direction: column; gap: var(--s2); }
 .buttons .btn { width: 100%; justify-content: center; }
-.mini { margin-top: var(--s4); padding-top: var(--s3); border-top: 1px solid var(--line); }
+.mini { margin-top: var(--s4); padding: var(--s4); background: var(--sunk); border-radius: var(--radius-card); }
 .mini h3 { font-size: var(--fs-item); }
-.seen { margin: 0 0 var(--s3); font-weight: 600; }
-.seen-note { margin: var(--s4) 0 0; }
+.when { margin-bottom: var(--s4); }
+.when > :deep(.form-field) { margin-bottom: 0; }
+.seen { margin: 0 0 var(--s3); font-size: var(--fs-small); color: var(--muted); }
 @media (max-width: 799px) {
   .cols { grid-template-columns: minmax(0, 1fr); gap: var(--s5); }
 }

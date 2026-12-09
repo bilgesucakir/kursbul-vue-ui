@@ -78,12 +78,12 @@ async function confirm(): Promise<void> {
 </script>
 
 <template>
-  <section aria-labelledby="delete-title" class="danger-zone">
+  <section aria-labelledby="delete-title" class="surface panel">
     <h2 id="delete-title">{{ t.account.delete.title }}</h2>
     <p>{{ t.account.delete.text }}</p>
 
     <form v-if="hasPassword" novalidate @submit.prevent="openDialog">
-      <FormField :label="t.account.password.current" :hint="t.account.delete.passwordHint" :error="fieldError" v-slot="f">
+      <FormField :label="t.account.password.current" :error="fieldError" v-slot="f">
         <input :id="f.id" v-model="password" type="password" autocomplete="current-password" maxlength="128"
           :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
       </FormField>
@@ -119,8 +119,3 @@ async function confirm(): Promise<void> {
     />
   </section>
 </template>
-
-<style scoped>
-.danger-zone { padding-top: var(--s5); border-top: 1px solid var(--error); }
-.danger-zone h2 { color: var(--error); }
-</style>

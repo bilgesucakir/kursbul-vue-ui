@@ -8,6 +8,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { ApiError } from '@/api/client'
 import { courseJoinApi } from '@/api/courseJoins'
 import type { JoinCode } from '@/api/types'
+import DateField from '@/components/ui/DateField.vue'
 import FormField from '@/components/ui/FormField.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
@@ -124,7 +125,7 @@ async function copy(): Promise<void> {
 </script>
 
 <template>
-  <section aria-labelledby="join-code">
+  <section aria-labelledby="join-code" class="surface">
     <h2 id="join-code">{{ t.students.course.codeTitle }}</h2>
     <p>{{ t.students.course.codeIntro }}</p>
 
@@ -136,8 +137,8 @@ async function copy(): Promise<void> {
     <template v-else-if="!code">
       <p class="muted">{{ t.students.course.codeNone }}</p>
       <form v-if="canWrite" class="form" novalidate @submit.prevent="create">
-        <FormField :label="t.students.course.expiry" :hint="`${t.students.course.codeNoneHint} ${t.students.course.expiryHint(formatDay(maxDate))}`" :error="expiryError" v-slot="f">
-          <input :id="f.id" v-model="expiry" type="date" required :min="todayIso()" :max="maxDate" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+        <FormField :label="t.students.course.expiry" :hint="t.students.course.expiryHint(formatDay(maxDate))" :error="expiryError" width="date" v-slot="f">
+          <DateField v-model="expiry" :id="f.id" :min="todayIso()" :max="maxDate" :invalid="!!f.invalid" :describedby="f.describedby" />
         </FormField>
         <button type="submit" class="btn" :disabled="busy">{{ busy ? t.students.course.creating : t.students.course.create }}</button>
       </form>
@@ -159,8 +160,8 @@ async function copy(): Promise<void> {
 
       <template v-if="canWrite">
         <form class="form" novalidate @submit.prevent="saveExpiry">
-          <FormField :label="t.students.course.expiry" :hint="t.students.course.expiryHint(formatDay(maxDate))" :error="expiryError" v-slot="f">
-            <input :id="f.id" v-model="expiry" type="date" required :min="todayIso()" :max="maxDate" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+          <FormField :label="t.students.course.expiry" :hint="t.students.course.expiryHint(formatDay(maxDate))" :error="expiryError" width="date" v-slot="f">
+            <DateField v-model="expiry" :id="f.id" :min="todayIso()" :max="maxDate" :invalid="!!f.invalid" :describedby="f.describedby" />
           </FormField>
           <div class="btn-row">
             <button type="submit" class="btn secondary" :disabled="busy">{{ t.students.course.saveExpiry }}</button>
@@ -184,9 +185,11 @@ async function copy(): Promise<void> {
 </template>
 
 <style scoped>
-.code-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s3) var(--s4); max-width: var(--w-form); margin-bottom: var(--s2); }
+section { margin-bottom: var(--s4); }
+section h2 { margin-bottom: var(--s2); }
+.code-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s3) var(--s4); max-width: var(--w-form); margin-bottom: var(--s2); padding: var(--s3) var(--s4); background: var(--sunk); border-radius: var(--radius-card); }
 .label { display: block; }
-.code { display: block; font-family: inherit; font-size: var(--fs-section); font-weight: 700; letter-spacing: 0.2em; user-select: all; overflow-wrap: anywhere; }
+.code { display: block; font-family: inherit; font-size: var(--fs-section); font-weight: var(--fw-strong); letter-spacing: 0.2em; user-select: all; overflow-wrap: anywhere; }
 .meta { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); margin: 0 0 var(--s4); }
 .form { max-width: var(--w-form); }
 </style>

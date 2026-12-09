@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
+import type { VueWrapper } from '@vue/test-utils'
+import { nextTick } from 'vue'
+import TimeField from '@/components/ui/TimeField.vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { ApiError } from '@/api/client'
 import { providerApi } from '@/api/providers'
@@ -8,7 +11,7 @@ import { currentProvider } from '@/panel/currentProvider'
 import { setLang, t } from '@/i18n'
 import ProviderInfoView from './ProviderInfoView.vue'
 
-vi.mock('@/api/providers', () => ({ providerApi: { get: vi.fn(), update: vi.fn() } }))
+vi.mock('@/api/providers', () => ({ providerApi: { get: vi.fn(), update: vi.fn(), uploadLogo: vi.fn(), deleteLogo: vi.fn() } }))
 
 setLang('tr')
 
@@ -59,7 +62,18 @@ async function save(w: Awaited<ReturnType<typeof mountView>>) {
 const button = (w: Awaited<ReturnType<typeof mountView>>, text: string) => w.findAll('button').find((b) => b.text() === text)
 const radio = (w: Awaited<ReturnType<typeof mountView>>, label: string) =>
   w.findAll('label').find((l) => l.text() === label)!.find<HTMLInputElement>('input')
-const timeInputs = (w: Awaited<ReturnType<typeof mountView>>) => w.findAll<HTMLInputElement>('input[type=time]')
+/** The time pickers inside a wrapper, shaped like the inputs they replaced: element.value, setValue, attributes. */
+type Holder = { findAllComponents: VueWrapper['findAllComponents'] }
+const timeIn = (w: Holder) =>
+  w.findAllComponents(TimeField).map((tf) => ({
+    element: { value: tf.props('modelValue') as string },
+    setValue: async (v: string) => {
+      tf.vm.$emit('update:modelValue', v)
+      await nextTick()
+    },
+    attributes: (name?: string) => (name ? tf.find('button.picker').attributes(name) : tf.find('button.picker').attributes()),
+  }))
+const timeInputs = (w: Awaited<ReturnType<typeof mountView>>) => timeIn(w as unknown as Holder)
 
 beforeEach(() => vi.clearAllMocks())
 
@@ -140,7 +154,7 @@ describe('Çalışma saatleri on the kurum page: hours already set', () => {
     expect(radio(every, t.provider.hours.modes.EVERY_DAY!).element.checked).toBe(true)
     const odd = await mountView(provider({ workingHours: hours(['10:00-16:00', '10:00-16:00', '12:00-18:00', '12:00-18:00', '12:00-18:00', '08:00-12:00', '']) }))
     expect(radio(odd, t.provider.hours.modes.CUSTOM!).element.checked).toBe(true)
-    expect(odd.findAll<HTMLInputElement>('input[type=time]')).toHaveLength(12) // six open days, two times each
+    expect(timeInputs(odd)).toHaveLength(12) // six open days, two times each
     expect(odd.text()).toContain('Pzt–Sal 10:00–16:00')
     expect(odd.text()).toContain('Pazar kapalı')
   })
@@ -164,7 +178,7 @@ describe('switching modes', () => {
     const saturday = rows[5]!
     expect(saturday.text()).toContain(t.provider.hours.closed)
     await saturday.find('input[type=checkbox]').setValue(true)
-    const [opens, closes] = saturday.findAll<HTMLInputElement>('input[type=time]')
+    const [opens, closes] = timeIn(saturday as unknown as Holder)
     await opens!.setValue('08:00')
     await closes!.setValue('12:00')
     await rows[0]!.find('input[type=checkbox]').setValue(false)
@@ -215,7 +229,7 @@ describe('errors', () => {
   it('in Özel seçim the message sits under the row of that day only', async () => {
     const w = await mountView(provider({ workingHours: hours(['10:00-16:00', '10:00-16:00', '', '', '', '', '']) }))
     const rows = w.findAll('.day')
-    await rows[1]!.findAll<HTMLInputElement>('input[type=time]')[1]!.setValue('09:00')
+    await timeIn(rows[1] as unknown as Holder)[1]!.setValue('09:00')
     await save(w)
     expect(providerApi.update).not.toHaveBeenCalled()
     expect(rows[1]!.text()).toContain(t.provider.hours.v.order)
@@ -244,5 +258,27 @@ describe('errors', () => {
     const note = w.findAll('input[type=text]').find((i) => i.attributes('maxlength') === '300')
     expect(note).toBeTruthy()
     expect(w.text()).toContain(t.provider.info.workingHoursNote)
+  })
+})
+
+describe('the logo and the side menu', () => {
+  const logo = { id: 'img1', width: 100, height: 100, urls: { small: '/s.png', medium: '/m.png', large: '/l.png' } }
+
+  it('a new logo is shown in the side menu at once, and removing it clears it there', async () => {
+    const w = await mountView(provider())
+    vi.mocked(providerApi.uploadLogo).mockResolvedValue(logo)
+    const input = w.find<HTMLInputElement>('input[type=file]')
+    const file = new File([new Uint8Array(10)], 'logo.png', { type: 'image/png' })
+    Object.defineProperty(input.element, 'files', { value: [file], configurable: true })
+    await input.trigger('change')
+    await flushPromises()
+    expect(providerApi.uploadLogo).toHaveBeenCalledWith('p1', file)
+    expect(currentProvider.state.providers[0]!.logo).toEqual(logo)
+
+    vi.mocked(providerApi.deleteLogo).mockResolvedValue(undefined as never)
+    await button(w, `${t.provider.info.imageRemove}`)?.trigger('click')
+    await flushPromises()
+    expect(providerApi.deleteLogo).toHaveBeenCalledWith('p1')
+    expect(currentProvider.state.providers[0]!.logo).toBeNull()
   })
 })

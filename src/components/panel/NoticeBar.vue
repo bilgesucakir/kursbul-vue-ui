@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** The message at the top of a panel page (PageMessage) and, for a stale version (409), the "Son halini yükle" button. */
+/** The message at the top of a panel page (PageMessage: a soft tinted block) and, for a stale version (409), the "Son halini yükle" button. */
 import PageMessage from '@/components/ui/PageMessage.vue'
 import type { Notice } from '@/composables/useNotice'
 import { t } from '@/i18n'

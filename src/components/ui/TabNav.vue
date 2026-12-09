@@ -24,18 +24,19 @@ defineProps<{ items: TabItem[]; label: string }>()
 </template>
 
 <style scoped>
-.tabs { border-bottom: 1px solid var(--line); margin-bottom: var(--s5); }
+/* No grey baseline: only the current tab has a blue underline */
+.tabs { margin-bottom: var(--s5); }
 ul { display: flex; flex-wrap: wrap; gap: var(--s4); list-style: none; margin: 0; padding: 0; }
 .tabs :deep(a) {
   display: inline-flex;
   align-items: center;
   min-height: var(--target);
   padding-inline: var(--s1);
-  color: var(--ink);
+  color: var(--muted);
+  font-weight: var(--fw-label);
   text-decoration: none;
   border-bottom: 3px solid transparent;
-  margin-bottom: -1px;
 }
-.tabs :deep(a:hover) { color: var(--primary); }
-.tabs :deep(a[aria-current='page']) { color: var(--primary); font-weight: 700; border-bottom-color: var(--primary); }
+.tabs :deep(a:hover) { color: var(--ink); text-decoration: none; }
+.tabs :deep(a[aria-current='page']) { color: var(--primary-text); font-weight: 700; border-bottom-color: var(--primary); }
 </style>

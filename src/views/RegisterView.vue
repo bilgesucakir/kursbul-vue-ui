@@ -83,18 +83,20 @@ async function submit(): Promise<void> {
     <h1>{{ t.register.title }}</h1>
     <PageMessage kind="error" :message="error" />
     <form novalidate @submit.prevent="submit">
-      <label class="field">
-        <span>{{ t.common.firstName }}</span>
-        <input v-model="firstName" type="text" autocomplete="given-name" maxlength="100" required
-          :aria-invalid="!!errs.firstName || undefined" aria-errormessage="err-first" />
-        <p v-if="errs.firstName" id="err-first" class="hint field-error">{{ errs.firstName }}</p>
-      </label>
-      <label class="field">
-        <span>{{ t.common.lastName }}</span>
-        <input v-model="lastName" type="text" autocomplete="family-name" maxlength="100" required
-          :aria-invalid="!!errs.lastName || undefined" aria-errormessage="err-last" />
-        <p v-if="errs.lastName" id="err-last" class="hint field-error">{{ errs.lastName }}</p>
-      </label>
+      <div class="names">
+        <label class="field">
+          <span>{{ t.common.firstName }}</span>
+          <input v-model="firstName" type="text" autocomplete="given-name" maxlength="100" required
+            :aria-invalid="!!errs.firstName || undefined" aria-errormessage="err-first" />
+          <p v-if="errs.firstName" id="err-first" class="hint field-error">{{ errs.firstName }}</p>
+        </label>
+        <label class="field">
+          <span>{{ t.common.lastName }}</span>
+          <input v-model="lastName" type="text" autocomplete="family-name" maxlength="100" required
+            :aria-invalid="!!errs.lastName || undefined" aria-errormessage="err-last" />
+          <p v-if="errs.lastName" id="err-last" class="hint field-error">{{ errs.lastName }}</p>
+        </label>
+      </div>
       <label class="field">
         <span>{{ t.common.email }}</span>
         <input v-model="email" type="email" autocomplete="email" maxlength="254" required
@@ -128,3 +130,9 @@ async function submit(): Promise<void> {
     </div>
   </section>
 </template>
+
+<style scoped>
+/* First and last name share one line; both stay inside the card's width */
+.names { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s3); }
+@media (max-width: 479px) { .names { grid-template-columns: minmax(0, 1fr); } }
+</style>

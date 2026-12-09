@@ -65,7 +65,7 @@ function onClick(e: MouseEvent): void {
     <slot />
     <p v-if="!undoable" class="confirm-warning">{{ t.dialog.irreversible }}</p>
     <div class="btn-row confirm-actions">
-      <button type="button" class="btn danger" :disabled="busy" @click="emit('confirm')">
+      <button type="button" class="btn danger strong" :disabled="busy" @click="emit('confirm')">
         {{ confirmLabel ?? t.dialog.delete }}
       </button>
       <button type="button" class="btn quiet" autofocus :disabled="busy" @click="emit('cancel')">
@@ -80,11 +80,11 @@ function onClick(e: MouseEvent): void {
 .confirm {
   width: min(var(--w-form), calc(100% - 2 * var(--s4)));
   padding: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--raised);
   color: var(--ink);
-  box-shadow: var(--shadow-dialog);
+  box-shadow: var(--shadow-pop);
 }
 .confirm-body { padding: var(--s5); }
 .confirm::backdrop { background: var(--backdrop); }

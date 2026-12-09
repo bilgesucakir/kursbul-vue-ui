@@ -6,6 +6,7 @@
  * "Farklı tutar gir" is used (then it is the same for every period).
  */
 import { computed, ref } from 'vue'
+import DateField from '@/components/ui/DateField.vue'
 import FormField from '@/components/ui/FormField.vue'
 import DuesFields from './DuesFields.vue'
 import MonthSelect from './MonthSelect.vue'
@@ -78,17 +79,17 @@ function submit(): void {
 <template>
   <form class="multi" novalidate data-test="multi-form" @submit.prevent="submit">
     <h3>{{ t.dues.multi.title(studentName) }}</h3>
-    <p class="muted">{{ t.dues.multi.intro }}</p>
+    <p class="muted intro">{{ t.dues.multi.intro }}</p>
     <p v-if="error" class="alert error" role="alert" data-test="multi-error">{{ error }}</p>
 
     <div class="adder">
       <template v-if="isMonth">
         <MonthSelect v-model="first" :today="today" :month-label="billing === 'YEARLY' ? t.dues.period.yearStart : t.dues.multi.first" />
       </template>
-      <FormField v-else :label="t.dues.multi.pickDate" v-slot="f">
-        <input :id="f.id" v-model="oneDate" type="date" data-test="multi-date" />
+      <FormField v-else :label="t.dues.multi.pickDate" width="date" v-slot="f">
+        <DateField v-model="oneDate" :id="f.id" data-test="multi-date" />
       </FormField>
-      <FormField v-if="run" :label="t.dues.multi.count" v-slot="f">
+      <FormField v-if="run" :label="t.dues.multi.count" width="num" v-slot="f">
         <input :id="f.id" v-model.number="count" type="number" min="1" :max="MAX_PERIODS" inputmode="numeric" data-test="multi-count" />
       </FormField>
       <div class="btn-row">
@@ -119,12 +120,13 @@ function submit(): void {
 </template>
 
 <style scoped>
-.multi { max-width: var(--w-form); margin: var(--s3) 0 var(--s4); padding: var(--s4); background: var(--sunk); border-radius: var(--radius); }
+.multi { max-width: var(--w-form); margin: var(--s3) 0 var(--s4); padding: var(--s4); background: var(--sunk); border-radius: var(--radius-card); }
 .multi h3 { margin: 0 0 var(--s2); font-size: var(--fs-item); overflow-wrap: anywhere; }
-.multi h4 { margin: var(--s4) 0 var(--s1); font-size: var(--fs-base); }
-.adder { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s2) var(--s4); margin-bottom: var(--s2); }
-.adder .btn-row { margin-bottom: var(--s4); }
+.intro { margin: 0 0 var(--s3); }
+.multi h4 { margin: var(--s4) 0 var(--s2); font-size: var(--fs-base); }
+.adder { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s2) var(--s4); margin-bottom: var(--s3); }
+.adder > :deep(.form-field) { margin-bottom: 0; }
 .problem { margin: 0 0 var(--s2); color: var(--error); font-weight: 600; font-size: var(--fs-small); }
-.chosen { list-style: none; margin: 0 0 var(--s4); padding: 0; border-top: 1px solid var(--line); }
-.chosen li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); min-height: var(--target); border-bottom: 1px solid var(--line); }
+.chosen { display: flex; flex-wrap: wrap; gap: var(--s2); list-style: none; margin: 0 0 var(--s4); padding: 0; }
+.chosen li { display: inline-flex; align-items: center; gap: var(--s1); padding-inline-start: var(--s3); border-radius: var(--radius-pill); background: var(--field); }
 </style>

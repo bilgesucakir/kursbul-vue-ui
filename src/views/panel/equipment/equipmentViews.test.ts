@@ -18,6 +18,7 @@ import EquipmentNewView from './EquipmentNewView.vue'
 import EquipmentOverdueView from './EquipmentOverdueView.vue'
 import EquipmentReturnView from './EquipmentReturnView.vue'
 import EquipmentView from './EquipmentView.vue'
+import { picker } from '../pickerTest'
 
 vi.mock('@/api/providers', () => ({ providerApi: { membership: vi.fn() } }))
 vi.mock('@/api/courses', () => ({ courseApi: { list: vi.fn() } }))
@@ -492,7 +493,7 @@ describe('/panel/equipment/:itemId/give (Ver)', () => {
     await w.find('[data-test=kind] input').setValue(true)
     await addStudents(w, 0, 1)
     await w.findAll('[data-test=row-quantity]')[0]!.setValue('2')
-    await w.find('[data-test=expected-on]').setValue('2026-12-20')
+    picker(w, '[data-test=expected-on]').set('2026-12-20')
     await w.find('form.form').trigger('submit')
     await flushPromises()
     expect(equipmentApi.give).toHaveBeenCalledWith('p1', 'i1', {
@@ -517,7 +518,7 @@ describe('/panel/equipment/:itemId/give (Ver)', () => {
     const { w } = await mountAt('/panel/equipment/i1/give', PATTERN, EquipmentGiveView)
     await w.find('[data-test=kind] input').setValue(true)
     await addStudents(w, 0)
-    await w.find('[data-test=given-on]').setValue('2026-12-09')
+    picker(w, '[data-test=given-on]').set('2026-12-09')
     await w.find('form.form').trigger('submit')
     await flushPromises()
     expect(equipmentApi.give).not.toHaveBeenCalled()

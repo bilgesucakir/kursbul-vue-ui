@@ -3,6 +3,7 @@
  * The optional courses of a new student (API doc 30): tick a course, set its start date, and for a course with an active
  * İndirim the tick "İndirimli fiyat bu öğrenciye kalsın" (unticked by default). At most 20 courses.
  */
+import DateField from '@/components/ui/DateField.vue'
 import FormField from '@/components/ui/FormField.vue'
 import { formatLira } from '@/format'
 import { t } from '@/i18n'
@@ -39,30 +40,29 @@ const price = (c: CourseSummary): string => (c.discountedPriceAmount !== null ? 
 </script>
 
 <template>
-  <fieldset class="courses" :disabled="disabled">
+  <fieldset class="courses surface" :disabled="disabled">
     <legend>{{ t.students.form.courses }}</legend>
-    <p class="muted hint">{{ t.students.form.coursesHint }}</p>
     <p v-if="state === 'loading'" class="muted">{{ t.students.form.coursesLoading }}</p>
     <p v-else-if="state === 'error'" class="muted">{{ t.students.form.coursesFailed }}</p>
     <p v-else-if="courses.length === 0" class="muted">{{ t.students.form.noCourses }}</p>
-    <ul v-else class="list">
-      <li v-for="c in courses" :key="c.id">
-        <label class="check">
+    <template v-else>
+      <div class="chips">
+        <label v-for="c in courses" :key="c.id" class="chip">
           <input type="checkbox" :checked="!!find(c.id)" :disabled="!find(c.id) && full()" @change="toggle(c.id, ($event.target as HTMLInputElement).checked)" />
-          <span>
-            {{ c.name }}
-            <span v-if="c.hasActiveDiscount" class="discount">{{ t.students.form.discounted }}</span>
-          </span>
+          <span>{{ c.name }}</span>
+          <span v-if="c.hasActiveDiscount" class="discount">{{ t.students.form.discounted }}</span>
         </label>
-        <div v-if="find(c.id)" class="detail">
-          <FormField :label="t.students.form.startDate" optional :hint="t.students.form.startDateHint" :error="errors[c.id]" v-slot="f">
-            <input
+      </div>
+      <ul class="details">
+        <li v-for="c in courses.filter((x) => find(x.id))" :key="c.id">
+          <h3>{{ c.name }}</h3>
+          <FormField :label="t.students.form.startDate" optional :hint="t.students.form.startDateHint" :error="errors[c.id]" width="date" v-slot="f">
+            <DateField
               :id="f.id"
-              type="date"
-              :value="find(c.id)!.startDate"
-              :aria-describedby="f.describedby"
-              :aria-invalid="f.invalid"
-              @input="set(c.id, { startDate: ($event.target as HTMLInputElement).value })"
+              :model-value="find(c.id)!.startDate"
+              :invalid="!!f.invalid"
+              :describedby="f.describedby"
+              @update:model-value="set(c.id, { startDate: $event })"
             />
           </FormField>
           <label v-if="c.hasActiveDiscount" class="check">
@@ -72,22 +72,23 @@ const price = (c: CourseSummary): string => (c.discountedPriceAmount !== null ? 
               <span class="muted block">{{ t.students.form.keepDiscountHint(price(c)) }}</span>
             </span>
           </label>
-        </div>
-      </li>
-    </ul>
+        </li>
+      </ul>
+    </template>
     <p v-if="groupError" class="field-error" role="alert">{{ groupError }}</p>
   </fieldset>
 </template>
 
 <style scoped>
-.courses { border: 0; padding: 0; margin: 0 0 var(--s5); min-width: 0; }
-.courses legend { font-size: var(--fs-section); font-weight: 700; padding: 0; margin-bottom: var(--s2); }
-.hint { margin: 0 0 var(--s3); }
-.list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-.list > li { padding: var(--s2) 0; border-bottom: 1px solid var(--line); }
-.list .check { margin-bottom: 0; min-height: var(--target); align-items: center; }
-.detail { margin: var(--s2) 0 var(--s2) var(--s5); max-width: var(--w-form); }
-.discount { margin-inline-start: var(--s2); font-weight: 600; }
+.courses { border: 0; margin: 0 0 var(--s4); min-width: 0; }
+.courses legend { font-size: var(--fs-section); font-weight: var(--fw-strong); padding: 0; margin-bottom: var(--s3); float: left; width: 100%; }
+.courses legend + * { clear: both; }
+.details { list-style: none; margin: var(--s4) 0 0; padding: 0; display: grid; gap: var(--s3); }
+.details > li { background: var(--sunk); border-radius: var(--radius-card); padding: var(--s4); }
+.details h3 { font-size: var(--fs-base); margin: 0 0 var(--s2); }
+.details :deep(.form-field) { margin-bottom: var(--s3); }
+.details .check { margin-bottom: 0; }
+.discount { font-weight: var(--fw-label); font-size: var(--fs-small); }
 .block { display: block; }
-.field-error { color: var(--error); font-weight: 600; font-size: var(--fs-small); margin: var(--s2) 0 0; }
+.field-error { color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); margin: var(--s2) 0 0; }
 </style>

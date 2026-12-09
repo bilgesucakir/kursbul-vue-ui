@@ -147,6 +147,6 @@ const status = computed(() => {
 .attribution { margin: var(--s1) 0 var(--s2); }
 .hidden-note { margin: 0 0 var(--s5); }
 .rows { list-style: none; margin: 0; padding: 0; }
-.pinrow { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s4); border-bottom: 1px solid var(--line); }
+.pinrow { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s4); }
 .name { display: inline-flex; align-items: center; min-height: var(--target); font-weight: 700; }
 </style>

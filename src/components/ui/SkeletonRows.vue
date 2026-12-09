@@ -19,7 +19,8 @@ withDefaults(defineProps<{ rows?: number; photo?: boolean }>(), { rows: 4, photo
 </template>
 
 <style scoped>
-.skeleton-row { display: flex; gap: var(--s4); align-items: center; padding: var(--s4) 0; border-bottom: 1px solid var(--line); }
+/* Soft rounded blocks, no lines between rows */
+.skeleton-row { display: flex; gap: var(--s4); align-items: center; padding: var(--s3) 0; }
 .skeleton-photo { flex: none; width: var(--w-thumb); aspect-ratio: 4 / 3; background: var(--sunk); border-radius: var(--radius); }
 .skeleton-lines { flex: 1; display: grid; gap: var(--s2); }
 .skeleton-line { display: block; height: 1rem; width: 45%; background: var(--sunk); border-radius: var(--radius); }
