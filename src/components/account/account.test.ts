@@ -24,7 +24,7 @@ function makeRouter() {
   const page = { template: '<div />' }
   return createRouter({
     history: createMemoryHistory(),
-    routes: ['/', '/login', '/account', '/account/interests', '/account/security', '/account/logins', '/account/data'].map((path) => ({ path, component: page })),
+    routes: ['/', '/login', '/account', '/account/interests', '/account/blocked', '/account/security', '/account/logins', '/account/data'].map((path) => ({ path, component: page })),
   })
 }
 
@@ -55,7 +55,8 @@ describe('AccountMenu', () => {
     const w = mount(AccountMenu, { global: { plugins: [router] } })
     const links = w.findAll('a').map((a) => ({ text: a.text(), href: a.attributes('href'), current: a.attributes('aria-current') }))
     expect(links[1]).toEqual({ text: t.account.menu.interests, href: '/account/interests', current: 'page' })
-    expect(links).toHaveLength(6)
+    expect(links).toHaveLength(7)
+    expect(links.find((l) => l.href === '/account/blocked')?.text).toBe(t.chatEntry.blocked.title)
     session.state.accountType = null
   })
 })

@@ -16,6 +16,7 @@ import type { ApplicationDetail } from '@/api/types'
 import ApplicationAnswers from '@/components/applications/ApplicationAnswers.vue'
 import ApplicationOutcome from '@/components/applications/ApplicationOutcome.vue'
 import ApplicationTimeline from '@/components/applications/ApplicationTimeline.vue'
+import ProviderMessageDialog from '@/components/entry/ProviderMessageDialog.vue'
 import NoticeBar from '@/components/panel/NoticeBar.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import DateField from '@/components/ui/DateField.vue'
@@ -89,6 +90,10 @@ async function load(): Promise<void> {
 watch([applicationId, pid], () => void load(), { immediate: true })
 
 const actions = computed(() => (app.value ? providerActions(app.value.status, tryoutRequired.value) : null))
+/** A kurum starts a thread from an application only while it is active (API doc 21); later the thread is found under Mesajlar. */
+const MESSAGE_STATUSES = ['SUBMITTED', 'IN_REVIEW', 'TRYOUT_PENDING', 'ACCEPTED']
+const canMessage = computed(() => !!app.value && MESSAGE_STATUSES.includes(app.value.status))
+const composing = ref(false)
 const anyAction = computed(() => (actions.value ? hasProviderActions(actions.value) : false))
 
 // ---- the three small forms ----
@@ -216,6 +221,7 @@ function sendRemove(): void {
         <span v-else>{{ app.courseName }}</span>
       </p>
       <p class="line status"><StatusText :kind="statusKind(app.status)" data-test="status" /></p>
+      <p v-if="canMessage && pid" class="line status"><button type="button" class="btn secondary small" data-test="message-open" @click="composing = true">{{ t.chatEntry.message }}</button></p>
     </header>
 
     <NoticeBar :notice="notice" />
@@ -295,6 +301,8 @@ function sendRemove(): void {
         </form>
       </aside>
     </div>
+
+    <ProviderMessageDialog v-if="pid" :open="composing" :provider-id="pid" :application-id="app.id" @close="composing = false" />
 
     <ConfirmDialog
       :open="removeConfirm"

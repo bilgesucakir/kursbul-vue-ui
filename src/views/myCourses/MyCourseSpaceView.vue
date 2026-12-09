@@ -10,6 +10,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { applicationApi } from '@/api/applications'
 import { spaceMemberApi } from '@/api/courseSpace'
 import type { Announcement, CourseEvent, MyCourse } from '@/api/courseSpace'
+import MessageEntry from '@/components/entry/MessageEntry.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
@@ -202,6 +203,7 @@ const rowLabel = (r: MyCourse): string => personName(r.applicantFirstName, r.app
         <span>{{ rows[0]?.providerName }}</span>
         <RouterLink :to="`/courses/${encodeURIComponent(courseId)}`" class="tap" data-test="course-link">{{ t.myCourses.coursePage }}</RouterLink>
       </p>
+      <p class="line entry"><MessageEntry :course-id="courseId" /></p>
     </header>
 
     <PageMessage :kind="notice?.kind ?? 'info'" :message="notice?.text ?? null" />
@@ -273,6 +275,7 @@ const rowLabel = (r: MyCourse): string => personName(r.applicantFirstName, r.app
 
 <style scoped>
 .head { margin-bottom: var(--s4); }
+.entry { margin: var(--s3) 0 0; }
 .meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); margin: 0; }
 .tap { display: inline-flex; align-items: center; min-height: var(--target); }
 .switches { display: flex; flex-wrap: wrap; gap: var(--s3); margin-bottom: var(--s4); }

@@ -44,3 +44,6 @@ Empty: "Henüz başvurunuz yok." with "Kurs ara".
   - Consents show the current version of each text from `/api/v1/legal/versions` with a link to the text; none is pre-ticked. `LEGAL_VERSION_OUTDATED` reloads the versions, unticks and asks again.
   - The age, grade and gender rules of the course are said at the field before sending; every API error code is said at its field (`src/applications/applyForm.ts`). `DUPLICATE_APPLICATION` links to Başvurularım; `APPLICATION_LIMIT_REACHED` (429) says the wait in words from `Retry-After`; `COURSE_NOT_ACCEPTING_APPLICATIONS` turns the form into the calm message.
   - Nothing typed is stored (no draft), logged or put in the address. On success the new application page opens with "Başvurunuz gönderildi." (kept in memory for one page change).
+
+## 6. Mesaj gönder (UI 9)
+On one application page, under the course line: **Mesaj gönder** opens `/messages/new?providerId=…&courseId=…`. The application has no kurum id, so `MessageEntry` reads it once from the public course page (`GET /courses/{id}/public`); if the course is gone or not public the button is left out.

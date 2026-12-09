@@ -13,6 +13,7 @@ import type { ApplicationDetail } from '@/api/types'
 import ApplicationAnswers from '@/components/applications/ApplicationAnswers.vue'
 import ApplicationOutcome from '@/components/applications/ApplicationOutcome.vue'
 import ApplicationTimeline from '@/components/applications/ApplicationTimeline.vue'
+import MessageEntry from '@/components/entry/MessageEntry.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
@@ -131,6 +132,7 @@ const dialog = computed(() => {
         <StatusText :kind="statusKind(app.status)" data-test="status" />
         <RouterLink v-if="app.courseId" :to="`/courses/${encodeURIComponent(app.courseId)}`" class="tap" data-test="course-link">{{ t.myApps.viewCourse }}</RouterLink>
       </p>
+      <p v-if="app.courseId" class="line entry"><MessageEntry :course-id="app.courseId" /></p>
     </header>
 
     <PageMessage :kind="notice?.kind ?? 'info'" :message="notice?.text ?? null" />
@@ -165,6 +167,7 @@ const dialog = computed(() => {
 .detail { max-width: var(--w-text); padding-bottom: var(--s6); display: flex; flex-direction: column; gap: var(--s4); }
 .head h1 { overflow-wrap: anywhere; margin-bottom: var(--s2); }
 .line { margin: 0; overflow-wrap: anywhere; }
+.entry { margin-top: var(--s3); }
 .meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); }
 .detail h2 { font-size: var(--fs-item); margin: 0 0 var(--s3); }
 .detail :deep(.page-message:empty) { display: none; }

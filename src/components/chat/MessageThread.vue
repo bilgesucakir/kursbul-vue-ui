@@ -1,0 +1,129 @@
+<script setup lang="ts">
+/**
+ * The right pane of Mesajlar: the other side's name and the course, the messages oldest first (own on the right on
+ * --primary-soft, the other side's on the left on --surface), a date line between days and "Daha eski mesajlar" at the top.
+ * Text only: bodies are shown with `white-space: pre-wrap` inside {{ }}, never as markup. The pane scrolls itself:
+ * to the bottom when the first messages arrive, and to the bottom when a new one arrives while the reader is near it;
+ * when older messages are added at the top the scroll position stays where it was.
+ * "Şikayet et" appears under a message of the other side (on hover or focus on a desktop, always on touch).
+ */
+import { computed, nextTick, ref, watch } from 'vue'
+import type { ChatMessage } from '@/api/chat'
+import { clockTime, otherName, withDayLines } from '@/chat/helpers'
+import type { AnyConversation } from '@/chat/helpers'
+import { t } from '@/i18n'
+
+const props = defineProps<{
+  conversation: AnyConversation
+  messages: ChatMessage[]
+  hasOlder: boolean
+  loadingOlder: boolean
+}>()
+const emit = defineEmits<{ older: []; report: [messageId: string] }>()
+
+const scroller = ref<HTMLElement | null>(null)
+const items = computed(() => withDayLines(props.messages))
+let before = { height: 0, top: 0, first: '', last: '', count: 0, nearBottom: true }
+
+// remember how the pane looked just before the list changes
+watch(
+  () => props.messages,
+  () => {
+    const el = scroller.value
+    before = {
+      height: el?.scrollHeight ?? 0,
+      top: el?.scrollTop ?? 0,
+      first: before.first,
+      last: before.last,
+      count: before.count,
+      nearBottom: el ? el.scrollHeight - el.scrollTop - el.clientHeight < 80 : true,
+    }
+  },
+  { flush: 'pre' },
+)
+watch(
+  () => props.messages,
+  async (now) => {
+    await nextTick()
+    const el = scroller.value
+    if (!el) return
+    const first = now[0]?.id ?? ''
+    const last = now[now.length - 1]?.id ?? ''
+    if (before.count === 0 && now.length > 0) {
+      el.scrollTop = el.scrollHeight
+    } else if (first !== before.first && last === before.last) {
+      // older messages were added above: keep what the reader was looking at
+      el.scrollTop = before.top + (el.scrollHeight - before.height)
+    } else if (last !== before.last && (before.nearBottom || now[now.length - 1]?.own)) {
+      el.scrollTop = el.scrollHeight
+    }
+    before.first = first
+    before.last = last
+    before.count = now.length
+  },
+  { flush: 'post', immediate: true },
+)
+</script>
+
+<template>
+  <section class="thread" :aria-label="t.chat.threadLabel">
+    <header class="head">
+      <div class="who">
+        <h2 class="title" data-test="thread-name">{{ otherName(conversation) }}</h2>
+        <p v-if="conversation.courseName" class="course muted" data-test="thread-course">{{ conversation.courseName }}</p>
+      </div>
+      <div v-if="$slots.actions" class="actions"><slot name="actions" /></div>
+    </header>
+
+    <div ref="scroller" class="scroll" data-test="scroller">
+      <button v-if="hasOlder" type="button" class="btn quiet older" :disabled="loadingOlder" data-test="older" @click="emit('older')">
+        {{ loadingOlder ? t.chat.olderLoading : t.chat.older }}
+      </button>
+      <p v-if="messages.length === 0" class="muted empty" data-test="no-messages">{{ t.chat.noMessages }}</p>
+      <ul class="messages">
+        <template v-for="it in items" :key="it.key">
+          <li v-if="it.kind === 'day'" class="day muted" data-test="day">{{ it.label }}</li>
+          <li v-else class="msg" :class="it.message.own ? 'own' : 'other'" data-test="message">
+            <div class="bubble">
+              <p class="body" data-test="body">{{ it.message.body }}</p>
+              <p class="meta muted">
+                <span data-test="msg-time">{{ clockTime(it.message.createdAt) }}</span>
+                <button v-if="!it.message.own" type="button" class="btn quiet small report" data-test="report" @click="emit('report', it.message.id)">
+                  {{ t.chat.report }}
+                </button>
+              </p>
+            </div>
+          </li>
+        </template>
+      </ul>
+    </div>
+
+    <div class="foot"><slot name="footer" /></div>
+  </section>
+</template>
+
+<style scoped>
+.thread { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; background: var(--sunk); border-radius: var(--radius-card); overflow: hidden; }
+.head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s2) var(--s3); padding: var(--s3) var(--s4); background: var(--surface); }
+.title { margin: 0; font-size: var(--fs-item); overflow-wrap: anywhere; }
+.course { margin: 0; overflow-wrap: anywhere; }
+.actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.scroll { flex: 1; min-height: 0; overflow-y: auto; padding: var(--s4); overscroll-behavior: contain; }
+.older { display: block; margin: 0 auto var(--s3); }
+.empty { text-align: center; }
+.messages { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s2); }
+.day { align-self: center; margin: var(--s3) 0 var(--s1); padding: 0 var(--s3); border-radius: var(--radius-pill); background: var(--neutral-soft); }
+.msg { display: flex; }
+.msg.own { justify-content: flex-end; }
+.bubble { max-width: min(36rem, 85%); padding: var(--s2) var(--s3); border-radius: var(--radius-card); background: var(--surface); }
+.own .bubble { background: var(--primary-soft); }
+.body { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.meta { display: flex; align-items: center; justify-content: flex-end; gap: var(--s2); margin: var(--s1) 0 0; }
+/* On a pointer device the report button waits for hover or focus; on touch it is always there */
+@media (hover: hover) {
+  .report { opacity: 0; }
+  .msg:hover .report, .msg:focus-within .report, .report:focus-visible { opacity: 1; }
+}
+.foot { padding: var(--s3) var(--s4); background: var(--surface); }
+.foot:empty { display: none; }
+</style>

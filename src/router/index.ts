@@ -75,7 +75,9 @@ const routes: RouteRecordRaw[] = [
   { path: '/saved', name: 'saved', component: () => import('@/views/search/SavedView.vue'), meta: userSide },
   { path: '/applications', name: 'applications', component: () => import('@/views/applications/MyApplicationsView.vue'), meta: userSide },
   { path: '/applications/:id', name: 'application', component: () => import('@/views/applications/MyApplicationView.vue'), meta: userSide },
-  { path: '/messages', name: 'messages', ...placeholder('messages'), meta: userSide },
+  { path: '/messages', name: 'messages', component: () => import('@/views/messages/MessagesView.vue'), meta: userSide },
+  { path: '/messages/new', name: 'messageNew', component: () => import('@/views/messages/NewMessageView.vue'), meta: userSide },
+  { path: '/messages/:id', name: 'message', component: () => import('@/views/messages/MessagesView.vue'), meta: userSide },
   {
     path: '/account',
     component: () => import('@/views/account/AccountShellView.vue'),
@@ -84,6 +86,7 @@ const routes: RouteRecordRaw[] = [
       { path: '', name: 'account', component: () => import('@/views/account/AccountProfileView.vue') },
       { path: 'notifications', name: 'accountNotifications', component: () => import('@/views/account/AccountNotificationsView.vue') },
       { path: 'interests', name: 'accountInterests', component: () => import('@/views/account/AccountInterestsView.vue') },
+      { path: 'blocked', name: 'accountBlocked', component: () => import('@/views/account/AccountBlockedView.vue') },
       { path: 'security', name: 'accountSecurity', component: () => import('@/views/account/AccountSecurityView.vue') },
       { path: 'logins', name: 'accountLogins', component: () => import('@/views/account/AccountLoginsView.vue') },
       { path: 'data', name: 'accountData', component: () => import('@/views/account/AccountDataView.vue') },
@@ -153,7 +156,8 @@ const routes: RouteRecordRaw[] = [
   { path: '/panel/applications', name: 'panelApplications', component: () => import('@/views/panel/ApplicationsView.vue'), meta: panel },
   { path: '/panel/applications/:id', name: 'panelApplication', component: () => import('@/views/panel/ApplicationView.vue'), meta: panel },
   { path: '/panel/notifications', name: 'panelNotifications', component: () => import('@/views/notifications/NotificationsView.vue'), meta: panel },
-  { path: '/panel/messages', name: 'panelMessages', ...placeholder('panelMessages'), meta: panel },
+  { path: '/panel/messages', name: 'panelMessages', component: () => import('@/views/messages/MessagesView.vue'), meta: panel },
+  { path: '/panel/messages/:id', name: 'panelMessage', component: () => import('@/views/messages/MessagesView.vue'), meta: panel },
   { path: '/panel/stats', name: 'panelStats', ...placeholder('panelStats'), meta: panel },
   // Kurum: the provider itself (DESIGN.md section 6 item 12)
   { path: '/panel/provider', name: 'panelProvider', component: () => import('@/views/panel/ProviderInfoView.vue'), meta: panel },
@@ -208,7 +212,7 @@ router.beforeEach(async (to) => {
   if (to.meta.userOnly) {
     await session.ensureAccount()
     // The provider side has its own lists (Başvurular, Mesajlar) in the panel.
-    if (session.isProviderManager.value) return to.name === 'messages' ? '/panel/messages' : to.name === 'notifications' ? '/panel/notifications' : '/panel'
+    if (session.isProviderManager.value) return to.name === 'messages' || to.name === 'message' ? '/panel/messages' : to.name === 'notifications' ? '/panel/notifications' : '/panel'
   }
   return true
 })
