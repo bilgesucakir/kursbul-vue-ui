@@ -5,6 +5,7 @@ import PageMessage from '@/components/ui/PageMessage.vue'
 import SocialButtons from '@/components/SocialButtons.vue'
 import { flashText, takeFlash } from '@/auth/flash'
 import { safeReturnPath } from '@/auth/returnPath'
+import { twoFactorLocation } from '@/auth/twoFactor'
 import { session } from '@/auth/session'
 import { errorMessage, t } from '@/i18n'
 
@@ -22,9 +23,13 @@ async function submit(): Promise<void> {
   error.value = null
   busy.value = true
   try {
-    await session.login(email.value.trim(), password.value)
+    const answer = await session.login(email.value.trim(), password.value)
     // Back to the page the person came from (a safe path inside the site), else their own home
     const back = safeReturnPath(route.query.redirect)
+    if (answer === 'TWO_FACTOR') {
+      await router.replace(twoFactorLocation(back))
+      return
+    }
     await router.replace(session.isVerified.value ? (back ?? (await session.homePath())) : '/verify-email')
   } catch (e) {
     error.value = errorMessage(e)

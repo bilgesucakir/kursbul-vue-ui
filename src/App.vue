@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import RouteProgress from '@/components/RouteProgress.vue'
 import { session } from '@/auth/session'
 import { t } from '@/i18n'
+import AdminLayout from '@/layouts/AdminLayout.vue'
 import AuthLayout from '@/layouts/AuthLayout.vue'
 import PanelLayout from '@/layouts/PanelLayout.vue'
 import PublicLayout from '@/layouts/PublicLayout.vue'
@@ -11,7 +12,7 @@ import PublicLayout from '@/layouts/PublicLayout.vue'
 const router = useRouter()
 const route = useRoute()
 
-const layouts = { public: PublicLayout, panel: PanelLayout, auth: AuthLayout }
+const layouts = { public: PublicLayout, panel: PanelLayout, auth: AuthLayout, admin: AdminLayout }
 const layout = computed(() => layouts[route.meta.layout ?? 'public'])
 
 // If the session ends anywhere (failed refresh, revoke-all), leave pages that need a login.

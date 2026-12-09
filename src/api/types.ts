@@ -20,7 +20,19 @@ export interface RegisterRequest {
   acceptedPrivacyVersion: string
 }
 
+/** An admin with two-factor on gets this instead of a session, from login, Google and Apple (API doc 13). The token is held in memory only. */
+export interface TwoFactorChallenge {
+  result: 'TWO_FACTOR_REQUIRED'
+  challengeToken: string
+  /** Seconds (5 minutes). */
+  challengeExpiresIn: number
+}
+
+/** Answer of POST /auth/login: a session (result is SESSION) or a two-factor challenge. */
+export type LoginResponse = ({ result?: 'SESSION' } & AuthResponse) | TwoFactorChallenge
+
 export type SocialSignInResponse =
+  | TwoFactorChallenge
   | ({ result: 'SESSION' } & AuthResponse)
   | {
       result: 'SIGNUP_REQUIRED'

@@ -139,5 +139,8 @@ Built in UI step 1. Use these instead of writing new ones; look at all of them o
 | Loading rows | `src/components/ui/SkeletonRows.vue` |
 | Icons | `src/components/ui/AppIcon.vue` |
 | Language switch (TR / EN) | `src/components/LanguageSwitch.vue` |
+| Admin panel frame (left menu on wide screens, a "Menü" button on phones, "Admin" label by the wordmark) | `src/layouts/AdminLayout.vue` |
+| **Data table** for the admin lists: a header, one row per item, the first column a link (`firstTo`), empty values "–", cells replaced with a `cell-<key>` slot; on a `.table-frame`, no lines. Never an email, phone or birth date column | `src/components/admin/DataTable.vue` |
+| Note field of an admin action (500 characters, "kişisel veri yazmayın", counter) and the confirm step that holds it (nothing is sent before confirming, a note over 500 is refused) | `src/components/admin/NoteField.vue`, `AdminActionDialog.vue` |
 
 Buttons are CSS classes in `main.css`: `.btn` (filled primary), `.secondary` (soft tint), `.danger` (soft red; `.danger.strong` filled, in the delete dialog only), `.quiet` (text), `.small`, `.block` (full width; a button is not full width by default), `.btn-row` for a row of buttons. Also in `main.css`: `.surface` / `.card` (panel), `.chips` + `.chip`, `.seg`, `.pill`, `.pair`, `.field-row`, `table.rows` / `table.data` in a `.table-frame`, `.alert`.

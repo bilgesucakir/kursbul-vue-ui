@@ -4,31 +4,38 @@
 
 Route `/panel/stats`. API: doc 22 (`GET /providers/{id}/stats/{overview|funnel|applications|who-applies|demand}`), doc 10 (what and why, privacy).
 
-## 1. Layout
+## 1. Layout (built)
+
+`src/views/panel/StatsView.vue`; API in `src/api/stats.ts`; pure helpers and their tests in `src/stats/`; the small SVG parts in `src/components/stats/` (`BarList`, `FunnelBars`, `BarChart`). No chart library.
 
 ```
-İstatistikler                              Dönem: [Son 30 gün v]  Kurs: [Tümü v]
+İstatistikler
+Dönem: [Son 30 gün v]  Kurs: [Tüm kurslar v]
 
 Görünürlük
-  Aramada görüldü 1.240   Sayfası açıldı 310   Başvuruya başladı 42   Başvurdu 28
-  ──────────────── a simple horizontal funnel bar per step, with the % between
+  Aramada görüldü 1.240 ── %25 bir sonraki adıma geçti ── Sayfası açıldı 310 ── ... ── Başvurdu 28
 
 Başvurular
-  a line chart by week, Kabul / Ret / Bekleyen; under it the same numbers as a table
+  weekly bars (SVG) + the same numbers as a table, then the current status of the applications as a table
 
 Kimler başvuruyor
-  age groups and districts as bars, only when there are enough people (doc 10: aggregate only)
+  age groups, grades (Eğitim) and gender as bars with their numbers
 
 Talep
-  what people searched for near you that you don't offer (doc 10 "demand insights")
+  most searched branches, days, unmet demand table, accessibility
 ```
 
-- One period selector and one course filter for the whole page, both in the address.
-- **Every chart has its numbers next to it or in a table below**, so it reads without colour and with a screen reader.
-- Charts: thin lines and bars in `--primary` and two greys, no gradients, no 3D, axis labels in `--fs-small`. Library: none new if a small SVG part can do it; otherwise ask the owner first (CLAUDE.md dependency rule).
-- Small groups are hidden ("Yeterli veri yok") rather than shown, as doc 10 requires.
+- **Address:** `?period=7|30|90|180|365` (default 30, left out of the address) and `?course=<id>` (drafts are not offered; they have no numbers). Changing a select changes the address and reloads every part. Periods of 180 days or more are summed by month, the others by week.
+- **Every part loads on its own** (SkeletonRows, own "Tekrar dene").
+- **Every chart has its numbers in text or in a table:** funnel steps and shares are text, the weekly bars have a table with the same numbers, the bar lists print each number. The SVG has `role="img"` and a spoken summary. Bars are thin, one blue on a grey track, no gradients, no colour per category.
+- **Small groups:** a bucket or count the API marks `suppressed` shows "Yeterli veri yok" (never a number), with a note about the 5-person rule. Merged age buckets come from the API as they are.
+- **Plan gating:** funnel and demand answer 403 `PLAN_FEATURE_NOT_INCLUDED` when plans are enforced; that part shows "Bu bölüm planınızda yok…", the others still work (the weekly chart needs the funnel series, so it is missing then; the status table stays).
+- **New kurum:** when there are no applications and the funnel is all zero, the page shows only "İlk başvurular geldikçe istatistikler burada görünecek." plus Talep (demand does not depend on the kurum's own data).
+
+## 2. What the API cannot give (so the page does not show it)
+
+- **Applications by week split into Kabul / Ret / Bekleyen:** doc 22 has only the current status of the whole period's cohort (`applications.total.byStatus`) and a weekly series of the submitted count (in the funnel series). So the page shows weekly submitted counts plus a status table, not three lines.
+- **Applicants by district:** `who-applies` has age bands, grades, gender and support needs only. No district split exists.
+- **Support needs** (counts only, in the API) is not shown yet; the response/tryout/retention numbers and the per-course overview table, `priceContext` are in the API but not on the page yet. The funnel shows the previous period's number under each step.
+- **Hours of peak demand** and **grade demand for Eğitim:** not in `demand_daily` (doc 22 section 7).
 - "Dışa aktar" (export) comes with doc 24 later.
-
-## 2. States
-
-New kurum: "İlk başvurular geldikçe istatistikler burada görünecek."

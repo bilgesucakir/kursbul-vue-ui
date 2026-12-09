@@ -9,6 +9,7 @@ import type {
   EmailChangeRequest,
   Identity,
   LinkAppleRequest,
+  LoginResponse,
   RegisterRequest,
   SocialCompleteRequest,
   SessionInfo,
@@ -25,7 +26,7 @@ export const authApi = {
   register: (body: RegisterRequest) =>
     api('/api/v1/auth/register', { method: 'POST', body, auth: false }),
   login: (email: string, password: string) =>
-    api<AuthResponse>('/api/v1/auth/login', { method: 'POST', body: { email, password, deviceLabel: DEVICE_LABEL }, auth: false }),
+    api<LoginResponse>('/api/v1/auth/login', { method: 'POST', body: { email, password, deviceLabel: DEVICE_LABEL }, auth: false }),
   refresh: (refreshToken: string) =>
     api<AuthResponse>('/api/v1/auth/refresh', { method: 'POST', body: { refreshToken, deviceLabel: DEVICE_LABEL }, auth: false }),
   logout: (refreshToken: string) =>

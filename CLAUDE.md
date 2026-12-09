@@ -69,8 +69,9 @@ src/
   auth/       session store (session.ts), social sign-in helpers, pending social sign-up, script loader
   components/ small reusable components (social buttons, form parts, language switch); components/account/ holds the parts of the account sections
   components/ui/ shared building blocks (FormField, PageMessage, StatusText, ConfirmDialog, EmptyState, ErrorState, TabNav, PagerNav, NavLink, SkeletonRows, AppIcon); see DESIGN.md section 8
-  layouts/    the three frames: PublicLayout, PanelLayout, AuthLayout (chosen by route meta `layout`)
+  layouts/    the four frames: PublicLayout, PanelLayout, AuthLayout, AdminLayout (chosen by route meta `layout`)
   panel/      current provider store for the provider panel
+  admin/      helpers of the admin panel (notes, error words, activity-log text); api/admin.ts has every admin route, components/admin/ the admin parts, views/admin/ the tabs (docs/admin-panel.md)
   legal/      addresses of the legal texts for the footer
   composables/ small shared functions (usePage)
   views/      one file per screen (route); views/account/ is the account area (/account, /account/security, /account/logins, /account/data)
@@ -85,7 +86,7 @@ src/
 - **English route paths and code; Turkish only in UI text (src/i18n).**
 - Views end in `View.vue`; components are PascalCase; composables `useX`.
 - **Roles in a kurum** (decided 2026-12-07): OWNER is shown as "Kurum yöneticisi" (EN "Provider manager"), STAFF as "Kurum çalışanı" (EN "Provider staff"); the sign-up account type PROVIDER_MANAGER is "Kurum hesabı" (EN "Provider account"). API values stay OWNER / STAFF / PROVIDER_MANAGER. The labels live in `t.provider.roles` and `t.common.typeProvider`; never write them in a template.
-- UI strings live in `src/i18n/tr.ts` and `en.ts` (same keys), not inline in templates. Turkish sentences address the user as **siz**; buttons stay short commands ("Giriş yap"). Route meta: `public`, `layout`, `providerOnly`, `guestOnly`.
+- UI strings live in `src/i18n/tr.ts` and `en.ts` (same keys), not inline in templates. Turkish sentences address the user as **siz**; buttons stay short commands ("Giriş yap"). Route meta: `public`, `layout`, `providerOnly`, `adminOnly`, `guestOnly`.
 
 ## Run
 

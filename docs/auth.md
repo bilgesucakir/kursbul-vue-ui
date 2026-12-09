@@ -10,12 +10,14 @@ The API side is described in the API repo: `docs/13-auth.md`. This page covers w
 | `/register` | Register | `POST /api/v1/auth/register` (always 202), then an automatic login with the same credentials, then `/verify-email` |
 | `/verify-email` | Email verification (6-digit code) | `POST /api/v1/accounts/{accountId}/email-verification/confirm` and `/resend` (60 s countdown) |
 | `/forgot-password` | Forgot password | `POST /api/v1/auth/password-reset/request` (same message always), then `/confirm` (email + code + new password) |
+| `/login/two-factor` | Second step of an **admin** sign-in: 6-digit code or recovery code (toggle) | `POST /api/v1/auth/2fa/verify` |
+| `/admin/two-factor` | Admin enrolment (see Two-factor sign-in below) | `GET` / `POST /accounts/{accountId}/two-factor[/enrolment\|/confirm]` |
 | `/social-signup` | Finish a Google / Apple sign-up | `POST /api/v1/auth/social/complete` |
 | `/account` | Account (protected; the old home page, UI 2 replaces it) | `GET /api/v1/accounts/{accountId}`; logout (`POST /auth/logout`); "Tüm cihazlardan çıkış" (`POST /accounts/{accountId}/sessions/revoke-all`) |
 
 No `/me` endpoints: the `accountId` comes from the login response and is kept in the session store.
 
-**Router guards** (UX only; the API enforces access): pages with route meta `public` (home, course search, the not-found page) open without a login; any other page without a login goes to `/login`; `/panel/**` (`providerOnly`) is only for `PROVIDER_MANAGER` accounts, everyone else goes to `/` (the account type comes from `GET /api/v1/accounts/{accountId}`); logged in but email not verified goes to `/verify-email`; logged in on a login / register page goes to `/`. `/social-signup` without a pending social sign-in goes to `/login`.
+**Router guards** (UX only; the API enforces access): pages with route meta `public` (home, course search, the not-found page) open without a login; any other page without a login goes to `/login`; `/panel/**` (`providerOnly`) is only for `PROVIDER_MANAGER` accounts, everyone else goes to `/` (the account type comes from `GET /api/v1/accounts/{accountId}`); logged in but email not verified goes to `/verify-email`; logged in on a login / register page goes to `/`. `/social-signup` without a pending social sign-in goes to `/login`, and so does `/login/two-factor` without a held two-factor challenge. `/admin/**` (`adminOnly`) is only for `ADMIN` accounts, everyone else goes to `/`.
 
 **Register:** the API answers 202 for new and existing emails alike. If the automatic login then fails (e.g. the email already existed with another password) the screen says so and points to the login page.
 
@@ -34,6 +36,17 @@ Same rules as the API (`src/validation.ts`, tested in `src/validation.test.ts`).
 While a request is running the button is disabled, so a double click sends one request.
 
 **Terms / privacy versions** sent at sign-up are constants in `src/constants.ts` (`"2026-12-01"` for now).
+
+## Two-factor sign-in (admins)
+
+An account of type ADMIN with two-factor on gets, from **every** first step (password `POST /auth/login`, Google, Apple), `{result: "TWO_FACTOR_REQUIRED", challengeToken, challengeExpiresIn}` instead of tokens (login also answers `result: "SESSION"` now). The client:
+
+1. `session.login` and `handleSocialResult` hold the challenge in `src/auth/twoFactor.ts` (a module-level reactive object) and go to `/login/two-factor`, keeping the `?redirect` of the sign-in page. **The challenge token is in memory only**: never in `sessionStorage` / `localStorage`, never in the address, never logged. A reload drops it; the guard then sends the visitor to `/login`.
+2. The page asks for the 6-digit code, or a recovery code (a toggle; `ABCDE-FGHJK`), checks the format in the browser, and calls `POST /auth/2fa/verify {challengeToken, code, deviceLabel}` (`session.verifyTwoFactor`). On success it starts the session like a normal sign-in (the refresh token goes to `sessionStorage` as always), drops the challenge and continues to the redirect or the home page.
+3. The challenge lasts 5 minutes: the page counts it and says "Süre doldu, yeniden giriş yapın." with a link to `/login`. A wrong, reused or expired code is always the same 401 `INVALID_TWO_FACTOR_CODE` (shown as one sentence, and the field is emptied); 429 says too many tries. A wrong code keeps the challenge so the admin can try again until it expires.
+4. **Enrolment** (`/admin/two-factor`, for an admin without two-factor): start, the key and the `otpauth://` address shown as **text** with a "Kopyala" button (no QR code, no library), confirm with the first code, then the recovery codes are shown **once** with a warning ("Bir daha gösterilmeyecek") and a "Hepsini kopyala" button. The key and codes live only in the page's memory and are dropped when the step is left. Any admin route answering 403 `ADMIN_2FA_REQUIRED` sends the admin here (`src/api/admin.ts` + `AdminLayout`).
+
+New error codes shown as our own words: `INVALID_TWO_FACTOR_CODE`, `TOO_MANY_REQUESTS`, `TWO_FACTOR_ALREADY_ENABLED`, `TWO_FACTOR_NOT_STARTED`, `ADMIN_2FA_REQUIRED`. Turning two-factor off is SQL by the database owner only (API doc 23 section 9).
 
 ## Token storage decision
 

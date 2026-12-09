@@ -68,7 +68,10 @@ async function submit(): Promise<void> {
     return
   }
   try {
-    await session.login(mail, password.value)
+    if ((await session.login(mail, password.value)) === 'TWO_FACTOR') {
+      await router.replace('/login/two-factor')
+      return
+    }
     await router.replace(session.isVerified.value ? await session.homePath() : '/verify-email')
   } catch {
     error.value = t.register.loginAfterFailed
