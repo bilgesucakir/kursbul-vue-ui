@@ -5,6 +5,7 @@
  * (every stock change and loan in words, newest first, paged) and Sil (only an item that was never given to a student). Everything is
  * readable on every plan; the buttons that write need the plan feature EQUIPMENT.
  */
+import BackLink from '@/components/ui/BackLink.vue'
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '@/api/client'
@@ -234,7 +235,7 @@ async function confirmDelete(): Promise<void> {
 
   <template v-else-if="item">
     <header class="head">
-      <p class="back"><RouterLink to="/panel/equipment">{{ t.equipment.backToList }}</RouterLink></p>
+      <BackLink to="/panel/equipment" :label="t.equipment.backToList" />
       <h1>{{ item.name }}</h1>
     </header>
 
@@ -357,7 +358,6 @@ async function confirmDelete(): Promise<void> {
 
 <style scoped>
 .head { margin-bottom: var(--s3); }
-.head .back { margin: 0 0 var(--s2); }
 .head h1 { margin: 0; overflow-wrap: anywhere; }
 .numbers { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s7); margin: 0 0 var(--s4); padding: var(--s4) var(--s5); }
 .numbers div { display: grid; gap: var(--s1); }

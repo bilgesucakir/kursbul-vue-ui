@@ -138,7 +138,7 @@ describe('checks said at the field', () => {
   it('gender is always required; a gendered SPORTS course also checks that it matches', () => {
     expect(validateApply(form({ gender: '' }), course(), TODAY).gender).toBe(t.apply.errors.genderRequired)
     const girls = course({ type: 'SPORTS', gender: 'FEMALE' })
-    expect(validateApply(form({ gender: 'MALE' }), girls, TODAY).gender).toBe('Bu kurs yalnızca kızlara ve kadınlara açık.')
+    expect(validateApply(form({ gender: 'MALE' }), girls, TODAY).gender).toBe('Bu kurs yalnızca kadınlara açık.')
     expect(validateApply(form({ gender: 'FEMALE' }), girls, TODAY).gender).toBeUndefined()
     // an Art course "for girls" does not exist; the rule is ignored outside SPORTS
     expect(validateApply(form({ gender: 'MALE' }), course({ gender: 'FEMALE' }), TODAY).gender).toBeUndefined()

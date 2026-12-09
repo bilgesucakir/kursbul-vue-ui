@@ -4,6 +4,7 @@
  * paid-on day and note, saved with the version) and "İptal et" (a reason is required; the record stays visible as cancelled).
  * A record is never deleted. A stale version (409) loads the latest and says so. Reads work on every plan; the two changes need DUES.
  */
+import BackLink from '@/components/ui/BackLink.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ApiError } from '@/api/client'
@@ -170,7 +171,7 @@ async function confirmCancel(): Promise<void> {
 
 <template>
   <div v-if="course && pid" class="dues-record">
-    <p class="back"><RouterLink :to="backTo" data-test="back">{{ t.dues.record.back }}</RouterLink></p>
+    <BackLink :to="backTo" :label="t.dues.record.back" />
 
     <SkeletonRows v-if="state === 'loading'" :rows="4" />
     <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load()" />
@@ -253,7 +254,6 @@ async function confirmCancel(): Promise<void> {
 </template>
 
 <style scoped>
-.back { margin: 0 0 var(--s3); }
 .facts { display: grid; grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr); gap: var(--s1) var(--s4); margin: 0 0 var(--s4); }
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; overflow-wrap: anywhere; }

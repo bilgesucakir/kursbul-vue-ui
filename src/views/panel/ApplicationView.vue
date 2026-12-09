@@ -6,6 +6,7 @@
  * that fit the status. Every action sends the `version`; a colleague's earlier change (409) reloads the page with the new state.
  * Reason and notes are shown to the applicant, and the form says so. Nothing is logged or stored.
  */
+import BackLink from '@/components/ui/BackLink.vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { providerApplicationApi } from '@/api/applications'
@@ -199,7 +200,7 @@ function sendRemove(): void {
 </script>
 
 <template>
-  <p class="back"><RouterLink to="/panel/applications" class="tap">{{ t.panelApps.back }}</RouterLink></p>
+  <BackLink to="/panel/applications" :label="t.panelApps.back" />
   <SkeletonRows v-if="state === 'loading'" :rows="5" />
   <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
   <EmptyState v-else-if="state === 'notfound'" :title="t.appView.notFoundTitle" :text="t.appView.notFoundText" :level="1" data-test="notfound">
@@ -308,7 +309,6 @@ function sendRemove(): void {
 </template>
 
 <style scoped>
-.back { margin: 0 0 var(--s3); }
 .tap { display: inline-flex; align-items: center; min-height: var(--target); }
 .detail { padding-bottom: var(--s6); }
 .detail h1 { overflow-wrap: anywhere; }

@@ -31,7 +31,7 @@ onMounted(async () => {
     const gid = window.google?.accounts.id
     if (!gid) throw new Error('google missing')
     gid.initialize({ client_id: clientId, callback: (r) => void onCredential(r) })
-    gid.renderButton(holder.value, { type: 'standard', theme: 'outline', size: 'large', text: 'continue_with', width: 320 })
+    gid.renderButton(holder.value, { type: 'standard', theme: 'outline', size: 'large', text: 'continue_with', width: Math.round(Math.min(400, Math.max(200, holder.value.clientWidth))) })
   } catch {
     emit('error', t.errors.generic)
   }

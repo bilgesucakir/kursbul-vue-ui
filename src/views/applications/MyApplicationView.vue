@@ -4,6 +4,7 @@
  * own block), the dates, the tryout while it waits, the kurum's reason and note when it said no, and the actions that fit the status:
  * withdraw, leave, withdraw the health consent (the health answers are deleted, the application stays). Each asks "are you sure".
  */
+import BackLink from '@/components/ui/BackLink.vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { applicationApi } from '@/api/applications'
@@ -115,7 +116,7 @@ const dialog = computed(() => {
 </script>
 
 <template>
-  <p class="back"><RouterLink to="/applications" class="btn quiet small">{{ t.myApps.back }}</RouterLink></p>
+  <BackLink to="/applications" :label="t.myApps.back" />
   <SkeletonRows v-if="state === 'loading'" :rows="5" />
   <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
   <EmptyState v-else-if="state === 'notfound'" :title="t.appView.notFoundTitle" :text="t.appView.notFoundText" :level="1" data-test="notfound">
@@ -160,7 +161,6 @@ const dialog = computed(() => {
 </template>
 
 <style scoped>
-.back { margin: 0 0 var(--s2); }
 .tap { display: inline-flex; align-items: center; min-height: var(--target); }
 .detail { max-width: var(--w-text); padding-bottom: var(--s6); display: flex; flex-direction: column; gap: var(--s4); }
 .head h1 { overflow-wrap: anywhere; margin-bottom: var(--s2); }

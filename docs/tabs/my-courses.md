@@ -1,28 +1,40 @@
 # Tab: Kurslarım (my courses)
 
-**Used by:** [user side](../sides/user.md) only (header; phone tab "Kurslarım"). A provider manager is sent to the panel. **UI step 8** (with the course space).
+**Used by:** [user side](../sides/user.md) only (header; phone tab "Kurslarım"). A provider manager is sent to the panel. **UI step 8**, built (user side).
 
-Route `/my-courses`, one course's space `/my-courses/:courseId`. API: doc 19 (`GET /accounts/{accountId}/courses`), doc 20 (course space: announcements, events, notifications).
+Routes: `/my-courses`, `/my-courses/join` (join with a code), one course's space `/my-courses/:courseId`. API: doc 19 (`GET /accounts/{accountId}/courses`), doc 20 (course space, notifications), doc 31 section 1 "User side" (join codes).
 
-## 1. What it is
+## 1. Kurslarım (built)
 
-The courses the person, or a person they act for (a child), is **accepted** to. Saved courses are not here (they are in [saved.md](saved.md)); applications still waiting are in [my-applications.md](my-applications.md).
+- Top: **Yaklaşan etkinlikler**, the first 5 of the combined upcoming events (course, title, date and time in Istanbul time, place). Hidden when there are none.
+- **Davet kodu ile katıl** button (see section 3).
+- **Onay bekleyen katılımlar:** the account's PENDING joins (`GET course-joins?status=PENDING`): course, provider, "X için", an "Onay bekleniyor" pill and **Geri çek** (asks first, `POST .../withdraw`). Rejected, withdrawn and expired joins are not listed.
+- The courses (`myCourses`, size 100): one card per row, course name (link to its space), provider, and "X için" when the person is not the account's own person. A parent with two children in one course sees two cards.
+- Empty (no courses and no pending joins): "Henüz kabul edildiğiniz bir kurs yok." with "Kurs ara".
+- The list is the union of accepted applications and open enrolments (students the kurum added or matched, accepted join codes). A row has `source` (`APPLICATION` or `ENROLMENT`); a missing `source` (older API) is an application. Enrolment rows have no `applicationId`.
 
-```
-Kurslarım
-─────────────────────────────────────────────────────────────
-Kız Voleybol Okulu                          Elif için
-Demo · Kadıköy Voleybol Kulübü · Salı, Perşembe 17:00
-2 yeni duyuru · Sonraki etkinlik: Cumartesi maç, 14:00
-─────────────────────────────────────────────────────────────
-```
+## 2. A course's space (Kurs alanı, built, read only)
 
-Each row: course name (link to its space), for whom, provider, schedule, and what is new.
+Header: course name, provider, "Kurs sayfası". A `.seg` **Duyurular / Etkinlikler** kept in the address (`?view=events`); events have **Yaklaşan / Geçmiş** (`past=1`).
 
-## 2. A course's space (Kurs alanı)
+- Announcements: pinned first (API order), "Sabitlendi" pill, title, body as plain text (line breaks kept, never markup), date.
+- Events: title, date and time range (Istanbul time), place, description, link (only http and https, new tab, `rel="noopener noreferrer"`).
+- Read marks: lists never mark. After items are shown, each is marked once with `POST .../read` (fire and forget, failures ignored, never twice for the same id in one page view).
+- "Daha fazla göster" loads the next page of 20.
+- **Kurstan ayrıl** (`ConfirmDialog`, `POST .../applications/{id}/leave`), then back to Kurslarım with a notice. With two children in the course it asks which person leaves. **Enrolment rows cannot be left here** (the API has no endpoint): instead the note "Kurstan ayrılmak için kurumla iletişime geçin."
+- Not built: "Mesaj gönder" (UI 9), the "Bilgiler" tab. No replies.
+- A course that is not among the account's courses shows "Bu kursun alanını göremezsiniz" with a link to Kurslarım (same as the API's 404 `COURSE_NOT_FOUND`).
 
-Tabs across the top: **Duyurular** (announcements, newest first, pinned ones on top, read only in v1), **Etkinlikler** (upcoming events; past ones behind "Geçmiş"), **Bilgiler** (the course page's facts). Actions: "Mesaj gönder" (opens the thread with the kurum) and "Kurstan ayrıl" (`POST .../applications/{id}/leave`, `ConfirmDialog`).
+## 3. Join with a code (built)
 
-## 3. States
+`/my-courses/join`.
 
-Empty: "Henüz kabul edildiğiniz bir kurs yok." with "Kurs ara". Errors: `ErrorState`.
+1. **The code.** Typed text is trimmed, upper-cased and spaces and dashes are removed, as the API does. A string that cannot be a code (not 8 characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789`) is not sent, because every lookup counts against the rate limit. `POST .../course-joins/lookup {code}` returns the course name, provider and what the form needs. The code is only ever in the request body, never in an address.
+2. **The person who joins.** First and last name, birth date (day / month / year selects), **gender only when the lookup says `genderRequired`**, **grade only for Eğitim** (`gradeRequired`, with its range), the guardian block under 18 (prefilled from the account like the application form), the privacy consent and (under 18) the guardian consent, never pre-ticked, each with the current text version. No health data, no notes. `POST .../course-joins` then goes to Kurslarım with "Katılım isteğiniz gönderildi."
+3. The kurum accepts or rejects later (panel, Üyeler). Until then there is no access to the course.
+
+Errors are said in words: `JOIN_CODE_NOT_FOUND` is one generic message for every unusable code (and sends the person back to step 1), `DUPLICATE_JOIN`, `ALREADY_ENROLLED`, `ALREADY_APPLIED`, `JOIN_LIMIT_REACHED`, the rate limit, and the form codes at their field. Nothing typed is stored in the browser.
+
+## 4. States
+
+Loading: grey rows. Errors: `ErrorState` with "Tekrar dene".

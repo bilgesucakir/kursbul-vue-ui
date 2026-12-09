@@ -1,0 +1,398 @@
+<script setup lang="ts">
+/**
+ * Kurs alanı tab of one course (docs/tabs/panel-courses.md, API doc 20): announcements (write, pin, edit, delete) and events
+ * (upcoming / past). Members read them. The view and the event time live in the address (?view=events&past=1). Everything is
+ * read only on an archived course. Announcements are open on every plan; writing events needs COURSE_SPACE_EVENTS.
+ */
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { spaceStaffApi } from '@/api/courseSpace'
+import type { Announcement, CourseEvent } from '@/api/courseSpace'
+import AnnouncementForm from '@/components/panel/space/AnnouncementForm.vue'
+import EventForm from '@/components/panel/space/EventForm.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
+import ErrorState from '@/components/ui/ErrorState.vue'
+import PageMessage from '@/components/ui/PageMessage.vue'
+import SkeletonRows from '@/components/ui/SkeletonRows.vue'
+import { useNotice } from '@/composables/useNotice'
+import { errorMessage, t } from '@/i18n'
+import { useCourseEditor } from '@/panel/courseEditor'
+import { currentProvider } from '@/panel/currentProvider'
+import { eventRange, fromInstant, turkishDayOf } from '@/panel/eventTime'
+import { canEditProvider } from '@/panel/permissions'
+import { spaceErrorMessage } from '@/panel/spaceErrors'
+import { announcementRequest, emptyAnnouncement, emptyEvent, eventRequest } from '@/panel/spaceForm'
+import type { AnnouncementValues, EventValues } from '@/panel/spaceForm'
+import { useFeaturePlan } from '@/panel/studentPlan'
+import { useProviderId } from '@/panel/useProviderId'
+import { externalUrl } from '@/search/safeLink'
+
+const PAGE_SIZE = 20
+
+const { course } = useCourseEditor()
+const route = useRoute()
+const router = useRouter()
+const pid = useProviderId()
+const plan = useFeaturePlan('COURSE_SPACE_EVENTS')
+const { notice, show, clear, focusTitle } = useNotice()
+
+const courseId = computed(() => course.value?.id ?? null)
+const base = computed(() => `/panel/courses/${encodeURIComponent(courseId.value ?? '')}/space`)
+const archived = computed(() => course.value?.status === 'ARCHIVED')
+const view = computed<'announcements' | 'events'>(() => (route.query.view === 'events' ? 'events' : 'announcements'))
+const past = computed(() => view.value === 'events' && route.query.past === '1')
+const isStaff = computed(() => canEditProvider(currentProvider.role.value))
+const canWriteAnnouncements = computed(() => isStaff.value && !archived.value)
+const planBlocked = computed(() => plan.planBlocked.value)
+const canWriteEvents = computed(() => canWriteAnnouncements.value && !planBlocked.value)
+
+function go(query: Record<string, string>): void {
+  void router.push({ path: base.value, query })
+}
+const showAnnouncements = () => go({})
+const showEvents = () => go({ view: 'events' })
+const showUpcoming = () => go({ view: 'events' })
+const showPast = () => go({ view: 'events', past: '1' })
+
+// ---- lists ----
+
+const announcements = ref<Announcement[]>([])
+const events = ref<CourseEvent[]>([])
+const state = ref<'loading' | 'ready' | 'error'>('loading')
+const loadError = ref<string | null>(null)
+const page = ref(0)
+const totalPages = ref(1)
+const loadingMore = ref(false)
+let token = 0
+
+const hasMore = computed(() => page.value + 1 < totalPages.value)
+
+async function fetchPage(n: number) {
+  const id = pid.value
+  const cid = courseId.value
+  if (!id || !cid) return null
+  return view.value === 'events'
+    ? spaceStaffApi.events(id, cid, past.value, { page: n, size: PAGE_SIZE })
+    : spaceStaffApi.announcements(id, cid, { page: n, size: PAGE_SIZE })
+}
+
+function put(res: { items: unknown[]; page: number; totalPages: number }, append: boolean): void {
+  if (view.value === 'events') {
+    const items = res.items as CourseEvent[]
+    events.value = append ? [...events.value, ...items] : items
+  } else {
+    const items = res.items as Announcement[]
+    announcements.value = append ? [...announcements.value, ...items] : items
+  }
+  page.value = res.page
+  totalPages.value = res.totalPages
+}
+
+async function load(quiet = false): Promise<void> {
+  if (!pid.value || !courseId.value) return
+  if (route.path.replace(/\/+$/, '') !== base.value) return // already on the way to another page
+  const mine = ++token
+  if (!quiet) state.value = 'loading'
+  try {
+    const res = await fetchPage(0)
+    if (mine !== token || !res) return
+    put(res, false)
+    state.value = 'ready'
+  } catch (e) {
+    if (mine !== token) return
+    loadError.value = errorMessage(e)
+    state.value = 'error'
+  }
+}
+
+async function more(): Promise<void> {
+  if (loadingMore.value || !hasMore.value) return
+  const mine = token
+  loadingMore.value = true
+  try {
+    const res = await fetchPage(page.value + 1)
+    if (mine !== token || !res) return
+    put(res, true)
+  } catch (e) {
+    show('error', errorMessage(e))
+  } finally {
+    loadingMore.value = false
+  }
+}
+
+onMounted(() => void load())
+watch([() => route.fullPath, pid, courseId], () => void load())
+watch([view, past], () => {
+  closeForm()
+  clear()
+})
+
+// ---- the form (new or one item in place) ----
+
+const formOpen = ref<{ kind: 'announcement' | 'event'; id: string | null } | null>(null)
+const formBusy = ref(false)
+const formError = ref('')
+const aInitial = ref<AnnouncementValues>(emptyAnnouncement())
+const eInitial = ref<EventValues>(emptyEvent())
+
+function closeForm(): void {
+  formOpen.value = null
+  formError.value = ''
+}
+function newAnnouncement(): void {
+  clear()
+  formError.value = ''
+  aInitial.value = emptyAnnouncement()
+  formOpen.value = { kind: 'announcement', id: null }
+}
+function editAnnouncement(a: Announcement): void {
+  clear()
+  formError.value = ''
+  aInitial.value = { title: a.title, body: a.body, pinned: a.pinned }
+  formOpen.value = { kind: 'announcement', id: a.id }
+}
+function newEvent(): void {
+  clear()
+  formError.value = ''
+  eInitial.value = emptyEvent()
+  formOpen.value = { kind: 'event', id: null }
+}
+function editEvent(ev: CourseEvent): void {
+  clear()
+  formError.value = ''
+  const s = fromInstant(ev.startsAt)
+  const e = ev.endsAt ? fromInstant(ev.endsAt) : null
+  eInitial.value = {
+    title: ev.title,
+    startDate: s?.date ?? '',
+    startTime: s?.time ?? '',
+    endDate: e?.date ?? '',
+    endTime: e?.time ?? '',
+    place: ev.place ?? '',
+    description: ev.description ?? '',
+    link: ev.linkUrl ?? '',
+  }
+  formOpen.value = { kind: 'event', id: ev.id }
+}
+
+async function saveAnnouncement(f: AnnouncementValues): Promise<void> {
+  const id = pid.value
+  const cid = courseId.value
+  if (!id || !cid || !formOpen.value) return
+  const editingId = formOpen.value.id
+  formBusy.value = true
+  formError.value = ''
+  try {
+    const body = announcementRequest(f)
+    if (editingId) await spaceStaffApi.updateAnnouncement(id, cid, editingId, body)
+    else await spaceStaffApi.createAnnouncement(id, cid, body)
+    closeForm()
+    show('success', editingId ? t.panelSpace.announcement.updated : t.panelSpace.announcement.created)
+    await load(true)
+    void focusTitle()
+  } catch (e) {
+    formError.value = spaceErrorMessage(e)
+  } finally {
+    formBusy.value = false
+  }
+}
+
+async function saveEvent(f: EventValues): Promise<void> {
+  const id = pid.value
+  const cid = courseId.value
+  if (!id || !cid || !formOpen.value) return
+  const editingId = formOpen.value.id
+  formBusy.value = true
+  formError.value = ''
+  try {
+    const body = eventRequest(f)
+    if (editingId) await spaceStaffApi.updateEvent(id, cid, editingId, body)
+    else await spaceStaffApi.createEvent(id, cid, body)
+    closeForm()
+    show('success', editingId ? t.panelSpace.event.updated : t.panelSpace.event.created)
+    await load(true)
+    void focusTitle()
+  } catch (e) {
+    formError.value = spaceErrorMessage(e)
+  } finally {
+    formBusy.value = false
+  }
+}
+
+// ---- delete (asks first) ----
+
+const toDelete = ref<{ kind: 'announcement' | 'event'; id: string; title: string } | null>(null)
+const deleting = ref(false)
+
+async function confirmDelete(): Promise<void> {
+  const d = toDelete.value
+  const id = pid.value
+  const cid = courseId.value
+  if (!d || !id || !cid) return
+  deleting.value = true
+  try {
+    if (d.kind === 'announcement') await spaceStaffApi.deleteAnnouncement(id, cid, d.id)
+    else await spaceStaffApi.deleteEvent(id, cid, d.id)
+    toDelete.value = null
+    show('success', d.kind === 'announcement' ? t.panelSpace.announcement.deleted : t.panelSpace.event.deleted)
+    await load(true)
+    void focusTitle()
+  } catch (e) {
+    toDelete.value = null
+    show('error', spaceErrorMessage(e))
+  } finally {
+    deleting.value = false
+  }
+}
+
+// ---- words ----
+
+const readText = (r: number | undefined, a: number | undefined): string => {
+  if (r === undefined || a === undefined) return ''
+  return a === 0 ? t.panelSpace.noMembers : t.panelSpace.readCount(r, a)
+}
+</script>
+
+<template>
+  <div v-if="course && pid" class="space">
+    <div class="head">
+      <h2>{{ t.panelSpace.title }}</h2>
+      <div class="seg" role="group" :aria-label="t.panelSpace.viewLabel">
+        <button type="button" :aria-pressed="view === 'announcements'" data-test="view-announcements" @click="showAnnouncements">{{ t.panelSpace.announcements }}</button>
+        <button type="button" :aria-pressed="view === 'events'" data-test="view-events" @click="showEvents">{{ t.panelSpace.events }}</button>
+      </div>
+    </div>
+
+    <PageMessage :kind="notice?.kind ?? 'info'" :message="notice?.text ?? null" />
+    <PageMessage v-if="archived" kind="info" :message="t.panelSpace.archivedNote" data-test="archived-note" />
+    <PageMessage v-else-if="view === 'events' && planBlocked && isStaff" kind="info" :message="t.panelSpace.planNote" data-test="plan-note" />
+
+    <!-- announcements -->
+    <section v-if="view === 'announcements'" :aria-label="t.panelSpace.announcements">
+      <div v-if="canWriteAnnouncements && formOpen?.id === null && formOpen.kind === 'announcement'" class="surface block">
+        <AnnouncementForm :initial="aInitial" :editing="false" :busy="formBusy" :error="formError" @save="saveAnnouncement" @cancel="closeForm" />
+      </div>
+      <p v-else-if="canWriteAnnouncements" class="actions">
+        <button type="button" class="btn" data-test="new-announcement" @click="newAnnouncement">{{ t.panelSpace.announcement.write }}</button>
+      </p>
+
+      <SkeletonRows v-if="state === 'loading'" :rows="3" />
+      <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load()" />
+      <template v-else>
+        <EmptyState v-if="announcements.length === 0" :level="3" :title="t.panelSpace.announcement.emptyTitle" :text="t.panelSpace.announcement.emptyText" data-test="empty" />
+        <ul v-else class="items" :aria-label="t.panelSpace.announcements">
+          <li v-for="a in announcements" :key="a.id" class="surface item" :data-test="`announcement-${a.id}`">
+            <AnnouncementForm
+              v-if="formOpen?.kind === 'announcement' && formOpen.id === a.id"
+              :initial="aInitial"
+              editing
+              :busy="formBusy"
+              :error="formError"
+              @save="saveAnnouncement"
+              @cancel="closeForm"
+            />
+            <template v-else>
+              <div class="line">
+                <h3>{{ a.title }}</h3>
+                <span v-if="a.pinned" class="pill info" data-test="pinned">{{ t.panelSpace.pinned }}</span>
+              </div>
+              <p class="muted meta">
+                <span>{{ turkishDayOf(a.createdAt) }}</span>
+                <span v-if="readText(a.readCount, a.audienceCount)" data-test="read-count">{{ readText(a.readCount, a.audienceCount) }}</span>
+              </p>
+              <p class="text">{{ a.body }}</p>
+              <div v-if="canWriteAnnouncements" class="btn-row">
+                <button type="button" class="btn secondary small" :aria-label="t.panelSpace.editFor(a.title)" data-test="edit" @click="editAnnouncement(a)">{{ t.panelSpace.edit }}</button>
+                <button type="button" class="btn danger small" :aria-label="t.panelSpace.removeFor(a.title)" data-test="delete" @click="toDelete = { kind: 'announcement', id: a.id, title: a.title }">{{ t.panelSpace.remove }}</button>
+              </div>
+            </template>
+          </li>
+        </ul>
+      </template>
+    </section>
+
+    <!-- events -->
+    <section v-else :aria-label="t.panelSpace.events">
+      <div class="bar">
+        <div class="seg" role="group" :aria-label="t.panelSpace.event.timeLabel">
+          <button type="button" :aria-pressed="!past" data-test="upcoming" @click="showUpcoming">{{ t.panelSpace.event.upcoming }}</button>
+          <button type="button" :aria-pressed="past" data-test="past" @click="showPast">{{ t.panelSpace.event.past }}</button>
+        </div>
+      </div>
+
+      <div v-if="canWriteEvents && formOpen?.id === null && formOpen.kind === 'event'" class="surface block">
+        <EventForm :initial="eInitial" :editing="false" :busy="formBusy" :error="formError" @save="saveEvent" @cancel="closeForm" />
+      </div>
+      <p v-else-if="canWriteEvents" class="actions">
+        <button type="button" class="btn" data-test="new-event" @click="newEvent">{{ t.panelSpace.event.add }}</button>
+      </p>
+
+      <SkeletonRows v-if="state === 'loading'" :rows="3" />
+      <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load()" />
+      <template v-else>
+        <EmptyState
+          v-if="events.length === 0"
+          :level="3"
+          :title="past ? t.panelSpace.event.emptyPastTitle : t.panelSpace.event.emptyTitle"
+          :text="past ? t.panelSpace.event.emptyPastText : t.panelSpace.event.emptyText"
+          data-test="empty"
+        />
+        <ul v-else class="items" :aria-label="t.panelSpace.events">
+          <li v-for="ev in events" :key="ev.id" class="surface item" :data-test="`event-${ev.id}`">
+            <EventForm
+              v-if="formOpen?.kind === 'event' && formOpen.id === ev.id"
+              :initial="eInitial"
+              editing
+              :busy="formBusy"
+              :error="formError"
+              @save="saveEvent"
+              @cancel="closeForm"
+            />
+            <template v-else>
+              <div class="line"><h3>{{ ev.title }}</h3></div>
+              <p class="when" data-test="when">{{ eventRange(ev.startsAt, ev.endsAt) }}</p>
+              <p v-if="ev.place" class="muted meta" data-test="place">{{ ev.place }}</p>
+              <p v-if="ev.description" class="text">{{ ev.description }}</p>
+              <p v-if="ev.linkUrl && externalUrl(ev.linkUrl)" class="meta">
+                <a :href="externalUrl(ev.linkUrl)!" target="_blank" rel="noopener noreferrer" data-test="link">{{ t.panelSpace.event.linkOpen }}</a>
+              </p>
+              <p v-if="readText(ev.readCount, ev.audienceCount)" class="muted meta" data-test="read-count">{{ readText(ev.readCount, ev.audienceCount) }}</p>
+              <div v-if="canWriteEvents" class="btn-row">
+                <button type="button" class="btn secondary small" :aria-label="t.panelSpace.editEventFor(ev.title)" data-test="edit" @click="editEvent(ev)">{{ t.panelSpace.edit }}</button>
+                <button type="button" class="btn danger small" :aria-label="t.panelSpace.removeEventFor(ev.title)" data-test="delete" @click="toDelete = { kind: 'event', id: ev.id, title: ev.title }">{{ t.panelSpace.remove }}</button>
+              </div>
+            </template>
+          </li>
+        </ul>
+      </template>
+    </section>
+
+    <p v-if="state === 'ready' && hasMore" class="actions">
+      <button type="button" class="btn secondary" :disabled="loadingMore" data-test="more" @click="more">{{ t.panelSpace.more }}</button>
+    </p>
+
+    <ConfirmDialog
+      :open="!!toDelete"
+      :title="toDelete ? (toDelete.kind === 'announcement' ? t.panelSpace.announcement.deleteTitle(toDelete.title) : t.panelSpace.event.deleteTitle(toDelete.title)) : ''"
+      :text="toDelete?.kind === 'event' ? t.panelSpace.event.deleteText : t.panelSpace.announcement.deleteText"
+      :busy="deleting"
+      @confirm="confirmDelete"
+      @cancel="toDelete = null"
+    />
+  </div>
+</template>
+
+<style scoped>
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); margin-bottom: var(--s4); }
+.head h2 { margin: 0; }
+.bar { margin-bottom: var(--s4); }
+.actions { margin: 0 0 var(--s4); }
+.items { list-style: none; margin: 0 0 var(--s4); padding: 0; display: flex; flex-direction: column; gap: var(--s3); }
+.block { margin-bottom: var(--s4); }
+.item h3 { margin: 0; font-size: var(--fs-item); }
+.line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.meta { margin: var(--s1) 0 0; display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); }
+.when { margin: var(--s1) 0 0; font-weight: 600; }
+.text { margin: var(--s3) 0; white-space: pre-line; overflow-wrap: anywhere; }
+</style>

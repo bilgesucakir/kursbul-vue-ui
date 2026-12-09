@@ -4,7 +4,19 @@
  * Reads are open to every plan; writes need STUDENT_MANAGEMENT (403 PLAN_FEATURE_NOT_INCLUDED).
  */
 import { api } from './client'
-import type { AcceptJoinRequest, CourseJoin, CourseJoinStatus, JoinCode, JoinCodeRequest, Paged } from './types'
+import type {
+  AcceptJoinRequest,
+  CourseGender,
+  CourseJoin,
+  CourseJoinStatus,
+  CourseType,
+  Gender,
+  GuardianRelationship,
+  JoinCode,
+  JoinCodeRequest,
+  LessonFormat,
+  Paged,
+} from './types'
 
 const enc = encodeURIComponent
 const codePath = (providerId: string, courseId: string) =>
@@ -43,4 +55,65 @@ export const courseJoinApi = {
     api<CourseJoin>(`${joins(providerId)}/${enc(joinId)}/accept`, { method: 'POST', body }),
   reject: (providerId: string, joinId: string, reason?: string) =>
     api<CourseJoin>(`${joins(providerId)}/${enc(joinId)}/reject`, { method: 'POST', body: reason ? { reason } : {} }),
+}
+
+// ---- the user side (API doc 31 section 1 "User side"): self only, the code always in the body, never in an address ----
+
+/** What the join form needs to know about the course behind a code. */
+export interface JoinLookup {
+  courseId: string
+  courseName: string
+  providerName: string
+  courseType: CourseType
+  lessonFormat: LessonFormat
+  ageMin: number | null
+  ageMax: number | null
+  gender: CourseGender
+  genderRequired: boolean
+  gradeRequired: boolean
+  gradeMin: number | null
+  gradeMax: number | null
+  allGradeLevels: boolean
+}
+
+export interface JoinRequest {
+  code: string
+  student: { firstName: string; lastName: string; birthDate: string; gender?: Gender; grade?: number }
+  guardian?: { firstName: string; lastName: string; phone: string; relationship: GuardianRelationship }
+  consents: { privacyNoticeVersion: string; guardianVersion?: string; guardianConsent?: boolean }
+}
+
+/** The user's own view of a join (no kurum notes). */
+export interface MyCourseJoin {
+  id: string
+  courseId: string
+  courseName: string
+  providerName: string
+  status: CourseJoinStatus
+  studentFirstName: string
+  studentLastName: string
+  studentBirthDate: string
+  rejectReason: string | null
+  /** The end of the 30 days of a PENDING join, else null. */
+  expiresAt: string | null
+  createdAt: string
+  decidedAt: string | null
+}
+
+const mine = (accountId: string) => `/api/v1/accounts/${enc(accountId)}/course-joins`
+
+export const courseJoinUserApi = {
+  /** 404 JOIN_CODE_NOT_FOUND is the one answer for every wrong, off, expired or unusable code. Every lookup counts against the rate limit. */
+  lookup: (accountId: string, code: string) => api<JoinLookup>(`${mine(accountId)}/lookup`, { method: 'POST', body: { code } }),
+  create: (accountId: string, body: JoinRequest) => api<MyCourseJoin>(mine(accountId), { method: 'POST', body }),
+  list: (accountId: string, params: { status?: CourseJoinStatus; page?: number; size?: number } = {}) => {
+    const q = new URLSearchParams()
+    if (params.status) q.set('status', params.status)
+    q.set('page', String(params.page ?? 0))
+    q.set('size', String(params.size ?? 20))
+    return api<Paged<MyCourseJoin>>(`${mine(accountId)}?${q.toString()}`)
+  },
+  get: (accountId: string, joinId: string) => api<MyCourseJoin>(`${mine(accountId)}/${enc(joinId)}`),
+  /** 409 JOIN_NOT_PENDING when it was answered meanwhile. */
+  withdraw: (accountId: string, joinId: string) => api<MyCourseJoin>(`${mine(accountId)}/${enc(joinId)}/withdraw`, { method: 'POST' }),
 }

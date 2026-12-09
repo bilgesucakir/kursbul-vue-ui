@@ -147,13 +147,17 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--primary); widt
 .btn.danger { background: var(--error-soft); color: var(--error); }
 .btn.danger:hover:not(:disabled) { background: var(--error-soft); color: var(--error); filter: brightness(1.15); }
 .btn.danger.strong { background: var(--error); color: var(--bg); } /* the confirm button inside a delete dialog */
-/* Sign in with Apple: black on light, white on dark (Apple's own rule) */
-.btn.dark { background: #000; color: #fff; }
-.btn.dark:hover:not(:disabled) { background: #222; color: #fff; }
-@media (prefers-color-scheme: dark) {
-  .btn.dark { background: #fff; color: #000; }
-  .btn.dark:hover:not(:disabled) { background: #e8e8e8; color: #000; }
+/* Sign in with Apple drawn as the twin of Google's "large outline" button (Apple allows white with an outline):
+   the same 40px height, 4px corners, white face and grey outline, at most 400px wide like Google's */
+.social-google, .btn-apple { width: 100%; max-width: 400px; }
+.btn-apple {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  height: 40px; padding: 0 40px; border: 1px solid #dadce0; border-radius: 4px;
+  background: #fff; color: #1f1f1f; font: 500 14px/1 var(--font); letter-spacing: 0.01em; cursor: pointer;
 }
+.btn-apple:hover:not(:disabled) { background: #f8faff; border-color: #d2e3fc; }
+.btn-apple:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn-apple .apple-logo { position: absolute; left: 11px; width: 18px; height: 18px; }
 .btn.block { display: flex; width: 100%; }
 .btn.block + .btn.block { margin-top: var(--s3); }
 .btn.quiet { background: transparent; color: var(--primary-text); padding-inline: var(--s2); }
