@@ -1,43 +1,50 @@
 # Tab: Mesajlar (messages)
 
-**Used by both sides, with differences:** [user side](../sides/user.md) (header, `/messages`) and [provider side](../sides/provider.md) (panel menu, `/panel/messages`). The admin reads threads from a course or a provider page ([../admin-panel.md](../admin-panel.md), A5). **UI step 9.**
+**Used by both sides, with differences:** [user side](../sides/user.md) (header, `/messages`) and [provider side](../sides/provider.md) (panel menu, `/panel/messages`). The admin reads threads from a course or a provider page ([../admin-panel.md](../admin-panel.md), A5). **UI step 9 (built).**
 
-API: doc 21 (conversations, messages, read marks, block, report), doc 06 (rules). A thread is always between one user and one kurum, and starts from an application.
+API: doc 21 (conversations, messages, read marks, block, report), doc 06 (rules). A thread is always between one user and one kurum. A user can start one with any public kurum (from the kurum or course page, `/messages/new`); a kurum starts one only from an application.
 
 ## 1. Layout (both sides)
 
-At 900px and wider, two panes; on phones, the list and the thread are separate screens.
+At 900px and wider, two panes (the list `--w-filters` wide on the left, the thread on the right). Below that, the list (`/messages`) and the thread (`/messages/:id`) are separate screens; the thread has a back link (`BackLink`) to the list.
 
 ```
 Mesajlar
 ┌────────────────────────┬─────────────────────────────────────────┐
 │ Demo · Kadıköy Voleybol│ Demo · Kadıköy Voleybol Kulübü          │
-│ Kız Voleybol Okulu   2 │ Kız Voleybol Okulu · Elif için          │
-│ Salı antrenmanı ...    │─────────────────────────────────────────│
-│────────────────────────│        Merhaba, Salı günü forma ...     │
+│ Kız Voleybol Okulu   2 │ Kız Voleybol Okulu            [Engelle] │
+│ Siz: Salı antrenmanı ..│        Merhaba, Salı günü forma ...     │
 │ ...                    │  Evet, ilk derste verilecek.            │
-│                        │                                         │
 │                        │ [ Mesajınızı yazın                ] [Gönder] │
 └────────────────────────┴─────────────────────────────────────────┘
 ```
 
-- List rows: the other side's name, the course, the last line, and the unread count as a plain number. Newest first.
-- Thread: oldest first, loads older messages on scroll up (`before=` cursor). Own messages on the right in `--primary-soft`, the other side's on the left on `--surface`. Times in small `--muted` text; days separated by a date line.
-- Text only in v1 (doc 06). No v-html: messages are shown as text.
-- Thread menu: **Engelle** (block) / **Şikayet et** (report a message), each with `ConfirmDialog`.
+- **List rows** (`ConversationList`): the other side's name, the course, the last line ("Siz: " in front when our side wrote it), a short time (clock today, "Dün", then "9 Ara") and the unread count as a small number badge. Newest first; "Daha fazla göster" loads the next page. Refreshed every 30 s while the tab is visible.
+- **Thread** (`MessageThread`): header with the name and the course; messages oldest first, own on the right on `--primary-soft`, the other side's on the left on `--surface`; small muted times; a date line between days ("Bugün", "Dün", "9 Aralık 2026", Istanbul days). "Daha eski mesajlar" at the top loads `before=<first id>` and keeps the scroll position. On open the newest 30 are loaded, the pane scrolls to the bottom and the thread is marked read (the list row goes to 0 and the header bell is counted again).
+- **Polling:** `after=<last id>` every 10 s while the thread is open and the tab is visible (nothing while hidden; one run when it comes back). A new message from the other side marks the thread read again. No websockets (API doc 21).
+- **Composer** (`MessageComposer`): Enter sends, Shift+Enter is a new line, plus a "Gönder" button. Trimmed, 1 to 2000 characters; the characters left show in the last 200. Off while sending; the text stays if the send fails.
+- Text only in v1 (doc 06). No v-html: bodies are shown as text with `white-space: pre-wrap`. A message body never goes into an address, a log or storage; the pure helpers are in `src/chat/`.
+- **Thread actions:** "Engelle" in the header (`ConfirmDialog`, undoable: the other side cannot write to you, you can unblock later). When we blocked, the composer is replaced by "Bu konuşmayı engellediniz." with "Engeli kaldır". When the other side blocked (or the kurum is switched off) a calm note "Bu konuşmada şu an mesaj gönderilemiyor." replaces the composer; who blocked is never said (the API only gives `blockedByMe` and `canSend`). A refused send (409 `CONVERSATION_BLOCKED` / `CONVERSATION_UNAVAILABLE`, 429) is said in words and the conversation is read again.
+- **Şikayet et:** a small quiet button under each message of the **other** side (on hover or focus on a pointer device, always on touch) opens `ReportDialog` with `MESSAGE`; on success "Şikayetiniz alındı." Reading and reporting stay possible while blocked.
+- **Notifications:** a `NEW_MESSAGE` notice opens `/messages/:conversationId` (user) or `/panel/messages/:conversationId` (kurum), the list when the id is missing.
 
 ## 2. User side
 
 - The other side is shown as the **kurum's name**, never a manager's name (doc 21).
-- A thread starts from an application ("Mesaj gönder" on the application or the course space).
+- **Yeni mesaj** (`/messages/new?providerId=&courseId=`, users only): "Kime: <kurum>" (and the course), a text box and "Gönder". The names come from the public kurum and course pages. `start` opens the thread, or reuses the existing one (said nothing), and goes to `/messages/:id`. Errors in words: `PROVIDER_NOT_FOUND` / `COURSE_NOT_FOUND`, `OWN_PROVIDER`, `CONVERSATION_BLOCKED`, `CHAT_START_LIMIT_REACHED`, `TOO_MANY_REQUESTS`, `CONVERSATION_EXISTS`. Without `providerId`: a short note and a link to Kurs ara. The entry buttons ("Mesaj gönder" on the kurum and course pages) are separate.
 
 ## 3. Provider side
 
-- The other side is the user's name and the course. A filter by course sits above the list ("Tüm kurslar v").
-- **One read mark for the whole kurum** (owner, 2026-12-06): when any manager opens a thread, it is read for everyone. Who read it is not shown. (API change needed: today doc 21 keeps one mark per manager.)
-- **Sırala:** en yeni / en eski.
-- A thread can be started from an application in Başvurular (`POST /providers/{id}/applications/{applicationId}/conversation`).
+- The other side is the user's first and last name and the course.
+- **One read mark for the whole kurum** (owner, 2026-12-06, built in the API, V26): when any manager opens a thread it is read for everyone. Who read it is not shown.
+- **Sırala:** En yeni / En eski / Ada göre (A–Z) / Ada göre (Z–A) (`NEWEST`, `OLDEST`, `NAME_ASC`, `NAME_DESC`), kept in the address (`?sort=`, left out when NEWEST) and kept while moving between threads.
+- **No filter by course:** the API has no course filter on the conversation list (doc 21), so the screen has none; the course is shown on every row.
+- A thread can be started from an application in Başvurular ("Mesaj gönder", `POST /providers/{id}/applications/{applicationId}/conversation`).
 
 ## 4. States
 
-Empty: user side "Henüz mesajınız yok. Başvurduğunuz kurumlara başvuru sayfasından yazabilirsiniz."; provider side "Henüz mesaj yok. Başvuranlara Başvurular sayfasından yazabilirsiniz."
+Empty list: user side "Henüz mesajınız yok. Bir kursun ya da kurumun sayfasından yazabilirsiniz." with "Kurs ara"; kurum side "Henüz mesaj yok. Başvuranlara Başvurular sayfasından yazabilirsiniz." with a link to Başvurular. Loading: grey rows; a failed load: "Tekrar dene". A conversation that is not the caller's or does not exist: "Bu konuşma bulunamadı." (the API answers 404 for both).
+
+## 5. Code
+
+`src/views/messages/MessagesView.vue` (both sides, chosen by the route name `panel…`), `NewMessageView.vue`; `src/components/chat/` (`ConversationList`, `MessageThread`, `MessageComposer`, `ReportDialog`); `src/chat/` (`helpers` merging, day lines, times, body checks; `errors`; `backend` one face for both sides; `useThread`, `useConversationList`, `usePolling`). Strings under `chat` in `src/i18n`. Tests: `src/chat/helpers.test.ts`, `src/views/messages/messages.test.ts`.

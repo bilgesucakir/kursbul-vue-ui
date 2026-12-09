@@ -106,7 +106,7 @@ export function notificationLink(n: AppNotification, manager: boolean): string |
     case 'NEW_EVENT':
       return !manager && p.courseId ? `/my-courses/${enc(p.courseId)}?view=events` : null
     case 'NEW_MESSAGE':
-      return manager ? '/panel/messages' : '/messages'
+      return p.conversationId ? `${manager ? '/panel/messages' : '/messages'}/${enc(p.conversationId)}` : manager ? '/panel/messages' : '/messages'
     case 'NEW_COURSE_MATCH':
       return p.courseId ? `/courses/${enc(p.courseId)}` : null
     case 'APPLICATION_STATUS':

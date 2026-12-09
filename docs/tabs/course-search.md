@@ -41,7 +41,7 @@ Same filters, pins instead of rows (`GET /api/v1/courses/map`). Only venues that
 
 ## 4. Course page and provider page
 
-- **Course page** (`GET /courses/{id}/public`, open to everyone, doc 04): name, provider (link), type and branch, format, ages or grades, schedule, period, price and fees, equipment, place (exact address or only the district), accessibility, nearby transit, capacity, health and tryout notes. With a discount the price block shows the old price struck through, the new price and the end date if any. Main action **Başvur** (users; managers see no apply button), plus the heart and "Mesaj gönder" after an application exists.
+- **Course page** (`GET /courses/{id}/public`, open to everyone, doc 04): name, provider (link), type and branch, format, ages or grades, schedule, period, price and fees, equipment, place (exact address or only the district), accessibility, nearby transit, capacity, health and tryout notes. With a discount the price block shows the old price struck through, the new price and the end date if any. Main action **Başvur** (users; managers see no apply button), plus the heart, "Mesaj gönder" and, at the end of the page, "Şikayet et" (section 6).
 - **Provider page** (`GET /providers/{id}/public`): about, locations, courses.
 
 
@@ -58,4 +58,8 @@ Where the plan was silent:
 - **Return path:** `?redirect=` on sign-in is checked by `safeReturnPath` (same-site paths only); kept for sign-in and social sign-in, not for register or verify. `/courses/:id/apply` is a placeholder until UI 7.
 - **Discount dates** read "31 Ocak'a kadar" (Turkish dative month table).
 
-Not built: category and sub-branch filters have no controls (the address and API layer accept `categoryIds` and `subBranchIds`; branch search is built); "Mesaj gönder"; a beacon on the provider page.
+Not built: category and sub-branch filters have no controls (the address and API layer accept `categoryIds` and `subBranchIds`; branch search is built); a beacon on the provider page.
+
+## 6. Messages and reports on the public pages (UI 9)
+- **Mesaj gönder** (secondary button, `MessageEntry`) in the header actions of the course page (next to Başvur and the heart) and of the kurum page. It opens `/messages/new?providerId=…&courseId=…` (the course id only on the course page). Verified USER: a link; signed out: a link to sign-in that comes back to the new message; unverified: to the verification page; a kurum account sees none.
+- **Şikayet et** (quiet small button, `ReportLink`) at the very end of the course page (target COURSE) and of the kurum page (target PROVIDER): opens the shared report dialog; after sending, "Şikayetiniz alındı…" shows at the top and focus moves there. Only for a signed-in account with a verified email; signed out sees none.

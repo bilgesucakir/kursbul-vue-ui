@@ -38,3 +38,6 @@ Errors are said in words: `JOIN_CODE_NOT_FOUND` is one generic message for every
 ## 4. States
 
 Loading: grey rows. Errors: `ErrorState` with "Tekrar dene".
+
+## 5. Mesaj gönder (UI 9)
+In the header of a course's space, under the course line: **Mesaj gönder** opens `/messages/new?providerId=…&courseId=…`. The member rows have no kurum id, so `MessageEntry` reads it from the public course page; if that fails the button is left out.

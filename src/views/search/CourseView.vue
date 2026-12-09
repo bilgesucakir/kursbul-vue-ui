@@ -9,6 +9,8 @@ import { useRoute } from 'vue-router'
 import { ApiError } from '@/api/client'
 import { searchApi } from '@/api/search'
 import type { ContactTapKind, PublicCourse } from '@/api/types'
+import MessageEntry from '@/components/entry/MessageEntry.vue'
+import ReportLink from '@/components/entry/ReportLink.vue'
 import PriceText from '@/components/search/PriceText.vue'
 import SaveButton from '@/components/search/SaveButton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -26,7 +28,13 @@ import { ACCESSIBILITY_FEATURES } from '@/search/filters'
 
 const route = useRoute()
 const mode = useSaveSide()
-const { notice, show, clear } = useNotice()
+const { notice, show, clear, focusTitle } = useNotice()
+
+/** After a saved report: the message is at the top of the page, so take the person there. */
+function reported(): void {
+  show('success', t.report.sent)
+  void focusTitle()
+}
 
 const course = ref<PublicCourse | null>(null)
 const status = ref<'loading' | 'ready' | 'notfound' | 'error'>('loading')
@@ -183,6 +191,7 @@ function photoSrc(p: PublicCourse['photos'][number], i: number): string {
         <div class="actions">
           <RouterLink v-if="canApply && c.acceptingApplications" :to="applyTo" class="btn" data-test="apply" @click="count('apply')">{{ t.course.apply }}</RouterLink>
           <SaveButton :course-id="c.id" :course-name="c.name" @failed="show('error', $event)" @changed="clear" />
+          <MessageEntry :provider-id="c.provider.id" :course-id="c.id" />
         </div>
         <p v-if="!c.acceptingApplications" class="closed" data-test="not-accepting"><span class="pill"><span class="dot" aria-hidden="true" /><span>{{ t.course.notAccepting }}</span></span></p>
       </header>
@@ -322,6 +331,7 @@ function photoSrc(p: PublicCourse['photos'][number], i: number): string {
           </section>
         </div>
       </div>
+      <ReportLink target-type="COURSE" :target-id="c.id" @sent="reported" />
     </article>
   </section>
 </template>

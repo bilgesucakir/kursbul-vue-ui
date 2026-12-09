@@ -9,6 +9,8 @@ import { useRoute } from 'vue-router'
 import { ApiError } from '@/api/client'
 import { searchApi } from '@/api/search'
 import type { PublicPlace, PublicProvider } from '@/api/types'
+import MessageEntry from '@/components/entry/MessageEntry.vue'
+import ReportLink from '@/components/entry/ReportLink.vue'
 import CourseRow from '@/components/search/CourseRow.vue'
 import SocialIcon from '@/components/search/SocialIcon.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -27,7 +29,13 @@ import { SOCIAL_KEYS } from '@/panel/providerForm'
 
 const route = useRoute()
 useSaveSide()
-const { notice, show, clear } = useNotice()
+const { notice, show, clear, focusTitle } = useNotice()
+
+/** After a saved report: the message is at the top of the page, so take the person there. */
+function reported(): void {
+  show('success', t.report.sent)
+  void focusTitle()
+}
 
 const provider = ref<PublicProvider | null>(null)
 const status = ref<'loading' | 'ready' | 'notfound' | 'error'>('loading')
@@ -99,6 +107,7 @@ const hasProfile = computed(() => !!p.value && (ages.value !== '' || !!p.value.a
           <h1>{{ p.name }}</h1>
           <p class="muted kind">{{ t.provider.types[p.providerType] }}</p>
         </div>
+        <MessageEntry :provider-id="p.id" />
       </header>
 
       <!-- Wide screens: the information on the left, contact and working hours at the top right; narrow screens: one column with them first, under the title -->
@@ -180,6 +189,7 @@ const hasProfile = computed(() => !!p.value && (ages.value !== '' || !!p.value.a
         </ul>
         <p v-if="p.publishedCourseCount > p.courses.length" class="muted">{{ t.providerPage.firstOnly(p.courses.length) }}</p>
       </section>
+      <ReportLink target-type="PROVIDER" :target-id="p.id" @sent="reported" />
     </article>
   </section>
 </template>

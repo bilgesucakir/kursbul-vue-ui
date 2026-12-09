@@ -170,7 +170,7 @@ describe('Bildirimler (provider manager)', () => {
     expect(rows[1]!.find('a').attributes('href')).toBe('/panel/applications/ap2')
     expect(rows[2]!.find('[data-test=sentence]').text()).toBe('Yeni katılım isteği')
     expect(rows[2]!.find('a').attributes('href')).toBe('/panel/courses/c1/members')
-    expect(rows[3]!.find('a').attributes('href')).toBe('/panel/messages')
+    expect(rows[3]!.find('a').attributes('href')).toBe('/panel/messages/cv1')
   })
 })
 
@@ -202,6 +202,8 @@ describe('the sentence and the link of a notice', () => {
     expect(notificationLink(n('APPLICATION_STATUS', { kind: 'COURSE_JOIN', courseId: 'c1' }), true)).toBe('/panel/courses/c1/members')
     expect(notificationLink(n('NEW_MESSAGE', {}), false)).toBe('/messages')
     expect(notificationLink(n('NEW_MESSAGE', {}), true)).toBe('/panel/messages')
+    expect(notificationLink(n('NEW_MESSAGE', { conversationId: 'cv1' }), false)).toBe('/messages/cv1')
+    expect(notificationLink(n('NEW_MESSAGE', { conversationId: 'cv1' }), true)).toBe('/panel/messages/cv1')
     expect(notificationLink(n('APPLICATION_STATUS', { status: 'COURSE_UNAVAILABLE' }), false)).toBeNull()
   })
 
