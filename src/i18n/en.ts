@@ -2060,6 +2060,7 @@ export const en: Strings = {
     rateLimited: (wait: string) => `Too many searches. Please try again in ${wait}.`,
     group: {
       type: 'Course type',
+      typeBranch: 'Course type and branch',
       branch: 'Branch',
       age: 'Age',
       grade: 'Grade',
@@ -2075,6 +2076,10 @@ export const en: Strings = {
     ageLabel: 'Age',
     gradeLabel: 'Grade',
     branchSearch: 'Search branches',
+    branchCount: (n: number) => `${n} ${n === 1 ? 'branch' : 'branches'}`,
+    ageOrGrade: 'You can pick an age or a grade, not both.',
+    inPerson: 'In person',
+    delivery: { legend: 'In person or online', ANY: 'Any', IN_PERSON: 'In person', ONLINE: 'Online' },
     branchMore: (n: number) => `+ ${n} branches`,
     branchLess: 'Fewer',
     branchLoading: 'Loading branches…',

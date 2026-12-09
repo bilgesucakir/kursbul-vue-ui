@@ -79,7 +79,8 @@ export interface SearchFilters {
   accessibilityFeatures?: AccessibilityFeature[]
   equipment?: EquipmentFilter[]
   noExtraFees?: true
-  online?: true
+  /** true: only online courses; false: online courses left out (in person); unset: both. */
+  online?: boolean
   lat?: number
   lng?: number
   radiusKm?: number
@@ -146,7 +147,7 @@ const SPECS: Record<FilterKey, Spec> = {
   accessibilityFeatures: { kind: 'many', values: ACCESSIBILITY_FEATURES },
   equipment: { kind: 'many', values: EQUIPMENT_FILTERS },
   noExtraFees: { kind: 'flag' },
-  online: { kind: 'flag' },
+  online: { kind: 'tri' },
   lat: { kind: 'num', min: -90, max: 90 },
   lng: { kind: 'num', min: -180, max: 180 },
   radiusKm: { kind: 'num', min: 0.1, max: 50 },
@@ -271,6 +272,7 @@ export function normalizeFilters(input: SearchFilters): SearchFilters {
   }
   if (f.lat === undefined || f.lng === undefined) drop('lat', 'lng', 'radiusKm')
   if (f.online) drop(...PLACE_KEYS)
+  if (f.online === false) drop('includeOnline')
   if (f.districtId === undefined || f.cityId === undefined) drop('districtId', 'neighborhoodId')
   if (f.neighborhoodId !== undefined && f.districtId === undefined) drop('neighborhoodId')
   if (f.includeOnline && f.lat === undefined && f.cityId === undefined) drop('includeOnline')
@@ -387,6 +389,42 @@ export function withTypes(filters: SearchFilters, types: CourseType[]): SearchFi
   return normalizeFilters(next)
 }
 
+export type Delivery = 'ANY' | 'IN_PERSON' | 'ONLINE'
+
+/**
+ * What the in person / online choice shows, always the truth of the request: with a place and no includeOnline the search
+ * already leaves online courses out, so that reads as "Yüz yüze".
+ */
+export function deliveryOf(f: SearchFilters): Delivery {
+  if (f.online === true) return 'ONLINE'
+  if (f.online === false) return 'IN_PERSON'
+  const hasPlace = f.lat !== undefined || f.cityId !== undefined
+  return hasPlace && !f.includeOnline ? 'IN_PERSON' : 'ANY'
+}
+
+/** Sets the in person / online choice. "Fark etmez" with a place asks for online courses too (includeOnline). */
+export function withDelivery(filters: SearchFilters, d: Delivery): SearchFilters {
+  const next: SearchFilters = { ...filters }
+  delete next.online
+  delete next.includeOnline
+  if (d === 'ONLINE') next.online = true
+  else if (d === 'IN_PERSON') next.online = false
+  else if (next.lat !== undefined || next.cityId !== undefined) next.includeOnline = true
+  return normalizeFilters(next)
+}
+
+/** Course types and branches together (the grouped list): sub-branches and categories go, both lists are set. */
+export function withTypesAndBranches(filters: SearchFilters, types: CourseType[], branchIds: number[]): SearchFilters {
+  const next: SearchFilters = { ...filters }
+  delete next.categoryIds
+  delete next.subBranchIds
+  if (types.length) next.types = COURSE_TYPES.filter((x) => types.includes(x))
+  else delete next.types
+  if (branchIds.length) next.branchIds = [...branchIds].sort((a, b) => a - b)
+  else delete next.branchIds
+  return normalizeFilters(next)
+}
+
 /** Sets or removes one key (an empty list, an empty string or undefined removes it). */
 export function withValue<K extends FilterKey>(filters: SearchFilters, key: K, value: SearchFilters[K] | '' | null): SearchFilters {
   const next: SearchFilters = { ...filters }
@@ -423,7 +461,8 @@ export function withDistrict(filters: SearchFilters, districtId: number | null):
 /** The browser's position (rounded to about 1 km). It replaces a chosen place, and the sort starts at the distance. */
 export function withPoint(filters: SearchFilters, lat: number, lng: number): SearchFilters {
   const next: SearchFilters = { ...filters }
-  for (const k of ['cityId', 'districtId', 'neighborhoodId', 'online'] as const) delete next[k]
+  for (const k of ['cityId', 'districtId', 'neighborhoodId'] as const) delete next[k]
+  if (next.online) delete next.online
   next.lat = roundCoord(lat)
   next.lng = roundCoord(lng)
   return normalizeFilters(next)

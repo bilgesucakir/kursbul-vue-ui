@@ -169,10 +169,10 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--primary); widt
 .chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .chip {
   display: inline-flex; align-items: center; gap: 6px;
-  min-height: var(--chip-h); padding: 0 14px;
+  min-height: var(--chip-h); padding: 6px 14px; max-width: 100%;
   border: 0; border-radius: var(--radius-pill);
   background: var(--field); color: var(--muted);
-  font-weight: 550; cursor: pointer; white-space: nowrap;
+  font-weight: 550; cursor: pointer; text-align: left;
 }
 .chip:hover { background: var(--field-hover); color: var(--ink); }
 .chip[aria-pressed='true'], .chip:has(input:checked) { background: var(--primary); color: var(--on-primary); }

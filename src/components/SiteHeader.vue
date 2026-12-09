@@ -4,7 +4,7 @@
  * language and the account menu. A provider manager sees "Kurum paneli" and the "Kurumlar / için" lockup.
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import NavLink from '@/components/ui/NavLink.vue'
 import LanguageSwitch from '@/components/LanguageSwitch.vue'
@@ -13,6 +13,7 @@ import { unread, useUnreadNotifications } from '@/composables/useUnreadNotificat
 import { t } from '@/i18n'
 
 const route = useRoute()
+const router = useRouter()
 const menuOpen = ref(false)
 const accountMenu = ref<HTMLDetailsElement | null>(null)
 
@@ -65,10 +66,12 @@ watch(
   },
 )
 
+/** After logging out, always land on the home page (not on the page that was open). */
 async function logout(): Promise<void> {
   closeAccountMenu()
   menuOpen.value = false
   await session.logout()
+  await router.replace('/')
 }
 </script>
 

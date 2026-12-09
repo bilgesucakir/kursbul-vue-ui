@@ -2058,6 +2058,7 @@ export const tr = {
     rateLimited: (wait: string) => `Çok fazla arama yapıldı. Lütfen ${wait} sonra tekrar deneyin.`,
     group: {
       type: 'Kurs türü',
+      typeBranch: 'Kurs türü ve branş',
       branch: 'Branş',
       age: 'Yaş',
       grade: 'Sınıf',
@@ -2073,6 +2074,10 @@ export const tr = {
     ageLabel: 'Yaş',
     gradeLabel: 'Sınıf',
     branchSearch: 'Branş ara',
+    branchCount: (n: number) => `${n} branş`,
+    ageOrGrade: 'Yaş ya da sınıftan yalnızca birini seçebilirsiniz.',
+    inPerson: 'Yüz yüze',
+    delivery: { legend: 'Yüz yüze ya da çevrimiçi', ANY: 'Fark etmez', IN_PERSON: 'Yüz yüze', ONLINE: 'Çevrimiçi' },
     branchMore: (n: number) => `+ ${n} branş`,
     branchLess: 'Daha az',
     branchLoading: 'Branşlar yükleniyor…',

@@ -63,7 +63,7 @@ async function resend(): Promise<void> {
 
 async function logout(): Promise<void> {
   await session.logout()
-  await router.replace('/login')
+  await router.replace('/')
 }
 </script>
 

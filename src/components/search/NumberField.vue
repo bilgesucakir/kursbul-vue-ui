@@ -18,6 +18,7 @@ const props = withDefaults(
     bare?: boolean
     suffix?: string
     placeholder?: string
+    disabled?: boolean
   }>(),
   { whole: true, width: 'num', bare: false, suffix: undefined, placeholder: undefined },
 )
@@ -45,6 +46,7 @@ function apply(e: Event): void {
       autocomplete="off"
       :aria-label="label"
       :placeholder="placeholder ?? label"
+      :disabled="disabled"
       :value="modelValue ?? ''"
       @change="apply"
       @keydown.enter.prevent="apply"
@@ -58,6 +60,7 @@ function apply(e: Event): void {
       :inputmode="whole ? 'numeric' : 'decimal'"
       autocomplete="off"
       :placeholder="placeholder"
+      :disabled="disabled"
       :value="modelValue ?? ''"
       :aria-describedby="f.describedby"
       @change="apply"
