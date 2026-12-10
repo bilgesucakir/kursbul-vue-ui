@@ -251,6 +251,16 @@ describe('the thread', () => {
     expect(userChatApi.messages).toHaveBeenCalledTimes(calls)
   })
 
+  it('a polled step line updates the list row without marking read', async () => {
+    const { w } = await mountAt('/messages/cv1')
+    const step = message('3', { kind: 'APPLICATION_EVENT', body: null, senderName: null, side: 'PROVIDER', event: { applicationId: 'a1', status: 'ACCEPTED', courseId: 'c1', courseName: 'Kız Voleybol', tryoutAt: null, tryoutPlace: null } })
+    vi.mocked(userChatApi.messages).mockResolvedValueOnce(msgPage([step]))
+    await tick(10_000)
+    expect(w.find('[data-test=preview]').text()).toContain('kabul edildi')
+    expect(userChatApi.markRead).not.toHaveBeenCalled()
+    w.unmount()
+  })
+
   it('does not mark read when only our own message arrives', async () => {
     const { w } = await mountAt('/messages/cv1')
     vi.mocked(userChatApi.messages).mockResolvedValueOnce(msgPage([message('3', { own: true, side: 'USER' })]))
