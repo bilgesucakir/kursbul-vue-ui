@@ -8,14 +8,16 @@
  * "Şikayet et" appears under a message of the other side (on hover or focus on a desktop, always on touch).
  */
 import { computed, nextTick, ref, watch } from 'vue'
-import type { ChatMessage } from '@/api/chat'
-import { clockTime, otherName, withDayLines } from '@/chat/helpers'
+import type { ChatMessage, ChatSide } from '@/api/chat'
+import { clockTime, isStepLine, otherName, stepLink, stepText, withDayLines } from '@/chat/helpers'
 import type { AnyConversation } from '@/chat/helpers'
 import { t } from '@/i18n'
 
 const props = defineProps<{
   conversation: AnyConversation
   messages: ChatMessage[]
+  /** Whose side is reading: chooses the wording and the link of step lines. */
+  viewer?: ChatSide
   hasOlder: boolean
   loadingOlder: boolean
 }>()
@@ -83,9 +85,15 @@ watch(
       <ul class="messages">
         <template v-for="it in items" :key="it.key">
           <li v-if="it.kind === 'day'" class="day muted" data-test="day">{{ it.label }}</li>
+          <li v-else-if="isStepLine(it.message) && it.message.event" class="step muted" data-test="step">
+            <RouterLink class="step-link" :to="stepLink(it.message.event.applicationId, viewer ?? 'USER')" data-test="step-link">
+              <span data-test="step-text">{{ stepText(it.message.event, viewer ?? 'USER') }}</span>
+              <span data-test="msg-time">{{ clockTime(it.message.createdAt) }}</span>
+            </RouterLink>
+          </li>
           <li v-else class="msg" :class="it.message.own ? 'own' : 'other'" data-test="message">
             <div class="bubble">
-              <p class="body" data-test="body">{{ it.message.body }}</p>
+              <p class="body" data-test="body">{{ it.message.body ?? '' }}</p>
               <p class="meta muted">
                 <span data-test="msg-time">{{ clockTime(it.message.createdAt) }}</span>
                 <button v-if="!it.message.own" type="button" class="btn quiet small report" data-test="report" @click="emit('report', it.message.id)">
@@ -113,6 +121,9 @@ watch(
 .empty { text-align: center; }
 .messages { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s2); }
 .day { align-self: center; margin: var(--s3) 0 var(--s1); padding: 0 var(--s3); border-radius: var(--radius-pill); background: var(--neutral-soft); }
+.step { align-self: center; max-width: 90%; text-align: center; font-size: var(--fs-small); }
+.step-link { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--s2); color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+.step-link:hover, .step-link:focus-visible { text-decoration: underline; }
 .msg { display: flex; }
 .msg.own { justify-content: flex-end; }
 .bubble { max-width: min(36rem, 85%); padding: var(--s2) var(--s3); border-radius: var(--radius-card); background: var(--surface); }

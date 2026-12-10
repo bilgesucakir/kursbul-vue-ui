@@ -178,6 +178,12 @@ async function mountDetail(d: Record<string, unknown> = detail(), tryoutRequired
 const has = (w: ReturnType<typeof mount>, k: string) => w.find(`[data-test=${k}]`).exists()
 
 describe('panel application page', () => {
+  it('opens the conversation instead of a new message when the application has one', async () => {
+    const w = await mountDetail(detail({ conversationId: 't1' }))
+    expect(w.find('[data-test=thread-link]').attributes('href')).toBe('/panel/messages/t1')
+    expect(has(w, 'message-open')).toBe(false)
+  })
+
   it('SUBMITTED, no tryout: İncelemeye al, Kabul et, Kabul etme', async () => {
     const w = await mountDetail()
     expect([has(w, 'review'), has(w, 'accept'), has(w, 'reject-open'), has(w, 'tryout-open'), has(w, 'remove-open')]).toEqual([true, true, true, false, false])

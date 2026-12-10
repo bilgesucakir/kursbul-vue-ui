@@ -146,6 +146,12 @@ describe('Başvurum', () => {
     expect(has(w, 'health-withdraw')).toBe(false)
   })
 
+  it('links to the conversation the application opened', async () => {
+    const w = await mountDetail(detail({ conversationId: 't1' }))
+    expect(w.find('[data-test=thread-link]').attributes('href')).toBe('/messages/t1')
+    expect(w.find('[data-test=thread-link]').text()).toBe('Konuşmayı aç')
+  })
+
   it('has no "Mesaj gönder"', async () => {
     const w = await mountDetail(detail({ status: 'ACCEPTED' }))
     expect(w.text()).not.toContain('Mesaj gönder')

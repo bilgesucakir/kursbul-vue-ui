@@ -132,7 +132,8 @@ const dialog = computed(() => {
         <StatusText :kind="statusKind(app.status)" data-test="status" />
         <RouterLink v-if="app.courseId" :to="`/courses/${encodeURIComponent(app.courseId)}`" class="tap" data-test="course-link">{{ t.myApps.viewCourse }}</RouterLink>
       </p>
-      <p v-if="app.courseId" class="line entry"><MessageEntry :course-id="app.courseId" /></p>
+      <p v-if="app.conversationId" class="line entry"><RouterLink :to="`/messages/${encodeURIComponent(app.conversationId)}`" class="btn secondary small" data-test="thread-link">{{ t.chatEntry.openThread }}</RouterLink></p>
+      <p v-else-if="app.courseId" class="line entry"><MessageEntry :course-id="app.courseId" /></p>
     </header>
 
     <PageMessage :kind="notice?.kind ?? 'info'" :message="notice?.text ?? null" />

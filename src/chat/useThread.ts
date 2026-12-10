@@ -4,7 +4,7 @@ import type { ChatMessage } from '@/api/chat'
 import { errorMessage } from '@/i18n'
 import type { ChatBackend } from './backend'
 import { chatErrorMessage, shouldReload } from './errors'
-import { checkBody, firstId, lastId, mergeNewer, mergeOlder } from './helpers'
+import { checkBody, firstId, isStepLine, lastId, mergeNewer, mergeOlder } from './helpers'
 import type { AnyConversation } from './helpers'
 
 export interface ThreadHooks {
@@ -122,7 +122,7 @@ export function useThread(getBackend: () => ChatBackend | null, hooks: ThreadHoo
         if (page.items.length === 0) break
         const before = messages.value.length
         messages.value = mergeNewer(messages.value, page.items)
-        if (page.items.some((m) => !m.own)) fromOther = true
+        if (page.items.some((m) => !m.own && !isStepLine(m))) fromOther = true
         if (!page.hasMore || messages.value.length === before) break
       }
     } catch {
@@ -152,8 +152,9 @@ export function useThread(getBackend: () => ChatBackend | null, hooks: ThreadHoo
         const c = {
           ...conversation.value,
           unreadCount: 0,
+          lastEvent: null,
           lastMessageAt: m.createdAt,
-          lastMessage: { preview: m.body.slice(0, 100), side: m.side, createdAt: m.createdAt },
+          lastMessage: { preview: (m.body ?? '').slice(0, 100), side: m.side, createdAt: m.createdAt },
         } as AnyConversation
         conversation.value = c
         hooks.onChanged(c)

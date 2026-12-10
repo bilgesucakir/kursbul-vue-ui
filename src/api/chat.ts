@@ -10,6 +10,25 @@ const enc = encodeURIComponent
 
 export type ChatSide = 'USER' | 'PROVIDER'
 
+export type ApplicationEventStatus =
+  | 'SUBMITTED' | 'IN_REVIEW' | 'TRYOUT_PENDING' | 'ACCEPTED' | 'REJECTED' | 'WITHDRAWN' | 'LEFT' | 'REMOVED' | 'COURSE_DELETED'
+
+/** A step of an application, shown as a quiet line in the thread. */
+export interface ApplicationEvent {
+  applicationId: string
+  status: ApplicationEventStatus
+  courseId: string | null
+  courseName: string | null
+  tryoutAt: string | null
+  tryoutPlace: string | null
+}
+
+/** The newest item of a conversation when it is a step line (the list shows its short wording). */
+export interface LastEvent {
+  status: ApplicationEventStatus
+  courseName: string | null
+}
+
 export interface LastMessage {
   /** First 100 characters. */
   preview: string
@@ -24,6 +43,8 @@ interface ConversationBase {
   startedBy: ChatSide
   lastMessageAt: string | null
   lastMessage: LastMessage | null
+  /** Set when the newest item is a step line; absent in old answers. */
+  lastEvent?: LastEvent | null
   unreadCount: number
   /** Only whether this side blocked; who blocked is never said. */
   blockedByMe: boolean
@@ -51,7 +72,11 @@ export interface ChatMessage {
   own: boolean
   /** The kurum's name for kurum messages; the account holder's name for user messages in the kurum's view; null on one's own user messages. */
   senderName: string | null
-  body: string
+  /** Null on a step line. */
+  body: string | null
+  /** A missing kind (old answers) is TEXT. */
+  kind?: 'TEXT' | 'APPLICATION_EVENT'
+  event?: ApplicationEvent | null
   courseId: string | null
   createdAt: string
 }

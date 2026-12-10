@@ -221,7 +221,8 @@ function sendRemove(): void {
         <span v-else>{{ app.courseName }}</span>
       </p>
       <p class="line status"><StatusText :kind="statusKind(app.status)" data-test="status" /></p>
-      <p v-if="canMessage && pid" class="line status"><button type="button" class="btn secondary small" data-test="message-open" @click="composing = true">{{ t.chatEntry.message }}</button></p>
+      <p v-if="app.conversationId" class="line status"><RouterLink :to="`/panel/messages/${encodeURIComponent(app.conversationId)}`" class="btn secondary small" data-test="thread-link">{{ t.chatEntry.openThread }}</RouterLink></p>
+      <p v-else-if="canMessage && pid" class="line status"><button type="button" class="btn secondary small" data-test="message-open" @click="composing = true">{{ t.chatEntry.message }}</button></p>
     </header>
 
     <NoticeBar :notice="notice" />

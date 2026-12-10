@@ -1242,6 +1242,7 @@ export const en: Strings = {
   },
   chatEntry: {
     message: 'Send message',
+    openThread: 'Open the conversation',
     signInToMessage: 'Sign in to send a message.',
     verifyToMessage: 'Verify your email address to send a message.',
     dialog: {
@@ -1313,6 +1314,30 @@ export const en: Strings = {
     blockTitle: 'Block this conversation',
     blockText: 'If you block it, the other side cannot write to you. You can unblock it at any time.',
     report: 'Report',
+    step: {
+      user: {
+        SUBMITTED: 'Your application was sent',
+        IN_REVIEW: 'Your application is being reviewed',
+        TRYOUT_PENDING: 'You were invited to a tryout',
+        ACCEPTED: 'Your application was accepted',
+        REJECTED: 'Your application was not accepted',
+        WITHDRAWN: 'You withdrew your application',
+        LEFT: 'You left the course',
+        REMOVED: 'You were removed from the course',
+        COURSE_DELETED: 'The course was removed',
+      } as Record<string, string>,
+      provider: {
+        SUBMITTED: 'Application sent',
+        IN_REVIEW: 'Taken into review',
+        TRYOUT_PENDING: 'Invited to a tryout',
+        ACCEPTED: 'Accepted',
+        REJECTED: 'Not accepted',
+        WITHDRAWN: 'The applicant withdrew',
+        LEFT: 'Left the course',
+        REMOVED: 'Removed from the course',
+        COURSE_DELETED: 'The course was removed',
+      } as Record<string, string>,
+    },
     composer: {
       label: 'Your message',
       placeholder: 'Write your message',

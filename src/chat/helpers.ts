@@ -3,7 +3,7 @@
  * Message bodies only pass through here as values; nothing is logged or stored.
  */
 import { MESSAGE_MAX } from '@/api/chat'
-import type { ChatMessage, ChatSide, ConversationSort, ProviderConversation, UserConversation } from '@/api/chat'
+import type { ApplicationEvent, ChatMessage, ChatSide, ConversationSort, ProviderConversation, UserConversation } from '@/api/chat'
 import { lang, t } from '@/i18n'
 
 export type AnyConversation = UserConversation | ProviderConversation
@@ -89,8 +89,36 @@ export function otherName(c: AnyConversation): string {
   return 'providerName' in c ? c.providerName : `${c.userFirstName} ${c.userLastName}`.trim()
 }
 
-/** The last line of a list row; "Siz: " in front when the viewer's side wrote it. */
+/** A step line of an application (not a text message). A missing kind is TEXT. */
+export const isStepLine = (m: ChatMessage): boolean => m.kind === 'APPLICATION_EVENT' && !!m.event
+
+const stepWords = (status: string, viewer: ChatSide): string => (viewer === 'USER' ? t.chat.step.user : t.chat.step.provider)[status] ?? ''
+
+/** "12 Aralık 17:00" in Istanbul time, in the active language. */
+function tryoutWhen(iso: string): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  return new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: ZONE }).format(d)
+}
+
+/** The wording of a step line as the viewer's side reads it: "Seçmeye çağrıldınız · 12 Aralık 17:00, Kadıköy · Kurs". */
+export function stepText(event: ApplicationEvent, viewer: ChatSide): string {
+  const parts = [stepWords(event.status, viewer)]
+  if (event.status === 'TRYOUT_PENDING' && event.tryoutAt) {
+    const when = tryoutWhen(event.tryoutAt)
+    parts.push(event.tryoutPlace ? `${when}, ${event.tryoutPlace}` : when)
+  }
+  if (event.courseName) parts.push(event.courseName)
+  return parts.filter(Boolean).join(' · ')
+}
+
+/** Where a step line leads: the application page of the viewer's side. */
+export const stepLink = (applicationId: string, viewer: ChatSide): string =>
+  `${viewer === 'USER' ? '/applications' : '/panel/applications'}/${encodeURIComponent(applicationId)}`
+
+/** The last line of a list row; "Siz: " in front when the viewer's side wrote it. A step line shows its short wording. */
 export function previewLine(c: AnyConversation, viewer: ChatSide): string {
+  if (c.lastEvent) return [stepWords(c.lastEvent.status, viewer), c.lastEvent.courseName].filter(Boolean).join(' · ')
   const last = c.lastMessage
   if (!last) return ''
   return last.side === viewer ? `${t.chat.you}${last.preview}` : last.preview

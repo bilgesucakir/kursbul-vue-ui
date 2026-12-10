@@ -140,6 +140,7 @@ function reported(): void {
           v-else-if="conversation"
           :conversation="conversation"
           :messages="messages"
+          :viewer="viewer"
           :has-older="hasOlder"
           :loading-older="loadingOlder"
           @older="thread.older()"
