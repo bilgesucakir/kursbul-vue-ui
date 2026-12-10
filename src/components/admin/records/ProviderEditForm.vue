@@ -2,8 +2,8 @@
 /**
  * Düzenle on the provider page (docs/admin-panel.md 3.4). A compact form for the main fields of the kurum's own form: type, name,
  * about, working hours, activities, ages, contact, social links, staff experience and notes. It reuses the kurum form's state,
- * checks and request builder (src/panel/providerForm.ts) and the working hours picker. Not here: key people, the disability
- * answers, pictures and service areas (the kurum edits those itself).
+ * checks and request builder (src/panel/providerForm.ts) and the working hours picker, plus key people (clubs and schools only)
+ * and the structured disability answers. Not here: pictures and service areas (the kurum edits those itself).
  * Sends `{note, version, changes}` with only the fields that changed. The kurum's team sees the note.
  */
 import { reactive, ref } from 'vue'
@@ -17,7 +17,18 @@ import { adminErrorMessage } from '@/admin/errors'
 import { noteTooLong } from '@/admin/note'
 import { changesOf } from '@/admin/records'
 import { t } from '@/i18n'
-import { formToRequest, LIMITS, PROVIDER_TYPES, providerToForm, SOCIAL_KEYS, validateProvider } from '@/panel/providerForm'
+import {
+  allowsKeyPeople,
+  DISABILITY_APPROACHES,
+  DISABILITY_TYPES,
+  emptyKeyPerson,
+  formToRequest,
+  LIMITS,
+  PROVIDER_TYPES,
+  providerToForm,
+  SOCIAL_KEYS,
+  validateProvider,
+} from '@/panel/providerForm'
 import type { ProviderErrors } from '@/panel/providerForm'
 
 const props = defineProps<{ provider: Provider }>()
@@ -29,6 +40,10 @@ const errors = ref<ProviderErrors>({})
 const noteError = ref<string | null>(null)
 const message = ref<string | null>(null)
 const busy = ref(false)
+
+function toggleType(type: (typeof DISABILITY_TYPES)[number], on: boolean): void {
+  form.disabilityTypes = on ? [...form.disabilityTypes, type] : form.disabilityTypes.filter((x) => x !== type)
+}
 
 async function submit(): Promise<void> {
   if (busy.value) return
@@ -102,7 +117,57 @@ async function submit(): Promise<void> {
       <input :id="f.id" v-model="form.social[k]" type="text" inputmode="url" autocomplete="off" :maxlength="LIMITS.url" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
     </FormField>
 
+    <template v-if="allowsKeyPeople(form.providerType)">
+      <h3 class="sub">{{ t.provider.info.keyPeople }}</h3>
+      <fieldset v-for="(k, i) in form.keyPeople" :key="k.key" class="person" data-test="key-person">
+        <legend>{{ t.provider.info.keyPerson(i + 1) }}</legend>
+        <FormField :label="t.provider.info.keyPersonName" :error="errors[`keyPeople.${i}.name`]" v-slot="f">
+          <input :id="f.id" v-model="k.name" type="text" :maxlength="LIMITS.keyPersonName" data-test="kp-name" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+        </FormField>
+        <FormField :label="t.provider.info.keyPersonTitle" :error="errors[`keyPeople.${i}.title`]" optional v-slot="f">
+          <input :id="f.id" v-model="k.title" type="text" :maxlength="LIMITS.keyPersonTitle" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+        </FormField>
+        <FormField :label="t.provider.info.phone" :error="errors[`keyPeople.${i}.phone`]" optional width="short" v-slot="f">
+          <input :id="f.id" v-model="k.phone" type="tel" autocomplete="off" :maxlength="LIMITS.phone" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+        </FormField>
+        <FormField :label="t.provider.info.email" :error="errors[`keyPeople.${i}.email`]" optional v-slot="f">
+          <input :id="f.id" v-model="k.email" type="email" autocomplete="off" :maxlength="LIMITS.email" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+        </FormField>
+        <button type="button" class="btn quiet small" @click="form.keyPeople.splice(i, 1)">{{ t.provider.info.keyPersonRemove(i + 1) }}</button>
+      </fieldset>
+      <p v-if="errors.keyPeople" class="field-error" role="alert">{{ errors.keyPeople }}</p>
+      <button type="button" class="btn secondary small" data-test="kp-add" :disabled="form.keyPeople.length >= LIMITS.keyPeople" @click="form.keyPeople.push(emptyKeyPerson())">
+        {{ t.provider.info.keyPeopleAdd }}
+      </button>
+    </template>
+
     <h3 class="sub">{{ t.provider.info.disability }}</h3>
+    <FormField :label="t.provider.info.works" optional width="short" v-slot="f">
+      <select :id="f.id" v-model="form.worksWithDisabilities" data-test="edit-works">
+        <option value="">{{ t.provider.choose }}</option>
+        <option value="yes">{{ t.provider.yes }}</option>
+        <option value="no">{{ t.provider.no }}</option>
+      </select>
+    </FormField>
+    <template v-if="form.worksWithDisabilities === 'yes'">
+      <FormField :label="t.provider.info.approach" :error="errors.disabilityApproach" width="short" v-slot="f">
+        <select :id="f.id" v-model="form.disabilityApproach" data-test="edit-approach" :aria-describedby="f.describedby" :aria-invalid="f.invalid">
+          <option value="">{{ t.provider.choose }}</option>
+          <option v-for="a in DISABILITY_APPROACHES" :key="a" :value="a">{{ t.provider.info.approaches[a] }}</option>
+        </select>
+      </FormField>
+      <fieldset class="types" tabindex="-1" :aria-invalid="errors.disabilityTypes ? 'true' : undefined">
+        <legend>{{ t.provider.info.disabilityTypes }}</legend>
+        <label v-for="type in DISABILITY_TYPES" :key="type" class="check">
+          <input type="checkbox" :data-test="`type-${type}`" :checked="form.disabilityTypes.includes(type)" @change="toggleType(type, ($event.target as HTMLInputElement).checked)" />
+          <span>{{ t.provider.info.disabilityTypeLabels[type] }}</span>
+        </label>
+        <p v-if="errors.disabilityTypes" class="field-error" role="alert">{{ errors.disabilityTypes }}</p>
+      </fieldset>
+      <FormField v-if="form.disabilityTypes.includes('OTHER')" :label="t.provider.info.disabilityOther" :error="errors.disabilityOtherText" v-slot="f">
+        <input :id="f.id" v-model="form.disabilityOtherText" type="text" :maxlength="LIMITS.disabilityOther" data-test="edit-other" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+      </FormField>
+    </template>
     <FormField :label="t.provider.info.staffExperience" :error="errors.staffExperienceText" optional v-slot="f">
       <textarea :id="f.id" v-model="form.staffExperienceText" rows="3" :maxlength="LIMITS.staffExperience" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
     </FormField>
@@ -123,5 +188,7 @@ async function submit(): Promise<void> {
 <style scoped>
 .edit { padding: var(--s4); max-width: var(--w-form); margin-top: var(--s3); }
 .sub { font-size: 1rem; color: var(--muted); margin: var(--s4) 0 var(--s2); }
+.person { border: 0; background: var(--sunk); border-radius: var(--radius-card); padding: var(--s3) var(--s4); margin: 0 0 var(--s3); min-width: 0; }
+.types { border: 0; padding: 0; margin: 0 0 var(--s3); min-width: 0; }
 .field-error { color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); margin: var(--s1) 0 var(--s3); }
 </style>

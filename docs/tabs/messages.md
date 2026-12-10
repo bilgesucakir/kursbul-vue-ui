@@ -48,3 +48,7 @@ Empty list: user side "Henüz mesajınız yok. Bir kursun ya da kurumun sayfası
 ## 5. Code
 
 `src/views/messages/MessagesView.vue` (both sides, chosen by the route name `panel…`), `NewMessageView.vue`; `src/components/chat/` (`ConversationList`, `MessageThread`, `MessageComposer`, `ReportDialog`); `src/chat/` (`helpers` merging, day lines, times, body checks; `errors`; `backend` one face for both sides; `useThread`, `useConversationList`, `usePolling`). Strings under `chat` in `src/i18n`. Tests: `src/chat/helpers.test.ts`, `src/views/messages/messages.test.ts`.
+
+## 6. The list follows a sent message (2026-12-10)
+
+When our own message is sent, the list row is updated (last line, time, unread 0) and, with the **NEWEST** sort, moved to the top (`ThreadHooks.onSent` in `useThread`, `patch(id, changes, moveToTop)` in `useConversationList`). With any other sort the row is only updated in place. Blocking and re-reading a thread never move a row. Tests: `messages.test.ts` ("moves the row to the top…", "keeps the row where it is…").

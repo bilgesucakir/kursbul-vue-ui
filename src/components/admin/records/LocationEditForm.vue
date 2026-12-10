@@ -2,9 +2,10 @@
 /**
  * Düzenle for one location of a provider (docs/admin-panel.md 3.4). Name, address, mahalle, "Tam adresi göster", "Ana konum",
  * the five accessibility answers and the other-measures text, with the kurum form's own state and checks (src/panel/locationForm.ts).
- * The pin and the transit stops are not edited here (the pin stays as it is). Sends `{note, version, changes}` with only what changed.
+ * The map pin (set, move or clear; latitude and longitude go together) uses the kurum's own pin picker. Transit stops are a separate
+ * editor (AdminTransitStops.vue). Sends `{note, version, changes}` with only what changed.
  */
-import { reactive, ref } from 'vue'
+import { computed, defineAsyncComponent, h, reactive, ref } from 'vue'
 import { adminApi } from '@/api/admin'
 import type { ProviderLocation } from '@/api/types'
 import NoteField from '@/components/admin/NoteField.vue'
@@ -18,6 +19,12 @@ import { t } from '@/i18n'
 import { ACCESSIBILITY_FEATURES, formToLocationRequest, hasPin, locationToForm, LOCATION_LIMITS, validateLocation } from '@/panel/locationForm'
 import type { LocationErrors } from '@/panel/locationForm'
 
+// The map code is a separate chunk, loaded only when this form opens.
+const MapPicker = defineAsyncComponent({
+  loader: () => import('@/components/map/MapPicker.vue'),
+  errorComponent: { render: () => h('p', { class: 'muted' }, t.provider.locations.mapLoadFailed) },
+})
+
 const props = defineProps<{ providerId: string; location: ProviderLocation }>()
 const emit = defineEmits<{ saved: [location: ProviderLocation]; cancel: [] }>()
 
@@ -27,6 +34,15 @@ const errors = ref<LocationErrors>({})
 const noteError = ref<string | null>(null)
 const message = ref<string | null>(null)
 const busy = ref(false)
+
+const pin = computed({
+  get: () => (hasPin(form) ? { lat: form.latitude as number, lng: form.longitude as number } : null),
+  set: (v) => {
+    form.latitude = v?.lat ?? null
+    form.longitude = v?.lng ?? null
+    if (!v) form.showExactAddress = false
+  },
+})
 
 async function submit(): Promise<void> {
   if (busy.value) return
@@ -70,6 +86,11 @@ async function submit(): Promise<void> {
     <FormField :label="t.provider.locations.address" :error="errors.addressLine" optional v-slot="f">
       <input :id="f.id" v-model="form.addressLine" type="text" :maxlength="LOCATION_LIMITS.address" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
     </FormField>
+    <section class="map-area" aria-labelledby="map-title">
+      <h4 id="map-title" class="sub">{{ t.provider.locations.mapTitle }}</h4>
+      <p class="muted">{{ t.adminRecords.provider.pinHint }}</p>
+      <MapPicker v-model="pin" :center="null" />
+    </section>
     <div class="checks">
       <label class="check"><input v-model="form.showExactAddress" type="checkbox" :disabled="!hasPin(form)" /><span>{{ t.provider.locations.showExact }}</span></label>
       <label class="check"><input v-model="form.primary" type="checkbox" /><span>{{ t.provider.locations.primaryLabel }}</span></label>

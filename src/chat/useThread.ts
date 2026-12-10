@@ -12,6 +12,8 @@ export interface ThreadHooks {
   onRead(conversation: AnyConversation): void
   /** A message of ours was sent or the conversation changed (block): the list row follows. */
   onChanged(conversation: AnyConversation): void
+  /** Our own message was sent: the list row also goes to the top (newest sort only). Optional. */
+  onSent?(conversation: AnyConversation): void
 }
 
 /** The page size of one fetch and the most pages one poll follows. */
@@ -155,6 +157,7 @@ export function useThread(getBackend: () => ChatBackend | null, hooks: ThreadHoo
         } as AnyConversation
         conversation.value = c
         hooks.onChanged(c)
+        hooks.onSent?.(c)
       }
       return true
     } catch (e) {

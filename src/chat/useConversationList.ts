@@ -72,8 +72,11 @@ export function useConversationList(getBackend: () => ChatBackend | null, getSor
   }
 
   /** Changes one row in place (unread 0 after reading, the last line after sending). */
-  function patch(id: string, changes: Partial<AnyConversation>): void {
-    items.value = items.value.map((c) => (c.id === id ? ({ ...c, ...changes } as AnyConversation) : c))
+  function patch(id: string, changes: Partial<AnyConversation>, moveToTop = false): void {
+    const next = items.value.map((c) => (c.id === id ? ({ ...c, ...changes } as AnyConversation) : c))
+    const at = next.findIndex((c) => c.id === id)
+    if (moveToTop && getSort() === 'NEWEST' && at > 0) next.unshift(...next.splice(at, 1))
+    items.value = next
   }
 
   return { items, status, error, loadingMore, hasMore, load, more, refresh, patch }

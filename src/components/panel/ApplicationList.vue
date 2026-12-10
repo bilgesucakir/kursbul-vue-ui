@@ -9,6 +9,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { providerApplicationApi } from '@/api/applications'
 import { courseApi } from '@/api/courses'
 import type { ApplicationSort, CourseSummary, ProviderApplicationSummary } from '@/api/types'
+import ProviderMessageDialog from '@/components/entry/ProviderMessageDialog.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import PagerNav from '@/components/ui/PagerNav.vue'
@@ -105,6 +106,9 @@ function showAll(): void {
 const statusOptionLabel = (s: ProviderStatusFilter): string => (s === 'NEW' ? t.panelApps.statusNew : s === 'ALL' ? t.panelApps.statusAll : statusLabel(s))
 const ageText = (a: ProviderApplicationSummary): string => (a.courseType === 'EDUCATION' && a.applicantGrade !== null ? t.panelApps.gradeValue(a.applicantGrade) : t.panelApps.ageValue(a.applicantAge))
 const empty = computed(() => items.value.length === 0 && state.value === 'ready')
+/** "Mesaj gönder" per row, only while the application is open (same statuses as the application page). */
+const MESSAGE_STATUSES = ['SUBMITTED', 'IN_REVIEW', 'TRYOUT_PENDING', 'ACCEPTED']
+const messaging = ref<string | null>(null)
 const filterId = (n: string): string => `app-filter-${n}`
 </script>
 
@@ -151,6 +155,7 @@ const filterId = (n: string): string => `app-filter-${n}`
             <th v-if="!oneCourse" scope="col">{{ t.panelApps.cols.course }}</th>
             <th scope="col">{{ t.panelApps.cols.status }}</th>
             <th scope="col" class="end">{{ t.panelApps.cols.date }}</th>
+            <th scope="col" class="act"><span class="visually-hidden">{{ t.panelApps.cols.actions }}</span></th>
           </tr>
         </thead>
         <tbody>
@@ -165,11 +170,15 @@ const filterId = (n: string): string => `app-filter-${n}`
               <StatusText :kind="statusKind(a.status)" data-test="row-status" />
             </div></td>
             <td class="end"><time :datetime="a.submittedAt" :title="formatDate(a.submittedAt)">{{ formatRelative(a.submittedAt) }}</time></td>
+            <td class="act">
+              <button v-if="MESSAGE_STATUSES.includes(a.status)" type="button" class="btn quiet small" data-test="row-message" @click="messaging = a.id">{{ t.chatEntry.message }}</button>
+            </td>
           </tr>
         </tbody>
       </table>
     </div>
     <PagerNav :total-pages="totalPages" />
+    <ProviderMessageDialog v-if="messaging" :open="true" :provider-id="providerId" :application-id="messaging" @close="messaging = null" />
   </template>
 </template>
 
@@ -181,5 +190,6 @@ const filterId = (n: string): string => `app-filter-${n}`
 .rows .end { text-align: right; }
 .link { font-weight: var(--fw-label); }
 .course { color: var(--muted); }
+.act { text-align: right; }
 .status { display: flex; flex-wrap: nowrap; gap: var(--s2); }
 </style>

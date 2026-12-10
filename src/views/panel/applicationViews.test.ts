@@ -7,6 +7,8 @@ import { courseApi } from '@/api/courses'
 import { currentProvider } from '@/panel/currentProvider'
 import { applicationCount } from '@/panel/applicationCount'
 import { setLang, t } from '@/i18n'
+import { providerChatApi } from '@/api/chat'
+import ApplicationList from '@/components/panel/ApplicationList.vue'
 import ApplicationsView from './ApplicationsView.vue'
 import ApplicationView from './ApplicationView.vue'
 import { picker } from './pickerTest'
@@ -16,6 +18,7 @@ vi.mock('@/api/applications', () => ({
     list: vi.fn(), listForCourse: vi.fn(), get: vi.fn(), review: vi.fn(), tryoutInvitation: vi.fn(), accept: vi.fn(), reject: vi.fn(), remove: vi.fn(),
   },
 }))
+vi.mock('@/api/chat', async (orig) => ({ ...(await orig<typeof import('@/api/chat')>()), providerChatApi: { startFromApplication: vi.fn() } }))
 vi.mock('@/api/courses', () => ({ courseApi: { list: vi.fn(), get: vi.fn() } }))
 
 setLang('tr')
@@ -67,6 +70,44 @@ async function mountList(path = '/panel/applications') {
   await flushPromises()
   return { w, router }
 }
+
+describe('course tab list: Mesaj gönder per row', () => {
+  async function mountTab() {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/panel/courses/c1/applications', component: page }, { path: '/panel/applications/:id', component: page }, { path: '/panel/messages/:id', component: page }],
+    })
+    await router.push('/panel/courses/c1/applications')
+    await router.isReady()
+    const w = mount(ApplicationList, { props: { providerId: 'p1', courseId: 'c1' }, global: { plugins: [router] }, attachTo: document.body })
+    await flushPromises()
+    return { w, router }
+  }
+
+  it('shows the action only for open statuses', async () => {
+    const statuses = ['SUBMITTED', 'IN_REVIEW', 'TRYOUT_PENDING', 'ACCEPTED', 'REJECTED', 'WITHDRAWN', 'REMOVED']
+    vi.mocked(providerApplicationApi.listForCourse).mockResolvedValue(paged(statuses.map((status, i) => row({ id: 'a' + i, status }))) as never)
+    const { w } = await mountTab()
+    const shown = w.findAll('[data-test=row]').map((r) => r.find('[data-test=row-message]').exists())
+    expect(shown).toEqual([true, true, true, true, false, false, false])
+    expect(w.find('[data-test=row-message]').text()).toBe(t.chatEntry.message)
+    w.unmount()
+  })
+
+  it('opens the dialog for that row, sends, and goes to the thread', async () => {
+    vi.mocked(providerApplicationApi.listForCourse).mockResolvedValue(paged([row({ id: 'a1' }), row({ id: 'a2' })]) as never)
+    vi.mocked(providerChatApi.startFromApplication).mockResolvedValue({ id: 'cv9' } as never)
+    const { w, router } = await mountTab()
+    await w.findAll('[data-test=row-message]')[1]!.trigger('click')
+    await flushPromises()
+    await w.find('[data-test=compose-body]').setValue('Merhaba')
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    expect(providerChatApi.startFromApplication).toHaveBeenCalledWith('p1', 'a2', 'Merhaba')
+    expect(router.currentRoute.value.path).toBe('/panel/messages/cv9')
+    w.unmount()
+  })
+})
 
 describe('panel list of applications', () => {
   it('opens on "Yeni", oldest first', async () => {

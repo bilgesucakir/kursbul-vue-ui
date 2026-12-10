@@ -292,6 +292,34 @@ describe('the composer', () => {
     w.unmount()
   })
 
+  it('moves the row to the top of the list after sending (newest sort), and only updates it for other sorts', async () => {
+    const rows = [uconv({ id: 'cv2', providerName: 'Başka Kulüp' }), uconv({ id: 'cv1' })]
+    vi.mocked(userChatApi.list).mockResolvedValue(paged(rows) as never)
+    vi.mocked(userChatApi.send).mockResolvedValue(message('3', { own: true, side: 'USER', body: 'Selam' }))
+    const { w } = await mountAt('/messages/cv1')
+    const names = () => w.findAll('[data-test=conversation] [data-test=name]').map((n) => n.text())
+    expect(names()).toEqual(['Başka Kulüp', 'Demo Kulüp'])
+    await w.find('[data-test=composer-box]').setValue('Selam')
+    await w.find('[data-test=composer-box]').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect(names()).toEqual(['Demo Kulüp', 'Başka Kulüp'])
+    expect(w.findAll('[data-test=conversation] [data-test=preview]')[0]!.text()).toBe('Siz: Selam')
+    w.unmount()
+  })
+
+  it('keeps the row where it is for the A-Z sort', async () => {
+    session.state.accountType = 'PROVIDER_MANAGER'
+    vi.mocked(providerChatApi.list).mockResolvedValue(paged([pconv({ id: 'cv2', userFirstName: 'Ali' }), pconv({ id: 'cv1' })]) as never)
+    vi.mocked(providerChatApi.send).mockResolvedValue(message('3', { own: true, side: 'PROVIDER', body: 'Selam' }))
+    const { w } = await mountAt('/panel/messages/cv1?sort=NAME_ASC')
+    await w.find('[data-test=composer-box]').setValue('Selam')
+    await w.find('[data-test=composer-box]').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect(w.findAll('[data-test=conversation] [data-test=name]').map((n) => n.text())).toEqual(['Ali Kaya', 'Elif Kaya'])
+    expect(w.findAll('[data-test=conversation] [data-test=preview]')[1]!.text()).toBe('Siz: Selam')
+    w.unmount()
+  })
+
   it('sends with the button, and does not send an empty or too long text', async () => {
     const { w } = await mountAt('/messages/cv1')
     const box = w.find('[data-test=composer-box]')

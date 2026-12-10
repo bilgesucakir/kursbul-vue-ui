@@ -9,13 +9,14 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { adminApi } from '@/api/admin'
-import type { AdminCourseItem, AdminProviderMember, AdminProviderView, PlanSwitch } from '@/api/adminTypes'
+import type { AdminCourseItem, AdminImageItem, AdminProviderMember, AdminProviderView, PlanSwitch } from '@/api/adminTypes'
 import { providerApi } from '@/api/providers'
 import type { Provider, ProviderLocation, ServiceArea } from '@/api/types'
 import AdminActionDialog from '@/components/admin/AdminActionDialog.vue'
 import DataTable from '@/components/admin/DataTable.vue'
 import type { DataColumn } from '@/components/admin/DataTable.vue'
 import NoteField from '@/components/admin/NoteField.vue'
+import AdminTransitStops from '@/components/admin/records/AdminTransitStops.vue'
 import LocationEditForm from '@/components/admin/records/LocationEditForm.vue'
 import ProviderEditForm from '@/components/admin/records/ProviderEditForm.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
@@ -33,6 +34,7 @@ import { hoursSummaryText } from '@/panel/workingHours'
 
 type Action = 'deactivate' | 'activate' | 'delete'
 const COURSE_LIMIT = 50
+const IMAGE_LIMIT = 24
 
 const route = useRoute()
 const router = useRouter()
@@ -51,6 +53,9 @@ const notice = ref<string | null>(null)
 const actionError = ref<string | null>(null)
 const editingProfile = ref(false)
 const editingLocation = ref<string | null>(null)
+const editingStops = ref<string | null>(null)
+const images = ref<AdminImageItem[] | null>(null)
+const imageTotal = ref(0)
 
 usePageTitle(() => view.value?.name || L.value.title)
 
@@ -59,12 +64,13 @@ async function load(quiet = false): Promise<void> {
   loadError.value = null
   const id = providerId.value
   try {
-    const [v, p, l, a, c] = await Promise.allSettled([
+    const [v, p, l, a, c, im] = await Promise.allSettled([
       adminApi.provider(id),
       providerApi.get(id),
       providerApi.locations(id),
       providerApi.serviceAreas(id),
       adminApi.courses({ providerId: id }, 1, COURSE_LIMIT),
+      adminApi.images({ providerId: id }, 1, IMAGE_LIMIT),
     ])
     if (v.status === 'rejected') throw v.reason
     view.value = v.value
@@ -73,6 +79,8 @@ async function load(quiet = false): Promise<void> {
     areas.value = a.status === 'fulfilled' ? a.value : null
     courses.value = c.status === 'fulfilled' ? c.value.items : null
     courseTotal.value = c.status === 'fulfilled' ? c.value.totalElements : 0
+    images.value = im.status === 'fulfilled' ? im.value.items : null
+    imageTotal.value = im.status === 'fulfilled' ? im.value.totalElements : 0
   } catch (e) {
     loadError.value = adminErrorMessage(e)
   } finally {
@@ -164,6 +172,11 @@ async function profileSaved(p: Provider): Promise<void> {
   editingProfile.value = false
   notice.value = L.value.saved
   profile.value = p
+  await load(true)
+}
+async function stopsSaved(): Promise<void> {
+  editingStops.value = null
+  notice.value = L.value.transit.saved
   await load(true)
 }
 async function locationSaved(): Promise<void> {
@@ -323,9 +336,28 @@ async function changePlan(): Promise<void> {
           <dl class="facts">
             <div v-for="[k, v] in locationFacts(l)" :key="k"><dt>{{ k }}</dt><dd class="text">{{ v }}</dd></div>
           </dl>
-          <button type="button" class="btn secondary small" data-test="edit-location" @click="editingLocation = l.id">{{ L.editLocation }}</button>
+          <AdminTransitStops v-if="editingStops === l.id" :provider-id="view.id" :location="l" @saved="stopsSaved" @cancel="editingStops = null" />
+          <div v-else class="btn-row">
+            <button type="button" class="btn secondary small" data-test="edit-location" @click="editingLocation = l.id">{{ L.editLocation }}</button>
+            <button type="button" class="btn secondary small" data-test="edit-stops" @click="editingStops = l.id">{{ L.transit.edit }}</button>
+          </div>
         </template>
       </div>
+    </section>
+
+    <section class="surface block" aria-labelledby="prov-pictures" data-test="pictures">
+      <h2 id="prov-pictures">{{ L.pictures }}</h2>
+      <p class="muted">{{ L.picturesHint }}</p>
+      <p v-if="images === null" class="muted">{{ L.picturesFailed }}</p>
+      <p v-else-if="images.length === 0" class="muted">{{ L.picturesNone }}</p>
+      <ul v-else class="thumbs">
+        <li v-for="im in images" :key="im.id">
+          <img :src="im.image.urls.small" :alt="t.adminCatalog.images.kinds[im.kind] ?? im.kind" loading="lazy" decoding="async" />
+          <span class="muted">{{ t.adminCatalog.images.kinds[im.kind] ?? im.kind }}</span>
+        </li>
+      </ul>
+      <p v-if="imageTotal > IMAGE_LIMIT" class="muted">{{ L.picturesMore(IMAGE_LIMIT) }}</p>
+      <p class="links"><RouterLink :to="{ path: '/admin/images', query: { providerId: view.id } }" data-test="link-images">{{ L.picturesLink }}</RouterLink></p>
     </section>
 
     <section class="surface block" aria-labelledby="prov-courses">
@@ -405,6 +437,9 @@ h2 { margin-top: var(--s6); }
 .pics { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s3); margin-bottom: var(--s3); }
 .logo { width: var(--w-thumb); height: auto; border-radius: var(--radius); }
 .cover { max-width: 100%; width: 24rem; height: auto; border-radius: var(--radius); }
+.thumbs { list-style: none; margin: 0 0 var(--s3); padding: 0; display: flex; flex-wrap: wrap; gap: var(--s3); }
+.thumbs li { display: grid; gap: var(--s1); justify-items: start; }
+.thumbs img { width: var(--w-thumb); height: auto; border-radius: var(--radius); }
 .loc { margin-top: var(--s4); }
 .loc h3 { font-size: 1rem; color: var(--muted); margin: 0 0 var(--s2); }
 .plan { max-width: var(--w-form); }

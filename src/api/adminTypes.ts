@@ -3,7 +3,7 @@
  * Kept apart from types.ts. Whole provider / course / location / account answers reuse the owner's own types.
  * No list item here carries an email, phone or birth date (the API leaves them out); the single account view does.
  */
-import type { Account, Course, CourseStatus, CourseType, ImageResponse, LessonFormat, MembershipState, ProviderRole, ProviderType } from './types'
+import type { Account, Course, CourseStatus, CourseType, ImageResponse, LessonFormat, MembershipState, ProviderRole, ProviderType, TransitStopRequest } from './types'
 
 export type AdminAccountType = 'USER' | 'PROVIDER_MANAGER' | 'ADMIN'
 /** DISABLED is "suspended" (Askıya alındı). */
@@ -334,6 +334,34 @@ export interface AdminCustomBranch {
   type: CourseType
   courseCount: number
   publishedCount: number
+}
+
+/**
+ * POST /admin/custom-branches/promote, three modes: a new branch (`categoryId`, `nameTr`, `nameEn`), a new sub-branch (`parentBranchId`,
+ * names; no `categoryId`), or onto an existing branch (`targetBranchId` only, none of the others).
+ */
+export interface PromoteBranchRequest {
+  type: CourseType
+  /** The typed name as providers wrote it (matches `course.custom_branch_name`). */
+  name: string
+  categoryId?: number
+  parentBranchId?: number
+  targetBranchId?: number
+  nameTr?: string
+  nameEn?: string
+  slug?: string
+  note?: string
+}
+export interface PromoteBranchResult {
+  branchId?: number | null
+  subBranchId?: number | null
+  movedCourses: number
+}
+
+/** PUT .../locations/{id}/transit-stops: the whole new list (the kurum's own TransitStopRequest) plus the note. */
+export interface AdminTransitStopsEdit {
+  note: string
+  stops: TransitStopRequest[]
 }
 
 // ---- Answers of actions

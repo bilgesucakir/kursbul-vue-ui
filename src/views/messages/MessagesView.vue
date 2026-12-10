@@ -60,6 +60,7 @@ const thread = useThread(() => backend.value, {
     void unread.refresh()
   },
   onChanged: (c) => list.patch(c.id, c),
+  onSent: (c) => list.patch(c.id, c, true),
 })
 const { conversation, messages, hasOlder, status, loadError, loadingOlder, sending, busy, actionError } = thread
 
