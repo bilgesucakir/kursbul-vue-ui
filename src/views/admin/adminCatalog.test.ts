@@ -299,13 +299,12 @@ describe('Branşlar', () => {
     expect(w.find('[data-test=uncategorized]').text()).toContain('Yetim branş')
   })
 
-  it('shows the "Diğer" names per type, paged, and says adding to the list is not in the API', async () => {
+  it('shows the "Diğer" names per type, paged, with a Listeye ekle button per name', async () => {
     api.customBranches!.mockResolvedValue(paged([{ name: 'Okçuluk', type: 'SPORTS', courseCount: 5, publishedCount: 4 }], 2))
     const { w } = await mountAt('/admin/branches?view=custom&type=SPORTS&page=2', AdminBranchesView, '/admin/branches')
     expect(api.customBranches).toHaveBeenCalledWith('SPORTS', 2)
     expect(w.find('table').text()).toContain('Okçuluk')
-    expect(w.find('[data-test=not-in-api]').text()).toBe(t.adminCatalog.branches.addNotInApi)
-    expect(w.findAll('button').filter((b) => /ekle/i.test(b.text()))).toHaveLength(0)
+    expect(w.find('[data-test=promote]').text()).toBe(t.adminCatalog.branches.promote.open)
   })
 })
 
@@ -505,5 +504,109 @@ describe('the promotion form', () => {
     expect(w.text().toLowerCase()).not.toContain('indirim')
     expect(w.text().toLowerCase()).not.toContain('discount')
     expect(w.find('input[type=file]').exists()).toBe(false)
+  })
+})
+
+// ---------------------------------------------------------------- Listeye ekle
+describe('Branşlar: Listeye ekle', () => {
+  const tree = () => ({
+    types: ['SPORTS', 'ART', 'MUSIC', 'CRAFTS_HOBBIES', 'EDUCATION'].map((type, i) => ({
+      type,
+      courseCount: 4,
+      publishedCount: 3,
+      categories: i === 0 ? [{ ...node(1, 'Su sporları'), branches: [{ ...node(2, 'Yüzme'), subBranches: [] }] }] : [],
+    })),
+    uncategorized: [],
+  })
+
+  async function open() {
+    api.customBranches!.mockResolvedValue(paged([{ name: 'Okçuluk', type: 'SPORTS', courseCount: 5, publishedCount: 4 }]))
+    api.branches!.mockResolvedValue(tree())
+    const m = await mountAt('/admin/branches?view=custom', AdminBranchesView, '/admin/branches')
+    await m.w.find('[data-test=promote]').trigger('click')
+    await flushPromises()
+    return m
+  }
+  async function fill(w: Awaited<ReturnType<typeof open>>['w'], parent = '') {
+    await w.find('[data-test=promote-category]').setValue('1')
+    if (parent) await w.find('[data-test=promote-parent]').setValue(parent)
+    await w.find('[data-test=promote-form]').trigger('submit')
+    await flushPromises()
+  }
+
+  it('prefills the names, needs a category, and sends nothing before the confirm step', async () => {
+    const { w } = await open()
+    expect((w.find('[data-test=promote-name-tr]').element as HTMLInputElement).value).toBe('Okçuluk')
+    expect((w.find('[data-test=promote-name-en]').element as HTMLInputElement).value).toBe('Okçuluk')
+    await w.find('[data-test=promote-form]').trigger('submit')
+    expect(w.find('dialog').attributes('open')).toBeUndefined()
+    await fill(w)
+    expect(w.find('dialog').attributes('open')).toBeDefined()
+    expect(w.find('dialog').text()).toContain('5 kurs')
+    expect(api.promoteCustomBranch).not.toHaveBeenCalled()
+  })
+
+  it('promotes to a branch, reloads and says how many courses moved', async () => {
+    const { w } = await open()
+    await fill(w)
+    api.promoteCustomBranch!.mockResolvedValue({ branchId: 10, movedCourses: 5 })
+    await w.find('dialog textarea').setValue('sık kullanılan ad')
+    await w.find('dialog .danger.strong').trigger('click')
+    await flushPromises()
+    expect(api.promoteCustomBranch).toHaveBeenCalledWith({
+      type: 'SPORTS', name: 'Okçuluk', categoryId: 1, nameTr: 'Okçuluk', nameEn: 'Okçuluk', note: 'sık kullanılan ad',
+    })
+    expect(w.text()).toContain('5 kurs yeni branşa taşındı.')
+    expect(api.customBranches!.mock.calls.length).toBeGreaterThan(1)
+  })
+
+  it('with a parent branch it is a sub-branch (parentBranchId is sent)', async () => {
+    const { w } = await open()
+    await fill(w, '2')
+    expect(w.find('dialog').text()).toContain(t.adminCatalog.branches.promote.kindSub)
+    api.promoteCustomBranch!.mockResolvedValue({ subBranchId: 11, movedCourses: 5 })
+    await w.find('dialog .danger.strong').trigger('click')
+    await flushPromises()
+    expect(api.promoteCustomBranch).toHaveBeenCalledWith(expect.objectContaining({ parentBranchId: 2 }))
+    expect(api.promoteCustomBranch!.mock.calls[0]![0]).not.toHaveProperty('categoryId')
+  })
+
+  it('sends only targetBranchId when linking to an existing branch', async () => {
+    const { w } = await open()
+    await w.find('[data-test=mode-map]').trigger('click')
+    await w.find('[data-test=promote-form]').trigger('submit')
+    expect(w.find('dialog').attributes('open')).toBeUndefined()
+    await w.find('[data-test=promote-target]').setValue('2')
+    await w.find('[data-test=promote-form]').trigger('submit')
+    await flushPromises()
+    expect(w.find('dialog').text()).toContain('5 kurs')
+    api.promoteCustomBranch!.mockResolvedValue({ branchId: 2, subBranchId: null, movedCourses: 5 })
+    await w.find('dialog .danger.strong').trigger('click')
+    await flushPromises()
+    expect(api.promoteCustomBranch).toHaveBeenCalledWith({ type: 'SPORTS', name: 'Okçuluk', targetBranchId: 2 })
+    expect(w.text()).toContain('5 kurs yeni branşa taşındı.')
+  })
+
+  it('on BRANCH_EXISTS for a branch offers to link onto it instead', async () => {
+    const { w } = await open()
+    await fill(w)
+    api.promoteCustomBranch!.mockRejectedValue(new ApiError(409, 'BRANCH_EXISTS', 'x', null, { existingId: 2, existingKind: 'BRANCH' }))
+    await w.find('dialog .danger.strong').trigger('click')
+    await flushPromises()
+    await w.find('[data-test=switch-map]').trigger('click')
+    expect((w.find('[data-test=promote-target]').element as HTMLSelectElement).value).toBe('2')
+  })
+
+  it('says BRANCH_EXISTS and BRANCH_SLUG_EXISTS in words and keeps the dialog open', async () => {
+    const { w } = await open()
+    await fill(w)
+    api.promoteCustomBranch!.mockRejectedValue(new ApiError(409, 'BRANCH_EXISTS', 'x'))
+    await w.find('dialog .danger.strong').trigger('click')
+    await flushPromises()
+    expect(w.find('dialog').text()).toContain(t.adminCatalog.branches.promote.errors.BRANCH_EXISTS)
+    api.promoteCustomBranch!.mockRejectedValue(new ApiError(409, 'BRANCH_SLUG_EXISTS', 'x'))
+    await w.find('dialog .danger.strong').trigger('click')
+    await flushPromises()
+    expect(w.find('dialog').text()).toContain(t.adminCatalog.branches.promote.errors.BRANCH_SLUG_EXISTS)
   })
 })

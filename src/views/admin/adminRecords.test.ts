@@ -293,6 +293,7 @@ describe('Kurum page', () => {
     prov.locations.mockResolvedValue([])
     prov.serviceAreas.mockResolvedValue([])
     api.courses.mockResolvedValue(paged([courseItem()]))
+    api.images.mockResolvedValue(paged([]))
     return mountAt('/admin/providers/p1', AdminProviderView, '/admin/providers/:id')
   }
 

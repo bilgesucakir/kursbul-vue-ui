@@ -13,6 +13,18 @@ beforeEach(() => {
   mockApi.mockResolvedValue(undefined as never)
 })
 
+describe('transit stops and branch promotion', () => {
+  it('replaces the stops of a location with PUT {note, stops}', async () => {
+    await adminApi.replaceTransitStops('p 1', 'l1', { note: 'n', stops: [] })
+    expect(mockApi).toHaveBeenLastCalledWith(`${B}/providers/p%201/locations/l1/transit-stops`, { method: 'PUT', body: { note: 'n', stops: [] } })
+  })
+
+  it('promotes a custom branch name with POST', async () => {
+    await adminApi.promoteCustomBranch({ type: 'SPORTS', name: 'Okçuluk', targetBranchId: 2 })
+    expect(mockApi).toHaveBeenLastCalledWith(`${B}/custom-branches/promote`, { method: 'POST', body: { type: 'SPORTS', name: 'Okçuluk', targetBranchId: 2 } })
+  })
+})
+
 describe('admin lists', () => {
   it('sends a 0-based page and only the filters that have a value', async () => {
     await adminApi.reports({ status: 'OPEN', targetType: undefined }, 3, 20)

@@ -13,6 +13,8 @@ import { formatDate } from '@/format'
 import { errorMessage, t } from '@/i18n'
 import { currentProvider } from '@/panel/currentProvider'
 import { canManageTeam } from '@/panel/permissions'
+import { PLAN_FEATURES } from '@/panel/planFeatures'
+import type { PlanValue } from '@/panel/planFeatures'
 import { useProviderId } from '@/panel/useProviderId'
 
 const pid = useProviderId()
@@ -77,6 +79,20 @@ const limits = computed<{ label: string; e: Entitlement }[]>(() => {
     return e ? [{ label: r.label, e }] : []
   })
 })
+/** The column to mark: only a running paid plan (the free period and "none" are not one of the two columns). */
+const ownCode = computed(() => {
+  const m = membership.value
+  return m && (m.state === 'ACTIVE' || m.state === 'GRACE') ? m.planCode : ''
+})
+const isFree = computed(() => membership.value?.state === 'FREE_PERIOD')
+function valueText(v: PlanValue): string {
+  const w = t.membership.values
+  if (v === true) return t.membership.yes
+  if (v === false) return t.membership.no
+  if (v === 'onlyOwner') return w.onlyOwner
+  if (v === 'several') return w.several
+  return v.limit === null ? w.unlimited : w.upTo(v.limit)
+}
 const isOwner = computed(() => canManageTeam(currentProvider.role.value))
 </script>
 
@@ -86,7 +102,7 @@ const isOwner = computed(() => canManageTeam(currentProvider.role.value))
   <SkeletonRows v-if="status === 'loading'" :rows="3" />
   <ErrorState v-else-if="status === 'error'" :message="loadError" @retry="load" />
   <template v-else-if="membership">
-    <p v-if="!membership.enforce" class="alert info" data-test="pre-launch">{{ t.provider.membership.preLaunch }}</p>
+    <p v-if="!membership.enforce" class="alert info" data-test="pre-launch">{{ t.membership.preLaunch }}</p>
 
     <div class="surface plan">
     <dl class="facts">
@@ -115,9 +131,33 @@ const isOwner = computed(() => canManageTeam(currentProvider.role.value))
       </ul>
     </section>
 
+    <section class="sec" aria-labelledby="compare-title">
+      <h2 id="compare-title">{{ t.membership.compareTitle }}</h2>
+      <p v-if="isFree" class="muted" data-test="free-note">{{ t.membership.freeNote }}</p>
+      <div class="table-frame compare">
+        <table class="rows" data-test="compare">
+          <caption class="visually-hidden">{{ t.membership.compareLabel }}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{{ t.membership.feature }}</th>
+              <th scope="col" :class="{ own: ownCode === 'STARTER' }">{{ t.provider.membership.planNames.STARTER }}<span v-if="ownCode === 'STARTER'" class="mine"> · {{ t.membership.yourPlan }}</span></th>
+              <th scope="col" :class="{ own: ownCode === 'PRO' }">{{ t.provider.membership.planNames.PRO }}<span v-if="ownCode === 'PRO'" class="mine"> · {{ t.membership.yourPlan }}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="f in PLAN_FEATURES" :key="f.key" data-test="compare-row">
+              <th scope="row" class="feat">{{ t.membership.features[f.key] }}</th>
+              <td :class="{ off: f.starter === false }">{{ valueText(f.starter) }}</td>
+              <td :class="{ off: f.pro === false }">{{ valueText(f.pro) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
     <section class="sec" aria-labelledby="where-title">
-      <h2 id="where-title">{{ t.provider.membership.whereTitle }}</h2>
-      <p>{{ t.provider.membership.whereText }}</p>
+      <h2 id="where-title">{{ t.membership.buyTitle }}</h2>
+      <p data-test="buy-text">{{ t.membership.buyText }}</p>
       <p v-if="!isOwner" class="muted">{{ t.provider.membership.ownerNote }}</p>
     </section>
   </template>
@@ -130,6 +170,10 @@ const isOwner = computed(() => canManageTeam(currentProvider.role.value))
 .facts dt { color: var(--muted); font-size: var(--fs-small); }
 .facts dd { margin: 0; font-size: 1.5rem; font-weight: var(--fw-strong); }
 .sec { margin-top: var(--s5); }
+.compare { max-width: var(--w-text); }
+.feat { font-weight: normal; text-align: left; }
+.off { color: var(--muted); }
+.own, .mine { color: var(--primary-text); }
 .rows { list-style: none; margin: 0 0 var(--s4); padding: var(--s2); max-width: var(--w-form); }
 .row { display: flex; justify-content: space-between; gap: var(--s4); padding: var(--s3); border-radius: var(--radius); }
 .row:hover { background: var(--sunk); }

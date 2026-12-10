@@ -303,7 +303,7 @@ export interface TransitStopRequest {
   stopName: string
   mode: TransitMode
   lineRefs: string[]
-  distanceM: number
+  distanceM: number | null
   wheelchair: Wheelchair
   source: 'MANUAL' | 'OSM'
 }

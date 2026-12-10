@@ -38,6 +38,9 @@ import type {
   AdminProviderFilters,
   AdminProviderItem,
   AdminProviderView,
+  AdminTransitStopsEdit,
+  PromoteBranchRequest,
+  PromoteBranchResult,
   AdminPromotion,
   AdminPromotionRequest,
   PlanSwitch,
@@ -49,7 +52,7 @@ import type {
   TwoFactorEnrolment,
   TwoFactorStatus,
 } from './adminTypes'
-import type { AuthResponse, Course, CourseRequest, LocationRequest, Paged, Provider, ProviderLocation, ProviderRequest } from './types'
+import type { AuthResponse, Course, CourseRequest, LocationRequest, Paged, Provider, ProviderLocation, ProviderRequest, TransitStop } from './types'
 
 const enc = encodeURIComponent
 const BASE = '/api/v1/admin'
@@ -160,6 +163,9 @@ export const adminApi = {
     call(() => api<Provider>(`${BASE}/providers/${enc(providerId)}`, { method: 'PATCH', body: edit })),
   editLocation: (providerId: string, locationId: string, edit: AdminEdit<Partial<LocationRequest>> & { version: number }) =>
     call(() => api<ProviderLocation>(`${BASE}/providers/${enc(providerId)}/locations/${enc(locationId)}`, { method: 'PATCH', body: edit })),
+  /** Replaces the whole list of stops of a location (the admin has no suggestions route). Note required. */
+  replaceTransitStops: (providerId: string, locationId: string, edit: AdminTransitStopsEdit) =>
+    call(() => api<TransitStop[]>(`${BASE}/providers/${enc(providerId)}/locations/${enc(locationId)}/transit-stops`, { method: 'PUT', body: edit })),
   deleteProvider: (providerId: string, note?: string) =>
     call(() => api<AdminDeletionResult>(`${BASE}/providers/${enc(providerId)}`, { method: 'DELETE', body: noteBody(note) })),
   /** Only to fix a problem; the note is required. 409 NO_RUNNING_MEMBERSHIP, PLAN_ALREADY_SET. */
@@ -193,6 +199,10 @@ export const adminApi = {
   branches: () => call(() => api<AdminBranchTree>(`${BASE}/branches`)),
   customBranches: (type?: string, page = 1, size = 50) =>
     call(() => api<Paged<AdminCustomBranch>>(`${BASE}/custom-branches${query({ type, ...paging(page, size) })}`)),
+
+  /** 400 VALIDATION_FAILED / *_TYPE_MISMATCH / INVALID_SLUG, 404 *_NOT_FOUND, 409 BRANCH_SLUG_EXISTS, 409 BRANCH_EXISTS (details existingId, existingKind). Courses of any status move. */
+  promoteCustomBranch: (body: PromoteBranchRequest) =>
+    call(() => api<PromoteBranchResult>(`${BASE}/custom-branches/promote`, { method: 'POST', body })),
 
   // ---- Promotions (doc 28)
   promotions: (status?: PromotionStatus, page = 1, size = 20) =>

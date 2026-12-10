@@ -4,16 +4,18 @@
  *  - the list: the 5 course types, each opening to its categories, branches and sub-branches with how many courses use each
  *    (inactive ones marked);
  *  - "Diğer" names: what providers typed as their own branch name, per type, paged.
- * "Add to the list" is not in the API (doc 23 has no such route), so the page says so and builds no action.
+ * "Listeye ekle" on a "Diğer" name opens PromoteBranchForm (category, optional parent, names, confirm with the course count).
  */
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { adminApi } from '@/api/admin'
 import type { AdminBranchNode, AdminBranchTree, AdminCustomBranch } from '@/api/adminTypes'
 import type { CourseType, Paged } from '@/api/types'
+import PromoteBranchForm from '@/components/admin/PromoteBranchForm.vue'
 import DataTable from '@/components/admin/DataTable.vue'
 import type { DataColumn } from '@/components/admin/DataTable.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
+import PageMessage from '@/components/ui/PageMessage.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import PagerNav from '@/components/ui/PagerNav.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
@@ -77,6 +79,22 @@ async function loadCustom(): Promise<void> {
   }
 }
 
+// ---- "Listeye ekle"
+const promoting = ref<AdminCustomBranch | null>(null)
+const promoteNotice = ref<string | null>(null)
+
+async function startPromote(item: AdminCustomBranch): Promise<void> {
+  promoteNotice.value = null
+  if (!tree.value) await loadTree()
+  if (tree.value) promoting.value = item
+}
+async function promoted(moved: number): Promise<void> {
+  promoting.value = null
+  promoteNotice.value = t.adminCatalog.branches.promote.moved(moved)
+  tree.value = null
+  await Promise.all([loadCustom(), loadTree()])
+}
+
 watch(
   [view, type, page],
   () => {
@@ -100,6 +118,7 @@ const customColumns = computed<DataColumn[]>(() => [
   { key: 'type', label: b.value.cols.type },
   { key: 'courseCount', label: b.value.cols.courses, align: 'end' },
   { key: 'publishedCount', label: b.value.cols.published, align: 'end' },
+  { key: 'actions', label: b.value.promote.open },
 ])
 </script>
 
@@ -169,7 +188,9 @@ const customColumns = computed<DataColumn[]>(() => [
   <template v-else>
     <h2>{{ b.customTitle }}</h2>
     <p class="muted">{{ b.customHint }}</p>
-    <p class="muted" data-test="not-in-api">{{ b.addNotInApi }}</p>
+    <PageMessage kind="success" :message="promoteNotice" />
+    <PageMessage kind="error" :message="promoting ? null : treeError" />
+    <PromoteBranchForm v-if="promoting && tree" :item="promoting" :tree="tree" @done="promoted" @cancel="promoting = null" />
     <form class="field-row filters" role="search" @submit.prevent>
       <div class="form-field">
         <label for="br-type" class="form-field-label">{{ b.type }}</label>
@@ -185,6 +206,9 @@ const customColumns = computed<DataColumn[]>(() => [
       <EmptyState v-if="custom.items.length === 0" :title="b.customEmptyTitle" :text="b.customEmptyText" />
       <DataTable v-else :columns="customColumns" :rows="custom.items" :row-key="(r: AdminCustomBranch) => `${r.type}:${r.name}`" :caption="b.listLabel">
         <template #cell-type="{ row }">{{ t.courses.types[(row as AdminCustomBranch).type] ?? (row as AdminCustomBranch).type }}</template>
+        <template #cell-actions="{ row }">
+          <button type="button" class="btn secondary small" data-test="promote" :aria-label="b.promote.openFor((row as AdminCustomBranch).name)" @click="startPromote(row as AdminCustomBranch)">{{ b.promote.open }}</button>
+        </template>
       </DataTable>
       <PagerNav :total-pages="custom.totalPages" />
     </template>
