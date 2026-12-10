@@ -1,6 +1,6 @@
 # Admin panel (web)
 
-Spec written 2026-12-06 at the owner's request and updated the same day with the owner's answers (section 8); **the foundation is built (UI 10, 2026-12-09), see section 10 for what exists**. It lists every tab, what each shows, every action (including the delete buttons), and which API call each one uses. The calls marked **NEW** below now exist in the API (doc 23 is the truth; only reading conversations per course or provider, A5, and "add a Diğer name to the list" are still not built there).
+Spec written 2026-12-06 at the owner's request and updated the same day with the owner's answers (section 8); **the foundation is built (UI 10, 2026-12-09), see section 10 for what exists**. It lists every tab, what each shows, every action (including the delete buttons), and which API call each one uses. The calls below exist in the API (doc 23 is the truth); only reading conversations per course or provider (A5) is not built, because it waits for the privacy text.
 
 API reference: `kursbul-api/docs/23-api-admin.md` (admin routes), doc 11 (activity log), doc 07 (privacy), doc 27 (membership), doc 25 (images). Design rules: [../DESIGN.md](../DESIGN.md).
 
@@ -27,7 +27,7 @@ API reference: `kursbul-api/docs/23-api-admin.md` (admin routes), doc 11 (activi
 | Görseller | `/admin/images` | newest pictures, for spotting bad uploads |
 | Üyelikler | `/admin/memberships` | plans, free periods, store purchases |
 | Branşlar | `/admin/branches` | every course type (kurs tipi) with its categories, branches and sub-branches, and the names providers typed as "Diğer" |
-| Kampanyalar | `/admin/promotions` | sponsor deals for Kursbul users, entered by the admin (planned, not certain; section 3.11) |
+| Kampanyalar | `/admin/promotions` | sponsor deals for Kursbul users, entered by the admin (built; section 3.11) |
 | Etkinlik kaydı | `/admin/activity` | the whole activity log with filters |
 
 Messages have no tab of their own. The admin reads them **inside a course** (Kurslar › course › Mesajlar) or **inside a provider** (Kurumlar › provider › Mesajlar), and through reports (owner decision 2026-12-06, section 8 A5).
@@ -38,7 +38,7 @@ Messages have no tab of their own. The admin reads them **inside a course** (Kur
 
 ## 3. Tabs in detail
 
-### 3.1 Genel bakış — NEW `GET /admin/overview`
+### 3.1 Genel bakış — `GET /admin/overview`
 Counts only, no names:
 - accounts by type (user / provider manager / admin) and by status (active / suspended);
 - providers (active / inactive / hidden because every manager is suspended);
@@ -65,70 +65,70 @@ Counts only, no names:
 
 ### 3.3 Hesaplar
 - **Find by email:** exact email, `POST /admin/accounts/lookup` (the email goes in the body, never the URL). No partial matches, by design (doc 23 "listing or searching accounts: not by design").
-- **List (A1):** NEW `GET /admin/accounts?type=&status=&q=&page=`, searching by name, showing name, type, status and created date, but no email or phone. Every page view is logged.
+- **List (A1):** `GET /admin/accounts?type=&status=&q=&page=`, searching by name, showing name, type, status and created date, but no email or phone. Every page view is logged.
 - **Account page:** `GET /admin/accounts/{id}` (logged). Shows:
   - name, email, phone, birth date, home place, status, email verified, has a password;
   - linked sign-in methods (Google / Apple), the provider membership with role, and the created date.
-  - NEW: counts of applications, saved courses, conversations and reports made, without their contents.
+  - counts of applications, saved courses, conversations and reports made, without their contents.
 - **Actions:**
-  - **Düzenle** (edit): name, phone, birth date, home place. NEW `PATCH /admin/accounts/{id}` with a note. The email is not edited here: it changes only through the person's own email-change flow (it needs the code sent to the new address).
+  - **Düzenle** (edit): name, phone, birth date, home place. `PATCH /admin/accounts/{id}` with a note. The email is not edited here: it changes only through the person's own email-change flow (it needs the code sent to the new address).
   - **Askıya al** (suspend) / **Yeniden etkinleştir** (reactivate): `POST /admin/accounts/{id}/suspend|reactivate` with a note. Suspending logs the person out everywhere. Admin accounts are protected.
-  - **Hesabı sil** (delete account, red, needs confirmation): NEW `DELETE /admin/accounts/{id}`, with a note.
+  - **Hesabı sil** (delete account, red, needs confirmation): `DELETE /admin/accounts/{id}`, with a note.
     - It runs the same deletion as the person's own "delete account".
     - The API must refuse when the account is the only owner of a provider (delete or hand over the provider first), and must refuse admin accounts.
     - The confirm step names the account and says "Bu işlem geri alınamaz."
   - Link to its activity: Etkinlik kaydı filtered by this account.
 
 ### 3.4 Kurumlar
-- **List:** NEW `GET /admin/providers?q=&active=&visible=&type=&page=`, searching by name. Columns:
+- **List:** `GET /admin/providers?q=&active=&visible=&type=&page=`, searching by name. Columns:
   - name, type, city, active, publicly visible, plan, number of courses, created date.
   - Inactive and hidden providers are included.
 - **Provider page:** `GET /admin/providers/{id}` (logged). Shows:
   - the whole profile, members (name, role, account status; no emails), membership state and plan, and locations with every answer;
-  - NEW: its courses, pictures, applications and reports;
-  - NEW **Mesajlar**: the provider's conversations, grouped by course; opening one shows the whole thread (logged).
+  - its courses, pictures, applications and reports;
+  - **Mesajlar**: the provider's conversations, grouped by course; opening one shows the whole thread (logged).
 - **Actions:**
-  - **Düzenle** (edit) the profile and each location: NEW `PATCH /admin/providers/{id}` and `PATCH /admin/providers/{id}/locations/{locationId}`, with a note.
+  - **Düzenle** (edit) the profile and each location: `PATCH /admin/providers/{id}` and `PATCH /admin/providers/{id}/locations/{locationId}`, with a note.
   - **Yayından kaldır** (deactivate) / **Etkinleştir** (activate): `POST /admin/providers/{id}/deactivate|activate` with a note. The note is shown to the provider's team, so it is written for them.
-  - **Kurumu sil** (delete provider, red, confirmation): NEW `DELETE /admin/providers/{id}` with a note.
+  - **Kurumu sil** (delete provider, red, confirmation): `DELETE /admin/providers/{id}` with a note.
     - It runs the same deletion as the owner's own deletion: locations, courses, pictures (files queued for R2 deletion), invitations and threads.
     - The confirm step lists what goes with it, with counts.
   - Links: its courses, its activity.
 
 ### 3.5 Kurslar
-- **List:** NEW `GET /admin/courses?q=&status=&type=&providerId=&onHold=&page=`. Columns:
+- **List:** `GET /admin/courses?q=&status=&type=&providerId=&onHold=&page=`. Columns:
   - name, provider, type, status, admin hold, accepting applications, publicly visible, updated date.
-- **Course page:** NEW `GET /admin/courses/{id}`, with all fields as the provider sees them, plus the hold note. The public course page works only for published courses, so a draft can't be checked there. Tabs on the page:
+- **Course page:** `GET /admin/courses/{id}`, with all fields as the provider sees them, plus the hold note. The public course page works only for published courses, so a draft can't be checked there. Tabs on the page:
   - **Bilgiler** (all fields and selected options), **Başvurular** (this course's applications), **Üyeler** (accepted members), **Mesajlar** (this course's conversations; opening one shows the whole thread, logged).
 - **Actions:**
-  - **Düzenle** (edit) every field: NEW `PATCH /admin/courses/{id}` with a note.
+  - **Düzenle** (edit) every field: `PATCH /admin/courses/{id}` with a note.
   - This includes the course's **İndirim** (discount: percent or amount, end date), with the same rules as the kurum's own form ([tabs/panel-courses.md](tabs/panel-courses.md) section 3a). İndirim belongs to the course; it is **not** a Kampanya (sponsor promotions, section 3.11), and the two never share a page, a field or a word.
   - **Yayından kaldır** (unpublish + admin hold): `POST /admin/courses/{id}/unpublish` with a note the provider sees.
   - **Askıyı kaldır** (release the hold): `POST /admin/courses/{id}/release-hold`. The provider then publishes again itself.
-  - **Kursu sil** (delete course, red, confirmation): NEW `DELETE /admin/courses/{id}` with a note.
+  - **Kursu sil** (delete course, red, confirmation): `DELETE /admin/courses/{id}` with a note.
     - Doc 16 rules for deleting a course with applications apply.
     - The confirm step says how many applications and members are affected.
 
 ### 3.6 Başvurular
-- **List:** NEW `GET /admin/applications?status=&courseId=&providerId=&type=&from=&to=&page=`, newest first. Columns: date, course, provider, applicant name, status. No email or phone in the list.
-- **Application page:** NEW `GET /admin/applications/{id}` (logged): every answer and the status history.
+- **List:** `GET /admin/applications?status=&courseId=&providerId=&type=&from=&to=&page=`, newest first. Columns: date, course, provider, applicant name, status. No email or phone in the list.
+- **Application page:** `GET /admin/applications/{id}` (logged): every answer and the status history.
   - **Health data** (height, weight, support needs) is never shown here (A6).
 - **Actions:** none that change the decision: accepting or declining is the provider's job. A wrong or abusive application is handled through Şikayetler.
 
 ### 3.7 Görseller
-- **List:** NEW `GET /admin/images?kind=&providerId=&page=`, newest first. Each thumbnail shows its kind (logo, cover, course, venue) and its provider.
+- **List:** `GET /admin/images?kind=&providerId=&page=`, newest first. Each thumbnail shows its kind (logo, cover, course, venue) and its provider.
 - **Action:** **Görseli sil** (delete picture, red, confirmation): `DELETE /admin/images/{id}` with a note. This call exists; the files are queued for deletion from R2.
 
 ### 3.8 Üyelikler
-- **List:** NEW `GET /admin/memberships?state=&plan=&source=&page=`. Columns:
+- **List:** `GET /admin/memberships?state=&plan=&source=&page=`. Columns:
   - provider, plan (Başlangıç / Profesyonel / free period), state, source (App Store / Google Play), expires, auto-renew.
 - Refunds and cancellations happen in App Store Connect / Play Console, not here.
-- **One action (A3):** **Planı değiştir**: switch a provider between Başlangıç and Profesyonel by hand, only to fix a problem (for example a store purchase that did not arrive). NEW `POST /admin/providers/{id}/membership/plan` with the plan and a required note; logged. No other membership actions.
+- **One action (A3):** **Planı değiştir**: switch a provider between Başlangıç and Profesyonel by hand, only to fix a problem (for example a store purchase that did not arrive). `POST /admin/providers/{id}/membership/plan` with the plan and a required note; logged. No other membership actions.
 
 ### 3.9 Branşlar
-- **The whole list:** all 5 course types (Spor, Sanat, Müzik, El İşi & Hobi, Eğitim), each opening into its categories, branches and sub-branches, with how many courses use each. Reads the public reference routes (API doc 14) plus NEW counts in `GET /admin/branches`, including inactive ones.
-- **"Diğer" names:** NEW `GET /admin/custom-branches`. The branch names providers typed (`course.custom_branch_name`), grouped, with how many courses use each name.
-- **Action:** NEW **Listeye ekle** (add to the fixed list): choose the type, category and parent branch, then confirm.
+- **The whole list:** all 5 course types (Spor, Sanat, Müzik, El İşi & Hobi, Eğitim), each opening into its categories, branches and sub-branches, with how many courses use each. Reads the public reference routes (API doc 14) plus counts in `GET /admin/branches`, including inactive ones.
+- **"Diğer" names:** `GET /admin/custom-branches`. The branch names providers typed (`course.custom_branch_name`), grouped, with how many courses use each name.
+- **Action:** **Listeye ekle** (add to the fixed list): choose the type, category and parent branch, then confirm.
   - The courses using that name move to the new branch.
   - Built (UI 10 follow-up): see section 10.
 
@@ -136,10 +136,10 @@ Counts only, no names:
 - `GET /admin/activity` with filters: provider, acting account, subject account, target type, target id, action, kind of actor (manager / user / admin / system), date range. Newest first, with pages.
 - Each row: time, who (role and a link to the account), action as Turkish words (the same wording as the provider history), target with a link, and the details.
 
-### 3.11 Kampanyalar (planned, not certain)
+### 3.11 Kampanyalar
 - **Only the admin enters promotions.** They are sponsor deals (owner's example: a sports brand gives Kursbul users 10% off on its website for a week, with a code). They are **not** tied to kurums or courses; kurums can't create them.
 - **List:** sponsor, title, dates, state (Taslak, Yayında, Bitti), newest first. **Form:** sponsor name, optional logo, title and text (TR and EN), code (optional), sponsor link (https), start and end, order on the page. Actions: Kaydet (draft), Yayınla, Bitir, Sil (drafts only).
-- Users see them on their Kampanyalar page ([tabs/promotions.md](tabs/promotions.md)). API structure: `kursbul-api/docs/28-promotions.md`.
+- Users are meant to see them on a Kampanyalar page ([tabs/promotions.md](tabs/promotions.md)); that user page is planned, not certain, and **not built** (no route yet). API structure: `kursbul-api/docs/28-promotions.md`.
 
 ## 4. Delete buttons: rules for all of them
 
@@ -147,7 +147,7 @@ Counts only, no names:
 2. Always the shared `ConfirmDialog`. The title names the item, the text lists what goes with it, with counts, and "Bu işlem geri alınamaz." follows.
 3. An optional note field in the dialog. It goes to the activity log, and for provider and course actions the provider's team sees it.
 4. After success: back to the list with a message at the top of the page ("… silindi.").
-5. Every delete is an API call that **logs** the action (NEW actions `ADMIN_ACCOUNT_DELETED`, `ADMIN_PROVIDER_DELETED`, `ADMIN_COURSE_DELETED`; `ADMIN_IMAGE_REMOVED` exists).
+5. Every delete is an API call that **logs** the action (actions `ADMIN_ACCOUNT_DELETED`, `ADMIN_PROVIDER_DELETED`, `ADMIN_COURSE_DELETED`; `ADMIN_IMAGE_REMOVED` exists).
 6. Softer actions stay available and come first: suspend before delete, deactivate before delete, unpublish before delete.
 
 ## 5. Data shown and privacy (doc 07)
@@ -161,7 +161,7 @@ Counts only, no names:
 
 - `src/layouts/AdminLayout.vue`, `src/views/admin/*View.vue` (one per tab plus the detail pages), `src/api/admin.ts`, and types in `src/api/types.ts`.
 - Reuses: `ConfirmDialog`, `PageMessage`, `PagerNav`, `StatusText`, `EmptyState`, `ErrorState`, `SkeletonRows`, `FormField`.
-- New shared part: a simple data table (sortable header, one row per item, links in the first column). Add it to DESIGN.md section 8 when built.
+- Shared parts: see DESIGN.md section 8.
 - All strings in `src/i18n` (Turkish uses siz); the admin panel is also translated, like the rest.
 
 ## 7. Tests
@@ -183,9 +183,9 @@ Counts only, no names:
 | A6 | Health data (height, weight, support needs) on the admin's application page? | **No**, never shown to the admin |
 | A7 | Edit by admin? | **Yes**, everything the provider or the person can edit, except the email; with a note, logged, and shown to the provider's team for provider and course edits |
 
-## 9. API work needed first (one API step)
+## 9. API routes this panel uses (all exist; API doc 23 is the truth)
 
-All the NEW routes above, under `/api/v1/admin`, admin only, logged, with tests in the `AdminAccessMatrixTest` style:
+All the routes above, under `/api/v1/admin`, admin only, logged, with tests in the `AdminAccessMatrixTest` style:
 - `GET /admin/overview`
 - `GET /admin/accounts` (A1), plus the counts on the account view
 - `DELETE /admin/accounts/{id}`
@@ -193,7 +193,7 @@ All the NEW routes above, under `/api/v1/admin`, admin only, logged, with tests 
 - `DELETE /admin/providers/{id}`
 - `GET /admin/courses` and `GET /admin/courses/{id}`, with the course's applications, members and conversations
 - `GET /admin/applications` and `GET /admin/applications/{id}`
-- conversations by provider and by course, and one whole thread (after A5's doc and privacy-text change)
+- conversations by provider and by course, and one whole thread (**not built**: waits for A5's doc and privacy-text change)
 - `PATCH` for accounts, providers, locations and courses (A7), with a new activity action `ADMIN_EDITED`
 - `POST /admin/providers/{id}/membership/plan` (A3)
 - `GET /admin/branches` (counts per type, category, branch and sub-branch)

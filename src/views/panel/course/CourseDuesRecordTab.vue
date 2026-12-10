@@ -220,23 +220,27 @@ async function confirmCancel(): Promise<void> {
         </template>
       </dl>
 
-      <section v-if="canWrite && !cancelled" aria-labelledby="dues-correct" class="block surface">
+      <section v-if="canWrite && !cancelled" aria-labelledby="dues-correct" class="block">
         <h3 id="dues-correct">{{ t.dues.record.correctTitle }}</h3>
-        <form class="form" novalidate data-test="correct-form" @submit.prevent="correct">
-          <DuesFields :fields="fields" :prefill="record.prefillAmount" />
-          <button type="submit" class="btn" :disabled="busy !== null" data-test="correct">{{ busy === 'correct' ? t.dues.record.correcting : t.dues.record.correct }}</button>
-        </form>
+        <div class="surface">
+          <form class="form" novalidate data-test="correct-form" @submit.prevent="correct">
+            <DuesFields :fields="fields" :prefill="record.prefillAmount" />
+            <button type="submit" class="btn" :disabled="busy !== null" data-test="correct">{{ busy === 'correct' ? t.dues.record.correcting : t.dues.record.correct }}</button>
+          </form>
+        </div>
       </section>
 
-      <section v-if="canWrite && !cancelled" aria-labelledby="dues-cancel" class="block surface">
+      <section v-if="canWrite && !cancelled" aria-labelledby="dues-cancel" class="block">
         <h3 id="dues-cancel">{{ t.dues.record.cancelTitle }}</h3>
-        <p class="muted">{{ t.dues.record.cancelIntro }}</p>
-        <form class="form" novalidate data-test="cancel-form" @submit.prevent="askCancel">
-          <FormField :label="t.dues.record.reason" :hint="t.dues.record.reasonHint" :error="reasonError" v-slot="f">
-            <textarea :id="f.id" v-model="reason" rows="3" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="reason" />
-          </FormField>
-          <button type="submit" class="btn danger" :disabled="busy !== null" data-test="cancel">{{ t.dues.record.cancelButton }}</button>
-        </form>
+        <div class="surface">
+          <p class="muted">{{ t.dues.record.cancelIntro }}</p>
+          <form class="form" novalidate data-test="cancel-form" @submit.prevent="askCancel">
+            <FormField :label="t.dues.record.reason" :hint="t.dues.record.reasonHint" :error="reasonError" v-slot="f">
+              <textarea :id="f.id" v-model="reason" rows="3" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="reason" />
+            </FormField>
+            <button type="submit" class="btn danger" :disabled="busy !== null" data-test="cancel">{{ t.dues.record.cancelButton }}</button>
+          </form>
+        </div>
       </section>
 
       <ConfirmDialog

@@ -11,7 +11,7 @@ covers what only a person can check: real email, Google and Apple, real devices,
 How to report: the item number, what you did, what you saw, a screenshot if the page looks wrong. Mark each item ✅ / ❌ below
 or in the issue.
 
-Last updated: 2026-12-08 (after UI 7, browser-checked by Claude; section 13 lists what is still for the owner).
+Last updated: 2026-12-10 (sections 14 to 17 added for UI 8, UI 9, UI 10 and Üyelik; the rows 7.37 to 7.47, 8.30 to 8.38 and 9.39 to 9.50 added for the API gaps change; items marked * are for the owner).
 
 ---
 
@@ -153,7 +153,7 @@ Sign in as a kurum owner (and later as staff). Have a published course (with and
 | 7.17 | **Kaydı bitir** on a manual enrolment (empty date, then a past date); an enrolment from an application | The enrolment moves to "Bitti" with its end date; the application enrolment has no end button, only the reason |
 | 7.18 | **Başka bir kursa yaz** (with and without the İndirim tick); try a full course and a course the student's age does not fit | Enrolled with a message; the refusals are said in words |
 | 7.19 | Delete: a manual student, then a student from an application or a join code | The manual one asks (names the student, "Bu işlem geri alınamaz.") and is deleted; the others show the rule and have no delete button |
-| 7.20 | The Aidat, Yoklama and Malzeme parts of a student page | Each says it comes in a next step; nothing else |
+| 7.20 | The Aidat, Yoklama and Malzeme parts of a student page | Aidat shows the payment history, Malzeme what the student holds, Yoklama the attendance (or links to each course’s Yoklama tab); a plan without the feature shows a calm note |
 | 7.21 | Course page → **Üyeler** | The course's students (with links), **Katılım kodu**, **Bekleyen katılımlar**; the tab label shows the number of pending joins |
 | 7.22 | A course without a code: **Kodu oluştur** with no date, then with a date 200 days ahead, then 10 days ahead | The first two are refused under the field; the last shows the code, state "Açık" and the end date |
 | 7.23 | **Kopyala**; paste somewhere | "Kod kopyalandı."; the pasted text is the 8 characters |
@@ -170,6 +170,17 @@ Sign in as a kurum owner (and later as staff). Have a published course (with and
 | 7.34 | Keyboard only: the search form, the add form (course tick, date), **Kabul et** form, the reject and renew dialogs | Every control reachable, visible focus, Esc closes a dialog and returns focus |
 | 7.35 | English: all of the above | No "Kurum" or Turkish leftovers; roles read Provider manager / Provider staff |
 | 7.36 | Dark and light mode on the list and the student page | Text readable; the code is easy to read |
+| 7.37 * | **Kurslar** with a published course that has new applications and a pending join, and one course Kursbul put on hold (admin panel) | The row shows "N yeni" (links to the course's Başvurular tab) and "N katılım isteği" (links to Üyeler); the held course shows the pill "Kursbul tarafından durduruldu" with the note under it. A course with neither shows nothing extra |
+| 7.38 * | **Kurslar** tab numbers (Tümü, Yayında, Taslak, Arşivde); open the Network tab | The numbers are right and come from one `courses/counts` request, not one list request per status |
+| 7.39 * | A course page: the **Üyeler** tab number | It shows the pending joins of this course only; accept or reject one and the number goes down |
+| 7.40 * | **Öğrenciler**: the numbers on Tümü, Aktif, Pasif; then search a name, pick a course or a source | The numbers follow the search, the course and the source (not the tab you are on); clearing the filters brings the full numbers back |
+| 7.41 * | **Öğrenci ekle** with two courses: the first from today, the second with a start date next month and (if it has an İndirim) the discount tick; **Kaydet**; open the Network tab | One `POST /students` with `courses`; the student page shows both courses with their own start date and the kept price |
+| 7.42 * | Add a student with a course that refuses (a full course, or a child outside the age band) | A message under the courses; **no student is created** (all or nothing); the typed fields are still there |
+| 7.43 * | A student page: the line under **Kişisel ücret** ("Kursun ücreti: 1.200 TL / ay"); a student in a course that became free | The price shows without a delay; "Kurs ücretsiz" for the free course |
+| 7.44 * | A course with a pending join: **Üyeler** → the line "En geç ... tarihine kadar yanıtlayın" | The date is the day the API gives (30 days after the request); no date is invented when the API gives none |
+| 7.45 * | **Öğrenciler** → **Yoklamayı Excel'e aktar**: no tick, then tick; all courses, then one course | Without the tick nothing downloads and the tick is asked for; with it a `kursbul-yoklama...xlsx` file comes with a Course column; one course narrows it; the token is not in the address (Network tab) |
+| 7.46 * | Phone (375 px) and English: the new rows of the course list, the student list header and the export form | No sideways scrolling; no "Kurum"; the words "new", "join requests" read well |
+| 7.47 * | Keyboard only: the export button, the course select, the tick, the course-list links | Everything reachable; the focus is visible |
 
 ## 8. Yoklama (UI 12b)
 
@@ -206,6 +217,15 @@ Sign in as a kurum owner (and later as staff). Have a published course with a we
 | 8.27 | Keyboard only: the date and time, a lesson button, the ticks (Space), the note, **Kaydet**, **Sil** with the dialog, the Excel form | Every control reachable in a sensible order, visible focus, Esc closes the dialog and returns focus; a screen reader announces the count when it changes |
 | 8.28 | Dark and light mode on the list, the tick list and the Excel form | Text readable; the pressed lesson button, the notes and the messages are clear |
 | 8.29 | English: all of the above | No "Kurum" and no Turkish leftovers; "Present" and "Absent" counts; the file stays Turkish |
+| 8.30 * | A student page → **Yoklama** (a student who has been in a few yoklamas in two courses) | The summary shows the number of lessons, Geldi and Gelmedi (Geldi + Gelmedi = lessons); the list shows the newest first with the date and time, the course, a pill and the note; each row opens that yoklama |
+| 8.31 * | The same section: choose a course, then a date range, **Filtrele**; **Filtreleri temizle** | The summary and the list follow (the summary counts everything that matches, not only the page); more than 10 marks give **Önceki** / **Sonraki**, and the aidat history above keeps its own page |
+| 8.32 * | A student with no yoklama; a passive student with old yoklamas | The first says "Bu öğrenci için kayıtlı yoklama yok."; the passive one still shows the history |
+| 8.33 * | A course's **Yoklama** tab: pick a student, **Filtrele** | The address holds `?student=`; only the yoklamas with that student are listed, each with Geldi / Gelmedi, and the line of numbers shows; **Filtreleri temizle** removes it |
+| 8.34 * | **Yoklama al** at a time that already has a yoklama | The message under the time field, and the link **Aynı saatteki yoklamayı aç** opens exactly that yoklama (also when the day has more than 100 yoklamas, or when you move an open yoklama onto another one's time) |
+| 8.35 * | Open a yoklama, tick a student as present and write a note ("15 dakika geç"), **Kaydet**, reload | The note stays; edit it and save again: the new text stays. A note over 500 characters is refused under the field, also on a present student |
+| 8.36 * | The student page after 8.35 | The note shows on that mark |
+| 8.37 * | The English page of 8.30 to 8.35 | No "Kurum"; "Came" and "Missed"; no Turkish leftovers |
+| 8.38 * | Phone (375 px) and keyboard: the student Yoklama section and the student select | No sideways scrolling; everything reachable |
 
 ## 9. Aidat (UI 12c)
 
@@ -251,6 +271,18 @@ Sign in as a kurum owner (and later as staff). Have, if you can, one published c
 | 9.36 | Keyboard only: the picker, **Ödendi** and its form, a checkbox (Space), the bulk button, **Düzelt**, **İptal et** with the dialog, the Excel form | Every control reachable in a sensible order, visible focus, Esc closes the dialog and returns focus; a screen reader says the period, the status words and the "farklı tutar" mark |
 | 9.37 | Dark and light mode on the tab, the forms, the record and the table | Text readable; the grey cancelled rows, the "farklı tutar" mark and the messages are clear |
 | 9.38 | English: all of the above | No "Kurum" and no Turkish leftovers; "Paid", "No record", "Cancelled"; the file stays Turkish; the word "receipt" or "invoice" appears nowhere |
+| 9.39 * | The **Aidat** tab of a course that became free (price removed after it had records) | The note "Bu kurs ücretsiz" and the old records, newest first (cancelled ones grey); no **Ödendi**, no checkboxes, no period picker; no error message |
+| 9.40 * | The Aidat tab of a course that was always free | The note and "Bu kurs için kayıtlı aidat yok." |
+| 9.41 * | A **Dönemlik** course: **Birkaç dönem** with two terms; name the first "Güz dönemi", leave the second empty; **Kaydet** | Two records; the first shows "Güz dönemi", the second only its date |
+| 9.42 * | The same with no name | Both records are saved with dates only (no error) |
+| 9.43 * | A **Aylık** course: **Birkaç dönem** | No name fields are offered |
+| 9.44 * | **Aidat** menu page with records in two courses | A table "Kurslara göre" lists each course, its count and total; the figures add up to the "Genel toplam"; a course name opens its Aidat tab. With a course filter chosen the table is not shown |
+| 9.45 * | **Aidat** menu page → **Ödeme durumu** | One row per active student of a course with aidat: name, course, "Şu güne kadar ödendi" and **Gecikti** or **Ödendi**; a student paid in advance shows a later date and **Gecikti** if this month is not recorded; a per-term course shows "–" and the note about it |
+| 9.46 * | Tick **Yalnızca gecikenler**, then pick a course | Only students with no record for this period; the address holds `?overdue=1&statusCourse=`; reload and back keep them; the totals above do not reload |
+| 9.47 * | Record the missing month for an overdue student, come back | The student is no longer listed as overdue; "Geciken öğrenci yok." when nobody is |
+| 9.48 * | A passive student and a student whose enrolment ended | Not listed |
+| 9.49 * | The wording of the whole **Ödeme durumu** block | Plain "siz" Turkish; it says Kursbul takes no payment; nothing reads like a debt, a fee or a reminder |
+| 9.50 * | English, phone (375 px), dark mode of 9.39 to 9.49 | No "Kurum"; "Overdue", "Paid until"; tables do not break the page |
 
 ## 10. Malzeme (UI 12d)
 
@@ -307,7 +339,7 @@ Sign in as a normal user (not a kurum account). The list needs the reference bra
 
 ## 12. Kurs ara, kurs sayfası, kaydettiklerim (UI 6)
 
-Built 2026-12-08, not yet checked in a browser. Needs the API with some published courses (a few with a discount, one online, one with an exact address) and, for the map, `VITE_MAP_PMTILES_URL` set to the basemap file. Test once signed out, once as a normal user (verified), once as an unverified user and once as a kurum manager.
+Built and browser-checked by Claude 2026-12-08; for the owner: you need the API with some published courses (a few with a discount, one online, one with an exact address) and internet access for the map (OpenFreeMap, no setup). Test once signed out, once as a normal user (verified), once as an unverified user and once as a kurum manager.
 
 | # | Test | Expected |
 |---|---|---|
@@ -324,7 +356,7 @@ Built 2026-12-08, not yet checked in a browser. Needs the API with some publishe
 | 12.11 | Switch to **Harita** with the basemap set | Pins appear; panning or zooming loads the new area; the list under the map shows the same courses as links; a note says courses without an address and online courses are in the list |
 | 12.12 | Zoom far out on the map | No request is sent; the page says to choose a place or zoom in; no error code |
 | 12.13 | Tick **Çevrimiçi** on the map | A note says online courses are not on the map |
-| 12.14 | Open the map with `VITE_MAP_PMTILES_URL` empty | A calm note instead of the map, a link to the list, the attribution, the hidden-address line; no request to the map endpoint |
+| 12.14 | Open the map with the network to `tiles.openfreemap.org` blocked (dev tools) | A calm note instead of the map, a link to the list, the attribution, the hidden-address line |
 | 12.15 | Map with the keyboard only | Zoom buttons reachable; every pin is a button; Enter opens the box; Escape closes it; the course links under the map work |
 | 12.16 | Click a pin | A small box with course name, provider and price; the link opens the course page |
 | 12.17 | Reload the map page after panning | The map starts at the chosen place, not at where you panned (the address holds only the filters) |
@@ -383,7 +415,7 @@ Built and browser-checked by Claude 2026-12-08 (local API, the demo Kız Voleybo
 | 13.22 | Open an application, press **Başvuruyu geri çek** | A question first; after confirming the status reads Geri çekildi and the button is gone |
 | 13.23 | Open an accepted application, press **Kurstan ayrıl** | A question first; after confirming the status reads Ayrıldı |
 | 13.24 | Press **Sağlık bilgisi onayını geri çek** | A question first; the health block disappears and the application stays |
-| 13.25 | Look for "Mesaj gönder" | It is not there (comes with messages) |
+| 13.25 | Open an application (both sides) | **Konuşmayı aç** opens the conversation with the kurum (see 15.3) |
 | 13.26 | As a manager (OWNER) open **Başvurular** | The default is **Yeni**, oldest first; the filters and the sort are in the address; the menu number matches the unseen count |
 | 13.27 | Open a new application, go back | The "Yeni" word is gone from that row and the menu number is one lower; the status did not change |
 | 13.28 | Sign in as STAFF of the same kurum | The same list and the same actions as the OWNER |
@@ -400,8 +432,58 @@ Built and browser-checked by Claude 2026-12-08 (local API, the demo Kız Voleybo
 | 13.39 | Keyboard only | The whole form can be filled and sent; after an error the first wrong field has focus; the dialogs trap focus and Esc closes them |
 | 13.40 | Application storage and the network tab | Nothing about applications in local or session storage; no name, date or health value in any address |
 
+## 14. Kurs alanı, Kurslarım, bildirimler (UI 8)
+
+Browser-checked by Claude 2026-12-09 (kurum side) and 2026-12-10 (member side: davet kodu, Kurslarım, read marks, notifications). Still for the owner: phone, English, keyboard, and a second kurum manager.
+
+| # | Test | Expected |
+|---|---|---|
+| 14.1 | As a kurum, open a course › **Kurs alanı**, add a duyuru, pin it | It shows first for members; the pin can be removed |
+| 14.2 | Add an etkinlik with a date and place | Members see it with the Turkish clock time; past events move down |
+| 14.3 | As a user, **Davet kodu ile katıl** with a course's code | A "waiting for the kurum" state; after the kurum accepts, the course is in **Kurslarım** |
+| 14.4 | Open the course space as a member, read a duyuru | The kurum sees the read count go up (for example 0/1 → 1/1) |
+| 14.5 | The bell / **Bildirimler** after a new duyuru | A new item with a link to the course space; opening it clears the count |
+| 14.6 | Close or expire a davet kodu, then try it | A clear message; no join |
+| 14.7 | Phone (375 px), English, keyboard | As in 13.37 to 13.39 |
+
+## 15. Mesajlar and application steps (UI 9)
+
+Browser-checked by Claude 2026-12-10: send, poll, read marks, the unread badge, step lines (gönderildi, incelemeye alındı, geri çektiniz), "Konuşmayı aç" on both application pages. Still for the owner: everything below marked with *.
+
+| # | Test | Expected |
+|---|---|---|
+| 15.1 | As a user, **Mesaj gönder** from a course or kurum page, then reply as the kurum in another browser | Both see the messages without reloading (within a few seconds); the unread badge goes up and clears on opening |
+| 15.2 | Long message, line breaks, a link-looking text | Wraps inside the bubble; shown as plain text; the time sits at the bubble's right edge |
+| 15.3 | Apply to a course of a kurum you already wrote to | The same conversation gets a quiet centred line "Başvurunuz gönderildi · <kurs>"; no unread count, no notice |
+| 15.4 * | As the kurum: Seçmeye çağır, Kabul et, Kabul etme | A line for each step on both sides; the seçme line has the time and place; the conversation moves to the top of the list |
+| 15.5 | Click a step line | It opens that application (the user's or the kurum's page) |
+| 15.6 * | **Şikayet et** on a kurum message (user side) | A reason form; after sending, a calm confirmation; the message stays |
+| 15.7 * | **Engelle** the kurum, then try to write | Writing is closed with a message; the kurum is in Hesap › Engellenen kurumlar; unblocking opens it again |
+| 15.8 * | Phone (375 px), English, keyboard | List and thread fit; on a phone the thread opens on its own page; English never says "Kurum" |
+
+## 16. Kurum genel bakış, istatistikler, admin (UI 10)
+
+Browser-checked read-only by Claude 2026-12-10. Admin actions were not clicked on real data.
+
+| # | Test | Expected |
+|---|---|---|
+| 16.1 | Kurum **Genel bakış** `/panel` | What is waiting, in words, one link per line (new applications, pending joins, messages); each link opens the right list |
+| 16.2 | **İstatistikler** | Numbers match the lists; empty periods say so in words |
+| 16.3 * | Admin: sign in with 2FA, open a kurum, a user, a report | Lists load; search and filters work; **Tüm filtreleri temizle** resets them |
+| 16.4 * | Admin: suspend and restore a test account; delete a test item | A question first; the result shows at the top; nothing happens to other records |
+| 16.5 * | Admin: transit stops and **Listeye ekle** (promote a "Diğer" branch name) | Saved; the new branch appears in the kurum branch picker |
+
+## 17. Üyelik (membership)
+
+Not browser-checked by Claude as a kurum.
+
+| # | Test | Expected |
+|---|---|---|
+| 17.1 * | As a kurum owner open **Üyelik** | Current plan (Varsayılan / Başlangıç / Profesyonel) and the comparison of the plans; buying says it is done in the app |
+| 17.2 * | A plan-gated page (Yoklama, Aidat, Malzeme) on a plan without it | A calm note with a link to Üyelik; no broken page |
+
 ## Not testable yet
 
 - The map on Konumlar (waits for the basemap file on our storage).
-- Messages and reviews (UI 9), the admin pages (UI 10).
+- Reviews (UI 9; the API part is postponed).
 - Buying a membership (only in the iOS / Android app).

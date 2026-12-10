@@ -1,6 +1,6 @@
 # kursbul-vue-ui
 
-Web client of **Kursbul**, a Turkish platform where families and students find and apply to courses (sports, art, music, crafts & hobbies, education), and course providers publish their courses and manage applications. The web app is mainly for providers; users can use it too. The UI is Turkish.
+Web client of **Kursbul**, a Turkish platform where families and students find and apply to courses (sports, art, music, crafts & hobbies, education), and course providers publish their courses and manage applications. The web app is mainly for providers; users can use it too. The UI is Turkish, with an English translation.
 
 The API lives in [kursbul-api](https://github.com/bilgesucakir/kursbul-api). Start with [docs/STATUS.md](docs/STATUS.md) to see where the project stands, and [CLAUDE.md](CLAUDE.md) for the working rules.
 
@@ -27,7 +27,6 @@ The API is started from its own repo with the `local` profile (it listens on `lo
 | `VITE_GOOGLE_CLIENT_ID` | Google OAuth web client id. Empty = Google button hidden |
 | `VITE_APPLE_CLIENT_ID` | Apple Services ID, e.g. `com.kursbul.web` |
 | `VITE_APPLE_REDIRECT_URI` | Redirect URI registered at Apple |
-| `VITE_MAP_PMTILES_URL` | Address of the PMTiles basemap file (OpenStreetMap, Protomaps) on our own storage. Empty = no map yet: the location form shows the pin's coordinates as text with a note |
 
 ## Scripts
 

@@ -179,160 +179,172 @@ async function onChildNotice(kind: 'success' | 'error', text: string): Promise<v
     </div>
 
     <form id="provider-form" ref="formEl" class="provider-form" novalidate @submit.prevent="submit">
-      <section class="surface" aria-labelledby="sec-basics">
+      <section aria-labelledby="sec-basics">
         <h2 id="sec-basics">{{ t.provider.info.basics }}</h2>
-        <FormField :label="t.provider.info.type" width="short" v-slot="f">
-          <select :id="f.id" v-model="form.providerType">
-            <option v-for="type in PROVIDER_TYPES" :key="type" :value="type">{{ t.provider.types[type] }}</option>
-          </select>
-        </FormField>
-        <FormField :label="t.provider.info.name" :error="errors.name" v-slot="f">
-          <input :id="f.id" v-model="form.name" type="text" required :maxlength="LIMITS.name" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-        </FormField>
-        <FormField :label="t.provider.info.description" :error="errors.description" optional v-slot="f">
-          <textarea :id="f.id" v-model="form.description" rows="4" :maxlength="LIMITS.description" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-        </FormField>
-        <WorkingHoursPicker :hours="form.hours" :errors="errors" :saved="provider.workingHours !== null" />
-        <FormField :label="t.provider.info.workingHoursNote" :error="errors.workingHoursText" optional v-slot="f">
-          <input :id="f.id" v-model="form.workingHoursText" type="text" :maxlength="LIMITS.workingHours" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-        </FormField>
-        <FormField :label="t.provider.info.activities" :error="errors.activitiesText" optional v-slot="f">
-          <textarea :id="f.id" v-model="form.activitiesText" rows="2" :maxlength="LIMITS.activities" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-        </FormField>
-        <div class="field-row ages">
-          <FormField :label="t.provider.info.ageMin" :error="errors.ageMin" optional width="num" v-slot="f">
-            <input :id="f.id" v-model="form.ageMin" type="text" inputmode="numeric" maxlength="3" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-          </FormField>
-          <FormField :label="t.provider.info.ageMax" :error="errors.ageMax" optional width="num" v-slot="f">
-            <input :id="f.id" v-model="form.ageMax" type="text" inputmode="numeric" maxlength="3" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-          </FormField>
-        </div>
-        <FormField v-if="form.providerType === 'CLUB'" :label="t.provider.info.athletes" :error="errors.activeAthleteCount" optional width="short" v-slot="f">
-          <input :id="f.id" v-model="form.activeAthleteCount" type="text" inputmode="numeric" maxlength="7" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-        </FormField>
-      </section>
-
-      <section class="surface" aria-labelledby="sec-images">
-        <h2 id="sec-images">{{ t.provider.info.images }}</h2>
-        <p class="muted">{{ t.provider.info.imageNote }}</p>
-        <h3 class="img-title">{{ t.provider.info.logo }}</h3>
-        <ImageUpload
-          :what="t.provider.info.logo"
-          :image="provider.logo"
-          :alt="t.provider.info.imageAlt(t.provider.info.logo, provider.name)"
-          :busy="imageBusy === 'logo'"
-          size="small"
-          @pick="upload('logo', $event)"
-          @remove="removeImage('logo')"
-          @invalid="onChildNotice('error', $event)"
-        />
-        <h3 class="img-title">{{ t.provider.info.cover }}</h3>
-        <ImageUpload
-          :what="t.provider.info.cover"
-          :image="provider.cover"
-          :alt="t.provider.info.imageAlt(t.provider.info.cover, provider.name)"
-          :busy="imageBusy === 'cover'"
-          size="medium"
-          @pick="upload('cover', $event)"
-          @remove="removeImage('cover')"
-          @invalid="onChildNotice('error', $event)"
-        />
-      </section>
-
-      <section class="surface" aria-labelledby="sec-contact">
-        <h2 id="sec-contact">{{ t.provider.info.contact }}</h2>
-        <p class="alert info">{{ t.provider.info.contactPublic }}</p>
-        <FormField :label="t.provider.info.phone" :error="errors.phone" width="short" v-slot="f">
-          <input :id="f.id" v-model="form.phone" type="tel" autocomplete="off" :maxlength="LIMITS.phone" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-        </FormField>
-        <FormField :label="t.provider.info.email" :error="errors.email" v-slot="f">
-          <input :id="f.id" v-model="form.email" type="email" autocomplete="off" :maxlength="LIMITS.email" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-        </FormField>
-        <FormField :label="t.provider.info.website" :error="errors.website" optional v-slot="f">
-          <input :id="f.id" v-model="form.website" type="text" inputmode="url" autocomplete="off" :maxlength="LIMITS.url" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-        </FormField>
-        <h3 class="img-title">{{ t.provider.info.social }}</h3>
-        <FormField v-for="k in SOCIAL_KEYS" :key="k" :label="t.provider.info.socialKeys[k] ?? k" :error="errors[`social.${k}`]" optional v-slot="f">
-          <input :id="f.id" v-model="form.social[k]" type="text" inputmode="url" autocomplete="off" :maxlength="LIMITS.url" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-        </FormField>
-      </section>
-
-      <section v-if="showKeyPeople" class="surface" aria-labelledby="sec-people">
-        <h2 id="sec-people">{{ t.provider.info.keyPeople }}</h2>
-        <p class="muted">{{ t.provider.info.keyPeopleIntro }}</p>
-        <fieldset v-for="(k, i) in form.keyPeople" :key="k.key" class="person">
-          <legend>{{ t.provider.info.keyPerson(i + 1) }}</legend>
-          <FormField :label="t.provider.info.keyPersonName" :error="errors[`keyPeople.${i}.name`]" v-slot="f">
-            <input :id="f.id" v-model="k.name" type="text" :maxlength="LIMITS.keyPersonName" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-          </FormField>
-          <FormField :label="t.provider.info.keyPersonTitle" :error="errors[`keyPeople.${i}.title`]" optional v-slot="f">
-            <input :id="f.id" v-model="k.title" type="text" :maxlength="LIMITS.keyPersonTitle" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-          </FormField>
-          <FormField :label="t.provider.info.phone" :error="errors[`keyPeople.${i}.phone`]" optional width="short" v-slot="f">
-            <input :id="f.id" v-model="k.phone" type="tel" autocomplete="off" :maxlength="LIMITS.phone" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-          </FormField>
-          <FormField :label="t.provider.info.email" :error="errors[`keyPeople.${i}.email`]" optional v-slot="f">
-            <input :id="f.id" v-model="k.email" type="email" autocomplete="off" :maxlength="LIMITS.email" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-          </FormField>
-          <button type="button" class="btn quiet small" @click="form.keyPeople.splice(i, 1)">{{ t.provider.info.keyPersonRemove(i + 1) }}</button>
-        </fieldset>
-        <p v-if="errors.keyPeople" class="field-error" role="alert">{{ errors.keyPeople }}</p>
-        <button type="button" class="btn secondary" :disabled="form.keyPeople.length >= LIMITS.keyPeople" @click="form.keyPeople.push(emptyKeyPerson())">
-          {{ t.provider.info.keyPeopleAdd }}
-        </button>
-      </section>
-
-      <section class="surface" aria-labelledby="sec-disability">
-        <h2 id="sec-disability">{{ t.provider.info.disability }}</h2>
-        <FormField :label="t.provider.info.works" optional width="short" v-slot="f">
-          <select :id="f.id" v-model="form.worksWithDisabilities">
-            <option value="">{{ t.provider.choose }}</option>
-            <option value="yes">{{ t.provider.yes }}</option>
-            <option value="no">{{ t.provider.no }}</option>
-          </select>
-        </FormField>
-        <template v-if="form.worksWithDisabilities === 'yes'">
-          <FormField :label="t.provider.info.approach" :error="errors.disabilityApproach" width="short" v-slot="f">
-            <select :id="f.id" v-model="form.disabilityApproach" :aria-describedby="f.describedby" :aria-invalid="f.invalid">
-              <option value="">{{ t.provider.choose }}</option>
-              <option v-for="a in DISABILITY_APPROACHES" :key="a" :value="a">{{ t.provider.info.approaches[a] }}</option>
+        <div class="surface">
+          <FormField :label="t.provider.info.type" width="short" v-slot="f">
+            <select :id="f.id" v-model="form.providerType">
+              <option v-for="type in PROVIDER_TYPES" :key="type" :value="type">{{ t.provider.types[type] }}</option>
             </select>
           </FormField>
-          <fieldset
-            class="types"
-            tabindex="-1"
-            :aria-describedby="errors.disabilityTypes ? 'dis-types-err' : undefined"
-            :aria-invalid="errors.disabilityTypes ? 'true' : undefined"
-          >
-            <legend>{{ t.provider.info.disabilityTypes }}</legend>
-            <label v-for="type in DISABILITY_TYPES" :key="type" class="check">
-              <input type="checkbox" :checked="form.disabilityTypes.includes(type)" @change="toggleType(type, ($event.target as HTMLInputElement).checked)" />
-              <span>{{ t.provider.info.disabilityTypeLabels[type] }}</span>
-            </label>
-            <p v-if="errors.disabilityTypes" id="dis-types-err" class="field-error" role="alert">{{ errors.disabilityTypes }}</p>
-          </fieldset>
-          <FormField v-if="form.disabilityTypes.includes('OTHER')" :label="t.provider.info.disabilityOther" :error="errors.disabilityOtherText" v-slot="f">
-            <input :id="f.id" v-model="form.disabilityOtherText" type="text" :maxlength="LIMITS.disabilityOther" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+          <FormField :label="t.provider.info.name" :error="errors.name" v-slot="f">
+            <input :id="f.id" v-model="form.name" type="text" required :maxlength="LIMITS.name" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
           </FormField>
-        </template>
-        <FormField :label="t.provider.info.staffExperience" :error="errors.staffExperienceText" optional v-slot="f">
-          <textarea :id="f.id" v-model="form.staffExperienceText" rows="3" :maxlength="LIMITS.staffExperience" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-        </FormField>
-        <FormField :label="t.provider.info.disabilityNotes" :error="errors.disabilityNotes" optional v-slot="f">
-          <textarea :id="f.id" v-model="form.disabilityNotes" rows="3" :maxlength="LIMITS.disabilityNotes" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-        </FormField>
+          <FormField :label="t.provider.info.description" :error="errors.description" optional v-slot="f">
+            <textarea :id="f.id" v-model="form.description" rows="4" :maxlength="LIMITS.description" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+          </FormField>
+          <WorkingHoursPicker :hours="form.hours" :errors="errors" :saved="provider.workingHours !== null" />
+          <FormField :label="t.provider.info.workingHoursNote" :error="errors.workingHoursText" optional v-slot="f">
+            <input :id="f.id" v-model="form.workingHoursText" type="text" :maxlength="LIMITS.workingHours" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+          </FormField>
+          <FormField :label="t.provider.info.activities" :error="errors.activitiesText" optional v-slot="f">
+            <textarea :id="f.id" v-model="form.activitiesText" rows="2" :maxlength="LIMITS.activities" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+          </FormField>
+          <div class="field-row ages">
+            <FormField :label="t.provider.info.ageMin" :error="errors.ageMin" optional width="num" v-slot="f">
+              <input :id="f.id" v-model="form.ageMin" type="text" inputmode="numeric" maxlength="3" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+            </FormField>
+            <FormField :label="t.provider.info.ageMax" :error="errors.ageMax" optional width="num" v-slot="f">
+              <input :id="f.id" v-model="form.ageMax" type="text" inputmode="numeric" maxlength="3" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+            </FormField>
+          </div>
+          <FormField v-if="form.providerType === 'CLUB'" :label="t.provider.info.athletes" :error="errors.activeAthleteCount" optional width="short" v-slot="f">
+            <input :id="f.id" v-model="form.activeAthleteCount" type="text" inputmode="numeric" maxlength="7" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+          </FormField>
+        </div>
       </section>
 
-      <section class="surface" aria-labelledby="sec-email">
+      <section aria-labelledby="sec-images">
+        <h2 id="sec-images">{{ t.provider.info.images }}</h2>
+        <div class="surface">
+          <p class="muted">{{ t.provider.info.imageNote }}</p>
+          <h3 class="img-title">{{ t.provider.info.logo }}</h3>
+          <ImageUpload
+            :what="t.provider.info.logo"
+            :image="provider.logo"
+            :alt="t.provider.info.imageAlt(t.provider.info.logo, provider.name)"
+            :busy="imageBusy === 'logo'"
+            size="small"
+            @pick="upload('logo', $event)"
+            @remove="removeImage('logo')"
+            @invalid="onChildNotice('error', $event)"
+          />
+          <h3 class="img-title">{{ t.provider.info.cover }}</h3>
+          <ImageUpload
+            :what="t.provider.info.cover"
+            :image="provider.cover"
+            :alt="t.provider.info.imageAlt(t.provider.info.cover, provider.name)"
+            :busy="imageBusy === 'cover'"
+            size="medium"
+            @pick="upload('cover', $event)"
+            @remove="removeImage('cover')"
+            @invalid="onChildNotice('error', $event)"
+          />
+        </div>
+      </section>
+
+      <section aria-labelledby="sec-contact">
+        <h2 id="sec-contact">{{ t.provider.info.contact }}</h2>
+        <div class="surface">
+          <p class="alert info">{{ t.provider.info.contactPublic }}</p>
+          <FormField :label="t.provider.info.phone" :error="errors.phone" width="short" v-slot="f">
+            <input :id="f.id" v-model="form.phone" type="tel" autocomplete="off" :maxlength="LIMITS.phone" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+          </FormField>
+          <FormField :label="t.provider.info.email" :error="errors.email" v-slot="f">
+            <input :id="f.id" v-model="form.email" type="email" autocomplete="off" :maxlength="LIMITS.email" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+          </FormField>
+          <FormField :label="t.provider.info.website" :error="errors.website" optional v-slot="f">
+            <input :id="f.id" v-model="form.website" type="text" inputmode="url" autocomplete="off" :maxlength="LIMITS.url" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+          </FormField>
+          <h3 class="img-title">{{ t.provider.info.social }}</h3>
+          <FormField v-for="k in SOCIAL_KEYS" :key="k" :label="t.provider.info.socialKeys[k] ?? k" :error="errors[`social.${k}`]" optional v-slot="f">
+            <input :id="f.id" v-model="form.social[k]" type="text" inputmode="url" autocomplete="off" :maxlength="LIMITS.url" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+          </FormField>
+        </div>
+      </section>
+
+      <section v-if="showKeyPeople" aria-labelledby="sec-people">
+        <h2 id="sec-people">{{ t.provider.info.keyPeople }}</h2>
+        <div class="surface">
+          <p class="muted">{{ t.provider.info.keyPeopleIntro }}</p>
+          <fieldset v-for="(k, i) in form.keyPeople" :key="k.key" class="person">
+            <legend>{{ t.provider.info.keyPerson(i + 1) }}</legend>
+            <FormField :label="t.provider.info.keyPersonName" :error="errors[`keyPeople.${i}.name`]" v-slot="f">
+              <input :id="f.id" v-model="k.name" type="text" :maxlength="LIMITS.keyPersonName" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+            </FormField>
+            <FormField :label="t.provider.info.keyPersonTitle" :error="errors[`keyPeople.${i}.title`]" optional v-slot="f">
+              <input :id="f.id" v-model="k.title" type="text" :maxlength="LIMITS.keyPersonTitle" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+            </FormField>
+            <FormField :label="t.provider.info.phone" :error="errors[`keyPeople.${i}.phone`]" optional width="short" v-slot="f">
+              <input :id="f.id" v-model="k.phone" type="tel" autocomplete="off" :maxlength="LIMITS.phone" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+            </FormField>
+            <FormField :label="t.provider.info.email" :error="errors[`keyPeople.${i}.email`]" optional v-slot="f">
+              <input :id="f.id" v-model="k.email" type="email" autocomplete="off" :maxlength="LIMITS.email" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+            </FormField>
+            <button type="button" class="btn quiet small" @click="form.keyPeople.splice(i, 1)">{{ t.provider.info.keyPersonRemove(i + 1) }}</button>
+          </fieldset>
+          <p v-if="errors.keyPeople" class="field-error" role="alert">{{ errors.keyPeople }}</p>
+          <button type="button" class="btn secondary" :disabled="form.keyPeople.length >= LIMITS.keyPeople" @click="form.keyPeople.push(emptyKeyPerson())">
+            {{ t.provider.info.keyPeopleAdd }}
+          </button>
+        </div>
+      </section>
+
+      <section aria-labelledby="sec-disability">
+        <h2 id="sec-disability">{{ t.provider.info.disability }}</h2>
+        <div class="surface">
+          <FormField :label="t.provider.info.works" optional width="short" v-slot="f">
+            <select :id="f.id" v-model="form.worksWithDisabilities">
+              <option value="">{{ t.provider.choose }}</option>
+              <option value="yes">{{ t.provider.yes }}</option>
+              <option value="no">{{ t.provider.no }}</option>
+            </select>
+          </FormField>
+          <template v-if="form.worksWithDisabilities === 'yes'">
+            <FormField :label="t.provider.info.approach" :error="errors.disabilityApproach" width="short" v-slot="f">
+              <select :id="f.id" v-model="form.disabilityApproach" :aria-describedby="f.describedby" :aria-invalid="f.invalid">
+                <option value="">{{ t.provider.choose }}</option>
+                <option v-for="a in DISABILITY_APPROACHES" :key="a" :value="a">{{ t.provider.info.approaches[a] }}</option>
+              </select>
+            </FormField>
+            <fieldset
+              class="types"
+              tabindex="-1"
+              :aria-describedby="errors.disabilityTypes ? 'dis-types-err' : undefined"
+              :aria-invalid="errors.disabilityTypes ? 'true' : undefined"
+            >
+              <legend>{{ t.provider.info.disabilityTypes }}</legend>
+              <label v-for="type in DISABILITY_TYPES" :key="type" class="check">
+                <input type="checkbox" :checked="form.disabilityTypes.includes(type)" @change="toggleType(type, ($event.target as HTMLInputElement).checked)" />
+                <span>{{ t.provider.info.disabilityTypeLabels[type] }}</span>
+              </label>
+              <p v-if="errors.disabilityTypes" id="dis-types-err" class="field-error" role="alert">{{ errors.disabilityTypes }}</p>
+            </fieldset>
+            <FormField v-if="form.disabilityTypes.includes('OTHER')" :label="t.provider.info.disabilityOther" :error="errors.disabilityOtherText" v-slot="f">
+              <input :id="f.id" v-model="form.disabilityOtherText" type="text" :maxlength="LIMITS.disabilityOther" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+            </FormField>
+          </template>
+          <FormField :label="t.provider.info.staffExperience" :error="errors.staffExperienceText" optional v-slot="f">
+            <textarea :id="f.id" v-model="form.staffExperienceText" rows="3" :maxlength="LIMITS.staffExperience" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+          </FormField>
+          <FormField :label="t.provider.info.disabilityNotes" :error="errors.disabilityNotes" optional v-slot="f">
+            <textarea :id="f.id" v-model="form.disabilityNotes" rows="3" :maxlength="LIMITS.disabilityNotes" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+          </FormField>
+        </div>
+      </section>
+
+      <section aria-labelledby="sec-email">
         <h2 id="sec-email">{{ t.provider.info.summaryEmail }}</h2>
-        <label class="check">
-          <input v-model="form.monthlySummaryEmail" type="checkbox" :disabled="!ownerCanChangeSummary" aria-describedby="summary-hint" />
-          <span>{{ t.provider.info.summaryEmailLabel }}</span>
-        </label>
-        <p id="summary-hint" class="muted">
-          {{ t.provider.info.summaryEmailHint }}
-          <template v-if="!ownerCanChangeSummary"> {{ t.provider.info.summaryEmailOwnerOnly }}</template>
-        </p>
+        <div class="surface">
+          <label class="check">
+            <input v-model="form.monthlySummaryEmail" type="checkbox" :disabled="!ownerCanChangeSummary" aria-describedby="summary-hint" />
+            <span>{{ t.provider.info.summaryEmailLabel }}</span>
+          </label>
+          <p id="summary-hint" class="muted">
+            {{ t.provider.info.summaryEmailHint }}
+            <template v-if="!ownerCanChangeSummary"> {{ t.provider.info.summaryEmailOwnerOnly }}</template>
+          </p>
+        </div>
       </section>
 
       <div class="btn-row actions">
@@ -353,7 +365,7 @@ async function onChildNotice(kind: 'success' | 'error', text: string): Promise<v
 .img-title { font-size: var(--fs-base); margin: var(--s4) 0 var(--s2); }
 .person, .types { border: 0; background: var(--sunk); border-radius: var(--radius-card); padding: var(--s3) var(--s4); margin: 0 0 var(--s4); min-width: 0; }
 .person legend, .types legend { font-weight: var(--fw-label); padding-inline: var(--s1); float: none; }
-.field-error { color: var(--error); font-weight: 600; font-size: var(--fs-small); margin: var(--s1) 0 var(--s3); }
+.field-error { color: var(--error); font-weight: 600; font-size: var(--fs-small); margin: var(--s2) 0 var(--s3); }
 .alert.info p { margin: 0 0 var(--s2); }
 .alert.info ul { margin: 0 0 var(--s2); padding-inline-start: var(--s5); }
 </style>

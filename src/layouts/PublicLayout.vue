@@ -44,8 +44,8 @@ onMounted(() => {
 
 <style scoped>
 .site-main { padding-block: var(--s6) var(--s7); width: 100%; }
-/* No line above the footer: a band on the surface colour sets it apart */
-.site-footer { background: var(--surface); padding-block: var(--s5); color: var(--muted); }
+/* A hairline above the footer (1px, in the field colour), no coloured band: it must not outweigh the header */
+.site-footer { border-top: 1px solid var(--field); padding-block: var(--s3); color: var(--muted); }
 /* One line: legal links on the left, © and support on the right; wraps on narrow screens */
 .footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s5); }
 .footer-links { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s5); list-style: none; margin: 0; padding: 0; }

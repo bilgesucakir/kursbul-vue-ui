@@ -19,8 +19,14 @@ describe('public search endpoints (doc 18)', () => {
     const [path, opts] = mockApi.mock.calls[0]!
     const url = new URL(String(path), 'https://x.test')
     expect(url.pathname).toBe('/api/v1/courses/search')
-    expect(Object.fromEntries(url.searchParams)).toEqual({ types: 'SPORTS', age: '9', cityId: '34', districtId: '2', page: '1', size: '20' })
+    expect(Object.fromEntries(url.searchParams)).toEqual({ types: 'SPORTS', age: '9', cityId: '34', districtId: '2', includeOnline: 'true', page: '1', size: '20' })
     expect(opts).toEqual({ auth: false })
+  })
+
+  it('sends the sort values, and several in person / online modes and lesson formats as comma lists', async () => {
+    await searchApi.courses({ sort: 'NAME_DESC', deliveryModes: ['IN_PERSON', 'ONLINE'], lessonFormat: ['GROUP', 'ONE_TO_ONE'] }, 1)
+    const url = new URL(String(mockApi.mock.calls[0]![0]), 'https://x.test')
+    expect(Object.fromEntries(url.searchParams)).toEqual({ lessonFormat: 'GROUP,ONE_TO_ONE', deliveryModes: 'IN_PERSON,ONLINE', sort: 'NAME_DESC', page: '0', size: '20' })
   })
 
   it('asks the map for the filters without place and sort, plus the four box values', async () => {

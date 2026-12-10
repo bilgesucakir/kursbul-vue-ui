@@ -1,6 +1,6 @@
 # Tab: Yoklama (attendance, course tab)
 
-**Used by:** [provider side](../sides/provider.md) only. A tab of one course, after Üyeler and before Kurs alanı. **UI 12b** of club management (API doc 32, plan in doc 29 section 5). Aidat (12c) and Malzeme (12d) come later.
+**Used by:** [provider side](../sides/provider.md) only. A tab of one course, after Üyeler and before Kurs alanı. **UI 12b** of club management (API doc 32, plan in doc 29 section 5).
 
 API (docs in the API repo): doc 32 (attendance), doc 30 (students and the enrolment that makes the roster), doc 24 (Excel exports, KVKK flag), doc 27 (entitlement `ATTENDANCE`), doc 29 section 5 (screens).
 
@@ -26,8 +26,7 @@ Entitlement `ATTENDANCE` (Pro and the free period; not Starter). It is read from
 
 ```
 Yoklama                                          [Yoklama al]  [Excel'e aktar]
-Başlangıç tarihi [        ]  Bitiş tarihi [        ]   [Süz]
-─────────────────────────────────────────────────────────────────────────────
+Başlangıç tarihi [        ]  Bitiş tarihi [        ]   [Filtrele]
 9 Mart 2026 18:00                      Gelen 12   Gelmeyen 3
 Oluşturan: Ece Hoca   Düzenleyen: Can Hoca
 ...
@@ -37,6 +36,7 @@ Oluşturan: Ece Hoca   Düzenleyen: Can Hoca
 - Newest first, 20 a page (`PagerNav`, `?page=`), the date range in the address (`?from=&to=`; both days included). A range that runs backwards is refused under the field before asking.
 - Each row: the date as a long Turkish date (the link to the yoklama), the time `HH:mm` (seconds only when they are not zero), **Gelen x** and **Gelmeyen y** as two separate pieces (no dot), who created it and, when it was corrected later by someone, who edited it. A deleted account shows "silinmiş hesap".
 - Empty: "Henüz yoklama alınmamış", why, and **Yoklama al** (not for a person without the plan; they read "Bu kurs için kayıtlı yoklama yok."). Empty with a filter: "Bu tarihlerde yoklama yok" and a clear button.
+- **Student filter (2026-12-10):** a select "Öğrenci" (the course's students with an open enrolment, at most 100) next to the date range, applied with Filtrele and kept as `?student=`. With a student only the yoklamas that hold a mark of that student are listed, each with a pill Geldi / Gelmedi (`studentPresent`), and a line of numbers (yoklama, Geldi, Gelmedi) from `.../attendance/summary?studentId=&from=&to=` shows. Not a name search: the person picks from the list.
 
 ## 3. Yoklama al `/attendance/new`
 
@@ -47,7 +47,7 @@ Oluşturan: Ece Hoca   Düzenleyen: Can Hoca
 - **Empty roster** ("Bu günde kayıtlı öğrenci yok"): says no student was enrolled on that day and links to the **Üyeler sekmesi**. **Kaydet** is disabled (a yoklama with nobody in it is of no use).
 - **Kaydet** → `POST` with `heldAt` and every row; on success the yoklama's page opens with "Yoklama kaydedildi." (a flash key, `attendanceSaved`).
 - A time the client already knows is wrong (empty, not a real day, 2000 or earlier, more than one day ahead) is said under the time field and nothing is sent. The API's 400 `ATTENDANCE_TIME_INVALID` lands in the same place.
-- 409 `ATTENDANCE_ALREADY_EXISTS` is said under the time field; the screen then asks the list for that day (`from=to=day`, 100 rows) and, when it finds the yoklama with the same second, adds the link "Aynı saatteki yoklamayı aç". When it cannot find it (list failed, more than 100 that day) only the message shows.
+- 409 `ATTENDANCE_ALREADY_EXISTS` is said under the time field and, since 2026-12-10, the error names the yoklama that holds the time (`details.existing {id, heldAt, heldDate, heldTime}`), so the link "Aynı saatteki yoklamayı aç" is built from it; the day's list is no longer read. In the rare race where the API names none, only the message shows.
 
 ## 4. One yoklama `/attendance/:sessionId`
 
@@ -64,17 +64,18 @@ A secondary button on the list opens a small form below the header (`aria-expand
 
 - The file is fetched with the token in the `Authorization` header (never in the address), turned into a Blob, saved through a temporary object URL and an `<a download>` click, and the URL is revoked one second later. The file name comes from `Content-Disposition` (cut down to `A-Z a-z 0-9 . _ -`), with a fallback. The helper is `downloadFile(path, fallbackName)` in `src/api/download.ts` on top of `apiFile` in `src/api/client.ts`, so Aidat (12c) and Malzeme (12d) reuse it. The request asks `Accept: */*`.
 - Result at the top: "kursbul-...xlsx dosyası indirildi." (the name has no student data).
+- **All courses (2026-12-10):** the same form for the whole kurum is on the Öğrenciler page ("Yoklamayı Excel'e aktar", `GET /providers/{id}/attendance/export?from=&to=&courseId=&acknowledgeKvkk=true`), with an optional course select; same tick, checks, download helper (token only in the header) and messages.
 - Client checks first: start missing, end before start, more than 366 days, tick missing. Then the API's 400 `EXPORT_RANGE_INVALID`, `EXPORT_TOO_LARGE` (more than 50 000 rows) and `KVKK_ACKNOWLEDGEMENT_REQUIRED` are said in words; a 429 says "Bir saatte en çok 30 dosya indirebilirsiniz." (the shared 30 exports an hour per account).
 - The file is Turkish only (sheet `Yoklama`: Tarih, Saat, Öğrenci, Durum with Geldi / Gelmedi, Not; sheet `Bilgi`), whatever the language of the page.
 
 ## 6. The student page
 
-`/panel/students/:id` has no attendance history (the API has no per-student attendance endpoint). Under **Yoklama** the page lists each of the student's courses (once per course, open or ended enrolment) with the link **Yoklama** to that course's Yoklama tab, and one sentence that the full history per student comes in a later step. It fetches no yoklama.
+`/panel/students/:id` has a **Yoklama** section (2026-12-10, `GET /providers/{id}/students/{studentId}/attendance?courseId=&from=&to=&page=&size=`): the summary over every match (lessons, Geldi, Gelmedi), then a list of the marks, newest first, 10 a page, with a course select and a date range; each row (date and time, course, pill, the kurum's note) links to that yoklama in its course. The summary counts marks, so Geldi + Gelmedi equals the number of lessons. A read: open on every plan and for a passive student.
 
 ## 7. Decisions (the spec was silent)
 
 - **A new yoklama starts with nobody ticked.** The coach ticks who came; unlisted means absent in the API anyway. **Hepsini işaretle** is one tap for a full class.
-- **Notes:** the API allows a note for a present student too; the screen shows the Not field for **unticked rows only**. A note typed for a row stays in memory when the row is ticked (it comes back when unticked) but **only notes of unticked rows are sent**, trimmed, blank ones left out. A note saved on a present student by another client (the iOS app, later) is dropped when the yoklama is saved here. Listed as an API gap below.
+- **Notes:** every row has a Not field, ticked or not (fixed 2026-12-10: before, the field was only on unticked rows and a present student's note was dropped on save). Every non-blank note is sent, trimmed, ticked rows too; a note over 500 characters is refused before sending. A note saved on a present student (by this screen or another client) is shown and kept.
 - **Time zone:** the person picks Turkish date and time; `heldAt` is the ISO instant with `Z`. Turkey is UTC+3 all year with no daylight saving, so `src/panel/attendanceTime.ts` adds or subtracts a fixed three hours (pure, tested, independent of the browser's time zone). The API's `heldDate` and `heldTime` fill the open yoklama, so no conversion happens on the way in.
 - **Future limit:** the client refuses a time more than 24 hours after now and anything on or before 2000-01-01 (same as the API); the date field also has `max` of tomorrow.
 - **Editing the time of an open yoklama does not reload the roster.** The API keeps the entries that are already in the yoklama and adds roster students that are left out as absent; so changing the day cannot lock or lose anyone. A student who is not enrolled on the new day and is not in the yoklama cannot be added from here.
@@ -87,11 +88,7 @@ A secondary button on the list opens a small form below the header (`aria-expand
 
 ## 8. API gaps
 
-- No per-student attendance endpoint (the veli side, `GET /accounts/{accountId}/students/{studentId}/attendance`, and a provider-side history per student are not built), so the student page only links to the course tabs.
-- No provider-wide attendance export across courses (doc 32 section 5 says it is not built).
-- The list cannot be searched by student, and there is no summary (rates, counts per student).
-- Finding the existing yoklama after `ATTENDANCE_ALREADY_EXISTS` uses the list of that day (100 rows); a lookup by `heldAt` would be exact.
-- A present student's note cannot be edited in the web screen (shown for unticked rows only); it is dropped on save (section 7).
+- None open from the API side (the per-student history, the course filter and summary, the provider-wide export and `details.existing` of `ATTENDANCE_ALREADY_EXISTS` were added 2026-12-10). Not built: the veli side (`GET /accounts/{accountId}/students/{studentId}/attendance`).
 
 ## 9. Tests
 

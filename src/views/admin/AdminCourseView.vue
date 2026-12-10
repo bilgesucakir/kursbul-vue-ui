@@ -188,25 +188,27 @@ async function confirm(n: string): Promise<void> {
       <p>{{ L.holdNote }} {{ course.adminHoldNote || t.admin.none }}</p>
     </div>
 
-    <section class="surface block" aria-labelledby="crs-links">
+    <section class="block" aria-labelledby="crs-links">
       <h2 id="crs-links">{{ L.overview }}</h2>
-      <dl class="facts">
-        <div><dt>{{ L.provider }}</dt><dd><RouterLink :to="`/admin/providers/${detail.providerId}`">{{ detail.providerName }}</RouterLink></dd></div>
-        <div><dt>{{ L.providerActive }}</dt><dd>{{ detail.providerActive ? t.admin.yes : t.admin.no }}</dd></div>
-        <div><dt>{{ L.visible }}</dt><dd>{{ detail.publiclyVisible ? t.admin.yes : t.admin.no }}</dd></div>
-      </dl>
-      <h3 class="sub">{{ L.counts }}</h3>
-      <dl class="facts">
-        <div><dt>{{ L.applicationsTotal }}</dt><dd>{{ detail.counts.applicationsTotal }}</dd></div>
-        <div v-for="(n, s) in detail.counts.applications" :key="s"><dt>{{ t.adminCatalog.applications.statuses[s] ?? s }}</dt><dd>{{ n }}</dd></div>
-        <div><dt>{{ L.savedBy }}</dt><dd>{{ detail.counts.savedBy }}</dd></div>
-        <div><dt>{{ L.conversations }}</dt><dd>{{ detail.counts.conversations }}</dd></div>
-      </dl>
-      <p class="links">
-        <RouterLink :to="{ path: '/admin/applications', query: { courseId: course.id } }">{{ L.applicationsLink }}</RouterLink>
-        <RouterLink :to="{ path: '/admin/activity', query: { targetType: 'COURSE', targetId: course.id } }" data-test="link-activity">{{ L.activityLink }}</RouterLink>
-      </p>
-      <p class="muted">{{ L.noMessages }}</p>
+      <div class="surface">
+        <dl class="facts">
+          <div><dt>{{ L.provider }}</dt><dd><RouterLink :to="`/admin/providers/${detail.providerId}`">{{ detail.providerName }}</RouterLink></dd></div>
+          <div><dt>{{ L.providerActive }}</dt><dd>{{ detail.providerActive ? t.admin.yes : t.admin.no }}</dd></div>
+          <div><dt>{{ L.visible }}</dt><dd>{{ detail.publiclyVisible ? t.admin.yes : t.admin.no }}</dd></div>
+        </dl>
+        <h3 class="sub">{{ L.counts }}</h3>
+        <dl class="facts">
+          <div><dt>{{ L.applicationsTotal }}</dt><dd>{{ detail.counts.applicationsTotal }}</dd></div>
+          <div v-for="(n, s) in detail.counts.applications" :key="s"><dt>{{ t.adminCatalog.applications.statuses[s] ?? s }}</dt><dd>{{ n }}</dd></div>
+          <div><dt>{{ L.savedBy }}</dt><dd>{{ detail.counts.savedBy }}</dd></div>
+          <div><dt>{{ L.conversations }}</dt><dd>{{ detail.counts.conversations }}</dd></div>
+        </dl>
+        <p class="links">
+          <RouterLink :to="{ path: '/admin/applications', query: { courseId: course.id } }">{{ L.applicationsLink }}</RouterLink>
+          <RouterLink :to="{ path: '/admin/activity', query: { targetType: 'COURSE', targetId: course.id } }" data-test="link-activity">{{ L.activityLink }}</RouterLink>
+        </p>
+        <p class="muted">{{ L.noMessages }}</p>
+      </div>
     </section>
 
     <template v-if="editing">
@@ -227,11 +229,13 @@ async function confirm(n: string): Promise<void> {
       </form>
     </template>
     <template v-else>
-      <section v-for="s in sections" :key="s.key" class="surface block" :aria-label="s.title">
+      <section class="block" v-for="s in sections" :key="s.key" :aria-label="s.title">
         <h2>{{ s.title }}</h2>
-        <dl class="facts">
-          <div v-for="[k, v] in s.rows" :key="k"><dt>{{ k }}</dt><dd class="text">{{ v }}</dd></div>
-        </dl>
+        <div class="surface">
+          <dl class="facts">
+            <div v-for="[k, v] in s.rows" :key="k"><dt>{{ k }}</dt><dd class="text">{{ v }}</dd></div>
+          </dl>
+        </div>
       </section>
 
       <h2>{{ L.actions }}</h2>
@@ -260,7 +264,8 @@ async function confirm(n: string): Promise<void> {
 
 <style scoped>
 h2 { margin-top: var(--s6); }
-.block { padding: var(--s4); margin-top: var(--s3); }
+.block { margin-top: var(--s4); }
+.block > .surface { padding: var(--s4); }
 .block h2 { margin-top: 0; font-size: 1.125rem; }
 .sub { font-size: 1rem; color: var(--muted); margin: var(--s4) 0 var(--s2); }
 .facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--w-field-short), 1fr)); gap: var(--s3) var(--s5); margin: 0; }
@@ -269,5 +274,5 @@ h2 { margin-top: var(--s6); }
 .text { white-space: pre-wrap; }
 .links { display: flex; flex-wrap: wrap; gap: var(--s4); margin: var(--s3) 0 0; }
 .note { max-width: var(--w-form); }
-.field-error { color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); margin: var(--s1) 0 var(--s3); }
+.field-error { color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); margin: var(--s2) 0 var(--s3); }
 </style>

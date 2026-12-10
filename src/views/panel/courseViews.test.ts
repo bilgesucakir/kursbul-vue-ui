@@ -13,9 +13,9 @@ import CourseScheduleTab from './course/CourseScheduleTab.vue'
 import CoursePlaceholderTab from './course/CoursePlaceholderTab.vue'
 
 vi.mock('@/api/courses', () => ({
-  courseApi: { list: vi.fn(), get: vi.fn(), create: vi.fn(), update: vi.fn(), publish: vi.fn(), setAccepting: vi.fn() },
+  courseApi: { list: vi.fn(), counts: vi.fn(), get: vi.fn(), create: vi.fn(), update: vi.fn(), publish: vi.fn(), setAccepting: vi.fn() },
 }))
-vi.mock('@/api/courseJoins', () => ({ courseJoinApi: { list: vi.fn(async () => ({ items: [], page: 0, size: 1, totalElements: 0, totalPages: 0 })) } }))
+vi.mock('@/api/courseJoins', () => ({ courseJoinApi: { list: vi.fn(), count: vi.fn(async () => ({ pending: 0 })) } }))
 vi.mock('@/api/providers', () => ({
   providerApi: { get: vi.fn(async () => ({ providerType: 'CLUB' })), locations: vi.fn(async () => []) },
 }))
@@ -29,7 +29,8 @@ const summary = (over: Record<string, unknown> = {}) => ({
   id: 'c1', version: 0, status: 'PUBLISHED', type: 'SPORTS', lessonFormat: 'GROUP', name: 'Kız Voleybol Okulu',
   branch: { id: 1, slug: 'v', nameTr: 'Voleybol', nameEn: 'Volleyball' }, customBranchName: null, locationMode: 'ONLINE',
   free: false, priceAmount: 1200, billingPeriod: 'MONTHLY', discountedPriceAmount: 1080, hasActiveDiscount: true,
-  acceptingApplications: true, updatedAt: new Date().toISOString(), ...over,
+  acceptingApplications: true, onAdminHold: false, adminHoldNote: null, newApplicationCount: 0, pendingJoinCount: 0,
+  updatedAt: new Date().toISOString(), ...over,
 })
 
 function course(over: Record<string, unknown> = {}) {
@@ -94,15 +95,15 @@ async function mountCourse(path: string) {
 beforeEach(() => {
   vi.clearAllMocks()
   setProvider('OWNER')
+  vi.mocked(courseApi.counts).mockResolvedValue({ total: 5, byStatus: { PUBLISHED: 3, DRAFT: 1, ARCHIVED: 1 } })
 })
 
 describe('/panel/courses', () => {
-  it('shows counts per status, a link per course, the İndirimli mark and the add button', async () => {
-    vi.mocked(courseApi.list).mockImplementation(async (_p, params) => {
-      const total = params?.status === 'PUBLISHED' ? 3 : params?.status === 'DRAFT' ? 1 : params?.status === 'ARCHIVED' ? 1 : 5
-      return { items: params?.size === 1 ? [] : [summary() as never], page: 0, size: 20, totalElements: total, totalPages: 1 }
-    })
+  it('shows counts per status (one counts request), a link per course, the İndirimli mark and the add button', async () => {
+    vi.mocked(courseApi.list).mockResolvedValue({ items: [summary() as never], page: 0, size: 20, totalElements: 5, totalPages: 1 })
     const w = await mountList()
+    expect(courseApi.counts).toHaveBeenCalledTimes(1)
+    expect(courseApi.list).toHaveBeenCalledTimes(1)
     const text = w.text()
     expect(text).toContain('Tümü 5')
     expect(text).toContain('Yayında 3')
@@ -121,6 +122,30 @@ describe('/panel/courses', () => {
     expect(w.find('.table-frame table.rows .pill').exists()).toBe(true)
   })
 
+  it('shows the admin hold with its note, the new applications and the pending joins of a course', async () => {
+    vi.mocked(courseApi.list).mockResolvedValue({
+      items: [summary({ onAdminHold: true, adminHoldNote: 'Fotoğraf uygun değil', newApplicationCount: 3, pendingJoinCount: 2 }) as never, summary({ id: 'c2', name: 'Sakin kurs' }) as never],
+      page: 0, size: 20, totalElements: 2, totalPages: 1,
+    })
+    const w = await mountList()
+    const rows = w.findAll('tbody tr')
+    expect(rows[0]!.find('.pill.hold').text()).toBe(t.status.hold)
+    expect(rows[0]!.text()).toContain('Fotoğraf uygun değil')
+    expect(rows[0]!.find('a[href="/panel/courses/c1/applications"]').text()).toBe(t.courses.newApps(3))
+    expect(rows[0]!.find('a[href="/panel/courses/c1/members"]').text()).toBe(t.courses.pendingJoins(2))
+    expect(rows[1]!.find('.pill.hold').exists()).toBe(false)
+    expect(rows[1]!.find('a[href$="/applications"]').exists()).toBe(false)
+    expect(rows[1]!.find('a[href$="/members"]').exists()).toBe(false)
+  })
+
+  it('leaves the tab numbers out when the counts request fails', async () => {
+    vi.mocked(courseApi.counts).mockRejectedValue(new Error('x'))
+    vi.mocked(courseApi.list).mockResolvedValue({ items: [summary() as never], page: 0, size: 20, totalElements: 1, totalPages: 1 })
+    const w = await mountList()
+    expect(w.text()).toContain('Yayında')
+    expect(w.text()).not.toContain('Yayında 3')
+  })
+
   it('sends the sort from the address to the API', async () => {
     vi.mocked(courseApi.list).mockResolvedValue({ items: [], page: 0, size: 20, totalElements: 1, totalPages: 1 })
     await mountList('/panel/courses?sort=NAME_ASC&status=DRAFT')
@@ -129,6 +154,7 @@ describe('/panel/courses', () => {
 
   it('with no courses it says why and offers "Kurs ekle"', async () => {
     vi.mocked(courseApi.list).mockResolvedValue({ items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 })
+    vi.mocked(courseApi.counts).mockResolvedValue({ total: 0, byStatus: { PUBLISHED: 0, DRAFT: 0, ARCHIVED: 0 } })
     const w = await mountList()
     expect(w.text()).toContain(t.courses.emptyTitle)
     expect(w.text()).toContain(t.courses.emptyText)
@@ -168,9 +194,9 @@ describe('one course', () => {
 
   it('the Üyeler tab shows how many joins wait, asking only for this course', async () => {
     vi.mocked(courseApi.get).mockResolvedValue(course() as never)
-    vi.mocked(courseJoinApi.list).mockResolvedValueOnce({ items: [], page: 0, size: 1, totalElements: 3, totalPages: 3 })
+    vi.mocked(courseJoinApi.count).mockResolvedValueOnce({ pending: 3 })
     const { w } = await mountCourse('/panel/courses/c1')
-    expect(courseJoinApi.list).toHaveBeenCalledWith('p1', { courseId: 'c1', status: 'PENDING', size: 1 })
+    expect(courseJoinApi.count).toHaveBeenCalledWith('p1', 'c1')
     expect(w.findAll('nav[aria-label] a').map((a) => a.text())).toContain(`${t.courses.tabs.members} 3`)
   })
 

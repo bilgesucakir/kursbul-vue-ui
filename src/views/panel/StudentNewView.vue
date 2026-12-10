@@ -3,8 +3,7 @@
  * Öğrenci ekle (docs/tabs/panel-students.md section 3, API doc 30): a student added by hand. Name and the full birth date are
  * required; under 18 a guardian with a phone or an email too. Courses are optional, each with a start date and, when the course
  * has an active İndirim, the tick "İndirimli fiyat bu öğrenciye kalsın". No health data.
- * Courses that start today are sent with the student in one request (all or nothing); with another start date or the kept
- * price the student is saved first and each course is enrolled in turn.
+ * The student and every chosen course (each with its own start date and kept price) go in one request, all or nothing.
  */
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -25,8 +24,8 @@ import {
   emptyStudentForm,
   enrollable,
   fieldForStudentErrorCode,
-  planEnrolments,
   toCreateRequest,
+  toEnrolRequests,
   validateChoices,
   validateStudent,
 } from '@/panel/studentForm'
@@ -91,29 +90,9 @@ async function submit(): Promise<void> {
     return
   }
   busy.value = true
-  const enrolPlan = planEnrolments(choices.value)
   try {
-    if (enrolPlan.mode === 'atomic') {
-      const created = await studentApi.create(id, toCreateRequest(form, enrolPlan.courseIds))
-      setFlash('studentCreated')
-      await router.replace(`/panel/students/${encodeURIComponent(created.id)}`)
-      return
-    }
-    const created = await studentApi.create(id, toCreateRequest(form))
-    // The student exists now. A course that refuses is reported on the student page, where it can be tried again.
-    let failed = false
-    for (const item of enrolPlan.items) {
-      try {
-        await studentApi.enrol(id, created.id, {
-          courseId: item.courseId,
-          ...(item.startDate ? { startDate: item.startDate } : {}),
-          ...(item.keepDiscountedPrice ? { keepDiscountedPrice: true } : {}),
-        })
-      } catch {
-        failed = true
-      }
-    }
-    setFlash(failed ? 'studentCreatedPartial' : 'studentCreated')
+    const created = await studentApi.create(id, toCreateRequest(form, toEnrolRequests(choices.value)))
+    setFlash('studentCreated')
     await router.replace(`/panel/students/${encodeURIComponent(created.id)}`)
   } catch (e) {
     const code = e instanceof ApiError ? e.code : ''

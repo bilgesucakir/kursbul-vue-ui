@@ -25,11 +25,11 @@ const options: Lang[] = ['tr', 'en']
 /* Plain small words in the header: the active language on a surface, the other one quiet. No borders. */
 .lang { display: inline-flex; gap: var(--s1); }
 button {
-  min-width: var(--target);
-  min-height: var(--target);
+  min-width: var(--chip-h);
+  min-height: var(--chip-h);
   padding: 0 var(--s2);
   font: inherit;
-  font-size: var(--fs-small);
+  font-size: 0.8rem;
   font-weight: var(--fw-label);
   color: var(--muted);
   background: transparent;

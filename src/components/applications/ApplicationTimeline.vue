@@ -18,11 +18,13 @@ const entries = computed(() =>
 </script>
 
 <template>
-  <section class="surface" aria-labelledby="tl-title" data-test="timeline">
+  <section aria-labelledby="tl-title" data-test="timeline">
     <h2 id="tl-title">{{ t.appView.history }}</h2>
-    <ol class="steps">
-      <li v-for="e in entries" :key="e.key"><span class="dot" aria-hidden="true" /><strong>{{ e.label }}</strong> <span class="when">{{ e.when }}</span></li>
-    </ol>
+    <div class="surface">
+      <ol class="steps">
+        <li v-for="e in entries" :key="e.key"><span class="dot" aria-hidden="true" /><strong>{{ e.label }}</strong> <span class="when">{{ e.when }}</span></li>
+      </ol>
+    </div>
   </section>
 </template>
 

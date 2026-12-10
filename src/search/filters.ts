@@ -9,6 +9,7 @@ import type {
   AccessibilityFeature,
   CourseDisabilityApproach,
   CourseType,
+  DeliveryMode,
   DisabilityType,
   EquipmentFilter,
   LessonFormat,
@@ -31,7 +32,8 @@ export const ACCESSIBILITY_FEATURES: readonly AccessibilityFeature[] = [
   'ACCESSIBLE_PARKING',
 ]
 export const EQUIPMENT_FILTERS: readonly EquipmentFilter[] = ['NONE_NEEDED', 'PROVIDED', 'RENTAL']
-export const SORTS: readonly SearchSort[] = ['DISTANCE', 'PRICE', 'NEWEST', 'RELEVANCE']
+export const SORTS: readonly SearchSort[] = ['DISTANCE', 'PRICE', 'PRICE_DESC', 'NEWEST', 'OLDEST', 'NAME_ASC', 'NAME_DESC', 'RELEVANCE']
+export const DELIVERY_MODES: readonly DeliveryMode[] = ['IN_PERSON', 'ONLINE']
 export const GENDERS = ['MALE', 'FEMALE'] as const
 /** The distances the select offers (km). The API takes 0.1 to 50 and uses 10 when none is sent. */
 export const RADIUS_STEPS: readonly number[] = [1, 2, 5, 10, 20, 50]
@@ -47,7 +49,8 @@ export interface SearchFilters {
   categoryIds?: number[]
   branchIds?: number[]
   subBranchIds?: number[]
-  lessonFormat?: LessonFormat
+  /** One or both; none = no filter. */
+  lessonFormat?: LessonFormat[]
   age?: number
   grade?: number
   gender?: 'MALE' | 'FEMALE'
@@ -79,8 +82,8 @@ export interface SearchFilters {
   accessibilityFeatures?: AccessibilityFeature[]
   equipment?: EquipmentFilter[]
   noExtraFees?: true
-  /** true: only online courses; false: online courses left out (in person); unset: both. */
-  online?: boolean
+  /** IN_PERSON and / or ONLINE; none or both = no restriction (with a place, online courses are then added). Old `online=` links are read into this. */
+  deliveryModes?: DeliveryMode[]
   lat?: number
   lng?: number
   radiusKm?: number
@@ -117,7 +120,7 @@ const SPECS: Record<FilterKey, Spec> = {
   categoryIds: { kind: 'ids' },
   branchIds: { kind: 'ids' },
   subBranchIds: { kind: 'ids' },
-  lessonFormat: { kind: 'one', values: LESSON_FORMATS },
+  lessonFormat: { kind: 'many', values: LESSON_FORMATS },
   age: { kind: 'int', min: 0, max: 120 },
   grade: { kind: 'int', min: 1, max: 13 },
   gender: { kind: 'one', values: GENDERS },
@@ -147,7 +150,7 @@ const SPECS: Record<FilterKey, Spec> = {
   accessibilityFeatures: { kind: 'many', values: ACCESSIBILITY_FEATURES },
   equipment: { kind: 'many', values: EQUIPMENT_FILTERS },
   noExtraFees: { kind: 'flag' },
-  online: { kind: 'tri' },
+  deliveryModes: { kind: 'many', values: DELIVERY_MODES },
   lat: { kind: 'num', min: -90, max: 90 },
   lng: { kind: 'num', min: -180, max: 180 },
   radiusKm: { kind: 'num', min: 0.1, max: 50 },
@@ -164,7 +167,7 @@ const KEYS = Object.keys(SPECS) as FilterKey[]
 export const PLACE_KEYS: readonly FilterKey[] = ['lat', 'lng', 'radiusKm', 'cityId', 'districtId', 'neighborhoodId', 'includeOnline']
 const NOT_COUNTED: readonly FilterKey[] = ['q', 'sort', ...PLACE_KEYS]
 /** What the map never sends: the area of the map replaces the place, and online courses have no pin. */
-const MAP_DROPPED: readonly FilterKey[] = ['sort', 'online', 'includeOnline', 'lat', 'lng', 'radiusKm', 'cityId', 'districtId', 'neighborhoodId']
+const MAP_DROPPED: readonly FilterKey[] = ['sort', 'includeOnline', 'lat', 'lng', 'radiusKm', 'cityId', 'districtId', 'neighborhoodId']
 
 type Raw = string | null | undefined | (string | null)[]
 
@@ -271,8 +274,8 @@ export function normalizeFilters(input: SearchFilters): SearchFilters {
     for (const k of keys) delete f[k]
   }
   if (f.lat === undefined || f.lng === undefined) drop('lat', 'lng', 'radiusKm')
-  if (f.online) drop(...PLACE_KEYS)
-  if (f.online === false) drop('includeOnline')
+  if (onlineOnly(f)) drop(...PLACE_KEYS)
+  if (f.deliveryModes) drop('includeOnline')
   if (f.districtId === undefined || f.cityId === undefined) drop('districtId', 'neighborhoodId')
   if (f.neighborhoodId !== undefined && f.districtId === undefined) drop('neighborhoodId')
   if (f.includeOnline && f.lat === undefined && f.cityId === undefined) drop('includeOnline')
@@ -286,6 +289,11 @@ export function normalizeFilters(input: SearchFilters): SearchFilters {
   if (f.sort === 'DISTANCE' && f.lat === undefined) drop('sort')
   if (f.sort === 'RELEVANCE' && f.q === undefined) drop('sort')
   return f
+}
+
+/** Only online courses are asked for: the place does not apply. */
+export function onlineOnly(f: SearchFilters): boolean {
+  return f.deliveryModes?.length === 1 && f.deliveryModes[0] === 'ONLINE'
 }
 
 type QueryInput = Record<string, Raw>
@@ -305,6 +313,11 @@ export function parseSearchQuery(query: QueryInput): SearchState {
   for (const key of KEYS) {
     const v = parseOne(key, SPECS[key], query[key])
     if (v !== undefined) f[key] = v
+  }
+  // An old link with online=true / false
+  if (f.deliveryModes === undefined) {
+    const old = parseOne('online' as FilterKey, { kind: 'tri' }, query.online)
+    if (old !== undefined) f.deliveryModes = [old ? 'ONLINE' : 'IN_PERSON']
   }
   const first = flat(query.page)[0]
   const n = first === undefined ? NaN : Number(first)
@@ -343,6 +356,9 @@ export function serializeSearch(state: SearchState): Record<string, string> {
 /** The query string of `GET /courses/search`: the filters plus the 0-based page. */
 export function searchParams(filters: SearchFilters, page: number, size = PAGE_SIZE): URLSearchParams {
   const p = new URLSearchParams(serializeFilters(filters))
+  // Nothing picked means every kind of course: with a place the API then has to be asked for the online ones too
+  const hasPlace = filters.lat !== undefined || filters.cityId !== undefined
+  if (hasPlace && filters.deliveryModes === undefined) p.set('includeOnline', 'true')
   p.set('page', String(Math.max(0, page - 1)))
   p.set('size', String(size))
   return p
@@ -352,6 +368,8 @@ export function searchParams(filters: SearchFilters, page: number, size = PAGE_S
 export function mapFilterParams(filters: SearchFilters): Record<string, string> {
   const f: SearchFilters = { ...filters }
   for (const k of MAP_DROPPED) delete f[k]
+  // Online courses have no pin: online only is never asked of the map (the page says so), "both" is no restriction
+  if (f.deliveryModes?.includes('ONLINE')) delete f.deliveryModes
   return serializeFilters(f)
 }
 
@@ -389,28 +407,14 @@ export function withTypes(filters: SearchFilters, types: CourseType[]): SearchFi
   return normalizeFilters(next)
 }
 
-export type Delivery = 'ANY' | 'IN_PERSON' | 'ONLINE'
-
-/**
- * What the in person / online choice shows, always the truth of the request: with a place and no includeOnline the search
- * already leaves online courses out, so that reads as "Yüz yüze".
- */
-export function deliveryOf(f: SearchFilters): Delivery {
-  if (f.online === true) return 'ONLINE'
-  if (f.online === false) return 'IN_PERSON'
-  const hasPlace = f.lat !== undefined || f.cityId !== undefined
-  return hasPlace && !f.includeOnline ? 'IN_PERSON' : 'ANY'
+/** One in person / online mode switched on or off (both on is allowed; none is no filter), in the canonical order. */
+export function withDeliveryMode(filters: SearchFilters, mode: DeliveryMode, on: boolean): SearchFilters {
+  return withValue(filters, 'deliveryModes', toggleIn(filters.deliveryModes, mode, on).sort((x, y) => DELIVERY_MODES.indexOf(x) - DELIVERY_MODES.indexOf(y)))
 }
 
-/** Sets the in person / online choice. "Fark etmez" with a place asks for online courses too (includeOnline). */
-export function withDelivery(filters: SearchFilters, d: Delivery): SearchFilters {
-  const next: SearchFilters = { ...filters }
-  delete next.online
-  delete next.includeOnline
-  if (d === 'ONLINE') next.online = true
-  else if (d === 'IN_PERSON') next.online = false
-  else if (next.lat !== undefined || next.cityId !== undefined) next.includeOnline = true
-  return normalizeFilters(next)
+/** One lesson format (Grup, Birebir) switched on or off; both on is allowed, none is no filter. */
+export function withLessonFormat(filters: SearchFilters, format: LessonFormat, on: boolean): SearchFilters {
+  return withValue(filters, 'lessonFormat', toggleIn(filters.lessonFormat, format, on).sort((x, y) => LESSON_FORMATS.indexOf(x) - LESSON_FORMATS.indexOf(y)))
 }
 
 /** Course types and branches together (the grouped list): sub-branches and categories go, both lists are set. */
@@ -462,7 +466,7 @@ export function withDistrict(filters: SearchFilters, districtId: number | null):
 export function withPoint(filters: SearchFilters, lat: number, lng: number): SearchFilters {
   const next: SearchFilters = { ...filters }
   for (const k of ['cityId', 'districtId', 'neighborhoodId'] as const) delete next[k]
-  if (next.online) delete next.online
+  if (onlineOnly(next)) delete next.deliveryModes
   next.lat = roundCoord(lat)
   next.lng = roundCoord(lng)
   return normalizeFilters(next)

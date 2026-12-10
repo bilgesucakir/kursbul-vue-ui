@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
  * The pin of a location on a map (docs/tabs/panel-provider.md section 2, API doc 02 "Venue form flow").
- *  - MapLibre with our own OpenStreetMap basemap (one PMTiles file; the address comes from VITE_MAP_PMTILES_URL).
+ *  - MapLibre with the OpenFreeMap basemap (mapStyle.ts; no key, no file of our own).
  *  - The pin can be dragged, or the map clicked, or moved with the four buttons (keyboard users cannot drag).
- *  - When no basemap address is set (true until the file is on our storage) or the map cannot load, no broken map is shown:
+ *  - When the map cannot load (no WebGL, no network, the style does not load), no broken map is shown:
  *    the coordinates are shown as text with a short note, and saving works the same.
  * Text only: labels and notes are set as text or attributes, never as HTML. "© OpenStreetMap contributors" is always visible.
  * The map code is loaded on demand (loadMap.ts), and this component itself is loaded lazily by its parent.
@@ -12,8 +12,8 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Map as MlMap, Marker } from 'maplibre-gl'
 import { t } from '@/i18n'
 import { nudge, TURKEY_CENTER } from '@/panel/locationForm'
-import { buildStyle, readMapColors } from './basemapStyle'
 import { loadMapLibre } from './loadMap'
+import { mapStyleUrl } from './mapStyle'
 
 export interface LatLng {
   lat: number
@@ -24,14 +24,11 @@ const props = defineProps<{
   modelValue: LatLng | null
   /** Where the map starts when there is no pin yet: the district centre. */
   center?: LatLng | null
-  /** The PMTiles file address. Left out: VITE_MAP_PMTILES_URL. An empty string means "no map yet". */
-  tilesUrl?: string
 }>()
 const emit = defineEmits<{ 'update:modelValue': [pin: LatLng | null] }>()
 
-const url = computed(() => (props.tilesUrl ?? import.meta.env.VITE_MAP_PMTILES_URL ?? '').trim())
 const failed = ref(false)
-const showMap = computed(() => url.value !== '' && !failed.value)
+const showMap = computed(() => !failed.value)
 
 const container = ref<HTMLElement | null>(null)
 let map: MlMap | null = null
@@ -76,17 +73,23 @@ async function start(): Promise<void> {
     const first = props.modelValue ?? props.center ?? TURKEY_CENTER
     map = new ml.Map({
       container: container.value,
-      style: buildStyle(url.value, readMapColors()),
+      style: mapStyleUrl(),
       center: [first.lng, first.lat],
       zoom: props.modelValue ? 16 : props.center ? 12 : 5,
-      attributionControl: false, // our own always-visible line below the map
       locale: { 'NavigationControl.ZoomIn': t.provider.locations.zoomIn, 'NavigationControl.ZoomOut': t.provider.locations.zoomOut },
     })
     map.addControl(new ml.NavigationControl({ showCompass: false }), 'top-right')
+    let styled = false
+    map.on('styledata', () => {
+      styled = true
+    })
+    map.on('error', () => {
+      if (!styled) failed.value = true // the style itself could not be loaded; a lost tile later is not a failure
+    })
     map.on('click', (e) => setPin({ lat: e.lngLat.lat, lng: e.lngLat.lng }))
     showMarker(props.modelValue)
   } catch {
-    failed.value = true // no basemap file, no WebGL, no network: fall back to the coordinates as text
+    failed.value = true // no WebGL, no network: fall back to the coordinates as text
   }
 }
 
@@ -127,7 +130,7 @@ const coords = computed(() =>
   <div class="map-picker">
     <div v-if="showMap" ref="container" class="map" role="group" :aria-label="t.provider.locations.mapLabel" data-test="map" />
     <div v-else class="fallback" data-test="map-fallback">
-      <p>{{ failed ? t.provider.locations.mapLoadFailed : t.provider.locations.mapLater }}</p>
+      <p>{{ t.provider.locations.mapLoadFailed }}</p>
     </div>
 
     <p class="muted attribution" data-test="attribution">{{ t.provider.attribution }}</p>

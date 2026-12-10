@@ -104,7 +104,7 @@ async function loadLists(): Promise<void> {
   locationsStatus.value = l.status === 'fulfilled' ? 'ready' : 'error'
 }
 
-/** Pending joins of this course for the badge on the Üyeler tab (a request with size 1; the count is the total). */
+/** Pending joins of this course for the badge on the Üyeler tab (the API's per-course count). */
 const pendingJoins = ref<number | null>(null)
 async function refreshJoinCount(): Promise<void> {
   const id = pid.value
@@ -114,7 +114,7 @@ async function refreshJoinCount(): Promise<void> {
     return
   }
   try {
-    pendingJoins.value = (await courseJoinApi.list(id, { courseId: cid, status: 'PENDING', size: 1 })).totalElements
+    pendingJoins.value = (await courseJoinApi.count(id, cid)).pending
   } catch {
     pendingJoins.value = null // no badge; the tab itself shows its own error
   }
@@ -533,17 +533,19 @@ const mineList = computed(() =>
     </div>
     <p v-if="archived" class="alert info" role="note">{{ t.courses.archivedNote }}</p>
 
-    <section v-if="conflict" class="mine surface" aria-labelledby="mine-title">
+    <section v-if="conflict" class="mine" aria-labelledby="mine-title">
       <h2 id="mine-title">{{ t.courses.mineTitle }}</h2>
-      <p>{{ t.courses.mineText }}</p>
-      <ul>
-        <li v-for="m in mineList" :key="m.key">
-          <strong>{{ m.label }}</strong><template v-if="m.value">: {{ m.value }}</template>
-        </li>
-      </ul>
-      <div class="btn-row">
-        <button type="button" class="btn secondary" @click="restoreMine">{{ t.courses.mineRestore }}</button>
-        <button type="button" class="btn quiet" @click="conflict = null">{{ t.courses.mineDrop }}</button>
+      <div class="surface">
+        <p>{{ t.courses.mineText }}</p>
+        <ul>
+          <li v-for="m in mineList" :key="m.key">
+            <strong>{{ m.label }}</strong><template v-if="m.value">: {{ m.value }}</template>
+          </li>
+        </ul>
+        <div class="btn-row">
+          <button type="button" class="btn secondary" @click="restoreMine">{{ t.courses.mineRestore }}</button>
+          <button type="button" class="btn quiet" @click="conflict = null">{{ t.courses.mineDrop }}</button>
+        </div>
       </div>
     </section>
 

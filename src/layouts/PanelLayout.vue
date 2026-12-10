@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Frame of the provider panel: the shared site header (Kurs ara, Kurum paneli, language, account),
- * then a left menu (on narrow screens one horizontally scrollable row, plus a second row for the Kurum pages) and the content, inside the same 960px frame.
+ * then a left menu (on narrow screens one horizontally scrollable row, plus a second row for the Kurum pages) and the content, inside the same site frame (--w-site).
  * Everything the provider adds, edits or deletes is in this menu; the Kurum section holds the provider itself.
  * DESIGN.md section 6 item 12.
  */

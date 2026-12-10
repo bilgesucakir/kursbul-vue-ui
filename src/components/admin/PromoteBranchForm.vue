@@ -97,52 +97,54 @@ async function confirm(note: string): Promise<void> {
 </script>
 
 <template>
-  <form class="surface promote" novalidate :aria-label="P.title" data-test="promote-form" @submit.prevent="next">
+  <form class="promote" novalidate :aria-label="P.title" data-test="promote-form" @submit.prevent="next">
     <h3>{{ P.title }}</h3>
-    <p class="muted">{{ P.intro(item.name, item.courseCount) }}</p>
-    <div class="chips" role="group" :aria-label="P.title">
-      <button type="button" class="chip" :aria-pressed="mode === 'new'" data-test="mode-new" @click="mode = 'new'">{{ P.modeNew }}</button>
-      <button type="button" class="chip" :aria-pressed="mode === 'map'" data-test="mode-map" @click="mode = 'map'">{{ P.modeMap }}</button>
-    </div>
-    <template v-if="mode === 'map'">
-      <FormField :label="P.target" :error="errors.target" v-slot="f">
-        <select :id="f.id" v-model="targetId" data-test="promote-target" :aria-describedby="f.describedby" :aria-invalid="f.invalid">
+    <div class="surface">
+      <p class="muted">{{ P.intro(item.name, item.courseCount) }}</p>
+      <div class="chips" role="group" :aria-label="P.title">
+        <button type="button" class="chip" :aria-pressed="mode === 'new'" data-test="mode-new" @click="mode = 'new'">{{ P.modeNew }}</button>
+        <button type="button" class="chip" :aria-pressed="mode === 'map'" data-test="mode-map" @click="mode = 'map'">{{ P.modeMap }}</button>
+      </div>
+      <template v-if="mode === 'map'">
+        <FormField :label="P.target" :error="errors.target" v-slot="f">
+          <select :id="f.id" v-model="targetId" data-test="promote-target" :aria-describedby="f.describedby" :aria-invalid="f.invalid">
+            <option value="">{{ t.provider.choose }}</option>
+            <optgroup v-for="c in categories" :key="c.id" :label="c.nameTr">
+              <option v-for="b in c.branches" :key="b.id" :value="String(b.id)">{{ b.nameTr }}</option>
+            </optgroup>
+          </select>
+        </FormField>
+      </template>
+      <template v-else>
+      <FormField :label="P.category" :error="errors.category" width="short" v-slot="f">
+        <select :id="f.id" v-model="categoryId" data-test="promote-category" :aria-describedby="f.describedby" :aria-invalid="f.invalid">
           <option value="">{{ t.provider.choose }}</option>
-          <optgroup v-for="c in categories" :key="c.id" :label="c.nameTr">
-            <option v-for="b in c.branches" :key="b.id" :value="String(b.id)">{{ b.nameTr }}</option>
-          </optgroup>
+          <option v-for="c in categories" :key="c.id" :value="String(c.id)">{{ c.nameTr }}</option>
         </select>
       </FormField>
-    </template>
-    <template v-else>
-    <FormField :label="P.category" :error="errors.category" width="short" v-slot="f">
-      <select :id="f.id" v-model="categoryId" data-test="promote-category" :aria-describedby="f.describedby" :aria-invalid="f.invalid">
-        <option value="">{{ t.provider.choose }}</option>
-        <option v-for="c in categories" :key="c.id" :value="String(c.id)">{{ c.nameTr }}</option>
-      </select>
-    </FormField>
-    <p v-if="categories.length === 0" class="muted">{{ P.noCategories }}</p>
-    <FormField :label="P.parent" optional width="short" v-slot="f">
-      <select :id="f.id" v-model="parentId" data-test="promote-parent" :disabled="!categoryId">
-        <option value="">{{ P.parentNone }}</option>
-        <option v-for="b in parents" :key="b.id" :value="String(b.id)">{{ b.nameTr }}</option>
-      </select>
-    </FormField>
-    <p class="muted">{{ P.parentHint }}</p>
-    <FormField :label="P.nameTr" :error="errors.nameTr" v-slot="f">
-      <input :id="f.id" v-model="nameTr" type="text" maxlength="150" data-test="promote-name-tr" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-    </FormField>
-    <FormField :label="P.nameEn" :error="errors.nameEn" v-slot="f">
-      <input :id="f.id" v-model="nameEn" type="text" maxlength="150" data-test="promote-name-en" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-    </FormField>
-    <FormField :label="P.slug" optional v-slot="f">
-      <input :id="f.id" v-model="slug" type="text" maxlength="150" autocomplete="off" data-test="promote-slug" :aria-describedby="f.describedby" />
-      <p class="muted">{{ P.slugHint }}</p>
-    </FormField>
-    </template>
-    <div class="btn-row">
-      <button type="submit" class="btn" data-test="promote-next">{{ P.next }}</button>
-      <button type="button" class="btn quiet" @click="emit('cancel')">{{ P.cancel }}</button>
+      <p v-if="categories.length === 0" class="muted">{{ P.noCategories }}</p>
+      <FormField :label="P.parent" optional width="short" v-slot="f">
+        <select :id="f.id" v-model="parentId" data-test="promote-parent" :disabled="!categoryId">
+          <option value="">{{ P.parentNone }}</option>
+          <option v-for="b in parents" :key="b.id" :value="String(b.id)">{{ b.nameTr }}</option>
+        </select>
+      </FormField>
+      <p class="muted">{{ P.parentHint }}</p>
+      <FormField :label="P.nameTr" :error="errors.nameTr" v-slot="f">
+        <input :id="f.id" v-model="nameTr" type="text" maxlength="150" data-test="promote-name-tr" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+      </FormField>
+      <FormField :label="P.nameEn" :error="errors.nameEn" v-slot="f">
+        <input :id="f.id" v-model="nameEn" type="text" maxlength="150" data-test="promote-name-en" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+      </FormField>
+      <FormField :label="P.slug" optional v-slot="f">
+        <input :id="f.id" v-model="slug" type="text" maxlength="150" autocomplete="off" data-test="promote-slug" :aria-describedby="f.describedby" />
+        <p class="muted">{{ P.slugHint }}</p>
+      </FormField>
+      </template>
+      <div class="btn-row">
+        <button type="submit" class="btn" data-test="promote-next">{{ P.next }}</button>
+        <button type="button" class="btn quiet" @click="emit('cancel')">{{ P.cancel }}</button>
+      </div>
     </div>
   </form>
 
@@ -165,6 +167,7 @@ async function confirm(note: string): Promise<void> {
 </template>
 
 <style scoped>
-.promote { padding: var(--s4); max-width: var(--w-form); margin: var(--s3) 0; }
+.promote { max-width: var(--w-form); margin: var(--s3) 0; }
+.promote > .surface { padding: var(--s4); }
 .promote h3 { margin-top: 0; }
 </style>

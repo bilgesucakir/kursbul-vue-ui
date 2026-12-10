@@ -52,7 +52,8 @@ describe('Bildirimler (account)', () => {
     expect(w.find('[data-test=switch-NEW_APPLICATION]').exists()).toBe(false)
     expect(w.text()).toContain('Uygulama içi bildirimler her zaman gelir.')
     expect(w.text()).toContain('Güvenlik e-postaları')
-    expect(w.text()).toContain('Telefon bildirimleri daha sonra eklenecek.')
+    expect(w.text()).not.toContain('Telefon bildirimleri')
+    expect(labels.map((l) => l.text())).toEqual(['Başvuru durum değişiklikleri', 'Seçmeler', 'Yeni mesaj'])
   })
 
   it('sends only the listed email switches, with the change made', async () => {

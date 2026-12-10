@@ -118,50 +118,58 @@ async function confirm(note: string): Promise<void> {
     <PageMessage kind="success" :message="notice" />
     <p class="muted" data-test="logged">{{ t.admin.logged }}</p>
 
-    <section class="surface block" aria-labelledby="acc-facts">
+    <section class="block" aria-labelledby="acc-facts">
       <h2 id="acc-facts">{{ L.facts }}</h2>
-      <dl class="facts">
-        <div><dt>{{ L.name }}</dt><dd>{{ name }}</dd></div>
-        <div><dt>{{ L.type }}</dt><dd>{{ t.admin.overview.types[account.accountType] ?? account.accountType }}</dd></div>
-        <div><dt>{{ L.status }}</dt><dd>{{ t.admin.overview.statuses[account.status] ?? account.status }}</dd></div>
-        <div><dt>{{ L.email }}</dt><dd class="text" data-test="email">{{ account.email || t.admin.none }}</dd></div>
-        <div><dt>{{ L.emailVerified }}</dt><dd>{{ account.emailVerified ? t.admin.yes : t.admin.no }}</dd></div>
-        <div><dt>{{ L.phone }}</dt><dd>{{ account.phone ? formatPhone(account.phone) : t.admin.none }}</dd></div>
-        <div><dt>{{ L.birthDate }}</dt><dd>{{ account.birthDate ? formatDate(account.birthDate) : t.admin.none }}</dd></div>
-        <div><dt>{{ L.homePlace }}</dt><dd>{{ place || t.admin.none }}</dd></div>
-        <div><dt>{{ L.language }}</dt><dd>{{ account.language === 'EN' ? 'English' : 'Türkçe' }}</dd></div>
-        <div><dt>{{ L.created }}</dt><dd>{{ formatDateTime(account.createdAt) }}</dd></div>
-      </dl>
+      <div class="surface">
+        <dl class="facts">
+          <div><dt>{{ L.name }}</dt><dd>{{ name }}</dd></div>
+          <div><dt>{{ L.type }}</dt><dd>{{ t.admin.overview.types[account.accountType] ?? account.accountType }}</dd></div>
+          <div><dt>{{ L.status }}</dt><dd>{{ t.admin.overview.statuses[account.status] ?? account.status }}</dd></div>
+          <div><dt>{{ L.email }}</dt><dd class="text" data-test="email">{{ account.email || t.admin.none }}</dd></div>
+          <div><dt>{{ L.emailVerified }}</dt><dd>{{ account.emailVerified ? t.admin.yes : t.admin.no }}</dd></div>
+          <div><dt>{{ L.phone }}</dt><dd>{{ account.phone ? formatPhone(account.phone) : t.admin.none }}</dd></div>
+          <div><dt>{{ L.birthDate }}</dt><dd>{{ account.birthDate ? formatDate(account.birthDate) : t.admin.none }}</dd></div>
+          <div><dt>{{ L.homePlace }}</dt><dd>{{ place || t.admin.none }}</dd></div>
+          <div><dt>{{ L.language }}</dt><dd>{{ account.language === 'EN' ? 'English' : 'Türkçe' }}</dd></div>
+          <div><dt>{{ L.created }}</dt><dd>{{ formatDateTime(account.createdAt) }}</dd></div>
+        </dl>
+      </div>
     </section>
 
-    <section class="surface block" aria-labelledby="acc-logins">
+    <section class="block" aria-labelledby="acc-logins">
       <h2 id="acc-logins">{{ L.logins }}</h2>
-      <dl class="facts">
-        <div><dt>{{ L.password }}</dt><dd>{{ account.hasPassword ? L.passwordYes : L.passwordNo }}</dd></div>
-      </dl>
-      <p class="muted">{{ L.loginsNote }}</p>
+      <div class="surface">
+        <dl class="facts">
+          <div><dt>{{ L.password }}</dt><dd>{{ account.hasPassword ? L.passwordYes : L.passwordNo }}</dd></div>
+        </dl>
+        <p class="muted">{{ L.loginsNote }}</p>
+      </div>
     </section>
 
-    <section class="surface block" aria-labelledby="acc-members">
+    <section class="block" aria-labelledby="acc-members">
       <h2 id="acc-members">{{ L.memberships }}</h2>
-      <p v-if="view.memberships.length === 0" class="muted">{{ L.noMemberships }}</p>
-      <ul v-else class="plain">
-        <li v-for="m in view.memberships" :key="m.providerId">
-          <RouterLink :to="`/admin/providers/${m.providerId}`">{{ m.providerName }}</RouterLink>
-          · {{ t.provider.roles[m.role] ?? m.role }} · {{ L.joined(formatDate(m.joinedAt)) }}
-        </li>
-      </ul>
+      <div class="surface">
+        <p v-if="view.memberships.length === 0" class="muted">{{ L.noMemberships }}</p>
+        <ul v-else class="plain">
+          <li v-for="m in view.memberships" :key="m.providerId">
+            <RouterLink :to="`/admin/providers/${m.providerId}`">{{ m.providerName }}</RouterLink>
+            · {{ t.provider.roles[m.role] ?? m.role }} · {{ L.joined(formatDate(m.joinedAt)) }}
+          </li>
+        </ul>
+      </div>
     </section>
 
-    <section class="surface block" aria-labelledby="acc-counts">
+    <section class="block" aria-labelledby="acc-counts">
       <h2 id="acc-counts">{{ L.counts }}</h2>
-      <dl class="facts">
-        <div><dt>{{ L.applications }}</dt><dd>{{ view.counts.applications }}</dd></div>
-        <div><dt>{{ L.savedCourses }}</dt><dd>{{ view.counts.savedCourses }}</dd></div>
-        <div><dt>{{ L.conversations }}</dt><dd>{{ view.counts.conversations }}</dd></div>
-        <div><dt>{{ L.reportsMade }}</dt><dd>{{ view.counts.reportsMade }}</dd></div>
-      </dl>
-      <p class="muted">{{ L.countsNote }}</p>
+      <div class="surface">
+        <dl class="facts">
+          <div><dt>{{ L.applications }}</dt><dd>{{ view.counts.applications }}</dd></div>
+          <div><dt>{{ L.savedCourses }}</dt><dd>{{ view.counts.savedCourses }}</dd></div>
+          <div><dt>{{ L.conversations }}</dt><dd>{{ view.counts.conversations }}</dd></div>
+          <div><dt>{{ L.reportsMade }}</dt><dd>{{ view.counts.reportsMade }}</dd></div>
+        </dl>
+        <p class="muted">{{ L.countsNote }}</p>
+      </div>
     </section>
 
     <p class="links">
@@ -200,7 +208,8 @@ async function confirm(note: string): Promise<void> {
 
 <style scoped>
 h2 { margin-top: var(--s6); }
-.block { padding: var(--s4); margin-top: var(--s3); }
+.block { margin-top: var(--s4); }
+.block > .surface { padding: var(--s4); }
 .block h2 { margin-top: 0; font-size: 1.125rem; }
 .facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--w-field-short), 1fr)); gap: var(--s3) var(--s5); margin: 0; }
 .facts dt { font-size: var(--fs-small); color: var(--faint); font-weight: var(--fw-label); }

@@ -157,6 +157,42 @@ describe('Başvurum', () => {
     expect(w.text()).not.toContain('Mesaj gönder')
   })
 
+  it('the course and the kurum names are links; no separate "Kursa bak"', async () => {
+    const w = await mountDetail(detail({ providerId: 'p9' }))
+    expect(w.find('[data-test=course-link]').attributes('href')).toBe('/courses/c1')
+    expect(w.find('[data-test=provider-link]').attributes('href')).toBe('/providers/p9')
+    expect(w.text()).not.toContain('Kursa bak')
+    const gone = await mountDetail(detail({ providerId: null }))
+    expect(gone.find('[data-test=provider-link]').exists()).toBe(false)
+    expect(gone.text()).toContain('Demo Kulüp')
+  })
+
+  const labels = (w: ReturnType<typeof mount>) => w.findAll('[data-test=details] dt').map((d) => d.text())
+
+  it('"Başvuru detayları" shows only the filled fields of the applicant', async () => {
+    const w = await mountDetail()
+    expect(w.find('#ans-applicant').text()).toBe('Başvuru detayları')
+    // name, birth date + age, gender and who applied; no phone, grade, guardian or note
+    expect(labels(w)).toEqual([t.appView.name, t.appView.birthDate, t.appView.gender, t.appView.madeBy])
+    expect(w.find('[data-test=details]').text()).toContain('11 yaşında')
+  })
+
+  it('"Başvuru detayları" shows every filled field: phone, grade, guardian block and note', async () => {
+    const w = await mountDetail(
+      detail({
+        applicant: { firstName: 'Elif', lastName: 'Kaya', birthDate: '2015-03-04', age: 11, gender: 'FEMALE', phone: '05321234567', grade: 5 },
+        guardian: { firstName: 'Ayşe', lastName: 'Kaya', phone: '05551112233', relationship: 'MOTHER' },
+        notes: 'Sol elini kullanıyor.',
+      }),
+    )
+    expect(labels(w)).toEqual([
+      t.appView.name, t.appView.birthDate, t.appView.gender, t.appView.phone, t.appView.grade, t.appView.madeBy,
+      t.appView.guardianName, t.appView.guardianPhone, t.appView.guardianRelationship, t.appView.notes,
+    ])
+    expect(w.find('[data-test=guardian-name]').text()).toBe('Ayşe Kaya')
+    expect(w.find('[data-test=notes]').text()).toBe('Sol elini kullanıyor.')
+  })
+
   it('says a missing application in words', async () => {
     vi.mocked(applicationApi.get).mockRejectedValue(new ApiError(404, 'APPLICATION_NOT_FOUND', 'x'))
     const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/applications/:id', component: MyApplicationView }, { path: '/applications', component: page }] })

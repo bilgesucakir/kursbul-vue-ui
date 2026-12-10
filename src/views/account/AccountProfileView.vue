@@ -52,43 +52,49 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <section aria-labelledby="profile-title" class="surface panel">
+  <section aria-labelledby="profile-title" class="panel">
     <h2 id="profile-title">{{ t.account.profile.title }}</h2>
-    <form novalidate @submit.prevent="submit">
-      <div class="field-row">
-        <FormField :label="t.common.firstName" :error="errs.firstName" width="short" v-slot="f">
-          <input :id="f.id" v-model="firstName" type="text" autocomplete="given-name" maxlength="100" required
+    <div class="surface">
+      <form novalidate @submit.prevent="submit">
+        <div class="field-row">
+          <FormField :label="t.common.firstName" :error="errs.firstName" width="short" v-slot="f">
+            <input :id="f.id" v-model="firstName" type="text" autocomplete="given-name" maxlength="100" required
+              :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+          </FormField>
+          <FormField :label="t.common.lastName" :error="errs.lastName" width="short" v-slot="f">
+            <input :id="f.id" v-model="lastName" type="text" autocomplete="family-name" maxlength="100" required
+              :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+          </FormField>
+        </div>
+        <FormField :label="t.account.profile.phone" optional width="short" v-slot="f">
+          <input :id="f.id" v-model="phone" type="tel" autocomplete="tel" maxlength="30" placeholder="0532 123 45 67"
             :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
         </FormField>
-        <FormField :label="t.common.lastName" :error="errs.lastName" width="short" v-slot="f">
-          <input :id="f.id" v-model="lastName" type="text" autocomplete="family-name" maxlength="100" required
-            :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-        </FormField>
-      </div>
-      <FormField :label="t.account.profile.phone" optional width="short" v-slot="f">
-        <input :id="f.id" v-model="phone" type="tel" autocomplete="tel" maxlength="30" placeholder="0532 123 45 67"
-          :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-      </FormField>
-      <button class="btn" type="submit" :disabled="busy">
-        {{ busy ? t.account.profile.saving : t.account.profile.save }}
-      </button>
-    </form>
+        <button class="btn" type="submit" :disabled="busy">
+          {{ busy ? t.account.profile.saving : t.account.profile.save }}
+        </button>
+      </form>
+    </div>
   </section>
 
-  <section aria-labelledby="profile-email-title" class="surface panel">
+  <section aria-labelledby="profile-email-title" class="panel">
     <h2 id="profile-email-title">{{ t.account.profile.email }}</h2>
-    <p class="email-line">
-      <span class="email-value">{{ ctx.account.value?.email }}</span>
-      <span :class="['pill', ctx.account.value?.emailVerified ? 'ok' : 'warn']">
-        <span class="dot" aria-hidden="true" />
-        {{ ctx.account.value?.emailVerified ? t.account.emailVerified : t.account.emailNotVerified }}
-      </span>
-    </p>
-    <RouterLink to="/account/security" class="btn secondary small">{{ t.account.profile.emailChange }}</RouterLink>
+    <div class="surface">
+      <p class="email-line">
+        <span class="email-value">{{ ctx.account.value?.email }}</span>
+        <span :class="['pill', ctx.account.value?.emailVerified ? 'ok' : 'warn']">
+          <span class="dot" aria-hidden="true" />
+          {{ ctx.account.value?.emailVerified ? t.account.emailVerified : t.account.emailNotVerified }}
+        </span>
+      </p>
+      <RouterLink to="/account/security" class="btn secondary">{{ t.account.profile.emailChange }}</RouterLink>
+    </div>
   </section>
 </template>
 
 <style scoped>
+/* Ad / Soyad and Telefon: the same air between all rows */
+.field-row { margin-bottom: var(--s4); }
 .email-line { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); align-items: center; margin: 0 0 var(--s3); }
 .email-value { overflow-wrap: anywhere; font-weight: var(--fw-label); }
 </style>

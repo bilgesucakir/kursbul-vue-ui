@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from './client'
 import { downloadFile } from './download'
-import { duesApi, duesExportPath, duesTotalsQuery } from './dues'
+import { duesApi, duesExportPath, duesStatusQuery, duesTotalsQuery } from './dues'
 
 // Never a real server: only the wrapper's own functions are replaced.
 vi.mock('./client', async (original) => ({ ...(await original<typeof import('./client')>()), api: vi.fn() }))
@@ -77,5 +77,25 @@ describe('dues endpoints (doc 33)', () => {
     expect(downloadFile).toHaveBeenLastCalledWith(`${BASE}/export?from=2026-11-01&acknowledgeKvkk=true`, 'kursbul-aidat.xlsx')
     await duesApi.exportAll(P, { from: '2026-11-01', to: '2026-11-30' })
     expect(downloadFile).toHaveBeenLastCalledWith(`/api/v1/providers/${P}/dues/export?from=2026-11-01&to=2026-11-30&acknowledgeKvkk=true`, 'kursbul-aidat.xlsx')
+  })
+})
+
+describe('paid-until view and multi-period names (doc 33)', () => {
+  it('reads the status view with its filters and leaves empty ones out', async () => {
+    expect(duesStatusQuery({})).toBe('page=0&size=20')
+    expect(duesStatusQuery({ courseId: 'c1', overdueOnly: true, page: 2, size: 50 })).toBe('courseId=c1&overdueOnly=true&page=2&size=50')
+    expect(duesStatusQuery({ overdueOnly: false })).toBe('page=0&size=20')
+    await duesApi.status(P, { overdueOnly: true })
+    const path = mockApi.mock.calls.at(-1)![0] as string
+    expect(path).toBe(`/api/v1/providers/${P}/dues/status?overdueOnly=true&page=0&size=20`)
+    expect(path).not.toContain('/me')
+  })
+
+  it('sends periodLabels parallel to periods in the multi-period body', async () => {
+    await duesApi.multiPeriod(P, C, { studentId: 's1', periods: ['2026-09-14', '2027-02-01'], periodLabels: ['Güz dönemi', ''] })
+    expect(mockApi).toHaveBeenLastCalledWith(`${BASE}/multi-period`, {
+      method: 'POST',
+      body: { studentId: 's1', periods: ['2026-09-14', '2027-02-01'], periodLabels: ['Güz dönemi', ''] },
+    })
   })
 })

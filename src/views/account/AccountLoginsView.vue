@@ -69,31 +69,35 @@ onMounted(load)
 </script>
 
 <template>
-  <section aria-labelledby="logins-title" class="surface panel">
+  <section aria-labelledby="logins-title" class="panel narrow">
     <h2 id="logins-title">{{ t.account.logins.title }}</h2>
+    <div class="surface">
 
-    <ErrorState v-if="loadError" :message="loadError" @retry="load" />
-    <SkeletonRows v-else-if="!identities" :rows="2" />
-    <ul v-else class="rows">
-      <li v-for="i in identities" :key="i.id" class="row">
-        <div class="row-main">
-          <p class="row-title">{{ name(i.method) }}</p>
-          <p v-if="i.providerEmail" class="muted">{{ t.account.logins.providerEmail(i.providerEmail) }}</p>
-          <p v-if="i.lastUsedAt" class="muted">{{ t.account.logins.lastUsed(formatDateTime(i.lastUsedAt)) }}</p>
-        </div>
-        <button v-if="i.method !== 'EMAIL_PASSWORD'" class="btn secondary small" type="button" :disabled="busy" @click="toUnlink = i">
-          {{ t.account.logins.unlink }}
-        </button>
-      </li>
-    </ul>
+      <ErrorState v-if="loadError" :message="loadError" @retry="load" />
+      <SkeletonRows v-else-if="!identities" :rows="2" />
+      <ul v-else class="rows">
+        <li v-for="i in identities" :key="i.id" class="row">
+          <div class="row-main">
+            <p class="row-title">{{ name(i.method) }}</p>
+            <p v-if="i.providerEmail" class="muted">{{ t.account.logins.providerEmail(i.providerEmail) }}</p>
+            <p v-if="i.lastUsedAt" class="muted">{{ t.account.logins.lastUsed(formatDateTime(i.lastUsedAt)) }}</p>
+          </div>
+          <button v-if="i.method !== 'EMAIL_PASSWORD'" class="btn secondary small" type="button" :disabled="busy" @click="toUnlink = i">
+            {{ t.account.logins.unlink }}
+          </button>
+        </li>
+      </ul>
+    </div>
   </section>
 
-  <section v-if="identities" aria-labelledby="add-title" class="surface panel">
+  <section v-if="identities" aria-labelledby="add-title" class="panel narrow">
     <h2 id="add-title">{{ t.account.logins.addTitle }}</h2>
-    <p v-if="!missingGoogle && !missingApple">{{ t.account.logins.allLinked }}</p>
-    <div class="social">
-      <LinkGoogleButton v-if="missingGoogle" @linked="onLinked" @error="onLinkError" />
-      <LinkAppleButton v-if="missingApple" @linked="onLinked" @error="onLinkError" />
+    <div class="surface">
+      <p v-if="!missingGoogle && !missingApple">{{ t.account.logins.allLinked }}</p>
+      <div class="social">
+        <LinkGoogleButton v-if="missingGoogle" @linked="onLinked" @error="onLinkError" />
+        <LinkAppleButton v-if="missingApple" @linked="onLinked" @error="onLinkError" />
+      </div>
     </div>
   </section>
 
@@ -114,6 +118,8 @@ onMounted(load)
 .row { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: center; justify-content: space-between; padding: var(--s3) var(--s4); background: var(--sunk); border-radius: var(--radius); }
 .row-main { min-width: 0; }
 .row p { margin: 0; overflow-wrap: anywhere; }
-.row-title { font-weight: var(--fw-label); font-size: var(--fs-item); }
-.social { justify-items: stretch; max-width: 25rem; }
+/* "E-posta ve şifre" is a normal line of text, not a big headline */
+.row-title { font-weight: var(--fw-label); font-size: var(--fs-base); }
+/* the Google and Apple buttons keep their own width, left-aligned */
+.social { justify-items: start; }
 </style>

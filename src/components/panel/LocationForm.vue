@@ -135,111 +135,113 @@ const title = computed(() => (props.location ? t.provider.locations.editTitle : 
 </script>
 
 <template>
-  <section class="location-form surface" aria-labelledby="loc-form-title">
+  <section class="location-form" aria-labelledby="loc-form-title">
     <h2 id="loc-form-title">{{ title }}</h2>
-    <form ref="formEl" novalidate @submit.prevent="submit">
-      <FormField :label="t.provider.locations.name" :error="errors.label" optional v-slot="f">
-        <input :id="f.id" v-model="form.label" type="text" :maxlength="LOCATION_LIMITS.label" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-      </FormField>
+    <div class="surface">
+      <form ref="formEl" novalidate @submit.prevent="submit">
+        <FormField :label="t.provider.locations.name" :error="errors.label" optional v-slot="f">
+          <input :id="f.id" v-model="form.label" type="text" :maxlength="LOCATION_LIMITS.label" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+        </FormField>
 
-      <AreaSelect
-        v-model:city-id="form.cityId"
-        v-model:district-id="form.districtId"
-        v-model:neighborhood-id="form.neighborhoodId"
-        with-neighborhood
-        :city-label="t.provider.locations.city"
-        :district-label="t.provider.locations.district"
-        :neighborhood-label="t.provider.locations.neighborhood"
-        :district-error="errors.districtId"
-        :neighborhood-error="errors.neighborhoodId"
-        @district="district = $event"
-      />
+        <AreaSelect
+          v-model:city-id="form.cityId"
+          v-model:district-id="form.districtId"
+          v-model:neighborhood-id="form.neighborhoodId"
+          with-neighborhood
+          :city-label="t.provider.locations.city"
+          :district-label="t.provider.locations.district"
+          :neighborhood-label="t.provider.locations.neighborhood"
+          :district-error="errors.districtId"
+          :neighborhood-error="errors.neighborhoodId"
+          @district="district = $event"
+        />
 
-      <FormField :label="t.provider.locations.address" :error="errors.addressLine" optional v-slot="f">
-        <input :id="f.id" v-model="form.addressLine" type="text" autocomplete="street-address" :maxlength="LOCATION_LIMITS.address" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-      </FormField>
+        <FormField :label="t.provider.locations.address" :error="errors.addressLine" optional v-slot="f">
+          <input :id="f.id" v-model="form.addressLine" type="text" autocomplete="street-address" :maxlength="LOCATION_LIMITS.address" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+        </FormField>
 
-      <div class="btn-row find">
-        <button type="button" class="btn secondary" :disabled="finding" @click="findOnMap">
-          {{ finding ? t.provider.locations.finding : t.provider.locations.findOnMap }}
-        </button>
-      </div>
-      <p v-if="geoMessage" class="geo" role="status" data-test="geo-message">{{ geoMessage }}</p>
-      <FormField v-if="candidates.length > 1" :label="t.provider.locations.candidate" v-slot="f">
-        <select :id="f.id" :value="candidateIndex" @change="pickCandidate">
-          <option v-for="(c, i) in candidates" :key="i" :value="i">{{ c.label }}</option>
-        </select>
-      </FormField>
-
-      <section class="map-area" aria-labelledby="map-title">
-        <h3 id="map-title">{{ t.provider.locations.mapTitle }}</h3>
-        <p class="muted">{{ t.provider.locations.mapNote }}</p>
-        <MapPicker v-model="pin" :center="centre" />
-        <p v-if="errors.pin" class="field-error" role="alert">{{ errors.pin }}</p>
-      </section>
-
-      <div class="exact">
-        <label class="check">
-          <input
-            v-model="form.showExactAddress"
-            type="checkbox"
-            :disabled="!hasPin(form)"
-            :aria-describedby="`${uid}-exact`"
-            :aria-invalid="errors.showExactAddress ? 'true' : undefined"
-          />
-          <span>{{ t.provider.locations.showExact }}</span>
-        </label>
-        <p :id="`${uid}-exact`" class="muted hint">
-          {{ t.provider.locations.showExactHint }}
-          <template v-if="!hasPin(form)"> {{ t.provider.locations.showExactNeedsPin }}</template>
-        </p>
-        <p v-if="errors.showExactAddress" class="field-error" role="alert">{{ errors.showExactAddress }}</p>
-      </div>
-
-      <fieldset
-        class="access"
-        tabindex="-1"
-        :aria-describedby="errors.accessibility ? `${uid}-access-err` : undefined"
-        :aria-invalid="errors.accessibility ? 'true' : undefined"
-      >
-        <legend>{{ t.provider.locations.accessibility }}</legend>
-        <p class="muted">{{ t.provider.locations.accessibilityIntro }}</p>
-        <div v-for="k in ACCESSIBILITY_FEATURES" :key="k" class="question" role="radiogroup" :aria-labelledby="`${uid}-${k}`">
-          <span :id="`${uid}-${k}`" class="q-label">{{ t.provider.locations.features[k] }}</span>
-          <div class="chips">
-            <label class="chip"><input v-model="form.accessibility[k]" type="radio" :name="`${uid}-${k}`" value="yes" /><span>{{ t.provider.yes }}</span></label>
-            <label class="chip"><input v-model="form.accessibility[k]" type="radio" :name="`${uid}-${k}`" value="no" /><span>{{ t.provider.no }}</span></label>
-          </div>
+        <div class="btn-row find">
+          <button type="button" class="btn secondary" :disabled="finding" @click="findOnMap">
+            {{ finding ? t.provider.locations.finding : t.provider.locations.findOnMap }}
+          </button>
         </div>
-        <p v-if="errors.accessibility" :id="`${uid}-access-err`" class="field-error" role="alert">{{ errors.accessibility }}</p>
-      </fieldset>
+        <p v-if="geoMessage" class="geo" role="status" data-test="geo-message">{{ geoMessage }}</p>
+        <FormField v-if="candidates.length > 1" :label="t.provider.locations.candidate" v-slot="f">
+          <select :id="f.id" :value="candidateIndex" @change="pickCandidate">
+            <option v-for="(c, i) in candidates" :key="i" :value="i">{{ c.label }}</option>
+          </select>
+        </FormField>
 
-      <FormField :label="t.provider.locations.otherAccessibility" :error="errors.otherAccessibilityText" optional v-slot="f">
-        <textarea :id="f.id" v-model="form.otherAccessibilityText" rows="2" :maxlength="LOCATION_LIMITS.otherAccessibility" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-      </FormField>
+        <section class="map-area" aria-labelledby="map-title">
+          <h3 id="map-title">{{ t.provider.locations.mapTitle }}</h3>
+          <p class="muted">{{ t.provider.locations.mapNote }}</p>
+          <MapPicker v-model="pin" :center="centre" />
+          <p v-if="errors.pin" class="field-error" role="alert">{{ errors.pin }}</p>
+        </section>
 
-      <label class="check">
-        <input v-model="form.primary" type="checkbox" />
-        <span>{{ t.provider.locations.primaryLabel }}</span>
-      </label>
+        <div class="exact">
+          <label class="check">
+            <input
+              v-model="form.showExactAddress"
+              type="checkbox"
+              :disabled="!hasPin(form)"
+              :aria-describedby="`${uid}-exact`"
+              :aria-invalid="errors.showExactAddress ? 'true' : undefined"
+            />
+            <span>{{ t.provider.locations.showExact }}</span>
+          </label>
+          <p :id="`${uid}-exact`" class="muted hint">
+            {{ t.provider.locations.showExactHint }}
+            <template v-if="!hasPin(form)"> {{ t.provider.locations.showExactNeedsPin }}</template>
+          </p>
+          <p v-if="errors.showExactAddress" class="field-error" role="alert">{{ errors.showExactAddress }}</p>
+        </div>
 
-      <div class="btn-row actions">
-        <button class="btn" type="submit" :disabled="busy">{{ busy ? t.provider.saving : t.provider.save }}</button>
-        <button class="btn quiet" type="button" :disabled="busy" @click="emit('cancel')">{{ t.provider.cancel }}</button>
-      </div>
-    </form>
+        <fieldset
+          class="access"
+          tabindex="-1"
+          :aria-describedby="errors.accessibility ? `${uid}-access-err` : undefined"
+          :aria-invalid="errors.accessibility ? 'true' : undefined"
+        >
+          <legend>{{ t.provider.locations.accessibility }}</legend>
+          <p class="muted">{{ t.provider.locations.accessibilityIntro }}</p>
+          <div v-for="k in ACCESSIBILITY_FEATURES" :key="k" class="question" role="radiogroup" :aria-labelledby="`${uid}-${k}`">
+            <span :id="`${uid}-${k}`" class="q-label">{{ t.provider.locations.features[k] }}</span>
+            <div class="chips">
+              <label class="chip"><input v-model="form.accessibility[k]" type="radio" :name="`${uid}-${k}`" value="yes" /><span>{{ t.provider.yes }}</span></label>
+              <label class="chip"><input v-model="form.accessibility[k]" type="radio" :name="`${uid}-${k}`" value="no" /><span>{{ t.provider.no }}</span></label>
+            </div>
+          </div>
+          <p v-if="errors.accessibility" :id="`${uid}-access-err`" class="field-error" role="alert">{{ errors.accessibility }}</p>
+        </fieldset>
 
-    <TransitStopsEditor
-      v-if="savedLocation"
-      :key="savedLocation.id + String(savedLocation.hasCoordinates)"
-      :provider-id="providerId"
-      :location="savedLocation"
-      @notify="(kind, text) => emit('notify', kind, text)"
-    />
-    <section v-else class="transit-later">
-      <h3>{{ t.provider.locations.transit }}</h3>
-      <p class="muted">{{ t.provider.locations.transitNeedsSave }}</p>
-    </section>
+        <FormField :label="t.provider.locations.otherAccessibility" :error="errors.otherAccessibilityText" optional v-slot="f">
+          <textarea :id="f.id" v-model="form.otherAccessibilityText" rows="2" :maxlength="LOCATION_LIMITS.otherAccessibility" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+        </FormField>
+
+        <label class="check">
+          <input v-model="form.primary" type="checkbox" />
+          <span>{{ t.provider.locations.primaryLabel }}</span>
+        </label>
+
+        <div class="btn-row actions">
+          <button class="btn" type="submit" :disabled="busy">{{ busy ? t.provider.saving : t.provider.save }}</button>
+          <button class="btn quiet" type="button" :disabled="busy" @click="emit('cancel')">{{ t.provider.cancel }}</button>
+        </div>
+      </form>
+
+      <TransitStopsEditor
+        v-if="savedLocation"
+        :key="savedLocation.id + String(savedLocation.hasCoordinates)"
+        :provider-id="providerId"
+        :location="savedLocation"
+        @notify="(kind, text) => emit('notify', kind, text)"
+      />
+      <section v-else class="transit-later">
+        <h3>{{ t.provider.locations.transit }}</h3>
+        <p class="muted">{{ t.provider.locations.transitNeedsSave }}</p>
+      </section>
+    </div>
   </section>
 </template>
 
@@ -253,7 +255,7 @@ const title = computed(() => (props.location ? t.provider.locations.editTitle : 
 .exact { margin-bottom: var(--s4); }
 .exact .check { margin-bottom: var(--s1); }
 .hint { margin: 0 0 var(--s2); font-size: var(--fs-small); }
-.field-error { color: var(--error); font-weight: 600; font-size: var(--fs-small); margin: var(--s1) 0 0; }
+.field-error { color: var(--error); font-weight: 600; font-size: var(--fs-small); margin: var(--s2) 0 0; }
 .access { border: 0; background: var(--sunk); border-radius: var(--radius-card); padding: var(--s3) var(--s4); margin: 0 0 var(--s4); min-width: 0; }
 .access legend { font-weight: var(--fw-label); padding-inline: var(--s1); float: none; }
 .access[aria-invalid='true'] { outline: 1px solid var(--error); }

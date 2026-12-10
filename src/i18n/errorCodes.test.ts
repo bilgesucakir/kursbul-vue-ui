@@ -131,6 +131,9 @@ describe('error codes of the Kurum pages', () => {
   })
 })
 
+/** The codes of adding a student with courses (API doc 30). */
+const STUDENT_COURSE_CODES = ['DUPLICATE_COURSE', 'TOO_MANY_COURSES']
+
 /** The codes of the Aidat screens (API doc 33 section 13). */
 const DUES_CODES = [
   'DUES_COURSE_FREE', 'DUES_PERIOD_REQUIRED', 'DUES_PERIOD_INVALID', 'DUES_PAID_ON_INVALID', 'DUES_DUPLICATE_STUDENT', 'DUES_DUPLICATE_PERIOD',
@@ -144,12 +147,28 @@ const DUES_CODES = [
 /** Kursbul only records: nothing in the Aidat texts looks like a receipt, an invoice or an invitation to pay. */
 const FORBIDDEN_WORDS = /makbuz|fatura|receipt|invoice|ödeme yap|odeme yap|pay now|\böde\b|\bpay\b/i
 
+describe('error codes of adding a student with courses', () => {
+  it('each code has our own text in Turkish and English, and English never says Kurum', () => {
+    for (const c of STUDENT_COURSE_CODES) {
+      expect(tr.errors.byCode[c], c).toBeTruthy()
+      expect(en.errors.byCode[c], c).toBeTruthy()
+      expect(en.errors.byCode[c]).not.toMatch(/Kurum/)
+    }
+  })
+})
+
 describe('error codes and texts of the Aidat screens', () => {
   it('each code has our own text in Turkish and English', () => {
     for (const c of DUES_CODES) {
       expect(tr.errors.byCode[c], c).toBeTruthy()
       expect(en.errors.byCode[c], c).toBeTruthy()
     }
+  })
+
+  it('the paid-until view never reads like a debt or a charge (Kursbul only records)', () => {
+    const texts = JSON.stringify(tr.dues.page.status) + JSON.stringify(en.dues.page.status)
+    expect(texts).not.toMatch(FORBIDDEN_WORDS)
+    expect(texts).not.toMatch(/borç|debt|alacak|tahsil|ceza|penalty|fee/i)
   })
 
   it('English never says Kurum and Turkish has no dot separator', () => {

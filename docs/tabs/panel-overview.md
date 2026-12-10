@@ -1,6 +1,6 @@
 # Tab: Genel bakış (panel overview)
 
-**Used by:** [provider side](../sides/provider.md) only (first panel item; phone tab "Özet"). Route `/panel`. Design rules: [provider.md](../sides/provider.md) section 3.
+**Used by:** [provider side](../sides/provider.md) only (first panel item; phone tab "Özet"). Route `/panel`. Design rules: [DESIGN.md](../../DESIGN.md).
 
 ## 1. What it is
 
@@ -11,26 +11,20 @@ Genel bakış
 Demo · Kadıköy Voleybol Kulübü
 
 Bekleyenler
-─────────────────────────────────────────────────────────────
 5 yeni başvuru                                   Başvurulara git
 2 seçme bu hafta: Salı 17:00 (3 kişi), Perşembe 17:00 (1 kişi)
 3 okunmamış mesaj                                Mesajlara git
-─────────────────────────────────────────────────────────────
 
 Kurslar
-─────────────────────────────────────────────────────────────
 1 taslak kurs: Yetişkin Yüzme Kursu              Tamamla
 Kız Voleybol Okulu başvuru almıyor               Aç
-─────────────────────────────────────────────────────────────
 
 Kurum
-─────────────────────────────────────────────────────────────
 Moda havuzu için tam adres yok, haritada görünmüyor   Düzelt
 Üyelik: Ücretsiz dönem, 31 Ocak'ta bitiyor             Üyeliğe git
-─────────────────────────────────────────────────────────────
 ```
 
-- Three groups, each shown only when it has a line. When nothing waits: "Bekleyen bir şey yok." and the next upcoming event, if any.
+- Three groups, each shown only when it has a line. When nothing waits: "Bekleyen bir şey yok."
 - Each line: the fact in words on the left, one link on the right. No big numbers, no cards, no charts.
 - "5 yeni başvuru" = applications **no one in the kurum has opened yet**; "3 okunmamış mesaj" = threads with unread messages. Opening one clears it for the whole kurum (provider.md section 2).
 - The kurum's own page link sits under the title: "Kurum sayfanızı görün" (the public provider page, new tab).
@@ -47,6 +41,6 @@ Built in UI step 10 (`src/views/panel/OverviewView.vue`, lines in `src/panel/ove
 - **Üyelik:** `GET /providers/{id}/membership` (doc 27). **Nothing is said while `enforce` is false.** When it is true: the free period or a plan without auto-renew that ends within 30 days, a grace period, or no membership.
 - **Public page link:** "Kurum sayfanızı görün" under the title, opens `/providers/{id}` in a new tab. The kurum's name is the line under the title.
 
-Empty: "Bekleyen bir şey yok." (all sources answered, no line, no failure). **Not built:** "the next upcoming event" in the empty state (no source for it).
+Empty: "Bekleyen bir şey yok." (all sources answered, no line, no failure).
 
 **Possible later:** one call `GET /providers/{id}/overview` that returns these counts, so the page makes one request instead of six.

@@ -2,9 +2,8 @@
 /**
  * Kurslar (docs/tabs/panel-courses.md section 1): counts per status, the list with status, applications and last update,
  * sort. Filter, sort and page live in the address (?status=&sort=&page=).
- * TODO (API): the list items (CourseSummaryResponse, doc 16) have no admin hold fields and no new-applications count,
- * so "Kursbul tarafından durduruldu" and "3 yeni" are only shown on the course page (hold) or not at all (new count).
- * TODO (API): there is no counts endpoint; the counts are the totalElements of one request per status.
+ * The list items carry the admin hold and the counts of new applications and pending joins; the tab numbers come from
+ * one counts request (API doc 16).
  */
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -74,10 +73,12 @@ async function loadCounts(): Promise<void> {
   const id = pid.value
   if (!id) return
   try {
-    const [p, d, a] = await Promise.all(STATUSES.map((s) => courseApi.list(id, { status: s, size: 1 })))
-    counts.value = { PUBLISHED: p!.totalElements, DRAFT: d!.totalElements, ARCHIVED: a!.totalElements }
+    const res = await courseApi.counts(id)
+    counts.value = { PUBLISHED: res.byStatus.PUBLISHED, DRAFT: res.byStatus.DRAFT, ARCHIVED: res.byStatus.ARCHIVED }
+    total.value = res.total
   } catch {
     counts.value = null // the list itself still works; the numbers are left out
+    total.value = null
   }
 }
 
@@ -91,7 +92,7 @@ watch(pid, () => {
   void loadCounts()
 })
 
-const total = computed(() => (counts.value ? counts.value.PUBLISHED + counts.value.DRAFT + counts.value.ARCHIVED : null))
+const total = ref<number | null>(null)
 
 function linkTo(s: CourseStatus | null) {
   const query: Record<string, string> = {}
@@ -167,9 +168,15 @@ const noCourses = computed(() => total.value === 0 && status.value === null)
             </td>
             <td>
               <StatusText :kind="kind(c)" />
+              <StatusText v-if="c.onAdminHold" kind="hold" class="hold" />
               <span v-if="c.hasActiveDiscount" class="discount">{{ t.courses.discounted }}</span>
+              <span v-if="c.onAdminHold && c.adminHoldNote" class="muted line hold-note">{{ t.courses.holdNote }} {{ c.adminHoldNote }}</span>
             </td>
-            <td>{{ apps(c) }}</td>
+            <td>
+              {{ apps(c) }}
+              <RouterLink v-if="c.newApplicationCount > 0" :to="`/panel/courses/${encodeURIComponent(c.id)}/applications`" class="count">{{ t.courses.newApps(c.newApplicationCount) }}</RouterLink>
+              <RouterLink v-if="c.pendingJoinCount > 0" :to="`/panel/courses/${encodeURIComponent(c.id)}/members`" class="count">{{ t.courses.pendingJoins(c.pendingJoinCount) }}</RouterLink>
+            </td>
             <td class="end">{{ formatRelative(c.updatedAt) }}</td>
           </tr>
         </tbody>
@@ -188,5 +195,8 @@ const noCourses = computed(() => total.value === 0 && status.value === null)
 .link { font-size: var(--fs-item); font-weight: var(--fw-label); }
 .line { display: block; }
 .discount { margin-inline-start: var(--s2); font-weight: var(--fw-label); color: var(--success); font-size: var(--fs-small); }
+.hold { margin-inline-start: var(--s2); }
+.hold-note { white-space: normal; max-width: var(--w-field); }
+.count { display: block; font-size: var(--fs-small); font-weight: var(--fw-label); }
 .end { text-align: right; }
 </style>

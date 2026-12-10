@@ -11,6 +11,7 @@ import { searchApi } from '@/api/search'
 import type { PublicPlace, PublicProvider } from '@/api/types'
 import MessageEntry from '@/components/entry/MessageEntry.vue'
 import ReportLink from '@/components/entry/ReportLink.vue'
+import VenueMap from '@/components/map/VenueMap.vue'
 import CourseRow from '@/components/search/CourseRow.vue'
 import SocialIcon from '@/components/search/SocialIcon.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -25,6 +26,7 @@ import { errorMessage, t } from '@/i18n'
 import { waitInWords } from '@/search/courseText'
 import { externalUrl } from '@/search/safeLink'
 import { socialLinks } from '@/search/socialLink'
+import type { VenuePoint } from '@/components/map/VenueMap.vue'
 import { SOCIAL_KEYS } from '@/panel/providerForm'
 
 const route = useRoute()
@@ -85,7 +87,12 @@ const disabilityTypes = computed(() => {
 const placeText = (pl: PublicPlace): string => [pl.neighborhoodName, pl.districtName, pl.cityName].filter((v): v is string => !!v).join(', ')
 const phoneHref = computed(() => `tel:${(p.value?.contact?.phone ?? '').replace(/[^\d+]/g, '')}`)
 const emailHref = computed(() => `mailto:${encodeURI(p.value?.contact?.email ?? '')}`)
-const hasSide = computed(() => hasContact.value || !!website.value || social.value.length > 0 || hours.value.length > 0 || !!p.value?.workingHoursText)
+/** The map: every venue that shows its exact address has a point; a venue that shows only its district never does (privacy rule). */
+const venuePoints = computed<VenuePoint[]>(() =>
+  (p.value?.venues ?? []).flatMap((v) => (v.exact && v.exact.latitude !== null && v.exact.longitude !== null ? [{ lat: v.exact.latitude, lng: v.exact.longitude, label: v.exact.label }] : [])),
+)
+const hasMap = computed(() => venuePoints.value.length > 0)
+const hasSide = computed(() => hasContact.value || !!website.value || social.value.length > 0 || hasMap.value)
 const hasContact = computed(() => !!p.value?.contact && !!(p.value.contact.phone || p.value.contact.email))
 const hasProfile = computed(() => !!p.value && (ages.value !== '' || !!p.value.activitiesText || p.value.activeAthleteCount !== null || !!p.value.staffExperienceText))
 </script>
@@ -107,7 +114,8 @@ const hasProfile = computed(() => !!p.value && (ages.value !== '' || !!p.value.a
           <h1>{{ p.name }}</h1>
           <p class="muted kind">{{ t.provider.types[p.providerType] }}</p>
         </div>
-        <MessageEntry :provider-id="p.id" />
+        <MessageEntry :provider-id="p.id" icon class="msg" />
+        <ReportLink target-type="PROVIDER" :target-id="p.id" @sent="reported" />
       </header>
 
       <!-- Wide screens: the information on the left, contact and working hours at the top right; narrow screens: one column with them first, under the title -->
@@ -115,91 +123,105 @@ const hasProfile = computed(() => !!p.value && (ages.value !== '' || !!p.value.a
         <aside v-if="hasSide" class="side">
           <section v-if="hasContact || website || social.length" class="block" aria-labelledby="contact-title">
             <h2 id="contact-title">{{ t.providerPage.contact }}</h2>
-            <dl class="facts">
-              <div v-if="p.contact?.phone" class="fact"><dt>{{ t.providerPage.phone }}</dt><dd><a :href="phoneHref" class="tap" data-test="phone">{{ formatPhone(p.contact.phone) }}</a></dd></div>
-              <div v-if="p.contact?.email" class="fact"><dt>{{ t.providerPage.email }}</dt><dd><a :href="emailHref" class="tap" data-test="email">{{ p.contact.email }}</a></dd></div>
-              <div v-if="website" class="fact"><dt>{{ t.providerPage.website }}</dt><dd><a :href="website" class="tap" rel="noopener noreferrer" target="_blank" data-test="website">{{ website }}</a></dd></div>
-              <div v-if="social.length" class="fact">
-                <dt>{{ t.providerPage.social }}</dt>
-                <dd class="links">
-                  <a v-for="s in social" :key="s.key" :href="s.href" class="tap social" rel="noopener noreferrer" target="_blank" :data-test="`social-${s.key}`">
-                    <SocialIcon :name="s.key" /><span class="visually-hidden">{{ s.label }}: </span>{{ s.handle }}
-                  </a>
-                </dd>
-              </div>
-            </dl>
+            <div class="box">
+              <dl class="facts">
+                <div v-if="p.contact?.phone" class="fact"><dt>{{ t.providerPage.phone }}</dt><dd><a :href="phoneHref" class="tap" data-test="phone">{{ formatPhone(p.contact.phone) }}</a></dd></div>
+                <div v-if="p.contact?.email" class="fact"><dt>{{ t.providerPage.email }}</dt><dd><a :href="emailHref" class="tap" data-test="email">{{ p.contact.email }}</a></dd></div>
+                <div v-if="website" class="fact"><dt>{{ t.providerPage.website }}</dt><dd><a :href="website" class="tap" rel="noopener noreferrer" target="_blank" data-test="website">{{ website }}</a></dd></div>
+                <div v-if="social.length" class="fact">
+                  <dt>{{ t.providerPage.social }}</dt>
+                  <dd class="links">
+                    <a v-for="s in social" :key="s.key" :href="s.href" class="tap social" rel="noopener noreferrer" target="_blank" :data-test="`social-${s.key}`">
+                      <SocialIcon :name="s.key" /><span class="visually-hidden">{{ s.label }}: </span>{{ s.handle }}
+                    </a>
+                  </dd>
+                </div>
+              </dl>
+            </div>
           </section>
-          <section v-if="hours.length || p.workingHoursText" class="block" aria-labelledby="hours-title">
-            <h2 id="hours-title">{{ t.providerPage.hours }}</h2>
-            <ul v-if="hours.length" class="plain">
-              <li v-for="h in hours" :key="h.key" class="day"><strong>{{ h.name }}</strong> <span>{{ h.open ? h.time : t.providerPage.closed }}</span></li>
-            </ul>
-            <p v-if="p.workingHours?.publicHolidaysClosed" class="muted">{{ t.providerPage.holidaysClosed }}</p>
-            <p v-if="p.workingHoursText" class="text">{{ p.workingHoursText }}</p>
-          </section>
+          <VenueMap v-if="hasMap" :points="venuePoints" :title="t.providerPage.mapTitle" />
         </aside>
         <div class="main">
           <section v-if="p.description" class="block" aria-labelledby="about-title">
             <h2 id="about-title">{{ t.providerPage.about }}</h2>
-            <p class="text">{{ p.description }}</p>
+            <div class="box">
+              <p class="text">{{ p.description }}</p>
+            </div>
+          </section>
+
+          <section v-if="hours.length || p.workingHoursText" class="block" aria-labelledby="hours-title">
+            <h2 id="hours-title">{{ t.providerPage.hours }}</h2>
+            <div class="box">
+              <ul v-if="hours.length" class="plain">
+                <li v-for="h in hours" :key="h.key" class="day"><strong>{{ h.name }}</strong> <span>{{ h.open ? h.time : t.providerPage.closed }}</span></li>
+              </ul>
+              <p v-if="p.workingHours?.publicHolidaysClosed" class="muted">{{ t.providerPage.holidaysClosed }}</p>
+              <p v-if="p.workingHoursText" class="text">{{ p.workingHoursText }}</p>
+            </div>
           </section>
 
           <section v-if="hasProfile" class="block" aria-labelledby="profile-title">
             <h2 id="profile-title">{{ t.providerPage.profileTitle }}</h2>
-            <dl class="facts">
-              <div v-if="ages" class="fact"><dt>{{ t.providerPage.ageRange }}</dt><dd>{{ ages }}</dd></div>
-              <div v-if="p.activitiesText" class="fact"><dt>{{ t.providerPage.activities }}</dt><dd class="text">{{ p.activitiesText }}</dd></div>
-              <div v-if="p.activeAthleteCount !== null" class="fact"><dt>{{ t.providerPage.athletes }}</dt><dd>{{ p.activeAthleteCount }}</dd></div>
-              <div v-if="p.staffExperienceText" class="fact"><dt>{{ t.providerPage.staff }}</dt><dd class="text">{{ p.staffExperienceText }}</dd></div>
-            </dl>
+            <div class="box">
+              <dl class="facts">
+                <div v-if="ages" class="fact"><dt>{{ t.providerPage.ageRange }}</dt><dd>{{ ages }}</dd></div>
+                <div v-if="p.activitiesText" class="fact"><dt>{{ t.providerPage.activities }}</dt><dd class="text">{{ p.activitiesText }}</dd></div>
+                <div v-if="p.activeAthleteCount !== null" class="fact"><dt>{{ t.providerPage.athletes }}</dt><dd>{{ p.activeAthleteCount }}</dd></div>
+                <div v-if="p.staffExperienceText" class="fact"><dt>{{ t.providerPage.staff }}</dt><dd class="text">{{ p.staffExperienceText }}</dd></div>
+              </dl>
+            </div>
           </section>
 
           <section v-if="p.worksWithDisabilities" class="block" aria-labelledby="dis-title">
             <h2 id="dis-title">{{ t.providerPage.disability }}</h2>
-            <p>{{ t.providerPage.disabilityYes }}</p>
-            <p v-if="p.disabilityApproach" class="text">{{ t.provider.info.approaches[p.disabilityApproach] }}</p>
-            <p v-if="disabilityTypes" class="text">{{ disabilityTypes }}</p>
-            <p v-if="p.disabilityNotes" class="text"><strong>{{ t.providerPage.disabilityNotes }}:</strong> {{ p.disabilityNotes }}</p>
+            <div class="box">
+              <p>{{ t.providerPage.disabilityYes }}</p>
+              <p v-if="p.disabilityApproach" class="text">{{ t.provider.info.approaches[p.disabilityApproach] }}</p>
+              <p v-if="disabilityTypes" class="text">{{ disabilityTypes }}</p>
+              <p v-if="p.disabilityNotes" class="text"><strong>{{ t.providerPage.disabilityNotes }}:</strong> {{ p.disabilityNotes }}</p>
+            </div>
           </section>
 
           <section v-if="p.venues.length || p.serviceAreas.length" class="block" aria-labelledby="loc-title">
             <h2 id="loc-title">{{ t.providerPage.locations }}</h2>
-            <ul v-if="p.venues.length" class="plain">
-              <li v-for="(v, i) in p.venues" :key="i" class="venue">
-                <strong v-if="v.exact?.label" class="text">{{ v.exact.label }}</strong>
-                <span v-if="v.exact?.addressLine" class="text">{{ v.exact.addressLine }}</span>
-                <span class="text">{{ placeText(v.place) }}</span>
-                <span v-if="v.primary" class="muted">{{ t.providerPage.primary }}</span>
-              </li>
-            </ul>
-            <template v-if="p.serviceAreas.length">
-              <h3>{{ t.providerPage.serviceAreas }}</h3>
-              <ul class="plain"><li v-for="(a, i) in p.serviceAreas" :key="i" class="text">{{ placeText(a) }}</li></ul>
-            </template>
+            <div class="box">
+              <ul v-if="p.venues.length" class="plain">
+                <li v-for="(v, i) in p.venues" :key="i" class="venue">
+                  <strong v-if="v.exact?.label" class="text">{{ v.exact.label }}</strong>
+                  <span v-if="v.exact?.addressLine" class="text">{{ v.exact.addressLine }}</span>
+                  <span class="text">{{ placeText(v.place) }}</span>
+                  <span v-if="v.primary" class="muted">{{ t.providerPage.primary }}</span>
+                </li>
+              </ul>
+              <template v-if="p.serviceAreas.length">
+                <h3>{{ t.providerPage.serviceAreas }}</h3>
+                <ul class="plain"><li v-for="(a, i) in p.serviceAreas" :key="i" class="text">{{ placeText(a) }}</li></ul>
+              </template>
+            </div>
           </section>
         </div>
       </div>
 
       <section class="courses" aria-labelledby="courses-title">
         <h2 id="courses-title">{{ t.providerPage.courses }}</h2>
-        <p class="muted" data-test="course-count">{{ t.providerPage.courseCount(p.publishedCourseCount) }}</p>
         <p v-if="p.courses.length === 0" data-test="no-courses">{{ t.providerPage.noCourses }}</p>
         <ul v-else class="list">
           <CourseRow v-for="c in p.courses" :key="c.id" :card="c" :level="3" @failed="show('error', $event)" @changed="clear" />
         </ul>
         <p v-if="p.publishedCourseCount > p.courses.length" class="muted">{{ t.providerPage.firstOnly(p.courses.length) }}</p>
       </section>
-      <ReportLink target-type="PROVIDER" :target-id="p.id" @sent="reported" />
     </article>
   </section>
 </template>
 
 <style scoped>
 .provider { padding-bottom: var(--s6); }
-.head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s4); margin-bottom: var(--s5); }
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); margin-bottom: var(--s5); }
+.msg { align-self: center; } /* in line with the title; Şikayet et is pushed to the right end of the row */
 .logo { display: block; width: var(--w-thumb); height: auto; border-radius: var(--radius); background: var(--sunk); }
 .kind { margin: 0; }
-.block { margin-bottom: var(--s4); padding: var(--s5); background: var(--surface); border-radius: var(--radius-card); }
+.block { margin-bottom: var(--s4); }
+.box { padding: var(--s5); background: var(--surface); border-radius: var(--radius-card); }
 .block h2 { margin-bottom: var(--s3); }
 .block h3 { margin-top: var(--s4); }
 .text { white-space: pre-line; overflow-wrap: anywhere; }
@@ -225,5 +247,5 @@ const hasProfile = computed(() => !!p.value && (ages.value !== '' || !!p.value.a
 .courses { margin-bottom: var(--s4); }
 .courses h2 { margin-bottom: var(--s2); }
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s3); }
-@media (max-width: 599px) { .fact { grid-template-columns: 1fr; gap: 0; } .block { padding: var(--s4); } }
+@media (max-width: 599px) { .fact { grid-template-columns: 1fr; gap: 0; } .box { padding: var(--s4); } }
 </style>

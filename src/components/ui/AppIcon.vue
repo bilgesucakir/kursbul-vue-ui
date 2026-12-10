@@ -26,6 +26,8 @@ export type IconName =
   | 'calendar'
   | 'circle-dot'
   | 'bell'
+  | 'send'
+  | 'flag'
 
 const props = defineProps<{ name: IconName; label?: string }>()
 
@@ -50,6 +52,8 @@ const PATHS: Record<IconName, string[]> = {
   calendar: ['M4 6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z', 'M4 10h16', 'M8 3v4', 'M16 3v4'],
   'circle-dot': ['M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z', 'M12 10a2 2 0 1 0 0 4a2 2 0 0 0 0-4z'],
   bell: ['M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z', 'M10 21a2 2 0 0 0 4 0'],
+  send: ['M21 3L10.5 13.5', 'M21 3l-6.5 18-4-7.5L3 9.5z'],
+  flag: ['M5 21V4', 'M5 4h12l-2.5 4 2.5 4H5'],
 }
 
 const paths = computed(() => PATHS[props.name])

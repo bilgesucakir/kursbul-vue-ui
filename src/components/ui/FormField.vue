@@ -58,5 +58,6 @@ const invalid = computed<'true' | undefined>(() => (props.error ? 'true' : undef
 .form-field-optional { font-weight: 400; color: var(--muted); margin-inline-start: var(--s1); }
 .form-field-hint, .form-field-error { margin: var(--s1) 0 0; font-size: var(--fs-small); }
 .form-field-hint { color: var(--muted); }
-.form-field-error { color: var(--error); font-weight: 600; }
+/* A validation error: a little air above, small type */
+.form-field-error { color: var(--error); font-weight: 600; margin-top: var(--s2); }
 </style>

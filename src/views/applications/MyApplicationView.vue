@@ -126,13 +126,17 @@ const dialog = computed(() => {
 
   <article v-else-if="app" class="detail">
     <header class="head">
-      <h1>{{ app.courseName }}</h1>
+      <!-- The course name is the link to the course (no separate "Kursa bak"); the kurum name links to the kurum page. -->
+      <h1>
+        <RouterLink v-if="app.courseId" :to="`/courses/${encodeURIComponent(app.courseId)}`" class="name-link" data-test="course-link">{{ app.courseName }}</RouterLink>
+        <template v-else>{{ app.courseName }}</template>
+      </h1>
       <p class="line meta">
-        <span>{{ app.providerName }}</span>
+        <RouterLink v-if="app.providerId" :to="`/providers/${encodeURIComponent(app.providerId)}`" class="name-link" data-test="provider-link">{{ app.providerName }}</RouterLink>
+        <span v-else>{{ app.providerName }}</span>
         <StatusText :kind="statusKind(app.status)" data-test="status" />
-        <RouterLink v-if="app.courseId" :to="`/courses/${encodeURIComponent(app.courseId)}`" class="tap" data-test="course-link">{{ t.myApps.viewCourse }}</RouterLink>
       </p>
-      <p v-if="app.conversationId" class="line entry"><RouterLink :to="`/messages/${encodeURIComponent(app.conversationId)}`" class="btn secondary small" data-test="thread-link">{{ t.chatEntry.openThread }}</RouterLink></p>
+      <p v-if="app.conversationId" class="line entry"><RouterLink :to="`/messages/${encodeURIComponent(app.conversationId)}`" class="btn secondary" data-test="thread-link">{{ t.chatEntry.openThread }}</RouterLink></p>
       <p v-else-if="app.courseId" class="line entry"><MessageEntry :course-id="app.courseId" /></p>
     </header>
 
@@ -142,12 +146,14 @@ const dialog = computed(() => {
     <ApplicationAnswers :app="app" side="user" />
     <ApplicationTimeline :app="app" :provider="false" />
 
-    <section v-if="anyAction" class="surface" aria-labelledby="act-title">
+    <section v-if="anyAction" aria-labelledby="act-title">
       <h2 id="act-title">{{ t.appView.actions }}</h2>
-      <div class="btn-row">
-        <button v-if="actions.withdraw" type="button" class="btn secondary" :disabled="busy" data-test="withdraw" @click="confirm = 'withdraw'">{{ t.myApps.withdraw }}</button>
-        <button v-if="actions.leave" type="button" class="btn secondary" :disabled="busy" data-test="leave" @click="confirm = 'leave'">{{ t.myApps.leave }}</button>
-        <button v-if="canHealth" type="button" class="btn secondary" :disabled="busy" data-test="health-withdraw" @click="confirm = 'health'">{{ t.myApps.healthWithdraw }}</button>
+      <div class="surface">
+        <div class="btn-row">
+          <button v-if="actions.withdraw" type="button" class="btn secondary" :disabled="busy" data-test="withdraw" @click="confirm = 'withdraw'">{{ t.myApps.withdraw }}</button>
+          <button v-if="actions.leave" type="button" class="btn secondary" :disabled="busy" data-test="leave" @click="confirm = 'leave'">{{ t.myApps.leave }}</button>
+          <button v-if="canHealth" type="button" class="btn secondary" :disabled="busy" data-test="health-withdraw" @click="confirm = 'health'">{{ t.myApps.healthWithdraw }}</button>
+        </div>
       </div>
     </section>
 
@@ -164,7 +170,9 @@ const dialog = computed(() => {
 </template>
 
 <style scoped>
-.tap { display: inline-flex; align-items: center; min-height: var(--target); }
+.name-link { color: inherit; }
+.name-link:hover { color: var(--primary-hover); }
+.meta .name-link { color: var(--primary); }
 .detail { max-width: var(--w-text); padding-bottom: var(--s6); display: flex; flex-direction: column; gap: var(--s4); }
 .head h1 { overflow-wrap: anywhere; margin-bottom: var(--s2); }
 .line { margin: 0; overflow-wrap: anywhere; }

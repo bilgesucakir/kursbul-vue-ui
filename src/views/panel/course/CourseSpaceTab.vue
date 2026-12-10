@@ -265,8 +265,8 @@ const readText = (r: number | undefined, a: number | undefined): string => {
     </div>
 
     <PageMessage :kind="notice?.kind ?? 'info'" :message="notice?.text ?? null" />
-    <PageMessage v-if="archived" kind="info" :message="t.panelSpace.archivedNote" data-test="archived-note" />
-    <PageMessage v-else-if="view === 'events' && planBlocked && isStaff" kind="info" :message="t.panelSpace.planNote" data-test="plan-note" />
+    <PageMessage v-if="archived" kind="info" sticky :message="t.panelSpace.archivedNote" data-test="archived-note" />
+    <PageMessage v-else-if="view === 'events' && planBlocked && isStaff" kind="info" sticky :message="t.panelSpace.planNote" data-test="plan-note" />
 
     <!-- announcements -->
     <section v-if="view === 'announcements'" :aria-label="t.panelSpace.announcements">

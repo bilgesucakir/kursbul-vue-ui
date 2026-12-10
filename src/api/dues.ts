@@ -15,6 +15,7 @@ import type {
   DuesMultiPeriodRequest,
   DuesRecord,
   DuesRecordRequest,
+  DuesStatusRow,
   DuesTotals,
   Paged,
 } from './types'
@@ -67,8 +68,30 @@ export interface DuesHistoryParams {
   size?: number
 }
 
+export interface DuesStatusParams {
+  courseId?: string
+  /** Only the students whose period of today is not recorded. */
+  overdueOnly?: boolean
+  /** 0-based, as the API counts. */
+  page?: number
+  size?: number
+}
+
+/** The query of the paid-until view. Empty filters are left out. */
+export function duesStatusQuery(params: DuesStatusParams): string {
+  const q = new URLSearchParams()
+  if (params.courseId) q.set('courseId', params.courseId)
+  if (params.overdueOnly) q.set('overdueOnly', 'true')
+  q.set('page', String(params.page ?? 0))
+  q.set('size', String(params.size ?? 20))
+  return q.toString()
+}
+
 export const duesApi = {
-  /** The records of the period that holds `period` (a day; default today; ignored for ONE_TIME) and the students with no record. 400 DUES_COURSE_FREE for a free course. */
+  /** The paid-until view: one row per student and course with aidat, sorted by course then name (a read, never gated). */
+  status: (providerId: string, params: DuesStatusParams = {}) =>
+    api<Paged<DuesStatusRow>>(`${providerBase(providerId)}/dues/status?${duesStatusQuery(params)}`),
+  /** The records of the period that holds `period` (a day; default today; ignored for ONE_TIME) and the students with no record. A course that became free answers 200 with `courseFree: true` (old records only). */
   course: (providerId: string, courseId: string, period?: string | null) =>
     api<DuesCourseView>(`${base(providerId, courseId)}${period ? `?${new URLSearchParams({ period }).toString()}` : ''}`),
   /** 201. 409 DUES_ALREADY_RECORDED; 400 STUDENT_NOT_ENROLLED, DUES_PERIOD_REQUIRED, DUES_PERIOD_INVALID, DUES_PAID_ON_INVALID. */

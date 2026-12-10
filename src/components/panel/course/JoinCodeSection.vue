@@ -125,62 +125,64 @@ async function copy(): Promise<void> {
 </script>
 
 <template>
-  <section aria-labelledby="join-code" class="surface">
+  <section aria-labelledby="join-code">
     <h2 id="join-code">{{ t.students.course.codeTitle }}</h2>
-    <p>{{ t.students.course.codeIntro }}</p>
+    <div class="surface">
+      <p>{{ t.students.course.codeIntro }}</p>
 
-    <p v-if="archived" class="muted">{{ t.students.course.codeArchived }}</p>
-    <SkeletonRows v-else-if="state === 'loading'" :rows="1" />
-    <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
+      <p v-if="archived" class="muted">{{ t.students.course.codeArchived }}</p>
+      <SkeletonRows v-else-if="state === 'loading'" :rows="1" />
+      <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
 
-    <!-- no code yet -->
-    <template v-else-if="!code">
-      <p class="muted">{{ t.students.course.codeNone }}</p>
-      <form v-if="canWrite" class="form" novalidate @submit.prevent="create">
-        <FormField :label="t.students.course.expiry" :hint="t.students.course.expiryHint(formatDay(maxDate))" :error="expiryError" width="date" v-slot="f">
-          <DateField v-model="expiry" :id="f.id" :min="todayIso()" :max="maxDate" :invalid="!!f.invalid" :describedby="f.describedby" />
-        </FormField>
-        <button type="submit" class="btn" :disabled="busy">{{ busy ? t.students.course.creating : t.students.course.create }}</button>
-      </form>
-    </template>
-
-    <!-- a code -->
-    <template v-else>
-      <div class="code-row">
-        <div>
-          <span class="muted label">{{ t.students.course.codeLabel }}</span>
-          <code class="code" data-test="join-code">{{ code.code }}</code>
-        </div>
-        <button type="button" class="btn secondary small" @click="copy">{{ t.students.course.copy }}</button>
-      </div>
-      <p class="meta">
-        <strong data-test="code-state">{{ stateLabel }}</strong>
-        <span>{{ t.students.course.ends(formatDay(codeExpiryToInput(code.expiresAt))) }}</span>
-      </p>
-
-      <template v-if="canWrite">
-        <form class="form" novalidate @submit.prevent="saveExpiry">
+      <!-- no code yet -->
+      <template v-else-if="!code">
+        <p class="muted">{{ t.students.course.codeNone }}</p>
+        <form v-if="canWrite" class="form" novalidate @submit.prevent="create">
           <FormField :label="t.students.course.expiry" :hint="t.students.course.expiryHint(formatDay(maxDate))" :error="expiryError" width="date" v-slot="f">
             <DateField v-model="expiry" :id="f.id" :min="todayIso()" :max="maxDate" :invalid="!!f.invalid" :describedby="f.describedby" />
           </FormField>
-          <div class="btn-row">
-            <button type="submit" class="btn secondary" :disabled="busy">{{ t.students.course.saveExpiry }}</button>
-            <button type="button" class="btn secondary" :disabled="busy" @click="toggle">{{ code.enabled ? t.students.course.turnOff : t.students.course.turnOn }}</button>
-            <button type="button" class="btn quiet" :disabled="busy" @click="renewOpen = true">{{ t.students.course.renew }}</button>
-          </div>
+          <button type="submit" class="btn" :disabled="busy">{{ busy ? t.students.course.creating : t.students.course.create }}</button>
         </form>
       </template>
-    </template>
 
-    <ConfirmDialog
-      :open="renewOpen"
-      :title="t.students.course.renewTitle"
-      :text="t.students.course.renewText"
-      :confirm-label="t.students.course.renewConfirm"
-      :busy="busy"
-      @confirm="renew"
-      @cancel="renewOpen = false"
-    />
+      <!-- a code -->
+      <template v-else>
+        <div class="code-row">
+          <div>
+            <span class="muted label">{{ t.students.course.codeLabel }}</span>
+            <code class="code" data-test="join-code">{{ code.code }}</code>
+          </div>
+          <button type="button" class="btn secondary small" @click="copy">{{ t.students.course.copy }}</button>
+        </div>
+        <p class="meta">
+          <strong data-test="code-state">{{ stateLabel }}</strong>
+          <span>{{ t.students.course.ends(formatDay(codeExpiryToInput(code.expiresAt))) }}</span>
+        </p>
+
+        <template v-if="canWrite">
+          <form class="form" novalidate @submit.prevent="saveExpiry">
+            <FormField :label="t.students.course.expiry" :hint="t.students.course.expiryHint(formatDay(maxDate))" :error="expiryError" width="date" v-slot="f">
+              <DateField v-model="expiry" :id="f.id" :min="todayIso()" :max="maxDate" :invalid="!!f.invalid" :describedby="f.describedby" />
+            </FormField>
+            <div class="btn-row">
+              <button type="submit" class="btn secondary" :disabled="busy">{{ t.students.course.saveExpiry }}</button>
+              <button type="button" class="btn secondary" :disabled="busy" @click="toggle">{{ code.enabled ? t.students.course.turnOff : t.students.course.turnOn }}</button>
+              <button type="button" class="btn quiet" :disabled="busy" @click="renewOpen = true">{{ t.students.course.renew }}</button>
+            </div>
+          </form>
+        </template>
+      </template>
+
+      <ConfirmDialog
+        :open="renewOpen"
+        :title="t.students.course.renewTitle"
+        :text="t.students.course.renewText"
+        :confirm-label="t.students.course.renewConfirm"
+        :busy="busy"
+        @confirm="renew"
+        @cancel="renewOpen = false"
+      />
+    </div>
   </section>
 </template>
 

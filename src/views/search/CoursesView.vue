@@ -39,15 +39,12 @@ import {
   widerRadius,
   withCity,
   withDistrict,
-  withDelivery,
   withPoint,
   withValue,
   withoutPoint,
-  deliveryOf,
+  onlineOnly,
 } from '@/search/filters'
-import type { Delivery, SearchFilters, SearchView } from '@/search/filters'
-
-const DELIVERIES: readonly Delivery[] = ['ANY', 'IN_PERSON', 'ONLINE']
+import type { SearchFilters, SearchView } from '@/search/filters'
 
 // The map code is its own chunk: nobody who stays on the list downloads it.
 const SearchMap = defineAsyncComponent(() => import('@/components/search/SearchMap.vue'))
@@ -63,6 +60,7 @@ const filters = computed(() => parsed.value.filters)
 const view = computed(() => parsed.value.view)
 const page = computed(() => parsed.value.page)
 const filterCount = computed(() => activeFilterCount(filters.value))
+const onlyOnline = computed(() => onlineOnly(filters.value))
 
 /** Writes the search into the address. A new search starts at page 1; changing only the page keeps the rest. */
 function go(next: { filters?: SearchFilters; view?: SearchView; page?: number }, replace = false): Promise<unknown> {
@@ -271,12 +269,12 @@ function closePanel(): void {
           <fieldset class="place">
             <legend>{{ t.search.place }}</legend>
             <p v-if="placesFailed" class="muted" role="alert">{{ t.search.placesFailed }}</p>
-            <template v-if="filters.lat === undefined && !filters.online">
+            <template v-if="filters.lat === undefined && !onlyOnline">
               <select :value="filters.cityId ?? ''" :aria-label="t.search.city" data-test="city" @change="onCity">
                 <option value="">{{ t.search.anyCity }}</option>
                 <option v-for="c in cities" :key="c.id" :value="c.id">{{ c.name }}</option>
               </select>
-              <select :value="filters.districtId ?? ''" :disabled="filters.cityId === undefined" :aria-label="t.search.district" data-test="district" @change="onDistrict">
+              <select v-if="filters.cityId !== undefined" :value="filters.districtId ?? ''" :aria-label="t.search.district" data-test="district" @change="onDistrict">
                 <option value="">{{ t.search.anyDistrict }}</option>
                 <option v-for="d in districts" :key="d.id" :value="d.id">{{ d.name }}</option>
               </select>
@@ -293,31 +291,14 @@ function closePanel(): void {
               </select>
               <button type="button" class="btn quiet small" data-test="remove-location" @click="change(withoutPoint(filters))">{{ t.search.removeLocation }}</button>
             </template>
-            <template v-else-if="!filters.online">
+            <template v-else-if="!onlyOnline">
               <div class="locate">
                 <button type="button" class="btn quiet" :disabled="locating" data-test="locate" @click="locate">
                   <AppIcon name="map-pin" />{{ locating ? t.search.locating : t.search.useMyLocation }}
                 </button>
-                <p class="muted">{{ t.search.locationNote }}</p>
               </div>
             </template>
 
-          </fieldset>
-          <fieldset class="place delivery">
-            <legend>{{ t.search.delivery.legend }}</legend>
-            <div class="chips">
-              <button
-                v-for="d in DELIVERIES"
-                :key="d"
-                type="button"
-                class="chip"
-                :aria-pressed="deliveryOf(filters) === d ? 'true' : 'false'"
-                :data-test="`delivery-${d}`"
-                @click="change(withDelivery(filters, d))"
-              >
-                {{ t.search.delivery[d] }}
-              </button>
-            </div>
           </fieldset>
         </template>
       </SearchFilterPanel>
@@ -337,12 +318,9 @@ function closePanel(): void {
               data-test="filters-open"
               @click="panelOpen = true"
             >{{ filterCount ? t.search.filtersButtonCount(filterCount) : t.search.filtersButton }}</button>
-            <label v-if="view === 'list'" class="sort">
-              <span>{{ t.search.sortLabel }}</span>
-              <select :value="effectiveSort(filters)" data-test="sort" @change="onSort">
-                <option v-for="s in sortOptions" :key="s" :value="s">{{ t.search.sorts[s] }}</option>
-              </select>
-            </label>
+            <select v-if="view === 'list'" class="sort" :value="effectiveSort(filters)" :aria-label="t.search.sortLabel" data-test="sort" @change="onSort">
+              <option v-for="s in sortOptions" :key="s" :value="s">{{ t.search.sorts[s] }}</option>
+            </select>
             <div class="seg" role="group" :aria-label="t.search.viewLabel">
               <button type="button" :aria-pressed="view === 'list'" data-test="view-list" @click="setView('list')">{{ t.search.viewList }}</button>
               <button type="button" :aria-pressed="view === 'map'" data-test="view-map" @click="setView('map')">{{ t.search.viewMap }}</button>
@@ -356,7 +334,7 @@ function closePanel(): void {
 
         <template v-else>
           <ErrorState v-if="status === 'error'" :message="loadError" @retry="load" />
-          <SkeletonRows v-else-if="status === 'loading' && !result" :rows="6" photo />
+          <SkeletonRows v-else-if="status === 'loading' && !result" :rows="6" />
           <template v-else-if="result">
             <EmptyState v-if="result.items.length === 0" :title="t.search.emptyTitle" :text="t.search.emptyText">
               <div class="btn-row">
@@ -377,12 +355,12 @@ function closePanel(): void {
 
 <style scoped>
 .search { padding-bottom: var(--s6); }
-h1 { font-size: var(--fs-display); margin-bottom: var(--s4); }
+h1 { font-size: var(--fs-title); margin-bottom: var(--s4); }
 .bar { display: flex; gap: var(--s3); max-width: calc(var(--w-field-search) + var(--s7) + var(--s6)); margin-bottom: var(--s6); }
 .field-big { position: relative; flex: 1 1 auto; min-width: 0; }
 .field-big .icon { position: absolute; inset-inline-start: var(--s4); top: 50%; translate: 0 -50%; color: var(--faint); pointer-events: none; }
-.field-big input { width: 100%; min-height: calc(var(--target) + var(--s3)); padding-inline-start: calc(var(--s4) + var(--icon) + var(--s3)); font-size: var(--fs-item); }
-.btn.big { min-height: calc(var(--target) + var(--s3)); padding-inline: var(--s5); font-size: var(--fs-item); }
+.field-big input { width: 100%; padding-inline-start: calc(var(--s4) + var(--icon) + var(--s3)); }
+.btn.big { padding-inline: var(--s5); }
 
 .layout { display: block; }
 .place { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; flex-direction: column; gap: var(--s2); }
@@ -400,8 +378,7 @@ h1 { font-size: var(--fs-display); margin-bottom: var(--s4); }
 .count { margin: 0; display: flex; align-items: baseline; gap: var(--s2); }
 .ctx { font-size: var(--fs-base); }
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
-.sort { display: inline-flex; align-items: center; gap: var(--s2); color: var(--muted); }
-.sort select { min-height: calc(var(--target) - var(--s2)); padding-block: var(--s1); }
+.sort { min-height: calc(var(--target) - var(--s2)); padding-block: var(--s1); }
 .filters-toggle { display: inline-flex; }
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s3); }
 
@@ -410,7 +387,6 @@ h1 { font-size: var(--fs-display); margin-bottom: var(--s4); }
   .filters-toggle { display: none; }
 }
 @media (max-width: 599px) {
-  h1 { font-size: var(--fs-title); }
   .bar { margin-bottom: var(--s5); }
 }
 </style>

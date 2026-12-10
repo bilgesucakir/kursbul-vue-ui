@@ -32,17 +32,17 @@
   --success-soft: rgb(21 115 71 / 0.10);
   --warning: #8a5a00;       /* warning text */
   --warning-soft: rgb(214 150 20 / 0.14);
-  --neutral-soft: rgb(75 82 96 / 0.10); /* grey status pill */
+  --neutral-soft: rgb(75 82 96 / 0.10); /* grey status pill (sent, waiting, in review) */
   --focus: var(--primary);
 
-  /* Type: Figtree, 16px base */
+  /* Type: Figtree, 15px base (the owner's review of 2026-12-10: everything was too big at 16px) */
   --font: 'Figtree Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --fs-base: 16px;
-  --fs-display: 2.5rem;  /* the one big title of a landing page (Kurs ara) */
-  --fs-title: 2rem;      /* page title */
-  --fs-section: 1.25rem; /* section heading */
-  --fs-item: 1.125rem;   /* list item title */
-  --fs-small: 0.875rem;  /* notes, captions, table headers */
+  --fs-base: 15px;
+  --fs-display: 1.875rem; /* the one big title of a landing page (Kurs ara) */
+  --fs-title: 1.5rem;     /* page title */
+  --fs-section: 1.125rem; /* section heading */
+  --fs-item: 1.0625rem;   /* list item title */
+  --fs-small: 0.875rem;   /* notes, captions, table headers, field errors */
   --fs-tag: 0.65rem;     /* two-line tag next to the wordmark ("Kurumlar / için") */
   --fw-label: 600;
   --fw-strong: 700;
@@ -51,28 +51,31 @@
   --lh-heading: 1.2;
   --tracking-title: -0.02em;
 
-  /* Spacing steps */
+  /* Spacing steps (the 4 / 8 / 12 / 16 / 24 / 32 / 48 set scaled by 15/16) */
   --s1: 4px;
-  --s2: 8px;
-  --s3: 12px;
-  --s4: 16px;
-  --s5: 24px;
-  --s6: 32px;
-  --s7: 48px;
+  --s2: 7px;
+  --s3: 11px;
+  --s4: 14px;
+  --s5: 22px;
+  --s6: 30px;
+  --s7: 44px;
 
   /* Shape: three corner sizes by what the thing is */
-  --radius: 8px;           /* fields, buttons, menu items, rows */
-  --radius-card: 12px;     /* panels, cards, messages, dialogs */
+  --radius: 7px;           /* fields, buttons, menu items, rows */
+  --radius-card: 11px;     /* panels, cards, messages, dialogs */
   --radius-pill: 999px;    /* chips, status pills, avatar */
 
   /* Sizes */
-  --target: 44px;          /* minimum height of anything you tap */
-  --chip-h: 36px;          /* chip height (the chip row is the 44px target with its gap) */
+  --target: 40px;          /* height of buttons and fields; 44px on touch screens (see the end of this file) */
+  --chip-h: 32px;          /* chip height (36px on touch screens) */
+  --pad-field: 8px 12px;   /* padding of an input, select or textarea */
   --w-site: 1200px;        /* one frame for header, page and footer */
   --w-panel: 1080px;       /* provider panel content */
   --w-form: 560px;
+  --w-apply: 760px;        /* the apply form: centred, wider than other forms */
   --w-auth: 448px;         /* sign-in card: 400px inside, the widest Google's button gets */
   --w-text: 680px;
+  --w-meta: 34rem;         /* longest line of the small facts on a result row; longer text ends in an ellipsis */
   --w-filters: 20rem;      /* search filter column */
   --w-menu: 15rem;         /* provider panel side menu */
   /* Fields are as wide as what they hold, not as wide as the page */
@@ -121,5 +124,13 @@
     --warning-soft: rgb(245 184 74 / 0.12);
     --neutral-soft: rgb(173 178 188 / 0.12);
     --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.45);
+  }
+}
+
+/* Touch screens: anything you tap stays at least 44px tall (DESIGN.md 4) */
+@media (pointer: coarse) {
+  :root {
+    --target: 44px;
+    --chip-h: 36px;
   }
 }

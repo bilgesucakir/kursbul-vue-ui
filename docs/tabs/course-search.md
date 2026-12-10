@@ -11,27 +11,28 @@ Kurs ara
 [ Ne öğrenmek istersiniz?  voleybol, piyano...      ] [Ara]
 Konum: [Kadıköy, İstanbul v]  Mesafe: [5 km v]          ( Liste | Harita )
 
-Filtreler (left, 15rem)       Sonuçlar (24)                 Sırala: [Yakınlık v]
- Tür: Spor Sanat Müzik ...    ─────────────────────────────────────────────────
- Branş [arama]                 Kız Voleybol Okulu                          ♡
- Yaş [  ] / Sınıf [ ]          Demo · Kadıköy Voleybol Kulübü · 1,2 km
- Ders şekli: Grup / Birebir    Grup · 8–12 yaş · Salı, Perşembe 17:00
- Günler: Pzt ... Paz           ~~1.200 TL~~ 1.080 TL / ay  %10 indirim
- Ücret: aralık / ücretsiz     ─────────────────────────────────────────────────
- [ ] İndirimli kurslar
- Erişilebilirlik ...           ...
+Filtreler (left, 20rem)       Sonuçlar (24)                 [En yeni v]
+ Tür: Spor Sanat Müzik ...    Kız Voleybol Okulu                           ♡
+ Branş [arama]                Kadıköy Voleybol Kulübü
+ Yaş [  ] / Sınıf [ ]         Kadıköy · 1,2 km
+ Ders biçimi: Yüz yüze Online 8–12 yaş, Grup
+              Grup Birebir    Salı, Perşembe 17:00–18:00
+ Günler: Pzt ... Paz          (Yayında)          ~~1.200 TL~~ 1.080 TL / ay
+ Ücret: aralık / ücretsiz     Piyano (birebir)                             ♡
+ [ ] İndirimli kurslar        ...
+ Erişilebilirlik ...
  [Filtreleri temizle]                                          ‹ 1 2 3 ›
 ```
 
-- **Rows, not cards.** Each result is a row: name (link to the course page), provider and distance, format and ages or grades, days and times, the real price with its period (doc 18: the card shows the real price, sorting uses the monthly figure). The heart saves the course (signed in) or leads to sign-in.
+- **Rows, not a grid.** Courses have no photo (owner, 2026-12-10). Each result sits on its own surface: the name (link to the course page), the kurum, then three small lines with an icon: place and distance, ages or grades and format, and, on its own lower line, days and times. Each line has a maximum width (`--w-meta`); a longer text ends in "…" and the whole text is the `title` (hover). The heart is bigger than a normal icon button. The status pill bottom left and the real price with its period bottom right (doc 18: the row shows the real price, sorting uses the monthly figure). The heart saves the course (signed in) or leads to sign-in.
 - **Filters are in the address** (`?types=SPORTS&age=9`), so back works and a search can be shared. On phones they open in a full-width panel with "Sonuçları göster (24)".
-- **Discounts (planned):** a course with an active discount shows the old price struck through, the new price, and "%10 indirim" or "150 TL indirim" (plus "31 Ocak'a kadar" when it ends). The filter **"İndirimli kurslar"** shows only those (`discounted=true`). Price filters and price sorting use the discounted price. Word: **indirim**, never "kampanya".
+- **Discounts (built):** a course with an active discount shows the old price struck through, the new price, and "%10 indirim" or "150 TL indirim" (plus "31 Ocak'a kadar" when it ends). The filter **"İndirimli kurslar"** shows only those (`discounted=true`). Price filters and price sorting use the discounted price. Word: **indirim**, never "kampanya".
 - **Sports-only filters** (gender, para, tryout) appear only when Spor is chosen; **grade** only with Eğitim (doc 18 rules).
 - Location: the profile's home district if signed in, else asked; "Konumumu kullan" asks the browser once.
 
 ## 2. Map view
 
-Same filters, pins instead of rows (`GET /api/v1/courses/map`). Only venues that show their exact address have a pin (doc 04); a line under the map says "Adresini göstermeyen ve çevrimiçi kurslar listede." with a link back to the list. Map display: MapLibre with our own OpenStreetMap basemap on R2 (decided 2026-12-06, [provider.md](../sides/provider.md) section 8), "© OpenStreetMap contributors" in the corner. A pin opens a small box with the course name, provider and price; the box links to the course page.
+Same filters, pins instead of rows (`GET /api/v1/courses/map`). Only venues that show their exact address have a pin (doc 04) (the line about unaddressed and online courses under the map was removed 2026-12-11; the list shows them). Map display: MapLibre with the OpenFreeMap positron basemap, darkened with a CSS filter in dark mode (decided 2026-12-11, [provider.md](../sides/provider.md) section 8), "© OpenStreetMap contributors" in the corner. A pin opens a small box with the course name, provider and price; the box links to the course page.
 
 ## 3. States
 
@@ -41,8 +42,8 @@ Same filters, pins instead of rows (`GET /api/v1/courses/map`). Only venues that
 
 ## 4. Course page and provider page
 
-- **Course page** (`GET /courses/{id}/public`, open to everyone, doc 04): name, provider (link), type and branch, format, ages or grades, schedule, period, price and fees, equipment, place (exact address or only the district), accessibility, nearby transit, capacity, health and tryout notes. With a discount the price block shows the old price struck through, the new price and the end date if any. Main action **Başvur** (users; managers see no apply button), plus the heart, "Mesaj gönder" and, at the end of the page, "Şikayet et" (section 6).
-- **Provider page** (`GET /providers/{id}/public`): about, locations, courses.
+- **Course page** (`GET /courses/{id}/public`, open to everyone, doc 04): name, provider (link), type and branch, format, ages or grades, schedule, period, price and fees, equipment, place (exact address or only the district), accessibility, nearby transit, capacity, health and tryout notes. With a discount the price block shows the old price struck through, the new price and the end date if any. Main action **Başvur** (users; managers see no apply button), plus the heart and "Mesaj gönder" on one row, with "Şikayet et" on the same row at the right end (section 6). Section titles sit above their boxes. **Program** starts with "Haftada 2 ders, toplam 3 saat", then the days. **Ekipman** is its own section after Ücret. The health line is only "Sağlık raporu gerekir. Kurum ile iletişime geçiniz." **Harita (2026-12-10):** in the right column below "Kurumun iletişim bilgileri", only for an in-person course that shows its exact address (`exactVenue` with a point); a course that shows only its district gets no map (privacy rule, doc 04). Nothing is drawn when the map code or the basemap style fails to load.
+- **Provider page** (`GET /providers/{id}/public`): about, **Çalışma saatleri** (left column), locations, courses (published ones only, no "N yayında kurs" line). Right column: contact, then the **map** of every location that shows its exact address (same rule). "Mesaj gönder" (with a paper-plane icon) is vertically in line with the title; "Şikayet et" is at the top right of the same row. Both pages use `components/map/VenueMap.vue` (read-only MapLibre, the same loader and basemap as the search map).
 
 
 ## 5. As built (UI 6, 2026-12-08)
@@ -52,14 +53,17 @@ Where the plan was silent:
 - **The address is the only state.** Keys equal the API parameter names, plus `view=map` and a 1-based `page`. Unknown keys, bad values and combinations the API would refuse (a radius without a point, a sort that needs a place or a text) are dropped when the address is read. Coordinates are rounded to 2 decimals (about 1 km).
 - **Panel filters:** "Filtreleri temizle" in the panel keeps the text, the place and the sort. On an empty result "Tüm aramayı temizle" clears everything except the list or map choice. Sports-only filters and grade are dropped from the address when their type is not chosen.
 - **Kurs türü ve branş (2026-12-09):** one list: the five course types, each opening to its branches. A type chip picks the whole type; branch chips pick only those branches, and that type's chip then shows "Spor (2)" unpressed. The API ANDs `types` with `branchIds`, so picking a whole type drops chosen branches (a whole type next to single branches cannot be asked for).
-- **Yüz yüze ya da çevrimiçi (2026-12-09):** Fark etmez / Yüz yüze / Çevrimiçi. Çevrimiçi is `online=true`, Yüz yüze `online=false` (API doc 18), Fark etmez with a place sends `includeOnline=true`. A place without `includeOnline` already leaves online courses out, so it shows as Yüz yüze.
-- **Yaş or Sınıf:** one at a time; the other field is disabled with a short note.
+- **Ders biçimi (2026-12-10):** one group of four multi-select chips: Yüz yüze, Online, Grup, Birebir (`aria-pressed`; no "Fark etmez"). The first two are `deliveryModes=IN_PERSON,ONLINE`, the last two `lessonFormat=GROUP,ONE_TO_ONE` (comma lists, written in one fixed order; the API takes repeated or comma lists, doc 18). Nothing picked is no filter; both of a pair is both (the chips stay pressed). With a place and no mode picked the request adds `includeOnline=true`, so nothing picked really means every course. Online only (`deliveryModes=ONLINE`) replaces the place, as `online=true` did. An old link with `online=true|false` is still read (as ONLINE / IN_PERSON). The map never gets online only (400 `ONLINE_NOT_ON_MAP`).
+- **Sort (2026-12-10):** no "Sırala" label, just the select (its accessible name is "Sırala"): Ücret (artan) `PRICE`, Ücret (azalan) `PRICE_DESC`, En yeni `NEWEST`, En eski `OLDEST`, A–Z `NAME_ASC`, Z–A `NAME_DESC`; En yakın (`DISTANCE`, needs a point) and En uygun (`RELEVANCE`, needs a text) join when they apply.
+- **Place:** İlçe shows only after an il is chosen. No note about the location not being saved.
+- **Yaş or Sınıf:** one at a time; while one has a value the other is disabled and greyed (no cursor in it), both ways; clearing it frees the other. A short note says why.
+- **Saat:** Başlangıç – Bitiş on one row (the two fields share the width). Erişilebilirlik: the group is "Mekân erişilebilirliği"; no "Kaynaştırma" choice; "Fiziksel / hareket" has no parenthesis.
 - The panel has no scroll area of its own: it grows with its content and scrolls with the page.
 - **Home district default** applies only when the address is completely empty and the user has one.
-- **Map:** the filters go to the map endpoint without place and sort; the visible area is the area (bounds rounded outwards, a 0.01 degree margin under the API's 1.5 by 2.0 degree limit; larger areas are not requested and the page says to choose a place or zoom in). The first view comes from the point, the district centroid, the middle of the city's districts, or all of Turkey. Panning does not move the address. Without the basemap address, or when the map code fails to load, a calm note and a link to the list replace the map; the list of pinned courses (at most 60) under the map is the keyboard route.
+- **Map:** the filters go to the map endpoint without place and sort; the visible area is the area (bounds rounded outwards, a 0.01 degree margin under the API's 1.5 by 2.0 degree limit; larger areas are not requested and the page says to choose a place or zoom in). The first view comes from the point, the district centroid, the middle of the city's districts, or all of Turkey. Panning does not move the address. When the map code or the basemap style fails to load, a calm note and a link to the list replace the map; the list of pinned courses (at most 60) under the map is the keyboard route.
 - **Heart:** states are save, sign in (a link that returns to the same page), verify (an unverified user goes to verify-email), none (managers) and wait. Saved ids are held in memory only, per account.
 - **Tracking beacons** (anonymous, fire and forget, nothing stored): `apply-start` when **Başvur** is pressed; `contact-tap` when the phone or email on the course page is tapped. There is no beacon on the provider page (beacons are per course).
-- **Return path:** `?redirect=` on sign-in is checked by `safeReturnPath` (same-site paths only); kept for sign-in and social sign-in, not for register or verify. `/courses/:id/apply` is a placeholder until UI 7.
+- **Return path:** `?redirect=` on sign-in is checked by `safeReturnPath` (same-site paths only); kept for sign-in and social sign-in, not for register or verify.
 - **Discount dates** read "31 Ocak'a kadar" (Turkish dative month table).
 
 Not built: category and sub-branch filters have no controls (the address and API layer accept `categoryIds` and `subBranchIds`; branch search is built); a beacon on the provider page.

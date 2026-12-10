@@ -113,5 +113,5 @@ function toggleSub(id: number, on: boolean): void {
 .group legend + * { clear: both; }
 .group p { margin: 0 0 var(--s2); }
 .chips .chip { position: relative; }
-.field-error { color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); margin: var(--s1) 0 var(--s3); }
+.field-error { color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); margin: var(--s2) 0 var(--s3); }
 </style>

@@ -234,72 +234,74 @@ function sendRemove(): void {
         <ApplicationTimeline :app="app" :provider="true" />
       </div>
 
-      <aside class="right surface" aria-labelledby="act-title">
+      <aside aria-labelledby="act-title">
         <h2 id="act-title">{{ t.panelApps.actionsTitle }}</h2>
-        <p v-if="!anyAction" class="muted" data-test="no-actions">{{ t.panelApps.noActions }}</p>
-        <div v-else class="buttons">
-          <button v-if="actions?.accept" type="button" class="btn" :disabled="busy" data-test="accept" @click="accept">{{ t.panelApps.accept }}</button>
-          <button v-if="actions?.tryout" type="button" :class="['btn', { secondary: actions?.accept }]" :disabled="busy" data-test="tryout-open" @click="toggle('tryout')">{{ t.panelApps.tryoutOpen }}</button>
-          <button v-if="actions?.review" type="button" class="btn secondary" :disabled="busy" data-test="review" @click="review">{{ t.panelApps.review }}</button>
-          <button v-if="actions?.reject" type="button" class="btn danger" :disabled="busy" data-test="reject-open" @click="toggle('reject')">{{ t.panelApps.rejectOpen }}</button>
-          <button v-if="actions?.remove" type="button" class="btn danger" :disabled="busy" data-test="remove-open" @click="toggle('remove')">{{ t.panelApps.removeOpen }}</button>
+        <div class="surface right">
+          <p v-if="!anyAction" class="muted" data-test="no-actions">{{ t.panelApps.noActions }}</p>
+          <div v-else class="buttons">
+            <button v-if="actions?.accept" type="button" class="btn" :disabled="busy" data-test="accept" @click="accept">{{ t.panelApps.accept }}</button>
+            <button v-if="actions?.tryout" type="button" :class="['btn', { secondary: actions?.accept }]" :disabled="busy" data-test="tryout-open" @click="toggle('tryout')">{{ t.panelApps.tryoutOpen }}</button>
+            <button v-if="actions?.review" type="button" class="btn secondary" :disabled="busy" data-test="review" @click="review">{{ t.panelApps.review }}</button>
+            <button v-if="actions?.reject" type="button" class="btn danger" :disabled="busy" data-test="reject-open" @click="toggle('reject')">{{ t.panelApps.rejectOpen }}</button>
+            <button v-if="actions?.remove" type="button" class="btn danger" :disabled="busy" data-test="remove-open" @click="toggle('remove')">{{ t.panelApps.removeOpen }}</button>
+          </div>
+
+          <!-- Seçmeye çağır: date and time on the Turkish clock, place, a note -->
+          <form v-if="openForm === 'tryout' && actions?.tryout" class="mini" novalidate data-test="tryout-form" @submit.prevent="sendTryout">
+            <h3>{{ t.panelApps.tryoutTitle }}</h3>
+            <div class="field-row when">
+              <FormField :label="t.panelApps.tryoutDate" :error="tryoutErrors.date" width="date" v-slot="f">
+                <DateField v-model="tryout.date" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" :min="minDate" data-test="tryout-date" />
+              </FormField>
+              <FormField :label="t.panelApps.tryoutTime" :error="tryoutErrors.time" width="time" v-slot="f">
+                <TimeField v-model="tryout.time" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" data-test="tryout-time" />
+              </FormField>
+            </div>
+            <FormField :label="t.panelApps.tryoutPlace" :error="tryoutErrors.place" v-slot="f">
+              <input :id="f.id" v-model="tryout.place" type="text" :maxlength="ACTION_LIMITS.place" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="tryout-place" />
+            </FormField>
+            <FormField :label="t.panelApps.tryoutNotes" optional :error="tryoutErrors.notes" v-slot="f">
+              <textarea :id="f.id" v-model="tryout.notes" rows="2" :maxlength="ACTION_LIMITS.tryoutNotes" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+            </FormField>
+            <p class="seen" data-test="tryout-seen">{{ t.panelApps.tryoutSeen }}</p>
+            <div class="btn-row">
+              <button type="submit" class="btn" :disabled="busy" data-test="tryout-send">{{ busy ? t.panelApps.tryoutSending : t.panelApps.tryoutSend }}</button>
+              <button type="button" class="btn quiet" :disabled="busy" @click="closeForms">{{ t.panelApps.cancel }}</button>
+            </div>
+          </form>
+
+          <!-- Kabul etme: an optional reason and note, which the applicant sees -->
+          <form v-if="openForm === 'reject' && actions?.reject" class="mini" novalidate data-test="reject-form" @submit.prevent="sendReject">
+            <h3>{{ t.panelApps.rejectTitle }}</h3>
+            <FormField :label="t.panelApps.reason" optional v-slot="f">
+              <select :id="f.id" v-model="decision.reason" data-test="reject-reason">
+                <option value="">{{ t.panelApps.reasonNone }}</option>
+                <option v-for="r in REJECTION_REASONS" :key="r" :value="r">{{ t.appView.reasons[r] }}</option>
+              </select>
+            </FormField>
+            <FormField :label="t.panelApps.note" optional :error="noteError" v-slot="f">
+              <textarea :id="f.id" v-model="decision.note" rows="2" :maxlength="ACTION_LIMITS.note" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="reject-note" />
+            </FormField>
+            <p class="seen" data-test="reject-seen">{{ t.panelApps.seenByApplicant }}</p>
+            <div class="btn-row">
+              <button type="submit" class="btn danger" :disabled="busy" data-test="reject-send">{{ busy ? t.panelApps.rejectSending : t.panelApps.rejectSend }}</button>
+              <button type="button" class="btn quiet" :disabled="busy" @click="closeForms">{{ t.panelApps.cancel }}</button>
+            </div>
+          </form>
+
+          <!-- Kurstan çıkar: an optional note (seen by the person), then one more question -->
+          <form v-if="openForm === 'remove' && actions?.remove" class="mini" novalidate data-test="remove-form" @submit.prevent="askRemove">
+            <h3>{{ t.panelApps.removeOpen }}</h3>
+            <FormField :label="t.panelApps.note" optional :error="noteError" v-slot="f">
+              <textarea :id="f.id" v-model="removalNote" rows="2" :maxlength="ACTION_LIMITS.note" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="remove-note" />
+            </FormField>
+            <p class="seen" data-test="remove-seen">{{ t.panelApps.removeSeen }}</p>
+            <div class="btn-row">
+              <button type="submit" class="btn danger" :disabled="busy" data-test="remove-send">{{ t.panelApps.removeOpen }}</button>
+              <button type="button" class="btn quiet" :disabled="busy" @click="closeForms">{{ t.panelApps.cancel }}</button>
+            </div>
+          </form>
         </div>
-
-        <!-- Seçmeye çağır: date and time on the Turkish clock, place, a note -->
-        <form v-if="openForm === 'tryout' && actions?.tryout" class="mini" novalidate data-test="tryout-form" @submit.prevent="sendTryout">
-          <h3>{{ t.panelApps.tryoutTitle }}</h3>
-          <div class="field-row when">
-            <FormField :label="t.panelApps.tryoutDate" :error="tryoutErrors.date" width="date" v-slot="f">
-              <DateField v-model="tryout.date" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" :min="minDate" data-test="tryout-date" />
-            </FormField>
-            <FormField :label="t.panelApps.tryoutTime" :error="tryoutErrors.time" width="time" v-slot="f">
-              <TimeField v-model="tryout.time" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" data-test="tryout-time" />
-            </FormField>
-          </div>
-          <FormField :label="t.panelApps.tryoutPlace" :error="tryoutErrors.place" v-slot="f">
-            <input :id="f.id" v-model="tryout.place" type="text" :maxlength="ACTION_LIMITS.place" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="tryout-place" />
-          </FormField>
-          <FormField :label="t.panelApps.tryoutNotes" optional :error="tryoutErrors.notes" v-slot="f">
-            <textarea :id="f.id" v-model="tryout.notes" rows="2" :maxlength="ACTION_LIMITS.tryoutNotes" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-          </FormField>
-          <p class="seen" data-test="tryout-seen">{{ t.panelApps.tryoutSeen }}</p>
-          <div class="btn-row">
-            <button type="submit" class="btn" :disabled="busy" data-test="tryout-send">{{ busy ? t.panelApps.tryoutSending : t.panelApps.tryoutSend }}</button>
-            <button type="button" class="btn quiet" :disabled="busy" @click="closeForms">{{ t.panelApps.cancel }}</button>
-          </div>
-        </form>
-
-        <!-- Kabul etme: an optional reason and note, which the applicant sees -->
-        <form v-if="openForm === 'reject' && actions?.reject" class="mini" novalidate data-test="reject-form" @submit.prevent="sendReject">
-          <h3>{{ t.panelApps.rejectTitle }}</h3>
-          <FormField :label="t.panelApps.reason" optional v-slot="f">
-            <select :id="f.id" v-model="decision.reason" data-test="reject-reason">
-              <option value="">{{ t.panelApps.reasonNone }}</option>
-              <option v-for="r in REJECTION_REASONS" :key="r" :value="r">{{ t.appView.reasons[r] }}</option>
-            </select>
-          </FormField>
-          <FormField :label="t.panelApps.note" optional :error="noteError" v-slot="f">
-            <textarea :id="f.id" v-model="decision.note" rows="2" :maxlength="ACTION_LIMITS.note" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="reject-note" />
-          </FormField>
-          <p class="seen" data-test="reject-seen">{{ t.panelApps.seenByApplicant }}</p>
-          <div class="btn-row">
-            <button type="submit" class="btn danger" :disabled="busy" data-test="reject-send">{{ busy ? t.panelApps.rejectSending : t.panelApps.rejectSend }}</button>
-            <button type="button" class="btn quiet" :disabled="busy" @click="closeForms">{{ t.panelApps.cancel }}</button>
-          </div>
-        </form>
-
-        <!-- Kurstan çıkar: an optional note (seen by the person), then one more question -->
-        <form v-if="openForm === 'remove' && actions?.remove" class="mini" novalidate data-test="remove-form" @submit.prevent="askRemove">
-          <h3>{{ t.panelApps.removeOpen }}</h3>
-          <FormField :label="t.panelApps.note" optional :error="noteError" v-slot="f">
-            <textarea :id="f.id" v-model="removalNote" rows="2" :maxlength="ACTION_LIMITS.note" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="remove-note" />
-          </FormField>
-          <p class="seen" data-test="remove-seen">{{ t.panelApps.removeSeen }}</p>
-          <div class="btn-row">
-            <button type="submit" class="btn danger" :disabled="busy" data-test="remove-send">{{ t.panelApps.removeOpen }}</button>
-            <button type="button" class="btn quiet" :disabled="busy" @click="closeForms">{{ t.panelApps.cancel }}</button>
-          </div>
-        </form>
       </aside>
     </div>
 

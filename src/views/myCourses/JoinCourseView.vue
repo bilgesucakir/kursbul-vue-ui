@@ -250,94 +250,98 @@ async function submit(): Promise<void> {
 
       <PageMessage :kind="notice?.kind ?? 'info'" :message="notice?.text ?? null" />
 
-      <section class="surface" aria-labelledby="student-title">
+      <section aria-labelledby="student-title">
         <h2 id="student-title">{{ t.myCourses.join.studentTitle }}</h2>
-        <div class="field-row">
-          <FormField id="join-firstName" :label="t.common.firstName" :error="shown.firstName" width="short" v-slot="f">
-            <input :id="f.id" v-model="form.firstName" type="text" maxlength="100" autocomplete="off" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="firstName" />
-          </FormField>
-          <FormField id="join-lastName" :label="t.common.lastName" :error="shown.lastName" width="short" v-slot="f">
-            <input :id="f.id" v-model="form.lastName" type="text" maxlength="100" autocomplete="off" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="lastName" />
-          </FormField>
-        </div>
-
-        <div id="join-birthDate" class="block-field">
-          <BirthDateSelect v-model="form.birthDate" :min-age="0" :max-age="100" :hint="ageRule || undefined" />
-          <p v-if="shown.birthDate" class="err" role="alert" data-test="birthDate-error">{{ shown.birthDate }}</p>
-        </div>
-
-        <fieldset v-if="course.genderRequired" id="join-gender" class="group block-field" data-test="gender-block">
-          <legend>{{ t.apply.gender }}</legend>
-          <div class="chips">
-            <label v-for="g in GENDERS" :key="g" class="chip">
-              <input v-model="form.gender" type="radio" name="gender" :value="g" :data-test="`gender-${g}`" />
-              <span>{{ t.apply.genders[g] }}</span>
-            </label>
+        <div class="surface">
+          <div class="field-row">
+            <FormField id="join-firstName" :label="t.common.firstName" :error="shown.firstName" width="short" v-slot="f">
+              <input :id="f.id" v-model="form.firstName" type="text" maxlength="100" autocomplete="off" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="firstName" />
+            </FormField>
+            <FormField id="join-lastName" :label="t.common.lastName" :error="shown.lastName" width="short" v-slot="f">
+              <input :id="f.id" v-model="form.lastName" type="text" maxlength="100" autocomplete="off" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="lastName" />
+            </FormField>
           </div>
-          <p v-if="shown.gender" class="err" role="alert">{{ shown.gender }}</p>
-        </fieldset>
 
-        <FormField v-if="course.gradeRequired" id="join-grade" :label="t.apply.grade" :error="shown.grade" :hint="gradeRule" width="short" v-slot="f">
-          <select :id="f.id" v-model="form.grade" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="grade">
-            <option value="" disabled>{{ t.apply.gradeChoose }}</option>
-            <option v-for="g in GRADES" :key="g" :value="String(g)">{{ t.apply.gradeOption(g) }}</option>
-          </select>
-        </FormField>
-      </section>
+          <div id="join-birthDate" class="block-field">
+            <BirthDateSelect v-model="form.birthDate" :min-age="0" :max-age="100" :hint="ageRule || undefined" />
+            <p v-if="shown.birthDate" class="err" role="alert" data-test="birthDate-error">{{ shown.birthDate }}</p>
+          </div>
 
-      <section v-if="minor" class="surface" aria-labelledby="guardian-title" data-test="guardian">
-        <h2 id="guardian-title">{{ t.apply.guardianTitle }}</h2>
-        <p class="muted">{{ t.apply.guardianIntro }}</p>
-        <div class="field-row">
-          <FormField id="join-guardianFirstName" :label="t.apply.guardianFirstName" :error="shown.guardianFirstName" width="short" v-slot="f">
-            <input :id="f.id" v-model="form.guardianFirstName" type="text" maxlength="100" autocomplete="off" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="guardianFirstName" />
-          </FormField>
-          <FormField id="join-guardianLastName" :label="t.apply.guardianLastName" :error="shown.guardianLastName" width="short" v-slot="f">
-            <input :id="f.id" v-model="form.guardianLastName" type="text" maxlength="100" autocomplete="off" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-          </FormField>
-        </div>
-        <div class="field-row">
-          <FormField id="join-guardianPhone" :label="t.apply.guardianPhone" :error="shown.guardianPhone" width="short" v-slot="f">
-            <input :id="f.id" v-model="form.guardianPhone" type="tel" maxlength="30" autocomplete="off" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-          </FormField>
-          <FormField id="join-guardianRelationship" :label="t.apply.relationship" :error="shown.guardianRelationship" width="short" v-slot="f">
-            <select :id="f.id" v-model="form.guardianRelationship" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="guardianRelationship">
-              <option value="" disabled>{{ t.apply.relationshipChoose }}</option>
-              <option v-for="r in GUARDIAN_RELATIONSHIPS" :key="r" :value="r">{{ t.appView.relationships[r] }}</option>
+          <fieldset v-if="course.genderRequired" id="join-gender" class="group block-field" data-test="gender-block">
+            <legend>{{ t.apply.gender }}</legend>
+            <div class="chips">
+              <label v-for="g in GENDERS" :key="g" class="chip">
+                <input v-model="form.gender" type="radio" name="gender" :value="g" :data-test="`gender-${g}`" />
+                <span>{{ t.apply.genders[g] }}</span>
+              </label>
+            </div>
+            <p v-if="shown.gender" class="err" role="alert">{{ shown.gender }}</p>
+          </fieldset>
+
+          <FormField v-if="course.gradeRequired" id="join-grade" :label="t.apply.grade" :error="shown.grade" :hint="gradeRule" width="short" v-slot="f">
+            <select :id="f.id" v-model="form.grade" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="grade">
+              <option value="" disabled>{{ t.apply.gradeChoose }}</option>
+              <option v-for="g in GRADES" :key="g" :value="String(g)">{{ t.apply.gradeOption(g) }}</option>
             </select>
           </FormField>
         </div>
       </section>
 
-      <section class="surface" aria-labelledby="consents-title">
+      <section v-if="minor" aria-labelledby="guardian-title" data-test="guardian">
+        <h2 id="guardian-title">{{ t.apply.guardianTitle }}</h2>
+        <div class="surface">
+          <p class="muted">{{ t.apply.guardianIntro }}</p>
+          <div class="field-row">
+            <FormField id="join-guardianFirstName" :label="t.apply.guardianFirstName" :error="shown.guardianFirstName" width="short" v-slot="f">
+              <input :id="f.id" v-model="form.guardianFirstName" type="text" maxlength="100" autocomplete="off" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="guardianFirstName" />
+            </FormField>
+            <FormField id="join-guardianLastName" :label="t.apply.guardianLastName" :error="shown.guardianLastName" width="short" v-slot="f">
+              <input :id="f.id" v-model="form.guardianLastName" type="text" maxlength="100" autocomplete="off" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+            </FormField>
+          </div>
+          <div class="field-row">
+            <FormField id="join-guardianPhone" :label="t.apply.guardianPhone" :error="shown.guardianPhone" width="short" v-slot="f">
+              <input :id="f.id" v-model="form.guardianPhone" type="tel" maxlength="30" autocomplete="off" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+            </FormField>
+            <FormField id="join-guardianRelationship" :label="t.apply.relationship" :error="shown.guardianRelationship" width="short" v-slot="f">
+              <select :id="f.id" v-model="form.guardianRelationship" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="guardianRelationship">
+                <option value="" disabled>{{ t.apply.relationshipChoose }}</option>
+                <option v-for="r in GUARDIAN_RELATIONSHIPS" :key="r" :value="r">{{ t.appView.relationships[r] }}</option>
+              </select>
+            </FormField>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="consents-title">
         <h2 id="consents-title">{{ t.apply.consentsTitle }}</h2>
-        <div id="join-privacyConsent">
-          <ConsentBox
-            v-model="form.privacyConsent"
-            :label="t.apply.privacyConsent"
-            :link-text="t.apply.privacyLink"
-            :to="legalPath('privacy')"
-            :version="versions?.privacy.version ?? null"
-            :error="shown.privacyConsent"
-            data-test="privacy-consent"
-          />
+        <div class="surface">
+          <div id="join-privacyConsent">
+            <ConsentBox
+              v-model="form.privacyConsent"
+              :label="t.apply.privacyConsent"
+              :link-text="t.apply.privacyLink"
+              :to="legalPath('privacy')"
+              :error="shown.privacyConsent"
+              data-test="privacy-consent"
+            />
+          </div>
+          <div v-if="minor" id="join-guardianConsent">
+            <ConsentBox
+              v-model="form.guardianConsent"
+              :label="t.myCourses.join.guardianConsent"
+              :link-text="t.apply.guardianLink"
+              :to="legalPath('guardian')"
+              :error="shown.guardianConsent"
+              data-test="guardian-consent"
+            />
+          </div>
+          <p v-if="versionsState === 'loading'" class="muted">{{ t.apply.versionsLoading }}</p>
+          <p v-else-if="versionsState === 'error'" class="alert error" role="alert">
+            {{ t.apply.versionsFailed }}
+            <button type="button" class="btn secondary small" @click="loadVersions">{{ t.ui.retry }}</button>
+          </p>
         </div>
-        <div v-if="minor" id="join-guardianConsent">
-          <ConsentBox
-            v-model="form.guardianConsent"
-            :label="t.myCourses.join.guardianConsent"
-            :link-text="t.apply.guardianLink"
-            :to="legalPath('guardian')"
-            :version="versions?.guardian.version ?? null"
-            :error="shown.guardianConsent"
-            data-test="guardian-consent"
-          />
-        </div>
-        <p v-if="versionsState === 'loading'" class="muted">{{ t.apply.versionsLoading }}</p>
-        <p v-else-if="versionsState === 'error'" class="alert error" role="alert">
-          {{ t.apply.versionsFailed }}
-          <button type="button" class="btn secondary small" @click="loadVersions">{{ t.ui.retry }}</button>
-        </p>
       </section>
 
       <p class="muted">{{ t.myCourses.join.note }}</p>

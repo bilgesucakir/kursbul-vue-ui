@@ -47,7 +47,7 @@ Kaydı olmayanlar                                [Hepsini seç]
 ```
 
 - **Period picker** follows `billingPeriod` of the course (doc 33 section 1): MONTHLY a month and year select with **Önceki** / **Sonraki** (one month); YEARLY the start month of the twelve months (month and year select, the buttons step twelve months), said as "Mart 2026 - Şubat 2027"; PER_TERM a start date plus an optional term name ("Güz dönemi", up to 60 characters, sent as `periodLabel` when recording, shown as "Güz dönemi (14 Eylül 2026)"); PER_SESSION a lesson date; ONE_TIME no picker, only the note "tek seferlik". The period is in the address (`?period=yyyy-MM-dd`); without it the API reads the period of today and its `reference` is shown. Periods before 2000 or more than 24 months ahead are not offered (the buttons stop, a typed date says why); the API stays the last word (400 `DUES_PERIOD_INVALID`).
-- **Free courses** (no price): the tab says "Bu kurs ücretsiz", that free courses keep no aidat, and links to Program ve ücret. It does not call the API (it would answer 400 `DUES_COURSE_FREE`).
+- **Free courses** (no price, 2026-12-10): the tab says "Bu kurs ücretsiz", that no new records are taken, links to Program ve ücret, and lists the old records of the course (the API answers 200 with `courseFree: true`, all records newest first, no period, nothing to record): cancelled ones too, no "Ödendi", no checkboxes, no period picker. "Bu kurs için kayıtlı aidat yok." when there are none.
 - **Header line** "x öğrenci kayıtlı, toplam y TL" from `recordedCount` and `recordedTotal` (cancelled records are not counted by the API).
 - **Recorded rows:** name (link to the record), **Ödendi** (check icon) or **İptal edildi** (grey, cross icon; the whole row is grey), amount, "Ödeme tarihi ...", a small "farklı tutar" mark when `differentAmountEntered` (its title says the price at the time), the note. Cancelled rows stay visible and are not counted.
 - **Not-recorded rows** (computed by the API): name, "Pasif" when passive, **Kaydı yok**, "Ücret 1.200 TL" (the `prefillAmount`; "(kişisel ücret)" when the student has a personal amount; "Ücret yok" if none), and for a yearly course the student's own twelve months.
@@ -73,6 +73,8 @@ Details: Öğrenci (link), Kurs, Dönem in words ("Tek seferlik" for ONE_TIME), 
 
 - **Totals** (`GET /dues/totals`): a plain table, no chart: Dönem, Kayıt sayısı, Toplam, one row per billing period and period start (oldest first, "Tek seferlik" for ONE_TIME) and a "Genel toplam" row. "Kayıtlar ödeme tarihine göre sayılır. İptal edilen kayıtlar toplamlara girmez." Filter: from, to, course (the paid courses). The range is in the address (`?from=&to=&courseId=`); without it the default is 1 January of this year to today (the API's own default). A range that runs backwards is refused under the field; the API's 400 `INVALID_PERIOD` (before 2000, over 1830 days) is said in its own words. The table scrolls sideways on a narrow screen instead of squeezing.
 - **Ücretli kurslar:** the paid courses (not free, with a billing period; up to 100), each linking to its Aidat tab, with "Aylık, 1.200 TL". Free courses are left out.
+- **Kurslara göre (2026-12-10):** when the counted records belong to more than one course, a second small table lists course (link to its Aidat tab), Kayıt sayısı and Toplam from `courses[]` of the totals (it follows the same range and course filter).
+- **Ödeme durumu (2026-12-10, `GET /dues/status`):** one row per active student with an open enrolment in a course with aidat: Öğrenci (link), Kurs (link to its Aidat tab), "Şu güne kadar ödendi" (`paidUntil`, "Kayıt yok" when nothing is recorded) and a pill: **Gecikti** when the period of today has no record, **Ödendi** when it has, "–" for per-term and per-lesson courses (no calendar rule; a note says so). Filters: the chip "Yalnızca gecikenler" and a course select, kept in the address (`?overdue=1&statusCourse=`), 20 a page (`?page=`). Wording stays plain: it only says that a record is missing; nothing is a debt or a reminder, and Kursbul takes no payment. A read, open on every plan.
 - **Excel'e aktar** for all courses (`/dues/export`): the same form with "Tüm kurslar".
 - The page only reads, so it has no plan gate.
 
@@ -81,11 +83,11 @@ Details: Öğrenci (link), Kurs, Dönem in words ("Tek seferlik" for ONE_TIME), 
 - **`formatLira`** now writes two decimals for any non-whole amount ("1.250,50 TL"; before it wrote "1.250,5 TL", against its own comment); whole amounts stay "1.800 TL". This touches the other screens that show prices.
 - **No new flash keys:** after a write the page stays where it is and shows the message at the top.
 - **Amount parsing** (`parseAmount`): with both marks the last one is the decimal mark; one mark followed by exactly three digits is a thousands mark ("1.800" and "1,800" are 1800); at most two decimals; above 0, at most 1 000 000.
-- **A free course** shows the note and does not call the API, so old records of a course that became free are not listed in the tab (the API answers `DUES_COURSE_FREE`); they stay in the student history and in the Excel file.
+- **A free course** shows the note and lists its old records (2026-12-10; before, the API answered `DUES_COURSE_FREE` and they showed only in the student history and the Excel file).
 - **Yearly courses:** the period picker names the start month of the twelve months; the list shows what the API returns for the window that holds that month, and each row records with its own `periodStart`.
 - **Term name** is kept on the screen only (not in the address) and is sent as `periodLabel` for PER_TERM records and bulk.
-- **Multi-period for PER_TERM** sends dates only: the API takes no `periodLabel` on that route.
-- **Skipped reasons:** only `ALREADY_RECORDED` is known; any other reason reads "Kayıt eklenmedi."
+- **Multi-period for PER_TERM** (2026-12-10): each chosen term has an optional "dönem adı" field (60 characters); the names are sent as `periodLabels`, parallel to `periods`, only when at least one is filled (blank entries are sent as empty). Other billing periods have no name field.
+- **Skipped reasons:** the API now documents the enum `DuesSkipReason` (only `ALREADY_RECORDED`); any other value would read "Kayıt eklenmedi."
 
 ## 6. The student page
 
@@ -93,9 +95,7 @@ The "Aidat" section of `/panel/students/:id` (`StudentDues.vue`) lists `GET /stu
 
 ## 7. API gaps and notes
 
-- `GET /dues` answers 400 `DUES_COURSE_FREE` for a free course, so the records of a course that became free cannot be listed per course (only through the student history or the export).
+- Closed 2026-12-10: the list of a course that became free, `periodLabels` on the multi-period route, the per-course totals, the documented skip reasons and the paid-until / overdue view (`GET /dues/status`).
 - The not-recorded rows carry `prefillAmount` and `personalAmount` but the course's price comes from the course; the screen reads the course price from the same answer (`priceAmount`) when a row has none.
 - A yearly course has a window per student; the list for one chosen month is whatever the API computes for it. Whether `?period=` of a yearly course should name the course's own year, or each student's, is for the API side to confirm in the browser check.
-- The bulk answer's `skipped.reason` is a plain string; only `ALREADY_RECORDED` is documented.
-- There is no per-student "paid until" and no overdue view (doc 33 section 15: not built); the screens do not invent one.
 - The multi-period route has no `periodLabel`.

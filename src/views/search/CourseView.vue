@@ -11,6 +11,7 @@ import { searchApi } from '@/api/search'
 import type { ContactTapKind, PublicCourse } from '@/api/types'
 import MessageEntry from '@/components/entry/MessageEntry.vue'
 import ReportLink from '@/components/entry/ReportLink.vue'
+import VenueMap from '@/components/map/VenueMap.vue'
 import PriceText from '@/components/search/PriceText.vue'
 import SaveButton from '@/components/search/SaveButton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -25,6 +26,7 @@ import { formatDay, formatLira, formatPhone } from '@/format'
 import { errorMessage, lang, t } from '@/i18n'
 import { agesText, branchText, placeText, waitInWords } from '@/search/courseText'
 import { ACCESSIBILITY_FEATURES } from '@/search/filters'
+import type { VenuePoint } from '@/components/map/VenueMap.vue'
 
 const route = useRoute()
 const mode = useSaveSide()
@@ -165,6 +167,14 @@ const hasHealth = computed(() => !!c.value && (!!c.value.healthWarnings || c.val
 
 const phoneHref = computed(() => `tel:${(c.value?.providerContact?.phone ?? '').replace(/[^\d+]/g, '')}`)
 const hasContact = computed(() => !!c.value?.providerContact && !!(c.value.providerContact.phone || c.value.providerContact.email))
+/** The map of the venue: only a venue course that shows its exact address has a point (privacy rule: district-only courses get no map). */
+const venuePoints = computed<VenuePoint[]>(() => {
+  const v = c.value?.exactVenue
+  if (!c.value || c.value.locationMode !== 'VENUE' || !v || v.latitude === null || v.longitude === null) return []
+  return [{ lat: v.latitude, lng: v.longitude, label: v.label }]
+})
+const hasMap = computed(() => venuePoints.value.length > 0)
+const hasSide = computed(() => hasContact.value || hasMap.value)
 const emailHref = computed(() => `mailto:${encodeURI(c.value?.providerContact?.email ?? '')}`)
 
 function photoSrc(p: PublicCourse['photos'][number], i: number): string {
@@ -192,28 +202,33 @@ function photoSrc(p: PublicCourse['photos'][number], i: number): string {
           <RouterLink v-if="canApply && c.acceptingApplications" :to="applyTo" class="btn" data-test="apply" @click="count('apply')">{{ t.course.apply }}</RouterLink>
           <SaveButton :course-id="c.id" :course-name="c.name" @failed="show('error', $event)" @changed="clear" />
           <MessageEntry :provider-id="c.provider.id" :course-id="c.id" />
+          <ReportLink target-type="COURSE" :target-id="c.id" @sent="reported" />
         </div>
         <p v-if="!c.acceptingApplications" class="closed" data-test="not-accepting"><span class="pill"><span class="dot" aria-hidden="true" /><span>{{ t.course.notAccepting }}</span></span></p>
       </header>
 
       <!-- Wide screens: the information on the left, the contact card (and for a kurum the hours) at the top right; narrow screens: one column with the contact first, under the title -->
-      <div class="layout" :class="{ 'has-side': hasContact }">
-        <aside v-if="hasContact" class="side">
-          <section class="block" aria-labelledby="contact-title">
+      <div class="layout" :class="{ 'has-side': hasSide }">
+        <aside v-if="hasSide" class="side">
+          <section v-if="hasContact" class="block" aria-labelledby="contact-title">
             <h2 id="contact-title">{{ t.course.contact }}</h2>
-            <dl class="facts">
-              <div v-if="c.providerContact?.phone" class="fact">
-                <dt>{{ t.course.phone }}</dt>
-                <dd><a :href="phoneHref" class="tap" data-test="phone" @click="count('PHONE')">{{ formatPhone(c.providerContact.phone) }}</a></dd>
-              </div>
-              <div v-if="c.providerContact?.email" class="fact">
-                <dt>{{ t.course.email }}</dt>
-                <dd><a :href="emailHref" class="tap" data-test="email" @click="count('EMAIL')">{{ c.providerContact.email }}</a></dd>
-              </div>
-            </dl>
+            <div class="box">
+              <dl class="facts">
+                <div v-if="c.providerContact?.phone" class="fact">
+                  <dt>{{ t.course.phone }}</dt>
+                  <dd><a :href="phoneHref" class="tap" data-test="phone" @click="count('PHONE')">{{ formatPhone(c.providerContact.phone) }}</a></dd>
+                </div>
+                <div v-if="c.providerContact?.email" class="fact">
+                  <dt>{{ t.course.email }}</dt>
+                  <dd><a :href="emailHref" class="tap" data-test="email" @click="count('EMAIL')">{{ c.providerContact.email }}</a></dd>
+                </div>
+              </dl>
+            </div>
           </section>
+          <VenueMap v-if="hasMap" :points="venuePoints" :title="t.course.mapTitle" />
         </aside>
         <div class="main">
+          <!-- TODO: courses have no photos or logos of their own (owner, 2026-12-10); kurums get a logo and photos later. This block only shows photos the API still sends. -->
           <section v-if="c.photos.length" class="gallery-block" aria-labelledby="photos-title">
             <h2 id="photos-title" class="visually-hidden">{{ t.course.photos }}</h2>
             <ul class="gallery">
@@ -225,113 +240,130 @@ function photoSrc(p: PublicCourse['photos'][number], i: number): string {
 
           <section v-if="c.description" class="block" aria-labelledby="about-title">
             <h2 id="about-title">{{ t.course.about }}</h2>
-            <p class="text">{{ c.description }}</p>
+            <div class="box">
+              <p class="text">{{ c.description }}</p>
+            </div>
           </section>
 
           <section class="block" aria-labelledby="facts-title">
             <h2 id="facts-title">{{ t.course.facts }}</h2>
-            <dl class="facts">
-              <div v-for="row in kindFacts" :key="row.label" class="fact">
-                <dt>{{ row.label }}</dt>
-                <dd class="text">{{ row.value }}</dd>
-              </div>
-            </dl>
-            <ul v-if="badges.length" class="words" :aria-label="t.course.badgesLabel">
-              <li v-for="b in badges" :key="b" class="pill info"><span class="dot" aria-hidden="true" /><span>{{ b }}</span></li>
-            </ul>
+            <div class="box">
+              <dl class="facts">
+                <div v-for="row in kindFacts" :key="row.label" class="fact">
+                  <dt>{{ row.label }}</dt>
+                  <dd class="text">{{ row.value }}</dd>
+                </div>
+              </dl>
+              <ul v-if="badges.length" class="words" :aria-label="t.course.badgesLabel">
+                <li v-for="b in badges" :key="b" class="pill info"><span class="dot" aria-hidden="true" /><span>{{ b }}</span></li>
+              </ul>
+            </div>
           </section>
 
           <section class="block" aria-labelledby="schedule-title">
             <h2 id="schedule-title">{{ t.course.schedule }}</h2>
-            <p v-if="lessons.length === 0" class="muted">{{ t.course.scheduleNone }}</p>
-            <template v-else>
-              <ul class="lessons">
-                <li v-for="l in lessons" :key="l.key"><strong>{{ l.day }}</strong> <span>{{ l.time }}</span></li>
-              </ul>
-              <p class="muted">{{ t.course.sessions(c.sessionsPerWeek, hoursText) }}</p>
-            </template>
+            <div class="box">
+              <p v-if="lessons.length === 0" class="muted">{{ t.course.scheduleNone }}</p>
+              <template v-else>
+                <p class="muted sessions">{{ t.course.sessions(c.sessionsPerWeek, hoursText) }}</p>
+                <ul class="lessons">
+                  <li v-for="l in lessons" :key="l.key"><strong>{{ l.day }}</strong> <span>{{ l.time }}</span></li>
+                </ul>
+              </template>
+            </div>
           </section>
 
           <section class="block" aria-labelledby="price-title">
             <h2 id="price-title">{{ t.course.price }}</h2>
-            <PriceText :price="c" class="bigprice" />
-            <p v-if="monthly" class="muted">{{ monthly }}</p>
-            <p v-if="c.priceNotes" class="text"><strong>{{ t.course.priceNotes }}:</strong> {{ c.priceNotes }}</p>
+            <div class="box">
+              <PriceText :price="c" class="bigprice" />
+              <p v-if="monthly" class="muted">{{ monthly }}</p>
+              <p v-if="c.priceNotes" class="text"><strong>{{ t.course.priceNotes }}:</strong> {{ c.priceNotes }}</p>
 
-            <template v-if="c.hasOtherFees && c.otherFees.length">
-              <h3>{{ t.course.fees }}</h3>
-              <ul class="plain">
-                <li v-for="fee in c.otherFees" :key="fee" class="text">{{ fee }}</li>
-              </ul>
-              <p class="muted">{{ t.course.feesNote }}</p>
-            </template>
+              <template v-if="c.hasOtherFees && c.otherFees.length">
+                <h3>{{ t.course.fees }}</h3>
+                <ul class="plain">
+                  <li v-for="fee in c.otherFees" :key="fee" class="text">{{ fee }}</li>
+                </ul>
+                <p class="muted">{{ t.course.feesNote }}</p>
+              </template>
+            </div>
+          </section>
 
-            <h3>{{ t.course.equipment }}</h3>
-            <p v-if="!equipment.needed">{{ t.course.equipmentNone }}</p>
-            <template v-else>
-              <p>{{ t.course.equipmentNeeded }} <span v-if="equipment.how.length">{{ equipment.how.join(', ') }}.</span></p>
-              <p v-if="c.equipmentDescription" class="text"><strong>{{ t.course.equipmentWhat }}:</strong> {{ c.equipmentDescription }}</p>
-              <p v-if="c.equipmentCostNote" class="text"><strong>{{ t.course.equipmentCost }}:</strong> {{ c.equipmentCostNote }}</p>
-            </template>
+          <section class="block" aria-labelledby="equipment-title">
+            <h2 id="equipment-title">{{ t.course.equipment }}</h2>
+            <div class="box">
+              <p v-if="!equipment.needed">{{ t.course.equipmentNone }}</p>
+              <template v-else>
+                <p>{{ t.course.equipmentNeeded }} <span v-if="equipment.how.length">{{ equipment.how.join(', ') }}.</span></p>
+                <p v-if="c.equipmentDescription" class="text"><strong>{{ t.course.equipmentWhat }}:</strong> {{ c.equipmentDescription }}</p>
+                <p v-if="c.equipmentCostNote" class="text"><strong>{{ t.course.equipmentCost }}:</strong> {{ c.equipmentCostNote }}</p>
+              </template>
+            </div>
           </section>
 
           <section class="block" aria-labelledby="place-title">
             <h2 id="place-title">{{ t.course.place }}</h2>
-            <template v-if="c.exactVenue">
-              <p v-if="c.exactVenue.label" class="text"><strong>{{ c.exactVenue.label }}</strong></p>
-              <p v-if="c.exactVenue.addressLine" class="text" data-test="address">{{ c.exactVenue.addressLine }}</p>
-            </template>
-            <p v-if="placeLines.length" class="text" data-test="area">{{ placeLines.join(', ') }}</p>
-            <p v-if="c.locationMode === 'VENUE' && !c.exactVenue" class="muted" data-test="only-district">{{ t.course.placeOnlyDistrict }}</p>
+            <div class="box">
+              <template v-if="c.exactVenue">
+                <p v-if="c.exactVenue.label" class="text"><strong>{{ c.exactVenue.label }}</strong></p>
+                <p v-if="c.exactVenue.addressLine" class="text" data-test="address">{{ c.exactVenue.addressLine }}</p>
+              </template>
+              <p v-if="placeLines.length" class="text" data-test="area">{{ placeLines.join(', ') }}</p>
+              <p v-if="c.locationMode === 'VENUE' && !c.exactVenue" class="muted" data-test="only-district">{{ t.course.placeOnlyDistrict }}</p>
 
-            <template v-if="c.transitStops.length">
-              <h3>{{ t.course.transit }}</h3>
-              <ul class="plain">
-                <li v-for="s in c.transitStops" :key="`${s.mode}-${s.stopName}`" class="stop">
-                  <span class="text"><strong>{{ t.course.transitMode[s.mode] }}</strong> {{ s.stopName }}</span>
-                  <span v-if="s.distanceM !== null">{{ t.course.transitDistance(s.distanceM) }}</span>
-                  <span v-if="s.lineRefs.length">{{ t.course.transitLines(s.lineRefs.join(', ')) }}</span>
-                  <span v-if="t.course.transitWheelchair[s.wheelchair]">{{ t.course.transitWheelchair[s.wheelchair] }}</span>
-                </li>
-              </ul>
-            </template>
+              <template v-if="c.transitStops.length">
+                <h3>{{ t.course.transit }}</h3>
+                <ul class="plain">
+                  <li v-for="s in c.transitStops" :key="`${s.mode}-${s.stopName}`" class="stop">
+                    <span class="text"><strong>{{ t.course.transitMode[s.mode] }}</strong> {{ s.stopName }}</span>
+                    <span v-if="s.distanceM !== null">{{ t.course.transitDistance(s.distanceM) }}</span>
+                    <span v-if="s.lineRefs.length">{{ t.course.transitLines(s.lineRefs.join(', ')) }}</span>
+                    <span v-if="t.course.transitWheelchair[s.wheelchair]">{{ t.course.transitWheelchair[s.wheelchair] }}</span>
+                  </li>
+                </ul>
+              </template>
 
-            <template v-if="c.venuePhotos.length">
-              <h3>{{ t.course.venuePhotos }}</h3>
-              <ul class="gallery small">
-                <li v-for="(p, i) in c.venuePhotos" :key="p.id">
-                  <img :src="p.urls.medium" :alt="t.course.venuePhotoAlt(i + 1)" :width="p.width" :height="p.height" loading="lazy" decoding="async" />
-                </li>
-              </ul>
-            </template>
+              <template v-if="c.venuePhotos.length">
+                <h3>{{ t.course.venuePhotos }}</h3>
+                <ul class="gallery small">
+                  <li v-for="(p, i) in c.venuePhotos" :key="p.id">
+                    <img :src="p.urls.medium" :alt="t.course.venuePhotoAlt(i + 1)" :width="p.width" :height="p.height" loading="lazy" decoding="async" />
+                  </li>
+                </ul>
+              </template>
+            </div>
           </section>
 
           <section v-if="hasAccess" class="block" aria-labelledby="access-title">
             <h2 id="access-title">{{ t.course.access }}</h2>
-            <p v-if="approach" class="text"><strong>{{ t.course.accessApproach }}:</strong> {{ approach }}</p>
-            <p v-if="disabilityTypes" class="text"><strong>{{ t.course.accessTypes }}:</strong> {{ disabilityTypes }}</p>
-            <p v-if="c.adaptationsText" class="text"><strong>{{ t.course.accessAdaptations }}:</strong> {{ c.adaptationsText }}</p>
-            <p v-if="c.companionAllowed !== null">{{ c.companionAllowed ? t.course.companionYes : t.course.companionNo }}</p>
-            <template v-if="venueAccess.length">
-              <h3>{{ t.course.accessVenue }}</h3>
-              <ul class="plain">
-                <li v-for="a in venueAccess" :key="a.key" class="access"><span>{{ a.label }}</span> <strong>{{ a.yes ? t.course.accessYes : t.course.accessNo }}</strong></li>
-              </ul>
-            </template>
-            <p v-if="c.otherAccessibilityText" class="text"><strong>{{ t.course.accessOther }}:</strong> {{ c.otherAccessibilityText }}</p>
+            <div class="box">
+              <p v-if="approach" class="text"><strong>{{ t.course.accessApproach }}:</strong> {{ approach }}</p>
+              <p v-if="disabilityTypes" class="text"><strong>{{ t.course.accessTypes }}:</strong> {{ disabilityTypes }}</p>
+              <p v-if="c.adaptationsText" class="text"><strong>{{ t.course.accessAdaptations }}:</strong> {{ c.adaptationsText }}</p>
+              <p v-if="c.companionAllowed !== null">{{ c.companionAllowed ? t.course.companionYes : t.course.companionNo }}</p>
+              <template v-if="venueAccess.length">
+                <h3>{{ t.course.accessVenue }}</h3>
+                <ul class="plain">
+                  <li v-for="a in venueAccess" :key="a.key" class="access"><span>{{ a.label }}</span> <strong>{{ a.yes ? t.course.accessYes : t.course.accessNo }}</strong></li>
+                </ul>
+              </template>
+              <p v-if="c.otherAccessibilityText" class="text"><strong>{{ t.course.accessOther }}:</strong> {{ c.otherAccessibilityText }}</p>
+            </div>
           </section>
 
           <section v-if="hasHealth" class="block" aria-labelledby="health-title">
             <h2 id="health-title">{{ t.course.health }}</h2>
-            <div v-if="c.healthWarnings" class="alert warning" role="note" data-test="health-warnings">
-              <strong>{{ t.course.healthWarnings }}</strong>
-              <p class="text">{{ c.healthWarnings }}</p>
+            <div class="box">
+              <div v-if="c.healthWarnings" class="alert warning" role="note" data-test="health-warnings">
+                <strong>{{ t.course.healthWarnings }}</strong>
+                <p class="text">{{ c.healthWarnings }}</p>
+              </div>
+              <p v-if="c.healthReportRequired">{{ t.course.healthReport }}</p>
             </div>
-            <p v-if="c.healthReportRequired">{{ t.course.healthReport }}</p>
           </section>
         </div>
       </div>
-      <ReportLink target-type="COURSE" :target-id="c.id" @sent="reported" />
     </article>
   </section>
 </template>
@@ -341,7 +373,8 @@ function photoSrc(p: PublicCourse['photos'][number], i: number): string {
 .head { margin-bottom: var(--s5); }
 .by { margin: 0 0 var(--s3); }
 .provider { display: inline-flex; align-items: center; min-height: var(--target); font-weight: 700; }
-.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); } /* Şikayet et sits at the right end of this row */
+.sessions { margin: 0 0 var(--s2); }
 .closed { margin: var(--s3) 0 0; }
 .gallery-block { margin-bottom: var(--s4); }
 /* Two columns from 900px: the information on the left, the contact card at the top right (it stays in view while scrolling). One column below, contact first. */
@@ -352,7 +385,8 @@ function photoSrc(p: PublicCourse['photos'][number], i: number): string {
   .layout.has-side .side { grid-area: side; position: sticky; top: var(--s4); }
   .side .fact { grid-template-columns: 1fr; gap: 0; }
 }
-.block { margin-bottom: var(--s4); padding: var(--s5); background: var(--surface); border-radius: var(--radius-card); }
+.block { margin-bottom: var(--s4); }
+.box { padding: var(--s5); background: var(--surface); border-radius: var(--radius-card); }
 .block h2 { margin-bottom: var(--s3); }
 .block h3 { margin-top: var(--s4); }
 .text { white-space: pre-line; overflow-wrap: anywhere; }
@@ -374,5 +408,5 @@ function photoSrc(p: PublicCourse['photos'][number], i: number): string {
 .gallery li.first { flex-basis: 100%; }
 .gallery img { display: block; width: 100%; height: auto; border-radius: var(--radius-card); background: var(--sunk); }
 .gallery.small li { flex-basis: calc(50% - var(--s3)); }
-@media (max-width: 599px) { .fact { grid-template-columns: 1fr; gap: 0; } .block { padding: var(--s4); } }
+@media (max-width: 599px) { .fact { grid-template-columns: 1fr; gap: 0; } .box { padding: var(--s4); } }
 </style>

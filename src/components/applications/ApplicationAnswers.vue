@@ -17,41 +17,38 @@ const madeBy = computed(() => (props.side === 'user' ? t.appView.madeByUser : t.
 
 <template>
   <div class="answers">
-    <section class="surface" aria-labelledby="ans-applicant">
-      <h2 id="ans-applicant">{{ t.appView.applicant }}</h2>
-      <dl class="facts">
-        <div class="fact"><dt>{{ t.appView.name }}</dt><dd class="text" data-test="applicant-name">{{ fullName(a) }}</dd></div>
-        <div class="fact"><dt>{{ t.appView.birthDate }}</dt><dd>{{ formatDay(a.birthDate) }} ({{ t.appView.ageYears(a.age) }})</dd></div>
-        <div v-if="a.gender" class="fact"><dt>{{ t.appView.gender }}</dt><dd>{{ t.appView.genders[a.gender] }}</dd></div>
-        <div v-if="a.grade !== null" class="fact"><dt>{{ t.appView.grade }}</dt><dd>{{ t.appView.gradeValue(a.grade) }}</dd></div>
-        <div v-if="a.phone" class="fact"><dt>{{ t.appView.phone }}</dt><dd class="text" data-test="applicant-phone">{{ formatPhone(a.phone) }}</dd></div>
-        <div v-if="madeBy" class="fact"><dt>{{ t.appView.madeBy }}</dt><dd>{{ madeBy }}</dd></div>
-      </dl>
+    <section aria-labelledby="ans-applicant">
+      <h2 id="ans-applicant">{{ side === 'user' ? t.appView.details : t.appView.applicant }}</h2>
+      <div class="surface">
+        <!-- Every filled answer of the applicant, in one box; an empty one is not shown -->
+        <dl class="facts" data-test="details">
+          <div class="fact"><dt>{{ t.appView.name }}</dt><dd class="text" data-test="applicant-name">{{ fullName(a) }}</dd></div>
+          <div class="fact"><dt>{{ t.appView.birthDate }}</dt><dd>{{ formatDay(a.birthDate) }} ({{ t.appView.ageYears(a.age) }})</dd></div>
+          <div v-if="a.gender" class="fact"><dt>{{ t.appView.gender }}</dt><dd>{{ t.appView.genders[a.gender] }}</dd></div>
+          <div v-if="a.phone?.trim()" class="fact"><dt>{{ t.appView.phone }}</dt><dd class="text" data-test="applicant-phone">{{ formatPhone(a.phone) }}</dd></div>
+          <div v-if="a.grade !== null" class="fact"><dt>{{ t.appView.grade }}</dt><dd>{{ t.appView.gradeValue(a.grade) }}</dd></div>
+          <div v-if="madeBy" class="fact"><dt>{{ t.appView.madeBy }}</dt><dd>{{ madeBy }}</dd></div>
+          <template v-if="app.guardian">
+            <div class="fact"><dt>{{ t.appView.guardianName }}</dt><dd class="text" data-test="guardian-name">{{ fullName(app.guardian) }}</dd></div>
+            <div v-if="app.guardian.phone?.trim()" class="fact"><dt>{{ t.appView.guardianPhone }}</dt><dd class="text" data-test="guardian-phone">{{ formatPhone(app.guardian.phone) }}</dd></div>
+            <div v-if="app.guardian.relationship" class="fact"><dt>{{ t.appView.guardianRelationship }}</dt><dd>{{ t.appView.relationships[app.guardian.relationship] }}</dd></div>
+          </template>
+          <div v-if="app.notes?.trim()" class="fact"><dt>{{ t.appView.notes }}</dt><dd class="text" data-test="notes">{{ app.notes }}</dd></div>
+        </dl>
+      </div>
     </section>
 
-    <section v-if="app.guardian" class="surface" aria-labelledby="ans-guardian">
-      <h2 id="ans-guardian">{{ t.appView.guardian }}</h2>
-      <dl class="facts">
-        <div class="fact"><dt>{{ t.appView.guardianName }}</dt><dd class="text" data-test="guardian-name">{{ fullName(app.guardian) }}</dd></div>
-        <div class="fact"><dt>{{ t.appView.guardianPhone }}</dt><dd class="text">{{ formatPhone(app.guardian.phone) }}</dd></div>
-        <div class="fact"><dt>{{ t.appView.guardianRelationship }}</dt><dd>{{ t.appView.relationships[app.guardian.relationship] }}</dd></div>
-      </dl>
-    </section>
-
-    <section v-if="app.notes" class="surface" aria-labelledby="ans-notes">
-      <h2 id="ans-notes">{{ t.appView.notes }}</h2>
-      <p class="text" data-test="notes">{{ app.notes }}</p>
-    </section>
-
-    <section v-if="app.health" class="surface health" aria-labelledby="ans-health" data-test="health">
+    <section v-if="app.health" aria-labelledby="ans-health" data-test="health">
       <h2 id="ans-health">{{ t.appView.health }}</h2>
-      <p class="muted">{{ side === 'user' ? t.appView.healthUserNote : t.appView.healthProviderNote }}</p>
-      <dl class="facts">
-        <div v-if="app.health.heightCm !== null" class="fact"><dt>{{ t.appView.height }}</dt><dd>{{ t.appView.heightValue(app.health.heightCm) }}</dd></div>
-        <div v-if="app.health.weightKg !== null" class="fact"><dt>{{ t.appView.weight }}</dt><dd>{{ t.appView.weightValue(app.health.weightKg) }}</dd></div>
-        <div class="fact"><dt>{{ t.appView.supportNeeds }}</dt><dd>{{ app.health.hasSupportNeeds ? t.appView.yes : t.appView.no }}</dd></div>
-        <div v-if="app.health.supportNeedsText" class="fact"><dt>{{ t.appView.supportText }}</dt><dd class="text" data-test="support-text">{{ app.health.supportNeedsText }}</dd></div>
-      </dl>
+      <div class="surface health">
+        <p class="muted">{{ side === 'user' ? t.appView.healthUserNote : t.appView.healthProviderNote }}</p>
+        <dl class="facts">
+          <div v-if="app.health.heightCm !== null" class="fact"><dt>{{ t.appView.height }}</dt><dd>{{ t.appView.heightValue(app.health.heightCm) }}</dd></div>
+          <div v-if="app.health.weightKg !== null" class="fact"><dt>{{ t.appView.weight }}</dt><dd>{{ t.appView.weightValue(app.health.weightKg) }}</dd></div>
+          <div class="fact"><dt>{{ t.appView.supportNeeds }}</dt><dd>{{ app.health.hasSupportNeeds ? t.appView.yes : t.appView.no }}</dd></div>
+          <div v-if="app.health.supportNeedsText" class="fact"><dt>{{ t.appView.supportText }}</dt><dd class="text" data-test="support-text">{{ app.health.supportNeedsText }}</dd></div>
+        </dl>
+      </div>
     </section>
 
     <p v-if="app.healthWarningsAcknowledged" class="muted">{{ t.appView.warningsAck }}</p>

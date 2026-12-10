@@ -135,12 +135,38 @@ describe('ApplyView', () => {
     expect(w.find('[data-test=health-report]').text()).toBe(t.apply.healthReport)
   })
 
-  it('says what is missing at the fields and sends nothing', async () => {
+  it('says what is missing at every empty required field, with no banner, and sends nothing', async () => {
     const { w } = await mountApply()
     await w.find('form').trigger('submit')
     await flushPromises()
     expect(applicationApi.submit).not.toHaveBeenCalled()
-    expect(w.text()).toContain(t.validation.fixFields)
+    expect(w.text()).not.toContain(t.validation.fixFields)
+    // names, birth date, gender and the privacy consent each show their own red message
+    expect(w.find('#apply-firstName .form-field-error').exists()).toBe(true)
+    expect(w.find('#apply-lastName .form-field-error').exists()).toBe(true)
+    expect(w.find('[data-test=birthDate-error]').text()).toBe(t.validation.birthDateRequiredOther)
+    expect(w.find('#apply-birthDate select').attributes('aria-invalid')).toBe('true')
+    expect(w.find('#apply-gender .err').text()).toBe(t.apply.errors.genderRequired)
+    expect(w.find('#apply-privacyConsent .err').text()).toBe(t.apply.errors.privacyConsent)
+    // the focus moves to the first wrong field
+    expect(document.activeElement).toBe(w.find('[data-test=firstName]').element)
+  })
+
+  it('an age outside the course range is a red error at the birth date, the range stays as a hint', async () => {
+    const { w } = await mountApply()
+    await pickBirth(w, 1, 1, new Date().getFullYear() - 30 - 20)
+    expect(w.find('[data-test=birthDate-error]').text()).toBe('Girilen yaş bu kursa uygun değil.')
+    expect(w.text()).toContain(t.apply.ageRuleBetween(8, 40))
+  })
+
+  it('names the legal text as the link inside the consent sentence, with no version on the form', async () => {
+    const { w } = await mountApply()
+    const box = w.find('#apply-privacyConsent')
+    expect(box.find('label').text()).toBe('Aydınlatma Metni’ni okudum.')
+    const link = box.find('[data-test=consent-link]')
+    expect(link.text()).toBe('Aydınlatma Metni')
+    expect(link.attributes('target')).toBe('_blank')
+    expect(w.text()).not.toContain('Sürüm')
   })
 
   async function fillAdult(w: ReturnType<typeof mount>) {

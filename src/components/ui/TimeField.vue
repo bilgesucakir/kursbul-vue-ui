@@ -164,10 +164,10 @@ function onKey(e: KeyboardEvent): void {
 .picker {
   white-space: nowrap;
   display: flex; align-items: center; gap: 10px; width: 100%;
-  min-height: var(--target); padding: 0 14px;
+  min-height: var(--target); padding: 0 12px;
   border: 1px solid transparent; border-radius: var(--radius);
   background: var(--field); color: var(--ink);
-  font: inherit; font-size: max(16px, 1rem); text-align: start; cursor: pointer;
+  font: inherit; font-size: 1rem; text-align: start; cursor: pointer;
   font-variant-numeric: tabular-nums;
   transition: background-color 0.12s, border-color 0.12s;
 }

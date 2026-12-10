@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * The courses of one student (API doc 30, doc 33 section 10): each enrolment with its start and end, first aidat period and
- * Kişisel ücret next to the course's regular price; change the dates and the personal price, end an enrolment, enrol in
+ * Kişisel ücret next to the course's regular price (read from the enrolment itself, API doc 30); change the dates and the personal price, end an enrolment, enrol in
  * another course. An enrolment an application opened is ended through the application, so it has no end button here.
  * The page owns the student; this part asks it to reload after every change and sends its messages up.
  */
@@ -30,16 +30,13 @@ const courseById = computed(() => new Map(props.courses.map((c) => [c.id, c])))
 const open = computed(() => props.student.enrolments.filter((e) => e.open))
 const ended = computed(() => props.student.enrolments.filter((e) => !e.open))
 
-/** "1.200 TL / ay": the course's regular price (not the discounted one), the line shown next to the personal price. */
-function coursePrice(courseId: string): string {
-  const c = courseById.value.get(courseId)
-  if (!c) return t.students.enrol.courseUnknown
-  if (c.free) return t.students.enrol.courseFree
-  if (c.priceAmount === null) return t.students.enrol.courseUnknown
-  const unit = c.billingPeriod ? t.courses.perUnit[c.billingPeriod] : ''
-  return t.students.enrol.coursePrice(`${formatLira(c.priceAmount)}${unit ? ' ' + unit : ''}`)
+/** "1.200 TL / ay": the course's regular price (not the discounted one), the line shown next to the personal price. The enrolment carries it. */
+function coursePrice(e: Enrolment): string {
+  if (e.courseFree) return t.students.enrol.courseFree
+  if (e.coursePriceAmount === null) return t.students.enrol.courseUnknown
+  const unit = e.courseBillingPeriod ? t.courses.perUnit[e.courseBillingPeriod] : ''
+  return t.students.enrol.coursePrice(`${formatLira(e.coursePriceAmount)}${unit ? ' ' + unit : ''}`)
 }
-const isFree = (courseId: string): boolean => courseById.value.get(courseId)?.free === true
 
 const sourceText = (e: Enrolment): string =>
   e.source === 'APPLICATION' ? t.students.enrol.sourceApplication : e.source === 'JOIN_CODE' ? t.students.enrol.sourceJoin : t.students.enrol.sourceManual
@@ -66,7 +63,7 @@ function startEdit(e: Enrolment): void {
 async function saveEdit(e: Enrolment, removeAmount = false): Promise<void> {
   if (busy.value) return
   const form = removeAmount ? { ...edit.value, personalAmount: '' } : edit.value
-  editErrors.value = validateEnrolmentEdit(form, isFree(e.courseId))
+  editErrors.value = validateEnrolmentEdit(form, e.courseFree)
   if (Object.keys(editErrors.value).length) return
   busy.value = true
   try {
@@ -170,110 +167,112 @@ async function enrol(): Promise<void> {
 </script>
 
 <template>
-  <section aria-labelledby="stu-courses" class="enrolments surface">
+  <section aria-labelledby="stu-courses" class="enrolments">
     <h2 id="stu-courses">{{ t.students.enrol.title }}</h2>
-    <p v-if="student.enrolments.length === 0" class="muted">{{ t.students.enrol.none }}</p>
+    <div class="surface">
+      <p v-if="student.enrolments.length === 0" class="muted">{{ t.students.enrol.none }}</p>
 
-    <ul v-if="student.enrolments.length" class="list" :aria-label="t.students.enrol.title">
-      <li v-for="e in [...open, ...ended]" :key="e.id" class="item" :data-test="`enrolment-${e.id}`">
-        <div class="head">
-          <RouterLink :to="`/panel/courses/${encodeURIComponent(e.courseId)}`" class="course">{{ e.courseName }}</RouterLink>
-          <span :class="['pill', { ok: e.open }]"><span class="dot" aria-hidden="true" />{{ e.open ? t.students.enrol.open : t.students.enrol.ended }}</span>
-        </div>
-        <p class="muted source">{{ sourceText(e) }}</p>
+      <ul v-if="student.enrolments.length" class="list" :aria-label="t.students.enrol.title">
+        <li v-for="e in [...open, ...ended]" :key="e.id" class="item" :data-test="`enrolment-${e.id}`">
+          <div class="head">
+            <RouterLink :to="`/panel/courses/${encodeURIComponent(e.courseId)}`" class="course">{{ e.courseName }}</RouterLink>
+            <span :class="['pill', { ok: e.open }]"><span class="dot" aria-hidden="true" />{{ e.open ? t.students.enrol.open : t.students.enrol.ended }}</span>
+          </div>
+          <p class="muted source">{{ sourceText(e) }}</p>
 
-        <dl class="facts">
-          <dt>{{ t.students.enrol.start }}</dt>
-          <dd>{{ formatDay(e.startDate) }}</dd>
-          <template v-if="e.endDate">
-            <dt>{{ t.students.enrol.end }}</dt>
-            <dd>{{ formatDay(e.endDate) }}</dd>
+          <dl class="facts">
+            <dt>{{ t.students.enrol.start }}</dt>
+            <dd>{{ formatDay(e.startDate) }}</dd>
+            <template v-if="e.endDate">
+              <dt>{{ t.students.enrol.end }}</dt>
+              <dd>{{ formatDay(e.endDate) }}</dd>
+            </template>
+            <dt>{{ t.students.enrol.firstDues }}</dt>
+            <dd>{{ e.firstDuesPeriodStart ? formatMonth(e.firstDuesPeriodStart) : t.students.enrol.firstDuesDefault }}</dd>
+            <dt>{{ t.students.enrol.personalAmount }}</dt>
+            <dd data-test="personal-amount">
+              <template v-if="e.personalAmount !== null">{{ formatLira(e.personalAmount) }}</template>
+              <template v-else>{{ t.students.enrol.usesCoursePrice }}</template>
+              <span class="muted block">{{ coursePrice(e) }}</span>
+            </dd>
+          </dl>
+
+          <!-- change the dates and the personal price -->
+          <form v-if="editing === e.id" class="inline" novalidate @submit.prevent="saveEdit(e)">
+            <FormField :label="t.students.enrol.start" :error="editErrors.startDate" width="date" v-slot="f">
+              <DateField v-model="edit.startDate" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" />
+            </FormField>
+            <FormField :label="t.students.enrol.firstDues" optional width="date" :hint="t.students.enrol.firstDuesHint" :error="editErrors.firstDuesPeriodStart" v-slot="f">
+              <DateField v-model="edit.firstDuesPeriodStart" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" />
+            </FormField>
+            <FormField
+              v-if="!e.courseFree"
+              :label="t.students.enrol.personalAmount"
+              optional
+              :hint="`${t.students.enrol.personalAmountHint} ${coursePrice(e)}.`"
+              :error="editErrors.personalAmount"
+              width="money"
+              v-slot="f"
+            >
+              <input :id="f.id" v-model="edit.personalAmount" type="text" inputmode="decimal" autocomplete="off" maxlength="14" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+            </FormField>
+            <p v-else class="muted">{{ t.students.enrol.freeCourse }}</p>
+            <div class="btn-row">
+              <button type="submit" class="btn small" :disabled="busy">{{ busy ? t.students.enrol.saving : t.students.enrol.save }}</button>
+              <button v-if="e.personalAmount !== null" type="button" class="btn secondary small" :disabled="busy" @click="saveEdit(e, true)">{{ t.students.enrol.removeAmount }}</button>
+              <button type="button" class="btn quiet small" :disabled="busy" @click="editing = null">{{ t.students.enrol.cancel }}</button>
+            </div>
+          </form>
+
+          <!-- end the enrolment -->
+          <form v-else-if="ending === e.id" class="inline" novalidate @submit.prevent="confirmEnd(e)">
+            <FormField :label="t.students.enrol.endDate" optional width="date" :hint="t.students.enrol.endHint" :error="endError" v-slot="f">
+              <DateField v-model="endDate" :id="f.id" :max="todayIso()" :invalid="!!f.invalid" :describedby="f.describedby" />
+            </FormField>
+            <div class="btn-row">
+              <button type="submit" class="btn small" :disabled="busy">{{ busy ? t.students.page.working : t.students.enrol.endConfirm }}</button>
+              <button type="button" class="btn quiet small" :disabled="busy" @click="ending = null">{{ t.students.enrol.cancel }}</button>
+            </div>
+          </form>
+
+          <template v-else-if="e.open">
+            <div v-if="canWrite" class="btn-row">
+              <button type="button" class="btn secondary small" :aria-label="`${t.students.enrol.edit}: ${e.courseName}`" @click="startEdit(e)">{{ t.students.enrol.edit }}</button>
+              <button v-if="canEndEnrolmentHere(e)" type="button" class="btn quiet small" :aria-label="`${t.students.enrol.endTitle}: ${e.courseName}`" @click="startEnd(e)">{{ t.students.enrol.endTitle }}</button>
+            </div>
+            <p v-if="canWrite && !canEndEnrolmentHere(e)" class="muted">{{ t.students.enrol.fromApplication }}</p>
           </template>
-          <dt>{{ t.students.enrol.firstDues }}</dt>
-          <dd>{{ e.firstDuesPeriodStart ? formatMonth(e.firstDuesPeriodStart) : t.students.enrol.firstDuesDefault }}</dd>
-          <dt>{{ t.students.enrol.personalAmount }}</dt>
-          <dd data-test="personal-amount">
-            <template v-if="e.personalAmount !== null">{{ formatLira(e.personalAmount) }}</template>
-            <template v-else>{{ t.students.enrol.usesCoursePrice }}</template>
-            <span class="muted block">{{ coursePrice(e.courseId) }}</span>
-          </dd>
-        </dl>
+        </li>
+      </ul>
 
-        <!-- change the dates and the personal price -->
-        <form v-if="editing === e.id" class="inline" novalidate @submit.prevent="saveEdit(e)">
-          <FormField :label="t.students.enrol.start" :error="editErrors.startDate" width="date" v-slot="f">
-            <DateField v-model="edit.startDate" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" />
+      <!-- enrol in another course -->
+      <template v-if="canWrite">
+        <h3 class="add-title">{{ t.students.enrol.addTitle }}</h3>
+        <p v-if="student.status === 'PASSIVE'" class="muted">{{ t.students.enrol.passiveCannot }}</p>
+        <p v-else-if="choices.length === 0" class="muted">{{ t.students.enrol.noOther }}</p>
+        <form v-else class="inline" novalidate @submit.prevent="enrol">
+          <FormField :label="t.students.enrol.course" :error="addCourseError" v-slot="f">
+            <select :id="f.id" :value="addCourse" :aria-describedby="f.describedby" :aria-invalid="f.invalid" @change="pick(($event.target as HTMLSelectElement).value)">
+              <option value="">{{ t.provider.choose }}</option>
+              <option v-for="c in choices" :key="c.id" :value="c.id">{{ c.name }}</option>
+            </select>
           </FormField>
-          <FormField :label="t.students.enrol.firstDues" optional width="date" :hint="t.students.enrol.firstDuesHint" :error="editErrors.firstDuesPeriodStart" v-slot="f">
-            <DateField v-model="edit.firstDuesPeriodStart" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" />
+          <FormField :label="t.students.form.startDate" optional width="date" :hint="t.students.form.startDateHint" :error="addError" v-slot="f">
+            <DateField v-model="addStart" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" />
           </FormField>
-          <FormField
-            v-if="!isFree(e.courseId)"
-            :label="t.students.enrol.personalAmount"
-            optional
-            :hint="`${t.students.enrol.personalAmountHint} ${coursePrice(e.courseId)}.`"
-            :error="editErrors.personalAmount"
-            width="money"
-            v-slot="f"
-          >
-            <input :id="f.id" v-model="edit.personalAmount" type="text" inputmode="decimal" autocomplete="off" maxlength="14" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-          </FormField>
-          <p v-else class="muted">{{ t.students.enrol.freeCourse }}</p>
+          <label v-if="picked?.hasActiveDiscount" class="check">
+            <input v-model="addKeep" type="checkbox" />
+            <span>
+              {{ t.students.form.keepDiscount }}
+              <span class="muted block">{{ t.students.form.keepDiscountHint(picked.discountedPriceAmount !== null ? formatLira(picked.discountedPriceAmount) : '') }}</span>
+            </span>
+          </label>
           <div class="btn-row">
-            <button type="submit" class="btn small" :disabled="busy">{{ busy ? t.students.enrol.saving : t.students.enrol.save }}</button>
-            <button v-if="e.personalAmount !== null" type="button" class="btn secondary small" :disabled="busy" @click="saveEdit(e, true)">{{ t.students.enrol.removeAmount }}</button>
-            <button type="button" class="btn quiet small" :disabled="busy" @click="editing = null">{{ t.students.enrol.cancel }}</button>
+            <button type="submit" class="btn small" :disabled="busy">{{ busy ? t.students.enrol.adding : t.students.enrol.add }}</button>
           </div>
         </form>
-
-        <!-- end the enrolment -->
-        <form v-else-if="ending === e.id" class="inline" novalidate @submit.prevent="confirmEnd(e)">
-          <FormField :label="t.students.enrol.endDate" optional width="date" :hint="t.students.enrol.endHint" :error="endError" v-slot="f">
-            <DateField v-model="endDate" :id="f.id" :max="todayIso()" :invalid="!!f.invalid" :describedby="f.describedby" />
-          </FormField>
-          <div class="btn-row">
-            <button type="submit" class="btn small" :disabled="busy">{{ busy ? t.students.page.working : t.students.enrol.endConfirm }}</button>
-            <button type="button" class="btn quiet small" :disabled="busy" @click="ending = null">{{ t.students.enrol.cancel }}</button>
-          </div>
-        </form>
-
-        <template v-else-if="e.open">
-          <div v-if="canWrite" class="btn-row">
-            <button type="button" class="btn secondary small" :aria-label="`${t.students.enrol.edit}: ${e.courseName}`" @click="startEdit(e)">{{ t.students.enrol.edit }}</button>
-            <button v-if="canEndEnrolmentHere(e)" type="button" class="btn quiet small" :aria-label="`${t.students.enrol.endTitle}: ${e.courseName}`" @click="startEnd(e)">{{ t.students.enrol.endTitle }}</button>
-          </div>
-          <p v-if="canWrite && !canEndEnrolmentHere(e)" class="muted">{{ t.students.enrol.fromApplication }}</p>
-        </template>
-      </li>
-    </ul>
-
-    <!-- enrol in another course -->
-    <template v-if="canWrite">
-      <h3 class="add-title">{{ t.students.enrol.addTitle }}</h3>
-      <p v-if="student.status === 'PASSIVE'" class="muted">{{ t.students.enrol.passiveCannot }}</p>
-      <p v-else-if="choices.length === 0" class="muted">{{ t.students.enrol.noOther }}</p>
-      <form v-else class="inline" novalidate @submit.prevent="enrol">
-        <FormField :label="t.students.enrol.course" :error="addCourseError" v-slot="f">
-          <select :id="f.id" :value="addCourse" :aria-describedby="f.describedby" :aria-invalid="f.invalid" @change="pick(($event.target as HTMLSelectElement).value)">
-            <option value="">{{ t.provider.choose }}</option>
-            <option v-for="c in choices" :key="c.id" :value="c.id">{{ c.name }}</option>
-          </select>
-        </FormField>
-        <FormField :label="t.students.form.startDate" optional width="date" :hint="t.students.form.startDateHint" :error="addError" v-slot="f">
-          <DateField v-model="addStart" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" />
-        </FormField>
-        <label v-if="picked?.hasActiveDiscount" class="check">
-          <input v-model="addKeep" type="checkbox" />
-          <span>
-            {{ t.students.form.keepDiscount }}
-            <span class="muted block">{{ t.students.form.keepDiscountHint(picked.discountedPriceAmount !== null ? formatLira(picked.discountedPriceAmount) : '') }}</span>
-          </span>
-        </label>
-        <div class="btn-row">
-          <button type="submit" class="btn small" :disabled="busy">{{ busy ? t.students.enrol.adding : t.students.enrol.add }}</button>
-        </div>
-      </form>
-    </template>
+      </template>
+    </div>
   </section>
 </template>
 

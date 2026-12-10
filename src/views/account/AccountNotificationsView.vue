@@ -3,7 +3,7 @@
  * Bildirimler (docs/tabs/notifications.md section 3, API doc 20): the EMAIL switches that do something today, as tick boxes
  * with their text. A user has the application status, the tryout invitation and new messages; a provider manager has new
  * applications, the application status and new messages. One Kaydet sends only these switches (PUT changes only what it lists).
- * In-app notifications always arrive and security emails are always sent; phone notifications come later.
+ * In-app notifications always arrive and security emails are always sent.
  */
 import { computed, onMounted, ref } from 'vue'
 import { notificationApi } from '@/api/courseSpace'
@@ -83,31 +83,32 @@ onMounted(load)
 </script>
 
 <template>
-  <section aria-labelledby="notif-title" class="surface prefs">
+  <section aria-labelledby="notif-title" class="prefs">
     <h2 id="notif-title">{{ t.notifications.prefs.title }}</h2>
+    <div class="surface">
 
-    <ErrorState v-if="loadError" :message="loadError" @retry="load" />
-    <SkeletonRows v-else-if="!loaded" :rows="3" />
-    <form v-else novalidate @submit.prevent="submit">
-      <fieldset class="group">
-        <legend>{{ t.notifications.prefs.emailTitle }}</legend>
-        <div class="checks">
-          <label v-for="s in switches" :key="s.type" class="check" :data-test="`switch-${s.type}`">
-            <input v-model="on[s.type]" type="checkbox" />
-            <span>{{ s.label }}</span>
-          </label>
-        </div>
-      </fieldset>
-      <button class="btn" type="submit" :disabled="busy || !changed" data-test="save">
-        {{ busy ? t.notifications.prefs.saving : t.notifications.prefs.save }}
-      </button>
-    </form>
+      <ErrorState v-if="loadError" :message="loadError" @retry="load" />
+      <SkeletonRows v-else-if="!loaded" :rows="3" />
+      <form v-else novalidate @submit.prevent="submit">
+        <fieldset class="group">
+          <legend>{{ t.notifications.prefs.emailTitle }}</legend>
+          <div class="checks">
+            <label v-for="s in switches" :key="s.type" class="check" :data-test="`switch-${s.type}`">
+              <input v-model="on[s.type]" type="checkbox" />
+              <span>{{ s.label }}</span>
+            </label>
+          </div>
+        </fieldset>
+        <button class="btn" type="submit" :disabled="busy || !changed" data-test="save">
+          {{ busy ? t.notifications.prefs.saving : t.notifications.prefs.save }}
+        </button>
+      </form>
 
-    <ul class="notes muted">
-      <li>{{ t.notifications.prefs.noteInApp }}</li>
-      <li>{{ t.notifications.prefs.noteSecurity }}</li>
-      <li>{{ t.notifications.prefs.notePhone }}</li>
-    </ul>
+      <ul class="notes muted">
+        <li>{{ t.notifications.prefs.noteInApp }}</li>
+        <li>{{ t.notifications.prefs.noteSecurity }}</li>
+      </ul>
+    </div>
   </section>
 </template>
 
