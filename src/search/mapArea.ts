@@ -1,9 +1,9 @@
 /**
  * The area of the map request (API doc 18 "Courses on a map"): a bounding box of the visible part of the map.
- * The API refuses a box above 1.5 degrees high or 2.0 wide (400 AREA_TOO_LARGE), a box with min above max, and values outside
+ * The map endpoint refuses a box above 1.5 degrees high or 2.0 wide (400 AREA_TOO_LARGE; the clusters endpoint takes any size), a box with min above max, and values outside
  * the world; the page checks the same before it asks. No Vue in this file.
  */
-import type { MapCourse, MapPin } from '@/api/types'
+import type { MapCluster, MapCourse, MapPin } from '@/api/types'
 import { mapFilterParams } from './filters'
 import type { SearchFilters } from './filters'
 
@@ -57,6 +57,24 @@ export function mapParams(filters: SearchFilters, b: Bounds): URLSearchParams {
   return p
 }
 
+/** The zoom sent with a request for the clusters of everywhere (the map opens at about this zoom on all of Turkey). */
+export const ENTRY_ZOOM = 5
+/** The zoom at which pins load: used to fly to a bubble that holds one place, and as the base of the zoom when fitting to a bubble. */
+export const CLUSTER_POINT_ZOOM = 13
+
+/** The request of the clusters: the same filters, the zoom, and the area if there is one (none means everywhere). */
+export function clusterParams(filters: SearchFilters, b: Bounds | null, zoom: number): URLSearchParams {
+  const p = new URLSearchParams(mapFilterParams(filters))
+  if (b) {
+    p.set('minLat', String(b.minLat))
+    p.set('minLng', String(b.minLng))
+    p.set('maxLat', String(b.maxLat))
+    p.set('maxLng', String(b.maxLng))
+  }
+  p.set('zoom', String(Math.min(22, Math.max(0, Math.round(zoom)))))
+  return p
+}
+
 /** A zoom level that shows a circle of this radius (km) about edge to edge on a phone-sized map. */
 export function zoomForRadius(km: number): number {
   const z = 14.6 - Math.log2(Math.max(km, 0.1))
@@ -97,6 +115,17 @@ export interface PinnedCourse extends MapCourse {
 export function pinnedCourses(pins: MapPin[], limit = LIST_UNDER_MAP): { items: PinnedCourse[]; more: number } {
   const all: PinnedCourse[] = pins.flatMap((pin, pinIndex) => pin.courses.map((c) => ({ ...c, pinIndex })))
   return { items: all.slice(0, limit), more: Math.max(0, all.length - limit) }
+}
+
+/** The area that holds every cluster (their own boxes included): used to open the map on the courses. */
+export function clustersBounds(clusters: MapCluster[]): Bounds | null {
+  if (clusters.length === 0) return null
+  return {
+    minLat: Math.min(...clusters.map((c) => c.minLat)),
+    maxLat: Math.max(...clusters.map((c) => c.maxLat)),
+    minLng: Math.min(...clusters.map((c) => c.minLng)),
+    maxLng: Math.max(...clusters.map((c) => c.maxLng)),
+  }
 }
 
 /** Every pin with its place: used to fit the map to the pins. */

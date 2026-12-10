@@ -1,7 +1,10 @@
 <script setup lang="ts">
 /**
  * The map of the course search (docs/tabs/course-search.md section 2): MapLibre with the OpenFreeMap basemap (mapStyle.ts), one button per pin.
- *  - Each pin is a real <button> (reachable and openable with the keyboard) and opens a small box next to it.
+ *  - Each pin is a real <button> (reachable and openable with the keyboard) shaped like a map pin (an SVG made with DOM calls, tip on the point),
+ *    with the course count in its head when the place has more than one course, and opens a small box above it.
+ *  - In a wide view (the parent sends `clusters`) round count bubbles are drawn instead; pressing one tells the parent (`pick`), which zooms to it.
+ *  - The parent can ask the map to fit an area or fly to a point (`fit`).
  *  - The box is built from DOM nodes with textContent, never from HTML: names and kurum names are written by users.
  *  - The map reports the visible area (debounced) so the parent can ask the API for it.
  * The map code is loaded on demand (loadMap.ts). If it cannot start (no WebGL, no network, the style cannot load) the parent is told
@@ -9,35 +12,49 @@
  */
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import type { Map as MlMap, Marker, Popup } from 'maplibre-gl'
+import type { Map as MlMap, Marker, Offset, Popup } from 'maplibre-gl'
 import { loadMapLibre } from '@/components/map/loadMap'
 import { mapStyleUrl } from '@/components/map/mapStyle'
 import { formatLira } from '@/format'
 import { t } from '@/i18n'
-import type { MapPin } from '@/api/types'
+import type { MapCluster, MapPin } from '@/api/types'
 import type { Bounds, MapView } from '@/search/mapArea'
 
-const props = defineProps<{ view: MapView; pins: MapPin[] }>()
-const emit = defineEmits<{ bounds: [bounds: Bounds]; failed: [] }>()
+/** A request to move the map: fit an area (not past `maxZoom`), or fly to a point at `zoom`. */
+export interface MapFit {
+  id: number
+  bounds?: Bounds
+  maxZoom?: number
+  point?: { lat: number; lng: number }
+  zoom?: number
+}
+
+const props = defineProps<{ view: MapView; pins: MapPin[]; clusters?: MapCluster[]; fit?: MapFit | null }>()
+const emit = defineEmits<{ bounds: [bounds: Bounds, zoom: number]; pick: [cluster: MapCluster]; failed: [] }>()
 
 const router = useRouter()
 const container = ref<HTMLElement | null>(null)
 let map: MlMap | null = null
 let ml: typeof import('maplibre-gl') | null = null
 let markers: { marker: Marker; el: HTMLButtonElement }[] = []
+let clusterMarkers: Marker[] = []
 let popup: Popup | null = null
 let popupFor: HTMLButtonElement | null = null
 let moveTimer: number | undefined
 let gone = false
 
 const MOVE_DEBOUNCE_MS = 450
+const SVG_NS = 'http://www.w3.org/2000/svg'
+/** Space kept around the area when fitting. */
+/** Room around fitted points; more at the top, since a pin stands about 55 px above its point. */
+const FIT_PADDING = { top: 80, bottom: 40, left: 56, right: 56 }
 /** Courses written into one box (a pin can hold more; the rest is named in a line). */
 const BOX_COURSES = 5
 
 function emitBounds(): void {
   if (!map) return
   const b = map.getBounds()
-  emit('bounds', { minLat: b.getSouth(), minLng: b.getWest(), maxLat: b.getNorth(), maxLng: b.getEast() })
+  emit('bounds', { minLat: b.getSouth(), minLng: b.getWest(), maxLat: b.getNorth(), maxLng: b.getEast() }, map.getZoom())
 }
 
 function link(href: string, text: string, className: string): HTMLAnchorElement {
@@ -78,6 +95,44 @@ function boxFor(pin: MapPin): HTMLElement {
   return box
 }
 
+/** The pin: a teardrop with the tip at the bottom, the count in the head when there is more than one course. Built with DOM calls only. */
+function pinShape(count: number): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, 'svg')
+  svg.setAttribute('viewBox', '0 0 28 38')
+  svg.setAttribute('class', 'kb-pin-shape')
+  svg.setAttribute('aria-hidden', 'true')
+  svg.setAttribute('focusable', 'false')
+  const body = document.createElementNS(SVG_NS, 'path')
+  body.setAttribute('class', 'kb-pin-body')
+  body.setAttribute('d', 'M14 36C14 36 1 22.5 1 14A13 13 0 0 1 27 14C27 22.5 14 36 14 36Z')
+  svg.appendChild(body)
+  if (count > 1) {
+    const text = document.createElementNS(SVG_NS, 'text')
+    text.setAttribute('class', 'kb-pin-count')
+    text.setAttribute('x', '14')
+    text.setAttribute('y', '14')
+    text.setAttribute('text-anchor', 'middle')
+    text.setAttribute('dominant-baseline', 'central')
+    text.setAttribute('font-size', count > 99 ? '9' : count > 9 ? '11' : '13')
+    text.textContent = String(count)
+    svg.appendChild(text)
+  } else {
+    const dot = document.createElementNS(SVG_NS, 'circle')
+    dot.setAttribute('class', 'kb-pin-dot')
+    dot.setAttribute('cx', '14')
+    dot.setAttribute('cy', '14')
+    dot.setAttribute('r', '5')
+    svg.appendChild(dot)
+  }
+  return svg
+}
+
+/** The box opens above the pin: its height away from the point when it sits above, a little when it sits beside or below. */
+const POPUP_OFFSET: Offset = {
+  center: [0, 0],
+  top: [0, 4], 'top-left': [0, 4], 'top-right': [0, 4], bottom: [0, -50], 'bottom-left': [0, -50], 'bottom-right': [0, -50], left: [8, -24], right: [-8, -24],
+}
+
 function closePopup(returnFocus: boolean): void {
   popup?.remove()
   popup = null
@@ -89,7 +144,7 @@ function openPopup(pin: MapPin, el: HTMLButtonElement): void {
   if (!map || !ml) return
   closePopup(false)
   popupFor = el
-  popup = new ml.Popup({ offset: 26, closeButton: true, closeOnClick: true, maxWidth: '18rem', className: 'kb-popup' })
+  popup = new ml.Popup({ offset: POPUP_OFFSET, closeButton: true, closeOnClick: true, maxWidth: '18rem', className: 'kb-popup' })
     .setLngLat([pin.lng, pin.lat])
     .setDOMContent(boxFor(pin))
     .addTo(map)
@@ -107,14 +162,44 @@ function drawPins(): void {
     const el = document.createElement('button')
     el.type = 'button'
     el.className = 'kb-pin'
-    el.textContent = String(pin.courseCount)
+    el.appendChild(pinShape(pin.courseCount))
     el.setAttribute('aria-label', t.search.mapPinOpen(pin.courseCount))
     el.addEventListener('click', (e) => {
       e.stopPropagation()
       openPopup(pin, el)
     })
-    const marker = new ml.Marker({ element: el }).setLngLat([pin.lng, pin.lat]).addTo(map)
+    const marker = new ml.Marker({ element: el, anchor: 'bottom' }).setLngLat([pin.lng, pin.lat]).addTo(map)
     markers.push({ marker, el })
+  }
+}
+
+/** Round count bubbles of a wide view; a bubble grows a little with its count. */
+function drawClusters(): void {
+  if (!map || !ml) return
+  for (const m of clusterMarkers) m.remove()
+  clusterMarkers = []
+  for (const c of props.clusters ?? []) {
+    const el = document.createElement('button')
+    el.type = 'button'
+    el.className = `kb-cluster ${c.courseCount >= 100 ? 'kb-cluster-l' : c.courseCount >= 10 ? 'kb-cluster-m' : 'kb-cluster-s'}`
+    el.textContent = String(c.courseCount)
+    el.setAttribute('aria-label', t.search.mapClusterOpen(c.courseCount))
+    el.addEventListener('click', (e) => {
+      e.stopPropagation()
+      emit('pick', c)
+    })
+    clusterMarkers.push(new ml.Marker({ element: el }).setLngLat([c.lng, c.lat]).addTo(map))
+  }
+}
+
+function applyFit(f: MapFit | null | undefined): void {
+  if (!map || !f) return
+  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
+  if (f.bounds) {
+    const b = f.bounds
+    map.fitBounds([[b.minLng, b.minLat], [b.maxLng, b.maxLat]], { padding: FIT_PADDING, maxZoom: f.maxZoom ?? 15, duration: still ? 0 : 600 })
+  } else if (f.point) {
+    map.flyTo({ center: [f.point.lng, f.point.lat], zoom: f.zoom ?? 13, duration: still ? 0 : 600 })
   }
 }
 
@@ -148,6 +233,8 @@ async function start(): Promise<void> {
     })
     map.on('load', () => {
       drawPins()
+      drawClusters()
+      applyFit(props.fit)
       emitBounds()
     })
     document.addEventListener('keydown', onKey)
@@ -164,11 +251,15 @@ onBeforeUnmount(() => {
   closePopup(false)
   for (const m of markers) m.marker.remove()
   markers = []
+  for (const m of clusterMarkers) m.remove()
+  clusterMarkers = []
   map?.remove()
   map = null
 })
 
 watch(() => props.pins, drawPins)
+watch(() => props.clusters, drawClusters)
+watch(() => props.fit, applyFit)
 // A string, so a new but equal view object (the page recomputed it) never moves a map the person has panned.
 watch(
   () => `${props.view.lat},${props.view.lng},${props.view.zoom}`,
@@ -188,18 +279,36 @@ watch(
 <!-- The pins and the box are created by MapLibre outside this component, so their styles cannot be scoped. -->
 <style>
 .kb-pin {
-  min-width: var(--target);
-  min-height: var(--target);
-  padding: 0 var(--s2);
+  display: block;
+  width: var(--target);
+  height: calc(var(--target) * 1.36);
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.kb-pin-shape { display: block; width: 100%; height: 100%; overflow: visible; }
+.kb-pin-body { fill: var(--primary); stroke: var(--bg); stroke-width: 1.5; }
+.kb-pin:hover .kb-pin-body { fill: var(--primary-hover); }
+.kb-pin-dot { fill: var(--on-primary); }
+.kb-pin-count { fill: var(--on-primary); font-family: var(--font); font-weight: 700; }
+.kb-cluster {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
   font: inherit;
   font-weight: 700;
   color: var(--on-primary);
   background: var(--primary);
   border: 2px solid var(--bg);
-  border-radius: var(--radius);
+  border-radius: var(--radius-pill);
   cursor: pointer;
 }
-.kb-pin:hover { background: var(--primary-hover); }
+.kb-cluster:hover { background: var(--primary-hover); }
+.kb-cluster-s { width: var(--target); height: var(--target); }
+.kb-cluster-m { width: calc(var(--target) * 1.25); height: calc(var(--target) * 1.25); }
+.kb-cluster-l { width: calc(var(--target) * 1.5); height: calc(var(--target) * 1.5); }
 .kb-popup .maplibregl-popup-content { background: var(--surface); color: var(--ink); border-radius: var(--radius); padding: var(--s3) var(--s4); font-family: var(--font); box-shadow: var(--shadow-dialog); }
 .kb-popup .maplibregl-popup-close-button { min-width: var(--target); min-height: var(--target); font-size: 1.4rem; color: var(--ink); }
 .kb-popup.maplibregl-popup-anchor-bottom .maplibregl-popup-tip,

@@ -282,3 +282,9 @@ main:focus { outline: none; }
     filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9);
   }
 }
+
+/* MapLibre's default pin (course and kurum pages, Konumlar picker) is drawn in its own teal (#3FB1CE);
+   our pin is the app blue in both themes. The fill is an SVG attribute, so CSS wins over it. */
+.maplibregl-marker svg [fill="#3FB1CE" i] {
+  fill: var(--primary);
+}

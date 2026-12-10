@@ -30,6 +30,13 @@ const modes = computed(() => {
   const list = allowedLocationModes(providerType.value)
   return form.locationMode && !list.includes(form.locationMode) ? [...list, form.locationMode] : list
 })
+/** A kurum (not an individual) picks only in person (one of its locations) or online. */
+const twoWay = computed(() => providerType.value !== 'INDIVIDUAL')
+function setDelivery(mode: 'VENUE' | 'ONLINE'): void {
+  if (form.locationMode === mode) return
+  form.locationMode = mode
+  form.locationId = ''
+}
 const locationLabel = (l: { label: string | null; districtName: string }) =>
   [l.label || t.provider.locations.unnamed, l.districtName].filter(Boolean).join(' · ')
 
@@ -81,7 +88,17 @@ function toggleDisability(type: DisabilityType, on: boolean): void {
       <section aria-labelledby="sec-place">
         <h2 id="sec-place">{{ t.courses.section.place }}</h2>
         <div class="surface">
-          <FormField :label="t.courses.place" width="short" :error="errors.locationMode" v-slot="f">
+          <template v-if="twoWay">
+            <fieldset class="choices" tabindex="-1" data-test="delivery" :aria-invalid="errors.locationMode ? 'true' : undefined">
+              <legend>{{ t.courses.delivery }}</legend>
+              <div class="chips">
+                <label class="chip"><input type="radio" name="course-delivery" value="VENUE" :checked="form.locationMode === 'VENUE'" @change="setDelivery('VENUE')" /><span>{{ t.courses.deliveryInPerson }}</span></label>
+                <label class="chip"><input type="radio" name="course-delivery" value="ONLINE" :checked="form.locationMode === 'ONLINE'" @change="setDelivery('ONLINE')" /><span>{{ t.courses.deliveryOnline }}</span></label>
+              </div>
+            </fieldset>
+            <p v-if="errors.locationMode" class="field-error" role="alert">{{ errors.locationMode }}</p>
+          </template>
+          <FormField v-else :label="t.courses.place" width="short" :error="errors.locationMode" v-slot="f">
             <select :id="f.id" v-model="form.locationMode" :aria-describedby="f.describedby" :aria-invalid="f.invalid" @change="form.locationId = ''">
               <option value="">{{ t.provider.choose }}</option>
               <option v-for="m in modes" :key="m" :value="m">{{ t.courses.placeModes[m] }}</option>
@@ -93,7 +110,7 @@ function toggleDisability(type: DisabilityType, on: boolean): void {
               {{ t.courses.venueNone }}
               <RouterLink to="/panel/provider/locations">{{ t.courses.venueAdd }}</RouterLink>
             </p>
-            <FormField v-else :label="t.courses.venue" :error="errors.location" v-slot="f">
+            <FormField v-else :label="twoWay ? t.courses.place : t.courses.venue" :error="errors.location" v-slot="f">
               <select :id="f.id" v-model="form.locationId" :aria-describedby="f.describedby" :aria-invalid="f.invalid">
                 <option value="">{{ t.provider.choose }}</option>
                 <option v-for="l in locations" :key="l.id" :value="l.id">{{ locationLabel(l) }}</option>
@@ -226,6 +243,9 @@ function toggleDisability(type: DisabilityType, on: boolean): void {
 .course-form section h2 { margin-bottom: var(--s4); }
 .bare { border: 0; padding: 0; margin: 0; min-width: 0; }
 .field-row { margin-bottom: var(--s4); }
+.choices { border: 0; padding: 0; margin: 0 0 var(--s4); min-width: 0; }
+.choices legend { font-weight: var(--fw-label); padding: 0; margin-bottom: var(--s2); float: left; width: 100%; }
+.choices legend + * { clear: both; }
 .chips .chip { position: relative; white-space: normal; padding-block: var(--s1); }
 .group { border: 0; background: var(--sunk); border-radius: var(--radius-card); padding: var(--s3) var(--s4); margin: 0 0 var(--s4); min-width: 0; }
 .group legend { font-weight: var(--fw-label); padding: 0; float: left; width: 100%; margin-bottom: var(--s2); }

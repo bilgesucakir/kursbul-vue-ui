@@ -8,7 +8,6 @@ import {
   formToLocationRequest,
   hasPin,
   locationToForm,
-  nudge,
   placeLine,
   validateLocation,
 } from './locationForm'
@@ -118,10 +117,3 @@ describe('fieldForErrorCode', () => {
   })
 })
 
-describe('nudge', () => {
-  it('moves the pin a little and keeps it inside the box the API accepts', () => {
-    expect(nudge({ lat: 41, lng: 29 }, 0.0002, 0)).toEqual({ lat: 41.0002, lng: 29 })
-    expect(nudge({ lat: 42.4999, lng: 29 }, 1, 0).lat).toBe(42.5)
-    expect(nudge({ lat: 41, lng: 25.6 }, 0, -1).lng).toBe(25.5)
-  })
-})

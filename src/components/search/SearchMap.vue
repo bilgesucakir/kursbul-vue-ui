@@ -1,9 +1,10 @@
 <script setup lang="ts">
 /**
  * The map view of the course search (docs/tabs/course-search.md section 2, API doc 18 "Courses on a map").
- *  - Asks `GET /courses/map` with the same filters (without place and sort) and the visible area, after the map stops moving.
- *  - Only venues that show their exact address have a pin; a line under the map says where the other courses are (the list).
- *  - Under the map the pinned courses are listed as links, so keyboard and screen reader users reach every course without the map.
+ *  - A view up to 1.5 x 2.0 degrees: `GET /courses/map` with the same filters (without place and sort) and the visible area, after the map stops moving. Pins.
+ *  - A wider view: `GET /courses/map/clusters` with the area and the zoom. Round count bubbles; a click zooms to that group.
+ *  - Opening the map with no place chosen: the clusters of everywhere, and the map fits to them (so it opens where the courses are).
+ *  - Only venues that show their exact address have a pin; the courses of the pins are also listed as links under the map (keyboard and screen readers).
  *  - When the map cannot start (no WebGL, no network, the basemap style does not load) there is no map: a calm note and the link to the list.
  */
 import { computed, ref, watch } from 'vue'
@@ -11,15 +12,18 @@ import { useRoute } from 'vue-router'
 import { ApiError } from '@/api/client'
 import { referenceApi } from '@/api/reference'
 import { searchApi } from '@/api/search'
-import type { CourseMapResult } from '@/api/types'
+import type { CourseClusterResult, CourseMapResult, MapCluster } from '@/api/types'
 import PinMap from '@/components/search/PinMap.vue'
+import type { MapFit } from '@/components/search/PinMap.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import { formatLira } from '@/format'
 import { errorMessage, t } from '@/i18n'
 import { waitInWords } from '@/search/courseText'
 import { mapFilterParams, onlineOnly, serializeSearch } from '@/search/filters'
 import type { SearchFilters } from '@/search/filters'
-import { boundsKey, boundsTooLarge, boundsValid, centreOf, pinnedCourses, roundBounds, startView } from '@/search/mapArea'
+import {
+  CLUSTER_POINT_ZOOM, ENTRY_ZOOM, boundsKey, boundsTooLarge, boundsValid, centreOf, clustersBounds, pinnedCourses, pinsBounds, roundBounds, startView,
+} from '@/search/mapArea'
 import type { Bounds } from '@/search/mapArea'
 
 const props = defineProps<{ filters: SearchFilters }>()
@@ -54,50 +58,128 @@ watch(
 const view = computed(() => startView(props.filters, centre.value))
 
 const bounds = ref<Bounds | null>(null)
+const zoom = ref<number>(ENTRY_ZOOM)
 const result = ref<CourseMapResult | null>(null)
-const state = ref<'idle' | 'loading' | 'ready' | 'error' | 'large'>('idle')
+const clusterResult = ref<CourseClusterResult | null>(null)
+const state = ref<'idle' | 'loading' | 'ready' | 'error'>('idle')
 const errorText = ref<string | null>(null)
+const fit = ref<MapFit | null>(null)
 let token = 0
+let fitId = 0
+/** The first view with no place chosen asks for everywhere and fits to the answer; until that is done the normal load waits. */
+let opening: 'waiting' | 'running' | 'done' = 'waiting'
+/** The place and filters the map was last fitted to (the pins of a chosen place are fitted once, not at every pan). */
+let fittedFor = ''
+
+const filterKey = (): string => JSON.stringify(mapFilterParams(props.filters))
+const placeKey = (): string => `${filterKey()}|${props.filters.cityId ?? ''}|${props.filters.districtId ?? ''}|${props.filters.lat ?? ''}|${props.filters.lng ?? ''}`
+
+function fitTo(b: Bounds, maxZoom: number): void {
+  fit.value = { id: ++fitId, bounds: b, maxZoom }
+}
+
+function fail(e: unknown): void {
+  errorText.value = e instanceof ApiError && e.status === 429 ? t.search.rateLimited(waitInWords(e.retryAfter)) : errorMessage(e)
+  state.value = 'error'
+}
+
+/** After the first answer for a chosen place: show all its pins when they sit in a small part of the view. */
+function fitToPins(res: CourseMapResult, view: Bounds): void {
+  if (!hasPlace.value || fittedFor === placeKey() || res.pins.length < 2) return
+  fittedFor = placeKey()
+  const p = pinsBounds(res.pins)
+  if (!p) return
+  const small = p.maxLat - p.minLat < (view.maxLat - view.minLat) / 2 && p.maxLng - p.minLng < (view.maxLng - view.minLng) / 2
+  if (small) fitTo(p, 15)
+}
 
 async function load(): Promise<void> {
-  if (!showMap.value || !bounds.value || onlineOnly(props.filters)) return
+  if (!showMap.value || !bounds.value || onlineOnly(props.filters) || opening !== 'done') return
   const b = roundBounds(bounds.value)
   if (!boundsValid(b)) return
   const mine = ++token
-  if (boundsTooLarge(b)) {
-    result.value = null
-    state.value = 'large'
-    return
-  }
   state.value = 'loading'
   try {
-    const res = await searchApi.map(props.filters, b)
-    if (mine !== token) return
-    result.value = res
+    if (boundsTooLarge(b)) {
+      const res = await searchApi.clusters(props.filters, b, Math.round(zoom.value))
+      if (mine !== token) return
+      clusterResult.value = res
+      result.value = null
+    } else {
+      const res = await searchApi.map(props.filters, b)
+      if (mine !== token) return
+      result.value = res
+      clusterResult.value = null
+      fitToPins(res, b)
+    }
     state.value = 'ready'
   } catch (e) {
     if (mine !== token) return
-    errorText.value = e instanceof ApiError && e.status === 429 ? t.search.rateLimited(waitInWords(e.retryAfter)) : errorMessage(e)
-    state.value = 'error'
+    fail(e)
   }
 }
 
+/** The map opens with no place: ask for the clusters of everywhere and fit to all of them (if there are none, the Turkey view stays). */
+async function open(): Promise<void> {
+  opening = 'running'
+  const mine = ++token
+  const key = filterKey()
+  let fitted = false
+  state.value = 'loading'
+  try {
+    const res = await searchApi.clusters(props.filters, null, ENTRY_ZOOM)
+    if (mine !== token) return
+    clusterResult.value = res
+    result.value = null
+    state.value = 'ready'
+    const all = clustersBounds(res.clusters)
+    if (all) {
+      fitTo(all, CLUSTER_POINT_ZOOM)
+      fitted = true
+    }
+  } catch (e) {
+    if (mine !== token) return
+    fail(e)
+  } finally {
+    opening = 'done'
+  }
+  // the filters changed while the first answer was on its way, or the map is already small and will not move: ask the normal way
+  if (key !== filterKey() || (!fitted && bounds.value && !boundsTooLarge(roundBounds(bounds.value)))) void load()
+}
+
+function onBounds(b: Bounds, z?: number): void {
+  bounds.value = b
+  zoom.value = z ?? zoom.value
+  if (opening === 'waiting') {
+    if (!hasPlace.value && !onlineOnly(props.filters)) void open()
+    else opening = 'done'
+  }
+}
+
+/** A bubble was pressed: zoom to the courses it holds. */
+function pickCluster(c: MapCluster): void {
+  if (c.minLat === c.maxLat && c.minLng === c.maxLng) fit.value = { id: ++fitId, point: { lat: c.lat, lng: c.lng }, zoom: CLUSTER_POINT_ZOOM }
+  else fitTo({ minLat: c.minLat, minLng: c.minLng, maxLat: c.maxLat, maxLng: c.maxLng }, CLUSTER_POINT_ZOOM + 2)
+}
+
 watch(
-  () => JSON.stringify([bounds.value && boundsKey(roundBounds(bounds.value)), mapFilterParams(props.filters), showMap.value]),
+  () => JSON.stringify([bounds.value && boundsKey(roundBounds(bounds.value)), Math.round(zoom.value), mapFilterParams(props.filters), showMap.value]),
   () => void load(),
 )
 
 const pins = computed(() => result.value?.pins ?? [])
+const clusters = computed(() => clusterResult.value?.clusters ?? [])
 const list = computed(() => pinnedCourses(pins.value))
 const monthly = (v: number | null, free: boolean): string => (free ? t.search.free : v !== null ? t.search.perMonth(formatLira(v)) : '')
+const truncated = computed(() => (result.value ?? clusterResult.value)?.truncated === true)
 
 const status = computed(() => {
   if (state.value === 'loading') return t.search.mapLoading
-  if (state.value === 'large') return hasPlace.value ? t.search.mapZoomIn : t.search.mapChoosePlace
-  if (state.value === 'ready' && result.value) {
-    if (result.value.pins.length === 0) return t.search.mapNone
-    return t.search.mapCounts(result.value.courseCount, result.value.pinCount)
+  if (state.value !== 'ready') return ''
+  if (clusterResult.value) {
+    return clusterResult.value.clusters.length === 0 ? t.search.mapNone : t.search.mapCounts(clusterResult.value.courseCount, clusterResult.value.venueCount)
   }
+  if (result.value) return result.value.pins.length === 0 ? t.search.mapNone : t.search.mapCounts(result.value.courseCount, result.value.pinCount)
   return ''
 })
 </script>
@@ -112,9 +194,9 @@ const status = computed(() => {
     </div>
 
     <template v-else>
-      <PinMap :view="view" :pins="pins" @bounds="bounds = $event" @failed="failed = true" />
+      <PinMap :view="view" :pins="pins" :clusters="clusters" :fit="fit" @bounds="onBounds" @pick="pickCluster" @failed="failed = true" />
       <p class="status" role="status" data-test="map-status">{{ status }}</p>
-      <p v-if="result?.truncated" class="alert warning" data-test="map-truncated">{{ t.search.mapTruncated }}</p>
+      <p v-if="truncated" class="alert warning" data-test="map-truncated">{{ t.search.mapTruncated }}</p>
       <ErrorState v-if="state === 'error'" :message="errorText" @retry="load" />
     </template>
 

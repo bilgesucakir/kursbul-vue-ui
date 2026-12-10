@@ -38,6 +38,16 @@ describe('public search endpoints (doc 18)', () => {
     expect(opts).toEqual({ auth: false })
   })
 
+  it('asks the clusters for the same filters, the zoom, and the box only when there is one', async () => {
+    await searchApi.clusters({ types: ['ART'], districtId: 2, sort: 'PRICE' }, { minLat: 35, minLng: 26, maxLat: 42, maxLng: 45 }, 5)
+    const url = new URL(String(mockApi.mock.calls[0]![0]), 'https://x.test')
+    expect(url.pathname).toBe('/api/v1/courses/map/clusters')
+    expect(Object.fromEntries(url.searchParams)).toEqual({ types: 'ART', minLat: '35', minLng: '26', maxLat: '42', maxLng: '45', zoom: '5' })
+    expect(mockApi.mock.calls[0]![1]).toEqual({ auth: false })
+    await searchApi.clusters({}, null, 5)
+    expect(Object.fromEntries(new URL(String(mockApi.mock.calls[1]![0]), 'https://x.test').searchParams)).toEqual({ zoom: '5' })
+  })
+
   it('reads the course and provider pages by id, encoded, without a token', async () => {
     await searchApi.course('a/b')
     expect(mockApi).toHaveBeenLastCalledWith('/api/v1/courses/a%2Fb/public', { auth: false })

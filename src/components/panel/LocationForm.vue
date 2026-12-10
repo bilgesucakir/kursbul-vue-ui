@@ -174,7 +174,6 @@ const title = computed(() => (props.location ? t.provider.locations.editTitle : 
 
         <section class="map-area" aria-labelledby="map-title">
           <h3 id="map-title">{{ t.provider.locations.mapTitle }}</h3>
-          <p class="muted">{{ t.provider.locations.mapNote }}</p>
           <MapPicker v-model="pin" :center="centre" />
           <p v-if="errors.pin" class="field-error" role="alert">{{ errors.pin }}</p>
         </section>
