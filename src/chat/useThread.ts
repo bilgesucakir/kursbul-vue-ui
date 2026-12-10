@@ -12,7 +12,7 @@ export interface ThreadHooks {
   onRead(conversation: AnyConversation): void
   /** A message of ours was sent or the conversation changed (block): the list row follows. */
   onChanged(conversation: AnyConversation): void
-  /** Our own message was sent: the list row also goes to the top (newest sort only). Optional. */
+  /** Our own message was sent, or a step line came in by polling: the list row also goes to the top (newest sort only). Optional. */
   onSent?(conversation: AnyConversation): void
 }
 
@@ -114,6 +114,8 @@ export function useThread(getBackend: () => ChatBackend | null, hooks: ThreadHoo
     if (!backend || !id || status.value !== 'ready') return
     const mine = token
     let fromOther = false
+    /** A step line that came in as the newest item: the list row shows it and moves up (text messages update the row through markRead). */
+    let newestStep: ChatMessage | null = null
     try {
       for (let i = 0; i < MAX_POLL_PAGES; i++) {
         const after = lastId(messages.value)
@@ -123,10 +125,20 @@ export function useThread(getBackend: () => ChatBackend | null, hooks: ThreadHoo
         const before = messages.value.length
         messages.value = mergeNewer(messages.value, page.items)
         if (page.items.some((m) => !m.own && !isStepLine(m))) fromOther = true
+        const newest = page.items[page.items.length - 1]
+        if (newest && isStepLine(newest) && newest.event) newestStep = newest
+        else if (newest) newestStep = null
         if (!page.hasMore || messages.value.length === before) break
       }
     } catch {
       return
+    }
+    if (newestStep?.event && conversation.value && live(mine)) {
+      const ev = newestStep.event
+      const changed = { ...conversation.value, lastMessageAt: newestStep.createdAt, lastEvent: { status: ev.status, courseName: ev.courseName } } as AnyConversation
+      conversation.value = changed
+      hooks.onChanged(changed)
+      hooks.onSent?.(changed)
     }
     if (fromOther && live(mine)) await markRead()
   }
