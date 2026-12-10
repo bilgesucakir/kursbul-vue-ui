@@ -354,7 +354,8 @@ Built and browser-checked by Claude 2026-12-08; for the owner: you need the API 
 | 12.9 | Phone (375 px): open **Filtreler** | A full-width panel with a close control and "Sonuçları göster (n)"; focus moves into it and back to the button on close; Escape closes it |
 | 12.10 | **Filtreleri temizle** inside the panel | The filters go; the text, the place and the sort stay |
 | 12.11 | Switch to **Harita** with the basemap set | Pins appear; panning or zooming loads the new area; the list under the map shows the same courses as links; a note says courses without an address and online courses are in the list |
-| 12.12 | Zoom far out on the map | No request is sent; the page says to choose a place or zoom in; no error code |
+| 12.12 | Open **Harita** with no place chosen, then zoom far out | The map opens fitted to where the courses are; zoomed out, round count bubbles show (no pins, no error); pressing a bubble zooms to it; once the view is about a city, pins appear |
+| 12.12a | Choose a city and district, switch to **Harita** | Teardrop pins in the app blue, a number in the head when a place has several courses; the box opens above the pin |
 | 12.13 | Tick **Çevrimiçi** on the map | A note says online courses are not on the map |
 | 12.14 | Open the map with the network to `tiles.openfreemap.org` blocked (dev tools) | A calm note instead of the map, a link to the list, the attribution, the hidden-address line |
 | 12.15 | Map with the keyboard only | Zoom buttons reachable; every pin is a button; Enter opens the box; Escape closes it; the course links under the map work |

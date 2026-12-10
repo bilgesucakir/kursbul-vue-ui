@@ -2,7 +2,7 @@
 /**
  * The pin of a location on a map (docs/tabs/panel-provider.md section 2, API doc 02 "Venue form flow").
  *  - MapLibre with the OpenFreeMap basemap (mapStyle.ts; no key, no file of our own).
- *  - The pin can be dragged, or the map clicked, or moved with the four buttons (keyboard users cannot drag).
+ *  - The pin can be dragged, or the map clicked. "Pini kaldır" sits above the map, on the right.
  *  - When the map cannot load (no WebGL, no network, the style does not load), no broken map is shown:
  *    the coordinates are shown as text with a short note, and saving works the same.
  * Text only: labels and notes are set as text or attributes, never as HTML. "© OpenStreetMap contributors" is always visible.
@@ -11,7 +11,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Map as MlMap, Marker } from 'maplibre-gl'
 import { t } from '@/i18n'
-import { nudge, TURKEY_CENTER } from '@/panel/locationForm'
+import { TURKEY_CENTER } from '@/panel/locationForm'
 import { loadMapLibre } from './loadMap'
 import { mapStyleUrl } from './mapStyle'
 
@@ -116,10 +116,6 @@ watch(
   },
 )
 
-function move(dLat: number, dLng: number): void {
-  if (props.modelValue) setPin(nudge(props.modelValue, dLat, dLng))
-}
-const STEP = 0.0002 // about 20 m
 
 const coords = computed(() =>
   props.modelValue ? t.provider.locations.coordinates(props.modelValue.lat.toFixed(5), props.modelValue.lng.toFixed(5)) : t.provider.locations.noPinYet,
@@ -128,6 +124,9 @@ const coords = computed(() =>
 
 <template>
   <div class="map-picker">
+    <div v-if="modelValue" class="map-top">
+      <button type="button" class="btn quiet small" data-test="remove-pin" @click="setPin(null)">{{ t.provider.locations.removePin }}</button>
+    </div>
     <div v-if="showMap" ref="container" class="map" role="group" :aria-label="t.provider.locations.mapLabel" data-test="map" />
     <div v-else class="fallback" data-test="map-fallback">
       <p>{{ t.provider.locations.mapLoadFailed }}</p>
@@ -137,16 +136,6 @@ const coords = computed(() =>
     <p class="coords" aria-live="polite" data-test="coords">{{ coords }}</p>
     <p v-if="!modelValue" class="muted">{{ t.provider.locations.pinHint }}</p>
 
-    <fieldset v-if="modelValue && showMap" class="nudge">
-      <legend>{{ t.provider.locations.nudge }}</legend>
-      <div class="btn-row">
-        <button type="button" class="btn secondary small" @click="move(STEP, 0)">{{ t.provider.locations.nudgeNorth }}</button>
-        <button type="button" class="btn secondary small" @click="move(-STEP, 0)">{{ t.provider.locations.nudgeSouth }}</button>
-        <button type="button" class="btn secondary small" @click="move(0, -STEP)">{{ t.provider.locations.nudgeWest }}</button>
-        <button type="button" class="btn secondary small" @click="move(0, STEP)">{{ t.provider.locations.nudgeEast }}</button>
-      </div>
-    </fieldset>
-    <button v-if="modelValue" type="button" class="btn quiet small" @click="setPin(null)">{{ t.provider.locations.removePin }}</button>
   </div>
 </template>
 
@@ -156,7 +145,6 @@ const coords = computed(() =>
 .fallback p { margin: 0; }
 .attribution { margin: var(--s1) 0 0; }
 .coords { margin: var(--s2) 0; font-weight: 600; font-variant-numeric: tabular-nums; }
-.nudge { border: 0; padding: 0; margin: 0 0 var(--s2); }
-.nudge legend { padding: 0; font-size: var(--fs-small); color: var(--muted); margin-bottom: var(--s1); }
+.map-top { display: flex; justify-content: flex-end; margin-bottom: var(--s2); }
 @media (max-width: 599px) { .map { height: 16rem; } }
 </style>

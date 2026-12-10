@@ -129,10 +129,6 @@ export function placeLine(l: Pick<ProviderLocation, 'neighborhoodName' | 'distri
 
 /** A reasonable first map centre for a district without a pin: its centroid, else the middle of Turkey. */
 export const TURKEY_CENTER = { lat: 39.0, lng: 35.0 }
-export function nudge(pin: { lat: number; lng: number }, dLat: number, dLng: number): { lat: number; lng: number } {
-  const round = (n: number) => Math.round(n * 1e6) / 1e6
-  return { lat: round(Math.min(42.5, Math.max(35.5, pin.lat + dLat))), lng: round(Math.min(45, Math.max(25.5, pin.lng + dLng))) }
-}
 
 /** Which form field an API error code belongs to, so the message sits next to the field (and is linked to it). */
 export function fieldForErrorCode(code: string): string | null {

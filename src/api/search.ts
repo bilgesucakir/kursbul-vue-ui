@@ -4,10 +4,10 @@
  * Ids come from the caller and are encoded into the path.
  */
 import { api } from './client'
-import type { ContactTapKind, CourseMapResult, Paged, CourseCard, PublicCourse, PublicProvider } from './types'
+import type { ContactTapKind, CourseClusterResult, CourseMapResult, Paged, CourseCard, PublicCourse, PublicProvider } from './types'
 import { searchParams } from '@/search/filters'
 import type { SearchFilters } from '@/search/filters'
-import { mapParams } from '@/search/mapArea'
+import { clusterParams, mapParams } from '@/search/mapArea'
 import type { Bounds } from '@/search/mapArea'
 
 const enc = encodeURIComponent
@@ -19,6 +19,9 @@ export const searchApi = {
   /** The same filters (without place and sort) and the visible area. */
   map: (filters: SearchFilters, bounds: Bounds) =>
     api<CourseMapResult>(`/api/v1/courses/map?${mapParams(filters, bounds).toString()}`, { auth: false }),
+  /** Count bubbles for a wide view (any size of area; none means everywhere): counts and places only, no course names. Same rate-limit bucket as the map. */
+  clusters: (filters: SearchFilters, bounds: Bounds | null, zoom: number) =>
+    api<CourseClusterResult>(`/api/v1/courses/map/clusters?${clusterParams(filters, bounds, zoom).toString()}`, { auth: false }),
   /** 404 COURSE_NOT_FOUND for anything that is not public. */
   course: (courseId: string) => api<PublicCourse>(`/api/v1/courses/${enc(courseId)}/public`, { auth: false }),
   /** 404 PROVIDER_NOT_FOUND for a provider that is not public. */

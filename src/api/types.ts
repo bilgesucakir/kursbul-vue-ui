@@ -1534,6 +1534,26 @@ export interface CourseMapResult {
   truncated: boolean
 }
 
+/** One bubble of `GET /courses/map/clusters`: where it is, how many, and the box of the courses it holds (to zoom to). */
+export interface MapCluster {
+  lat: number
+  lng: number
+  courseCount: number
+  venueCount: number
+  minLat: number
+  minLng: number
+  maxLat: number
+  maxLng: number
+}
+
+export interface CourseClusterResult {
+  clusters: MapCluster[]
+  clusterCount: number
+  courseCount: number
+  venueCount: number
+  truncated: boolean
+}
+
 /** One entry of Kaydettiklerim (doc 17). */
 export interface SavedCourse {
   savedAt: string
