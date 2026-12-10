@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { createMemoryHistory, createRouter } from 'vue-router'
+import { createMemoryHistory, createRouter, createWebHistory } from 'vue-router'
 import { ApiError } from '@/api/client'
 import { providerChatApi, userChatApi } from '@/api/chat'
 import type { ChatMessage, ProviderConversation, UserConversation } from '@/api/chat'
@@ -80,9 +80,10 @@ afterEach(() => {
   setHidden(false)
 })
 
-async function mountAt(path: string) {
+async function mountAt(path: string, cameFrom?: string) {
   const router = createRouter({
-    history: createMemoryHistory(),
+    // the back link reads the browser's history state, which a memory history does not keep
+    history: cameFrom ? createWebHistory() : createMemoryHistory(),
     routes: [
       { path: '/messages', name: 'messages', component: MessagesView },
       { path: '/messages/new', name: 'messageNew', component: NewMessageView },
@@ -90,9 +91,11 @@ async function mountAt(path: string) {
       { path: '/panel/messages', name: 'panelMessages', component: MessagesView },
       { path: '/panel/messages/:id', name: 'panelMessage', component: MessagesView },
       { path: '/courses', component: page },
+      { path: '/applications/:id', component: page },
       { path: '/panel/applications', component: page },
     ],
   })
+  if (cameFrom) await router.push(cameFrom)
   await router.push(path)
   await router.isReady()
   const w = mount(MessagesView, { global: { plugins: [router] }, attachTo: document.body })
@@ -355,7 +358,7 @@ describe('the composer', () => {
     await box.trigger('keydown', { key: 'Enter' })
     await flushPromises()
     expect(w.find('[data-test=composer-send]').attributes('disabled')).toBeDefined()
-    expect(w.find('[data-test=composer-send]').text()).toBe('Gönderiliyor…')
+    expect(w.find('[data-test=composer-send]').attributes('aria-label')).toBe('Gönderiliyor…')
     fail(new ApiError(429, 'TOO_MANY_REQUESTS', ''))
     await flushPromises()
     expect(w.text()).toContain('Çok hızlı mesaj gönderiyorsunuz.')
@@ -433,6 +436,60 @@ describe('reporting a message', () => {
     expect(dialog.props('open')).toBe(false)
     expect(w.text()).toContain('Şikayetiniz alındı.')
     w.unmount()
+  })
+})
+
+describe('the thread page', () => {
+  it('has a paper-plane send button inside the text box, named "Gönder"', async () => {
+    const { w } = await mountAt('/messages/cv1')
+    const send = w.find('[data-test=composer-send]')
+    expect(send.attributes('aria-label')).toBe('Gönder')
+    expect(send.text()).toBe('')
+    expect(send.element.closest('.box-wrap')?.querySelector('textarea')).not.toBeNull()
+    w.unmount()
+  })
+
+  it('"Şikayet et" is a red flag icon button with a title and an aria-label', async () => {
+    const { w } = await mountAt('/messages/cv1')
+    const report = w.find('[data-test=report]')
+    expect(report.attributes('title')).toBe('Şikayet et')
+    expect(report.attributes('aria-label')).toBe('Şikayet et')
+    expect(report.text()).toBe('')
+    w.unmount()
+  })
+
+  it('"Engelle" is the red (danger) kind of button', async () => {
+    const { w } = await mountAt('/messages/cv1')
+    expect(w.find('[data-test=block]').classes()).toContain('danger')
+    w.unmount()
+  })
+
+  it('the kurum name and the course name in the header are links', async () => {
+    const { w } = await mountAt('/messages/cv1')
+    expect(w.find('[data-test=thread-provider-link]').attributes('href')).toBe('/providers/p1')
+    expect(w.find('[data-test=thread-course-link]').attributes('href')).toBe('/courses/c1')
+    w.unmount()
+  })
+
+  it('the kurum side has no such links (its other side is a person)', async () => {
+    session.state.accountType = 'PROVIDER_MANAGER'
+    const { w } = await mountAt('/panel/messages/cv1')
+    expect(w.find('[data-test=thread-provider-link]').exists()).toBe(false)
+    expect(w.find('[data-test=thread-course-link]').exists()).toBe(false)
+    w.unmount()
+  })
+
+  it('has a way back to Mesajlar, or to the page the person came from', async () => {
+    const plain = await mountAt('/messages/cv1')
+    const back = plain.w.find('[data-test=back]')
+    expect(back.text()).toContain('Mesajlar')
+    expect(back.attributes('href')).toBe('/messages')
+    plain.w.unmount()
+
+    const fromApp = await mountAt('/messages/cv1', '/applications/a1')
+    expect(fromApp.w.find('[data-test=back]').attributes('href')).toBe('/applications/a1')
+    expect(fromApp.w.find('[data-test=back]').text()).toContain('Geri dön')
+    fromApp.w.unmount()
   })
 })
 

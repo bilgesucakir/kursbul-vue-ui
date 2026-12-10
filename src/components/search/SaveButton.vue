@@ -82,7 +82,8 @@ async function toggle(): Promise<void> {
 .heart { white-space: nowrap; }
 .heart.on { background: var(--primary-soft); }
 /* On a card: a round heart, no word */
-.heart.round { width: var(--target); height: var(--target); padding: 0; border-radius: 50%; color: var(--faint); }
+.heart.round { width: calc(var(--target) + var(--s3)); height: calc(var(--target) + var(--s3)); padding: 0; border-radius: 50%; color: var(--faint); }
+.heart.round :deep(.icon) { width: 1.6rem; height: 1.6rem; }
 .heart.round:hover:not(:disabled) { background: var(--field); color: var(--ink); }
 .heart.round.on { background: none; color: var(--primary); }
 </style>

@@ -202,8 +202,8 @@ export function gradeRuleText(c: Pick<CourseRules, 'allGradeLevels' | 'gradeMin'
 
 /** The problem with the age against the course range; null when it fits (an empty end is open). */
 export function checkAgeRange(age: number, min: number | null, max: number | null): string | null {
-  if (min !== null && age < min) return t.apply.errors.ageTooYoung(age, min)
-  if (max !== null && age > max) return t.apply.errors.ageTooOld(age, max)
+  if (min !== null && age < min) return t.apply.errors.ageOutOfRange
+  if (max !== null && age > max) return t.apply.errors.ageOutOfRange
   return null
 }
 

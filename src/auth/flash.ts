@@ -17,7 +17,6 @@ export type FlashKey =
   | 'courseDuplicated'
   | 'courseDeleted'
   | 'studentCreated'
-  | 'studentCreatedPartial'
   | 'studentDeleted'
   | 'attendanceSaved'
   | 'attendanceDeleted'
@@ -59,8 +58,6 @@ export function flashText(key: FlashKey): string {
       return t.courses.deleted
     case 'studentCreated':
       return t.students.created
-    case 'studentCreatedPartial':
-      return t.students.createdPartial
     case 'studentDeleted':
       return t.students.deleted
     case 'attendanceSaved':

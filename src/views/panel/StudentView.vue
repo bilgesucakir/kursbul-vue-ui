@@ -2,7 +2,7 @@
 /**
  * One student (docs/tabs/panel-students.md section 4, API doc 30): details with edit and version handling, status, the courses
  * with their enrolments and Kişisel ücret, delete (manual students only), the Aidat history (StudentDues), the Malzeme section (StudentEquipment)
- * and, for Yoklama, a link to the Yoklama tab of each of the student's courses (there is no per-student attendance endpoint yet). Everything is readable on every plan; writes are hidden without STUDENT_MANAGEMENT.
+ * and the Yoklama history (StudentAttendance: summary and a paged list across the courses). Everything is readable on every plan; writes are hidden without STUDENT_MANAGEMENT.
  */
 import BackLink from '@/components/ui/BackLink.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
@@ -12,6 +12,7 @@ import { courseApi } from '@/api/courses'
 import { studentApi } from '@/api/students'
 import type { CourseSummary, Student } from '@/api/types'
 import NoticeBar from '@/components/panel/NoticeBar.vue'
+import StudentAttendance from '@/components/panel/student/StudentAttendance.vue'
 import StudentDues from '@/components/panel/student/StudentDues.vue'
 import StudentEquipment from '@/components/panel/student/StudentEquipment.vue'
 import StudentEnrolments from '@/components/panel/student/StudentEnrolments.vue'
@@ -46,7 +47,7 @@ const pid = useProviderId()
 const plan = useStudentPlan()
 const { notice, show, clear, focusTitle, focusFirstError } = useNotice()
 const flash = takeFlash()
-if (flash) show(flash === 'studentCreatedPartial' ? 'warning' : 'success', flashText(flash))
+if (flash) show('success', flashText(flash))
 // after Geri al from this page ("Forma: 1 adet geri alındı.")
 const equipmentFlash = takeEquipmentFlash()
 if (equipmentFlash) show('success', equipmentFlashText(equipmentFlash))
@@ -67,7 +68,7 @@ const fillCount = ref(0)
 const canWrite = computed(() => plan.canWrite.value)
 const showPlanNotice = computed(() => plan.planBlocked.value && canManageStudents(currentProvider.role.value))
 const dirty = computed(() => JSON.stringify(form) !== baseline.value)
-/** The student's courses (every enrolment, open or ended, once per course): each links to that course's Yoklama tab. */
+/** The student's courses (every enrolment, open or ended, once per course): the course filter of the Yoklama section. */
 const attendanceCourses = computed(() => {
   const seen = new Map<string, string>()
   for (const e of student.value?.enrolments ?? []) if (!seen.has(e.courseId)) seen.set(e.courseId, e.courseName)
@@ -100,14 +101,14 @@ async function load(keepNotice = false): Promise<void> {
   }
 }
 
-/** The courses are needed for the regular price next to Kişisel ücret and for the "enrol in another course" list. */
+/** The courses are needed only for the "enrol in another course" list (the price next to Kişisel ücret comes with each enrolment). */
 async function loadCourses(): Promise<void> {
   const id = pid.value
   if (!id) return
   try {
     courses.value = (await courseApi.list(id, { size: 100, sort: 'NAME_ASC' })).items
   } catch {
-    courses.value = [] // the prices then read "could not be read"; the page still works
+    courses.value = [] // the list of other courses is then empty; the page still works
   }
 }
 
@@ -276,21 +277,23 @@ async function confirmDelete(): Promise<void> {
       <StudentFormFields :key="fillCount" :form="form" :errors="errors" :disabled="!canWrite" />
     </form>
 
-    <section v-if="canWrite" aria-labelledby="stu-status" class="block surface">
+    <section v-if="canWrite" aria-labelledby="stu-status" class="block">
       <h2 id="stu-status">{{ t.students.page.statusTitle }}</h2>
-      <p class="hint">{{ t.students.page.passiveHint }}</p>
-      <button
-        v-if="student.status === 'ACTIVE'"
-        type="button"
-        class="btn secondary"
-        :disabled="busy !== null"
-        @click="changeStatus('PASSIVE')"
-      >
-        {{ busy === 'status' ? t.students.page.working : t.students.page.makePassive }}
-      </button>
-      <button v-else type="button" class="btn secondary" :disabled="busy !== null" @click="changeStatus('ACTIVE')">
-        {{ busy === 'status' ? t.students.page.working : t.students.page.makeActive }}
-      </button>
+      <div class="surface">
+        <p class="hint">{{ t.students.page.passiveHint }}</p>
+        <button
+          v-if="student.status === 'ACTIVE'"
+          type="button"
+          class="btn secondary"
+          :disabled="busy !== null"
+          @click="changeStatus('PASSIVE')"
+        >
+          {{ busy === 'status' ? t.students.page.working : t.students.page.makePassive }}
+        </button>
+        <button v-else type="button" class="btn secondary" :disabled="busy !== null" @click="changeStatus('ACTIVE')">
+          {{ busy === 'status' ? t.students.page.working : t.students.page.makeActive }}
+        </button>
+      </div>
     </section>
 
     <StudentEnrolments
@@ -303,24 +306,17 @@ async function confirmDelete(): Promise<void> {
     />
 
     <StudentDues :provider-id="pid ?? ''" :student-id="student.id" />
-    <section aria-labelledby="stu-attendance" class="block later surface">
-      <h2 id="stu-attendance">{{ t.students.later.attendance }}</h2>
-      <ul v-if="attendanceCourses.length" class="att-links" data-test="attendance-links">
-        <li v-for="c in attendanceCourses" :key="c.id">
-          <span class="att-course">{{ c.name }}</span>
-          <RouterLink :to="`/panel/courses/${encodeURIComponent(c.id)}/attendance`" :aria-label="t.students.later.attendanceLinkLabel(c.name)">{{ t.students.later.attendanceLink }}</RouterLink>
-        </li>
-      </ul>
-      <p class="muted">{{ t.students.later.attendanceText }}</p>
-    </section>
+    <StudentAttendance :provider-id="pid ?? ''" :student-id="student.id" :courses="attendanceCourses" />
     <StudentEquipment :provider-id="pid ?? ''" :student-id="student.id" />
 
-    <section v-if="canWrite" aria-labelledby="stu-remove" class="block surface">
+    <section v-if="canWrite" aria-labelledby="stu-remove" class="block">
       <h2 id="stu-remove">{{ t.students.remove.title }}</h2>
-      <p class="hint">{{ deleteRule }}</p>
-      <button v-if="canDeleteStudent(student.source)" type="button" class="btn danger" :disabled="busy !== null" @click="deleteOpen = true">
-        {{ t.students.remove.button }}
-      </button>
+      <div class="surface">
+        <p class="hint">{{ deleteRule }}</p>
+        <button v-if="canDeleteStudent(student.source)" type="button" class="btn danger" :disabled="busy !== null" @click="deleteOpen = true">
+          {{ t.students.remove.button }}
+        </button>
+      </div>
     </section>
 
     <div v-if="dirty && canWrite" class="save-bar" role="region" :aria-label="t.students.page.unsaved">
@@ -354,10 +350,6 @@ async function confirmDelete(): Promise<void> {
 .block { margin-bottom: var(--s4); }
 .block h2 { margin-bottom: var(--s3); }
 .hint { margin: 0 0 var(--s3); color: var(--muted); }
-.later p { margin: 0; }
-.att-links { list-style: none; margin: 0 0 var(--s3); padding: 0; }
-.att-links li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s4); min-height: var(--target); }
-.att-course { overflow-wrap: anywhere; }
 .save-bar {
   position: sticky;
   bottom: 0;

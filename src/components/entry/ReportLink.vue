@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * "Şikayet et": a quiet small button at the end of a public page (a course or a kurum). Only for a signed-in account with a
+ * "Şikayet et": a quiet small button on the top row of a public page (a course or a kurum), at the right end of the row it is put in. Only for a signed-in account with a
  * verified email (signed out: nothing). Opens the shared ReportDialog; after a saved report it says `sent` (the page shows the notice).
  */
 import { ref } from 'vue'
@@ -23,5 +23,5 @@ const open = ref(false)
 </template>
 
 <style scoped>
-.report-end { margin-top: var(--s5); }
+.report-end { margin-inline-start: auto; }
 </style>

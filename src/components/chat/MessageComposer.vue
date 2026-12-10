@@ -1,12 +1,14 @@
 <script setup lang="ts">
 /**
- * The box under a thread: Enter sends, Shift+Enter is a new line, a "Gönder" button does the same. The text is trimmed
+ * The box under a thread: Enter sends, Shift+Enter is a new line, the send button does the same. The text is trimmed
  * (1 to 2000 characters), the characters left show near the limit, and the box is off while a message is on its way.
+ * The send button is a paper-plane icon inside the text box, bottom right (aria-label "Gönder"); Enter and Shift+Enter work as before.
  * The parent sends (`send`) and calls `clear()` when it went through.
  */
 import { computed, ref, useId } from 'vue'
 import { MESSAGE_MAX } from '@/api/chat'
 import { charsLeft, checkBody, isSendKey } from '@/chat/helpers'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { t } from '@/i18n'
 
 const props = defineProps<{ busy: boolean }>()
@@ -55,36 +57,43 @@ defineExpose({
 <template>
   <form class="composer" novalidate @submit.prevent="submit">
     <label :id="labelId" class="visually-hidden" :for="`${labelId}-box`">{{ t.chat.composer.label }}</label>
-    <textarea
-      :id="`${labelId}-box`"
-      ref="box"
-      v-model="text"
-      rows="2"
-      :placeholder="t.chat.composer.placeholder"
-      :disabled="busy"
-      :aria-invalid="error ? 'true' : undefined"
-      :aria-describedby="error ? errorId : undefined"
-      data-test="composer-box"
-      @keydown="onKeydown"
-      @input="onInput"
-    />
-    <div class="composer-row">
-      <p v-if="error" :id="errorId" class="note error" role="alert" data-test="composer-error">{{ error }}</p>
-      <p v-else-if="left !== null" class="note muted" data-test="composer-left" :class="{ over: left < 0 }">
-        {{ left < 0 ? t.chat.composer.tooLong(MESSAGE_MAX) : t.chat.composer.left(left) }}
-      </p>
-      <button type="submit" class="btn" :disabled="busy" data-test="composer-send">
-        {{ busy ? t.chat.composer.sending : t.chat.composer.send }}
+    <div class="box-wrap">
+      <textarea
+        :id="`${labelId}-box`"
+        ref="box"
+        v-model="text"
+        rows="2"
+        :placeholder="t.chat.composer.placeholder"
+        :disabled="busy"
+        :aria-invalid="error ? 'true' : undefined"
+        :aria-describedby="error ? errorId : undefined"
+        data-test="composer-box"
+        @keydown="onKeydown"
+        @input="onInput"
+      />
+      <button type="submit" class="send" :disabled="busy" :aria-label="busy ? t.chat.composer.sending : t.chat.composer.send" :title="t.chat.composer.send" data-test="composer-send">
+        <AppIcon name="send" />
       </button>
     </div>
+    <p v-if="error" :id="errorId" class="note error" role="alert" data-test="composer-error">{{ error }}</p>
+    <p v-else-if="left !== null" class="note muted" data-test="composer-left" :class="{ over: left < 0 }">
+      {{ left < 0 ? t.chat.composer.tooLong(MESSAGE_MAX) : t.chat.composer.left(left) }}
+    </p>
   </form>
 </template>
 
 <style scoped>
 .composer { display: grid; gap: var(--s2); }
-.composer textarea { width: 100%; min-height: var(--target); max-height: 10rem; resize: none; }
-.composer-row { display: flex; align-items: center; justify-content: flex-end; gap: var(--s3); }
-.note { margin: 0 auto 0 0; font-size: var(--fs-small); }
+.box-wrap { position: relative; }
+/* room on the right for the send icon */
+.composer textarea { width: 100%; min-height: calc(var(--target) + var(--s5)); max-height: 10rem; resize: none; padding-right: calc(var(--target) + var(--s2)); }
+.send {
+  position: absolute; right: var(--s2); bottom: var(--s2); width: var(--target); height: var(--target); padding: 0;
+  display: inline-grid; place-items: center; border-radius: var(--radius); background: var(--primary); color: var(--on-primary);
+}
+.send:hover:not(:disabled) { background: var(--primary-hover); }
+.send:disabled { opacity: 0.55; cursor: default; }
+.note { margin: 0; font-size: var(--fs-small); }
 .note.error { color: var(--error); font-weight: var(--fw-label); }
 .note.over { color: var(--error); }
 </style>

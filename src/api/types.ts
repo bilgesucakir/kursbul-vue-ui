@@ -490,8 +490,21 @@ export interface CourseSummary {
   discountedPriceAmount: number | null
   hasActiveDiscount: boolean
   acceptingApplications: boolean
+  /** Kursbul stopped this course (an admin hold); the note is the admin's short reason, or null. */
+  onAdminHold: boolean
+  adminHoldNote: string | null
+  /** Applications nobody of the kurum has opened yet. */
+  newApplicationCount: number
+  /** Joins (Davet kodu) waiting for an answer; overdue ones are not counted. */
+  pendingJoinCount: number
   publishedAt: string | null
   updatedAt: string
+}
+
+/** `GET /providers/{id}/courses/counts`: every status is present (0 when none), `total` is their sum. */
+export interface CourseCounts {
+  total: number
+  byStatus: Record<CourseStatus, number>
 }
 
 export interface CoursePage {
@@ -705,6 +718,47 @@ export interface Enrolment {
   firstDuesPeriodStart: string | null
   personalAmount: number | null
   createdAt: string
+  /** The course's current price, as in the course list: the student page needs no course list for it. */
+  courseFree: boolean
+  coursePriceAmount: number | null
+  courseCurrency: string | null
+  /** Null for a free course. */
+  courseBillingPeriod: BillingPeriod | null
+  courseDiscountedPriceAmount: number | null
+  courseHasActiveDiscount: boolean
+}
+
+/** `GET /providers/{id}/students/counts`: the numbers of the status tabs, with the same filters as the list. */
+export interface StudentCounts {
+  total: number
+  byStatus: Record<StudentStatus, number>
+}
+
+/** `/providers/{id}/students/{studentId}/attendance` and the course summary: marks, not yoklamas. */
+export interface AttendanceCounts {
+  sessionCount: number
+  presentCount: number
+  absentCount: number
+}
+
+export interface StudentAttendanceItem {
+  sessionId: string
+  courseId: string
+  courseName: string
+  heldAt: string
+  heldDate: string
+  heldTime: string
+  present: boolean
+  note: string | null
+}
+
+export interface StudentAttendancePage {
+  summary: AttendanceCounts
+  items: StudentAttendanceItem[]
+  page: number
+  size: number
+  totalElements: number
+  totalPages: number
 }
 
 /** `StudentResponse`. */
@@ -752,8 +806,8 @@ export interface StudentFields {
 }
 
 export interface StudentCreateRequest extends StudentFields {
-  /** At most 20. They start today; for another start date or the kept discount enrol one by one afterwards. */
-  courseIds?: string[]
+  /** At most 20, all or nothing, each with its own start date, first aidat period and kept discount (400 DUPLICATE_COURSE, TOO_MANY_COURSES). */
+  courses?: EnrolRequest[]
 }
 
 export interface StudentUpdateRequest extends StudentFields {
@@ -829,6 +883,8 @@ export interface CourseJoin {
   rejectReason: string | null
   createdAt: string
   decidedAt: string | null
+  /** The end of the 30 days of a PENDING join (the API computes it), else null. */
+  expiresAt: string | null
   suggestedMatches: JoinSuggestedMatch[]
 }
 
@@ -864,6 +920,8 @@ export interface AttendanceSummary {
   heldTime: string
   presentCount: number
   absentCount: number
+  /** Only with the `studentId` filter: whether that student was present; null without it. */
+  studentPresent?: boolean | null
   /** Null when that account has been deleted. */
   createdByName: string | null
   updatedByName: string | null
@@ -951,13 +1009,16 @@ export interface DuesNotRecorded {
 
 export interface DuesCourseView {
   courseId: string
-  billingPeriod: BillingPeriod
+  /** Null for a course that became free. */
+  billingPeriod: BillingPeriod | null
   priceAmount: number | null
   currency: string | null
   /** The start of the period that was read. */
   reference: string | null
   records: DuesRecord[]
   notRecorded: DuesNotRecorded[]
+  /** The course became free: only old records are listed (all of them, newest first), nothing can be recorded. */
+  courseFree: boolean
   /** Cancelled records are not counted. */
   recordedCount: number
   recordedTotal: number
@@ -988,6 +1049,8 @@ export interface DuesBulkResult {
 export interface DuesMultiPeriodRequest {
   studentId: string
   periods: string[]
+  /** Parallel to `periods` (same length), PER_TERM courses only; an empty entry means no name. */
+  periodLabels?: (string | null)[]
   amount?: number
   paidOn?: string
   note?: string
@@ -1012,6 +1075,13 @@ export interface DuesTotalsRow {
   total: number
 }
 
+export interface DuesTotalsCourse {
+  courseId: string
+  courseName: string
+  count: number
+  total: number
+}
+
 export interface DuesTotals {
   from: string
   to: string
@@ -1019,6 +1089,26 @@ export interface DuesTotals {
   rows: DuesTotalsRow[]
   totalCount: number
   totalAmount: number
+  /** The counted records split per course, by course name; only courses with a counted record. */
+  courses: DuesTotalsCourse[]
+}
+
+/** One student of a course with aidat (`GET /providers/{id}/dues/status`). `overdue` is null for PER_TERM and PER_SESSION (no calendar rule). */
+export interface DuesStatusRow {
+  courseId: string
+  courseName: string
+  billingPeriod: BillingPeriod
+  studentId: string
+  firstName: string
+  lastName: string
+  enrolmentId: string
+  currentPeriodStart: string | null
+  currentPeriodEnd: string | null
+  lastPaidPeriodStart: string | null
+  /** The last day of the latest recorded period; can lie after today; null when nothing is recorded and for ONE_TIME. */
+  paidUntil: string | null
+  lastPaidOn: string | null
+  overdue: boolean | null
 }
 
 // ---- Malzeme (equipment, API doc 34) ----
@@ -1259,7 +1349,9 @@ export interface EquipmentImportResult {
 
 // ---- Public search, course page, provider page, saved courses (API docs 18 and 17) ----
 
-export type SearchSort = 'DISTANCE' | 'PRICE' | 'NEWEST' | 'RELEVANCE'
+export type SearchSort = 'DISTANCE' | 'PRICE' | 'PRICE_DESC' | 'NEWEST' | 'OLDEST' | 'NAME_ASC' | 'NAME_DESC' | 'RELEVANCE'
+/** The search's in person / online choice (API doc 18 `deliveryModes`): several may be sent. */
+export type DeliveryMode = 'IN_PERSON' | 'ONLINE'
 export type EquipmentFilter = 'NONE_NEEDED' | 'PROVIDED' | 'RENTAL'
 
 /** Shown only when the venue shows its exact address; the point is null without a pin of its own. */
@@ -1559,6 +1651,8 @@ export interface ApplicationDetail {
   courseId: string | null
   courseType: CourseType | null
   courseName: string
+  /** Null when the course is gone. */
+  providerId?: string | null
   providerName: string
   applicant: {
     firstName: string

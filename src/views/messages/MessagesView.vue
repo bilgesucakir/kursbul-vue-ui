@@ -52,6 +52,16 @@ const sort = computed(() => (providerSide.value ? parseSort(route.query.sort) : 
 /** The address keeps the sort (only when it is not the default) while moving between threads. */
 const keepQuery = computed(() => (sort.value === 'NEWEST' ? {} : { sort: sort.value }))
 const listLink = computed(() => ({ path: basePath.value, query: keepQuery.value }))
+/**
+ * The way back above a thread: to the page the person came from when it is one of our own pages outside Mesajlar (e.g. the
+ * application that said "Konuşmayı aç"), otherwise to the list. The previous address is the router's own history state.
+ */
+const cameFrom = computed<string | null>(() => {
+  void route.fullPath
+  const back: unknown = (router.options.history.state as { back?: unknown } | undefined)?.back
+  if (typeof back !== 'string' || !back.startsWith('/') || back.startsWith('//')) return null
+  return back === basePath.value || back.startsWith(basePath.value + '/') || back.startsWith(basePath.value + '?') ? null : back
+})
 
 const list = useConversationList(() => backend.value, () => sort.value)
 const thread = useThread(() => backend.value, {
@@ -129,7 +139,10 @@ function reported(): void {
       </div>
 
       <div class="pane-thread">
-        <div class="back"><BackLink :to="listLink" :label="t.chat.backToList" /></div>
+        <div v-if="activeId !== null" class="back">
+          <BackLink v-if="cameFrom" :to="cameFrom" :label="t.chat.backTo" />
+          <BackLink v-else :to="listLink" :label="t.chat.backToList" />
+        </div>
         <p v-if="activeId === null" class="muted pick" data-test="pick">{{ t.chat.pickOne }}</p>
         <SkeletonRows v-else-if="status === 'loading' || status === 'idle'" :rows="4" />
         <ErrorState v-else-if="status === 'error'" :message="loadError" @retry="thread.open(activeId)" />
@@ -147,7 +160,7 @@ function reported(): void {
           @report="(id: string) => (reportId = id)"
         >
           <template #actions>
-            <button v-if="!conversation.blockedByMe" type="button" class="btn quiet small" :disabled="busy" data-test="block" @click="blockOpen = true">
+            <button v-if="!conversation.blockedByMe" type="button" class="btn danger small" :disabled="busy" data-test="block" @click="blockOpen = true">
               {{ t.chat.block }}
             </button>
           </template>
@@ -182,8 +195,9 @@ function reported(): void {
 <style scoped>
 .panes { display: grid; gap: var(--s4); }
 .pane-list { padding: var(--s3); border-radius: var(--radius-card); background: var(--surface); }
+/* the list pane and the thread pane are the same height: the list box goes down to the bottom with the thread */
 .pane-thread { min-width: 0; height: calc(100dvh - 14rem); min-height: 24rem; display: flex; flex-direction: column; }
-.pane-thread > :deep(.thread) { flex: 1; }
+.pane-thread > :deep(.thread) { flex: 1; min-height: 0; }
 .pick { margin: var(--s5) 0; text-align: center; }
 .back { flex: none; }
 .blocked { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); }
@@ -194,10 +208,9 @@ function reported(): void {
 .panes:not(.has-thread) .pane-thread { display: none; }
 
 @media (min-width: 900px) {
-  .panes { grid-template-columns: var(--w-filters) minmax(0, 1fr); align-items: start; }
-  .panes .pane-list, .panes .pane-thread { display: block; }
-  .pane-list { max-height: calc(100dvh - 14rem); min-height: 24rem; overflow-y: auto; }
-  .pane-thread { display: flex; }
-  .back { display: none; }
+  .panes { grid-template-columns: var(--w-filters) minmax(0, 1fr); align-items: stretch; height: calc(100dvh - 14rem); min-height: 24rem; }
+  .panes .pane-list { display: block; }
+  .pane-list { height: 100%; overflow-y: auto; }
+  .panes .pane-thread { display: flex; height: 100%; }
 }
 </style>

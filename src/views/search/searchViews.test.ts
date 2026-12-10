@@ -12,6 +12,7 @@ import { savedCourses } from '@/search/saved'
 import CoursesView from './CoursesView.vue'
 import CourseView from './CourseView.vue'
 import ProviderView from './ProviderView.vue'
+import VenueMap from '@/components/map/VenueMap.vue'
 import SavedView from './SavedView.vue'
 
 // Never a real server: the API modules are replaced.
@@ -201,17 +202,111 @@ describe('Kurs ara: filters live in the address', () => {
     await flushPromises()
   }
 
-  it('lesson format chips: one pressed is that value, none or all pressed is no filter', async () => {
+  it('one "Ders biçimi" group: Yüz yüze, Online, Grup, Birebir; no "Fark etmez", no old texts', async () => {
+    const { w } = await mountSearch('/courses')
+    const group = w.findAll('fieldset').find((f) => f.find('legend').text() === 'Ders biçimi')
+    expect(group).toBeDefined()
+    expect(group!.findAll('button.chip').map((b) => b.text())).toEqual(['Yüz yüze', 'Online', 'Grup', 'Birebir'])
+    expect(group!.findAll('button.chip').every((b) => b.attributes('aria-pressed') === 'false')).toBe(true)
+    expect(w.text()).not.toContain('Yüz yüze ya da çevrimiçi')
+    expect(w.text()).not.toContain('Çevrimiçi')
+    expect(w.findAll('legend').filter((l) => l.text() === 'Ders biçimi')).toHaveLength(1)
+  })
+
+  it('lesson format chips are multi-select: both Grup and Birebir are sent, none is no filter', async () => {
     const { w, router } = await mountSearch('/courses')
     await chip(w, 'Grup')
     expect(router.currentRoute.value.query).toEqual({ lessonFormat: 'GROUP' })
-    await chip(w, 'Birebir') // both pressed: no filter, both still look pressed
-    expect(router.currentRoute.value.query).toEqual({})
+    await chip(w, 'Birebir')
+    expect(router.currentRoute.value.query).toEqual({ lessonFormat: 'GROUP,ONE_TO_ONE' })
+    expect(searchApi.courses).toHaveBeenLastCalledWith({ lessonFormat: ['GROUP', 'ONE_TO_ONE'] }, 1)
     expect(w.findAll('button.chip').filter((x) => ['Grup', 'Birebir'].includes(x.text())).every((x) => x.attributes('aria-pressed') === 'true')).toBe(true)
     await chip(w, 'Grup') // only Birebir left
     expect(router.currentRoute.value.query).toEqual({ lessonFormat: 'ONE_TO_ONE' })
     await chip(w, 'Birebir') // none
     expect(router.currentRoute.value.query).toEqual({})
+  })
+
+  it('Yüz yüze and Online are multi-select too (deliveryModes), and the address is kept', async () => {
+    const { w, router } = await mountSearch('/courses')
+    await chip(w, 'Online')
+    expect(router.currentRoute.value.query).toEqual({ deliveryModes: 'ONLINE' })
+    await chip(w, 'Yüz yüze')
+    expect(router.currentRoute.value.query).toEqual({ deliveryModes: 'IN_PERSON,ONLINE' })
+    expect(searchApi.courses).toHaveBeenLastCalledWith({ deliveryModes: ['IN_PERSON', 'ONLINE'] }, 1)
+    expect(w.findAll('button.chip').find((x) => x.text() === 'Yüz yüze')!.attributes('aria-pressed')).toBe('true')
+    await chip(w, 'Online')
+    expect(router.currentRoute.value.query).toEqual({ deliveryModes: 'IN_PERSON' })
+    await chip(w, 'Yüz yüze')
+    expect(router.currentRoute.value.query).toEqual({})
+  })
+
+  it('reads deliveryModes and lessonFormat from the address and shows the chips pressed', async () => {
+    const { w } = await mountSearch('/courses?deliveryModes=ONLINE&lessonFormat=ONE_TO_ONE')
+    expect(searchApi.courses).toHaveBeenLastCalledWith({ deliveryModes: ['ONLINE'], lessonFormat: ['ONE_TO_ONE'] }, 1)
+    const pressed = w.findAll('button.chip').filter((x) => x.attributes('aria-pressed') === 'true').map((x) => x.text())
+    expect(pressed).toEqual(['Online', 'Birebir'])
+  })
+
+  it('the sort select has no "Sırala" label and offers the six sorts', async () => {
+    const { w, router } = await mountSearch('/courses')
+    expect(w.find('label.sort').exists()).toBe(false)
+    expect(w.text()).not.toContain('Sırala')
+    const sort = w.get('[data-test="sort"]')
+    expect(sort.findAll('option').map((o) => o.text())).toEqual(['Ücret (artan)', 'Ücret (azalan)', 'En yeni', 'En eski', 'A–Z', 'Z–A'])
+    await sort.setValue('PRICE_DESC')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ sort: 'PRICE_DESC' })
+    expect(searchApi.courses).toHaveBeenLastCalledWith({ sort: 'PRICE_DESC' }, 1)
+    await w.get('[data-test="sort"]').setValue('NAME_ASC')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ sort: 'NAME_ASC' })
+  })
+
+  it('Yaş and Sınıf: while one has a value the other is disabled, both ways', async () => {
+    const { w } = await mountSearch('/courses?age=9')
+    expect(w.get('[data-test="grade"]').attributes('disabled')).toBeDefined()
+    expect(w.get('input[inputmode="numeric"]').attributes('disabled')).toBeUndefined()
+    const g = await mountSearch('/courses?types=EDUCATION&grade=3')
+    const age = g.w.findAll('input').find((i) => i.element.closest('.form-field')?.textContent?.includes('Yaş'))
+    expect(age).toBeDefined()
+    expect(age!.attributes('disabled')).toBeDefined()
+    expect(g.w.get('[data-test="grade"]').attributes('disabled')).toBeUndefined()
+  })
+
+  it('Yaş and Sınıf are both free again once the value is cleared', async () => {
+    const { w, router } = await mountSearch('/courses?age=9')
+    const age = w.get('input[inputmode="numeric"]')
+    await age.setValue('')
+    await age.trigger('change')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({})
+    expect(w.get('[data-test="grade"]').attributes('disabled')).toBeUndefined()
+  })
+
+  it('İlçe is only there after a city is chosen, and the location note is gone', async () => {
+    const { w } = await mountSearch('/courses')
+    expect(w.find('[data-test="district"]').exists()).toBe(false)
+    expect(w.text()).not.toContain('Konumunuz kaydedilmez')
+    await w.get('[data-test="city"]').setValue('34')
+    await flushPromises()
+    expect(w.find('[data-test="district"]').exists()).toBe(true)
+  })
+
+  it('the filter texts: Mekân erişilebilirliği, no Kaynaştırma chip, Fiziksel / hareket without the parenthesis', async () => {
+    const { w } = await mountSearch('/courses')
+    expect(w.text()).toContain('Mekân erişilebilirliği')
+    expect(w.text()).not.toContain('Mekânda şunların hepsi olsun')
+    expect(w.text()).not.toContain('Kaynaştırma')
+    expect(w.text()).toContain('Fiziksel / hareket')
+    expect(w.text()).not.toContain('tekerlekli sandalye kullanıcıları dahil')
+  })
+
+  it('Saat: Başlangıç and Bitiş sit in one row that does not wrap', async () => {
+    const { w } = await mountSearch('/courses')
+    const row = w.findAll('fieldset').find((f) => f.find('legend').text() === t.search.time)!.get('.pair')
+    expect(row.classes()).toContain('one-row')
+    expect(row.findAll('.picker-wrap')).toHaveLength(2)
   })
 
   it('price chips: Ücretsiz is free=true, Ücretli is free=false, both or none is unset', async () => {
@@ -308,26 +403,36 @@ describe('Kurs ara: the phone filter panel', () => {
 })
 
 describe('Kurs ara: results and states', () => {
-  it('shows a row: photo with alt text, branch, name link, kurum, one line of facts with icons, price', async () => {
+  it('shows a row: branch, name link, kurum, one line of facts with icons, price', async () => {
     const { w } = await mountSearch('/courses')
     const row = w.get('[data-course="c1"]')
-    expect(row.get('img').attributes('alt')).toBe(t.search.photoAlt('Kız Voleybol Okulu'))
-    expect(row.get('img').attributes('loading')).toBe('lazy')
+    expect(row.find('img').exists()).toBe(false)
     expect(row.get('h2 a').attributes('href')).toBe('/courses/c1')
     expect(row.text()).toContain('Kadıköy Voleybol Kulübü')
     expect(row.text()).toContain('Kadıköy')
     expect(row.get('.branch').text()).toBe('Voleybol')
+    // the place and the people are two meta rows; the time is its own lower row
     const facts = row.findAll('.fact').map((f) => f.text())
-    expect(facts).toEqual(['Kadıköy', 'Salı, Perşembe 17:00–18:00', '8–12 yaş, Grup'])
-    expect(row.text()).not.toContain('·')
+    expect(facts).toEqual(['Kadıköy', '8–12 yaş, Grup', 'Salı, Perşembe 17:00–18:00'])
+    expect(row.get('.fact.time').text()).toBe('Salı, Perşembe 17:00–18:00')
     expect(row.get('[data-test="now-price"]').text()).toBe('1.200 TL')
   })
 
-  it('a row without a photo shows a calm neutral box, no image', async () => {
-    vi.mocked(searchApi.courses).mockResolvedValue(page([card({ thumbnailUrl: null })]))
+  it('the meta rows hold the whole text in a title (a long text ends in an ellipsis)', async () => {
+    vi.mocked(searchApi.courses).mockResolvedValue(page([card({ districtName: 'Çok uzun bir ilçe adı için deneme', distanceKm: 1.2 })]))
+    const { w } = await mountSearch('/courses')
+    const place = w.get('[data-test="fact-place"]')
+    expect(place.attributes('title')).toBe(place.text())
+    expect(place.attributes('title')).toContain('Çok uzun bir ilçe adı için deneme')
+    expect(w.get('[data-test="fact-people"]').attributes('title')).toBe('8–12 yaş, Grup')
+    expect(w.get('[data-test="fact-time"]').attributes('title')).toBe('Salı, Perşembe 17:00–18:00')
+  })
+
+  it('a row has no image and no placeholder box, even when the API sends a thumbnail (courses have no photos)', async () => {
+    vi.mocked(searchApi.courses).mockResolvedValue(page([card({ thumbnailUrl: 'https://example.test/x.jpg' })]))
     const { w } = await mountSearch('/courses')
     expect(w.find('[data-course="c1"] img').exists()).toBe(false)
-    expect(w.find('[data-course="c1"] .thumb .empty').exists()).toBe(true)
+    expect(w.find('[data-course="c1"] .thumb').exists()).toBe(false)
   })
 
   it('shows a discount: old price struck through, new price, the percent and the end day', async () => {
@@ -489,6 +594,48 @@ describe('the course page', () => {
     expect(shown.w.find('[data-test="only-district"]').exists()).toBe(false)
   })
 
+  it('Şikayet et is on the row of the buttons, last; Program has the weekly total under its title; Ekipman is its own section', async () => {
+    signIn('USER', true)
+    const { w } = await mountCourse()
+    const row = w.get('.actions')
+    expect(row.find('[data-test="apply"]').exists()).toBe(true)
+    expect(row.find('[data-test="heart"]').exists()).toBe(true)
+    expect(row.find('[data-test="message-entry"]').exists()).toBe(true)
+    expect(row.find('[data-test="report-open"]').exists()).toBe(true)
+    expect(w.findAll('article > .actions, header .actions')).toHaveLength(1)
+    const schedule = w.get('section[aria-labelledby="schedule-title"]')
+    expect(schedule.get('.sessions').text()).toBe(t.course.sessions(2, '2'))
+    const before = schedule.html().indexOf('sessions')
+    expect(before).toBeLessThan(schedule.html().indexOf('lessons'))
+    const equipment = w.get('section[aria-labelledby="equipment-title"]')
+    expect(equipment.get('h2').text()).toBe('Ekipman')
+    expect(w.get('section[aria-labelledby="price-title"]').text()).not.toContain('Ekipman')
+  })
+
+  it('the health report text is short and kind', async () => {
+    vi.mocked(searchApi.course).mockResolvedValue(course({ healthReportRequired: true }))
+    const { w } = await mountCourse()
+    expect(w.text()).toContain('Sağlık raporu gerekir. Kurum ile iletişime geçiniz.')
+    expect(w.text()).not.toContain('Kursbul raporu istemez')
+  })
+
+  it('the venue map: only for a venue course that shows its exact address, below the contact card', async () => {
+    {
+      const none = await mountCourse() // only the district is public: no point, no map (privacy rule)
+      expect(none.w.findComponent(VenueMap).exists()).toBe(false)
+      vi.mocked(searchApi.course).mockResolvedValue(course({ exactVenue: { label: 'Ana salon', addressLine: 'Moda Cd. 5', latitude: 40.98, longitude: 29.03 } }))
+      const { w } = await mountCourse()
+      const map = w.findComponent(VenueMap)
+      expect(map.exists()).toBe(true)
+      expect(map.props('points')).toEqual([{ lat: 40.98, lng: 29.03, label: 'Ana salon' }])
+      const side = w.get('aside.side')
+      expect(side.findAll('section').length).toBeGreaterThanOrEqual(1)
+      expect(side.findComponent(VenueMap).exists()).toBe(true)
+      vi.mocked(searchApi.course).mockResolvedValue(course({ locationMode: 'ONLINE', online: true, exactVenue: { label: null, addressLine: null, latitude: 40.98, longitude: 29.03 } }))
+      expect((await mountCourse()).w.findComponent(VenueMap).exists()).toBe(false)
+    }
+  })
+
   it('shows the discount block: old price struck through, new price, and the end day', async () => {
     vi.mocked(searchApi.course).mockResolvedValue(course({ hasActiveDiscount: true, discountType: 'AMOUNT', discountValue: 150, discountedPriceAmount: 1050, discountEndsAt: '2027-02-10' }))
     const { w } = await mountCourse()
@@ -572,9 +719,37 @@ describe('the provider page', () => {
     expect(w.get('h1').text()).toBe('Kadıköy Voleybol Kulübü')
     expect(w.get('img.logo').attributes('alt')).toBe(t.providerPage.logoAlt('Kadıköy Voleybol Kulübü'))
     expect(w.get('[data-test="phone"]').attributes('href')).toBe('tel:+902165550000')
-    expect(w.get('[data-test="course-count"]').text()).toBe(t.providerPage.courseCount(1))
+    expect(w.find('[data-test="course-count"]').exists()).toBe(false)
+    expect(w.text()).not.toContain('yayında kurs')
     expect(w.find('[data-course="c1"]').exists()).toBe(true)
     expect(w.find('[data-course="c1"] h3').exists()).toBe(true)
+  })
+
+  it('Mesaj gönder has the paper plane and sits in the title row; Şikayet et is in that row too', async () => {
+    signIn('USER', true)
+    const { w } = await mountProvider()
+    const head = w.get('header.head')
+    const message = head.get('[data-test="message-entry"]')
+    expect(message.find('svg[aria-hidden="true"]').exists()).toBe(true)
+    expect(head.find('[data-test="report-open"]').exists()).toBe(true)
+    expect(w.findAll('[data-test="report-open"]')).toHaveLength(1)
+  })
+
+  it('Çalışma saatleri is in the left column; the map takes the right column under the contact card', async () => {
+    {
+      const venue = { place: { cityId: 34, cityName: 'İstanbul', districtId: 2, districtName: 'Kadıköy', neighborhoodName: null }, exact: { label: 'Ana salon', addressLine: 'Moda Cd. 5', latitude: 40.98, longitude: 29.03 }, primary: true, accessibility: {}, otherAccessibilityText: null, transitStops: [], photos: [] }
+      const hiddenVenue = { ...venue, exact: null, primary: false }
+      vi.mocked(searchApi.provider).mockResolvedValue(provider({
+        venues: [venue, hiddenVenue],
+        workingHours: { days: [{ day: 'MONDAY', open: true, opensAt: '09:00:00', closesAt: '18:00:00' }], publicHolidaysClosed: false } as never,
+      }))
+      const { w } = await mountProvider()
+      expect(w.get('.main').find('section[aria-labelledby="hours-title"]').exists()).toBe(true)
+      expect(w.get('aside.side').find('section[aria-labelledby="hours-title"]').exists()).toBe(false)
+      const map = w.get('aside.side').findComponent(VenueMap)
+      expect(map.exists()).toBe(true)
+      expect(map.props('points')).toEqual([{ lat: 40.98, lng: 29.03, label: 'Ana salon' }]) // the district-only venue has no point
+    }
   })
 
   it('makes links only of http and https addresses', async () => {

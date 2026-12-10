@@ -11,6 +11,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import type { ChatMessage, ChatSide } from '@/api/chat'
 import { clockTime, isStepLine, otherName, stepLink, stepText, withDayLines } from '@/chat/helpers'
 import type { AnyConversation } from '@/chat/helpers'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { t } from '@/i18n'
 
 const props = defineProps<{
@@ -25,6 +26,9 @@ const emit = defineEmits<{ older: []; report: [messageId: string] }>()
 
 const scroller = ref<HTMLElement | null>(null)
 const items = computed(() => withDayLines(props.messages))
+/** A user reads the kurum's name and the course's name as links to their public pages (the kurum side has no such links). */
+const providerLink = computed(() => ('providerId' in props.conversation && props.viewer !== 'PROVIDER' ? `/providers/${encodeURIComponent(props.conversation.providerId)}` : null))
+const courseLink = computed(() => (props.viewer !== 'PROVIDER' && props.conversation.courseId ? `/courses/${encodeURIComponent(props.conversation.courseId)}` : null))
 let before = { height: 0, top: 0, first: '', last: '', count: 0, nearBottom: true }
 
 // remember how the pane looked just before the list changes
@@ -71,8 +75,14 @@ watch(
   <section class="thread" :aria-label="t.chat.threadLabel">
     <header class="head">
       <div class="who">
-        <h2 class="title" data-test="thread-name">{{ otherName(conversation) }}</h2>
-        <p v-if="conversation.courseName" class="course muted" data-test="thread-course">{{ conversation.courseName }}</p>
+        <h2 class="title" data-test="thread-name">
+          <RouterLink v-if="providerLink" :to="providerLink" class="head-link" data-test="thread-provider-link">{{ otherName(conversation) }}</RouterLink>
+          <template v-else>{{ otherName(conversation) }}</template>
+        </h2>
+        <p v-if="conversation.courseName" class="course muted" data-test="thread-course">
+          <RouterLink v-if="courseLink" :to="courseLink" class="head-link" data-test="thread-course-link">{{ conversation.courseName }}</RouterLink>
+          <template v-else>{{ conversation.courseName }}</template>
+        </p>
       </div>
       <div v-if="$slots.actions" class="actions"><slot name="actions" /></div>
     </header>
@@ -95,10 +105,10 @@ watch(
             <div class="bubble">
               <p class="body" data-test="body">{{ it.message.body ?? '' }}</p>
               <p class="meta muted">
-                <span data-test="msg-time">{{ clockTime(it.message.createdAt) }}</span>
-                <button v-if="!it.message.own" type="button" class="btn quiet small report" data-test="report" @click="emit('report', it.message.id)">
-                  {{ t.chat.report }}
+                <button v-if="!it.message.own" type="button" class="report" data-test="report" :title="t.chat.report" :aria-label="t.chat.report" @click="emit('report', it.message.id)">
+                  <AppIcon name="flag" />
                 </button>
+                <span data-test="msg-time">{{ clockTime(it.message.createdAt) }}</span>
               </p>
             </div>
           </li>
@@ -115,6 +125,9 @@ watch(
 .head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s2) var(--s3); padding: var(--s3) var(--s4); background: var(--surface); }
 .title { margin: 0; font-size: var(--fs-item); overflow-wrap: anywhere; }
 .course { margin: 0; overflow-wrap: anywhere; }
+.head-link { color: inherit; }
+.head-link:hover { color: var(--primary-hover); }
+.course .head-link { color: var(--muted); }
 .actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .scroll { flex: 1; min-height: 0; overflow-y: auto; padding: var(--s4); overscroll-behavior: contain; }
 .older { display: block; margin: 0 auto var(--s3); }
@@ -129,8 +142,13 @@ watch(
 .bubble { max-width: min(36rem, 85%); padding: var(--s2) var(--s3); border-radius: var(--radius-card); background: var(--surface); }
 .own .bubble { background: var(--primary-soft); }
 .body { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.meta { display: flex; align-items: center; justify-content: flex-end; gap: var(--s2); margin: var(--s1) 0 0; }
+.meta { display: flex; align-items: center; gap: var(--s2); margin: var(--s1) 0 0; }
+/* The time always sits at the right edge; the report flag (if any) at the left */
+.meta [data-test="msg-time"] { margin-left: auto; }
 /* On a pointer device the report button waits for hover or focus; on touch it is always there */
+/* A small plain flag button at the left of the bubble, no colour of its own */
+.report { display: inline-grid; place-items: center; width: var(--target); height: var(--target); margin: calc(-1 * var(--s2)) 0; padding: 0; border-radius: var(--radius); background: transparent; color: var(--muted); margin-left: calc(-1 * var(--s2)); }
+.report:hover, .report:focus-visible { color: var(--ink); }
 @media (hover: hover) {
   .report { opacity: 0; }
   .msg:hover .report, .msg:focus-within .report, .report:focus-visible { opacity: 1; }

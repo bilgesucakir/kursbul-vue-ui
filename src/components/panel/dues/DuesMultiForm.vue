@@ -3,7 +3,8 @@
  * Several periods for one student in one go (for example three months paid together), API doc 33 section 6: up to 36 periods,
  * one record per period, all or nothing. MONTHLY and YEARLY add a run of consecutive periods ("Art arda ekle"); every billing
  * period can add a single period; each chosen period can be taken out again. The amount follows the student's own price unless
- * "Farklı tutar gir" is used (then it is the same for every period).
+ * "Farklı tutar gir" is used (then it is the same for every period). A PER_TERM course lets the person name each term
+ * (up to 60 characters, optional): the names travel as `periodLabels`, parallel to the periods.
  */
 import { computed, ref } from 'vue'
 import DateField from '@/components/ui/DateField.vue'
@@ -26,12 +27,18 @@ const props = defineProps<{
   busy: boolean
   error?: string
 }>()
-const emit = defineEmits<{ save: [values: DuesFieldValues & { periods: string[] }]; cancel: [] }>()
+const emit = defineEmits<{ save: [values: DuesFieldValues & { periods: string[]; periodLabels?: string[] }]; cancel: [] }>()
+
+/** The longest term name the API takes (400 VALIDATION_FAILED above it). */
+const LABEL_MAX = 60
 
 const fields = useDuesFields({ prefill: () => props.prefill })
 const run = computed(() => props.billing === 'MONTHLY' || props.billing === 'YEARLY')
 const isMonth = computed(() => pickerKind(props.billing) === 'month' || pickerKind(props.billing) === 'year')
 const periods = ref<string[]>([])
+/** The term names by period (PER_TERM only). */
+const labels = ref<Record<string, string>>({})
+const named = computed(() => props.billing === 'PER_TERM')
 const first = ref(normalizePeriod(props.billing, props.firstPeriod) ?? props.today)
 const count = ref(3)
 const oneDate = ref('')
@@ -62,6 +69,8 @@ function addOne(): void {
 }
 function remove(p: string): void {
   periods.value = periods.value.filter((x) => x !== p)
+  const { [p]: _gone, ...rest } = labels.value
+  labels.value = rest
   message.value = ''
 }
 
@@ -72,7 +81,11 @@ function submit(): void {
     message.value = t.dues.multi.needOne
     return
   }
-  if (values) emit('save', { ...values, periods: periods.value })
+  if (!values) return
+  // Names are parallel to the periods; a blank one stays "no name" (the API trims and keeps nothing for it).
+  const names = periods.value.map((p) => (labels.value[p] ?? '').trim())
+  if (named.value && names.some(Boolean)) emit('save', { ...values, periods: periods.value, periodLabels: names })
+  else emit('save', { ...values, periods: periods.value })
 }
 </script>
 
@@ -103,9 +116,12 @@ function submit(): void {
     <p v-if="periods.length === 0" class="muted" data-test="multi-none">{{ t.dues.multi.none }}</p>
     <template v-else>
       <p class="muted" role="status" data-test="multi-count-text">{{ t.dues.multi.selected(periods.length) }}</p>
-      <ul class="chosen" :aria-label="t.dues.multi.periods">
+      <ul :class="['chosen', { terms: named }]" :aria-label="t.dues.multi.periods">
         <li v-for="p in periods" :key="p" data-test="chosen">
           <span>{{ words(p) }}</span>
+          <FormField v-if="named" :label="t.dues.multi.termName(words(p))" optional width="short" v-slot="f">
+            <input :id="f.id" v-model="labels[p]" type="text" :maxlength="LABEL_MAX" autocomplete="off" data-test="term-name" />
+          </FormField>
           <button type="button" class="btn quiet small" :aria-label="t.dues.multi.remove(words(p))" @click="remove(p)">{{ t.dues.multi.removeShort }}</button>
         </li>
       </ul>
@@ -128,5 +144,8 @@ function submit(): void {
 .adder > :deep(.form-field) { margin-bottom: 0; }
 .problem { margin: 0 0 var(--s2); color: var(--error); font-weight: 600; font-size: var(--fs-small); }
 .chosen { display: flex; flex-wrap: wrap; gap: var(--s2); list-style: none; margin: 0 0 var(--s4); padding: 0; }
+.chosen.terms { flex-direction: column; }
+.chosen.terms li { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s2) var(--s4); padding: var(--s2) var(--s3); border-radius: var(--radius); }
+.chosen.terms li :deep(.form-field) { margin-bottom: 0; }
 .chosen li { display: inline-flex; align-items: center; gap: var(--s1); padding-inline-start: var(--s3); border-radius: var(--radius-pill); background: var(--field); }
 </style>

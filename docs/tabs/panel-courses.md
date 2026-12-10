@@ -9,15 +9,13 @@ Routes: `/panel/courses`, `/panel/courses/new`, and one course `/panel/courses/:
 ```
 Kurslar                                                  [Kurs ekle]
 Tümü 5 · Yayında 3 · Taslak 1 · Arşivde 1
-───────────────────────────────────────────────────────────────────────
 Kurs                       Durum          Başvuru         Güncellendi
 Kız Voleybol Okulu         ■ Yayında      açık · 3 yeni   2 gün önce
 Yetişkin Yüzme Kursu       ■ Taslak       –               bugün
 Piyano (birebir)           ■ Yayında      kapalı          1 hafta önce
-───────────────────────────────────────────────────────────────────────
 ```
 
-`GET /providers/{id}/courses?status=&type=&sort=&page=`. Rows (`DataRows`), the name links to the course. **Sırala:** son güncellenen (default), en eski, ada göre A–Z / Z–A (API `sort` needed; today fixed to last updated). A course on admin hold shows "■ Kursbul tarafından durduruldu" and the note.
+`GET /providers/{id}/courses?status=&type=&sort=&page=`. Rows of a table, the name links to the course. **Sırala:** son güncellenen (default), en eski, ada göre A–Z / Z–A (API `sort` needed; today fixed to last updated). A course on admin hold shows "■ Kursbul tarafından durduruldu" and the note.
 
 ## 2. One course
 
@@ -25,7 +23,6 @@ Piyano (birebir)           ■ Yayında      kapalı          1 hafta önce
 Kız Voleybol Okulu                                     [Yayınla]   ⋯
 ■ Taslak · Spor › Voleybol · Grup
 Bilgiler   Program ve ücret   Başvurular 3   Üyeler 12   Yoklama   Aidat   Kurs alanı
-───────────────────────────────────────────────────────────────────────
 ```
 
 - Header: the name, a status line, the one main action that fits the status (**Yayınla** for a draft, **Başvuruları kapat / aç** for a published one), and a `⋯` menu with the rest: Önizle (the public page), Kopyala (`duplicate`), Arşivle, Sil (only without applications; 409 `COURSE_HAS_APPLICATIONS` otherwise, said in words).
@@ -71,11 +68,11 @@ Görünecek fiyat: ~~1.200 TL~~ 1.080 TL / ay
 
 Empty list: "İlk kursunuzu ekleyin. Taslak olarak kaydedip hazır olunca yayınlayabilirsiniz." with "Kurs ekle". Publishing with a missing field: the API's code, and the tab and field it belongs to.
 
-## 5. As built (UI 4, 2026-12-07, not yet browser-checked)
+## 5. As built (UI 4, built and browser-checked 2026-12-07 as an owner)
 
 Where the built page differs from the plan above, or a choice was made:
 
-- **List:** the counts come from `totalElements` of one request per status (no counts endpoint). Sorts: Son güncellenen (`NEWEST`), En eski (`OLDEST`), Ada göre A–Z / Z–A (`NAME_ASC`, `NAME_DESC`). Filter, sort and page are in the address. The rows are a table (columns on wide screens, stacked with labels under 700px), not a `DataRows` component. "3 yeni" is not shown (no count in the list items) and the admin hold is not shown in the list (the list items lack `onAdminHold`); both wait for the API. The hold and its note are shown on the course page.
+- **List:** the tab counts come from one request, `GET /courses/counts` (2026-12-10; before, one list request per status). The list rows carry `onAdminHold`, `adminHoldNote`, `newApplicationCount` and `pendingJoinCount`: a course on hold shows the pill "Kursbul tarafından durduruldu" next to its status with the admin note under it, and the Başvuru column links "N yeni" to the course's Başvurular tab and "N katılım isteği" to its Üyeler tab (nothing when 0). Sorts: Son güncellenen (`NEWEST`), En eski (`OLDEST`), Ada göre A–Z / Z–A (`NAME_ASC`, `NAME_DESC`). Filter, sort and page are in the address. The rows are a table (columns on wide screens, stacked with labels under 700px), not a `DataRows` component. "3 yeni" is not shown (no count in the list items) and the admin hold is not shown in the list (the list items lack `onAdminHold`); both wait for the API. The hold and its note are shown on the course page.
 - **Course page:** `/panel/courses/new` is the same page without a saved course (two tabs, no main action). The two form tabs share one form and one `PUT`, so unsaved input survives switching tabs. Üyeler is a route with its own screen and Kurs alanı is built (see the last section) (Başvurular is built, see below).
 - **Menu:** Kopyala, **Taslağa al** (`unpublish`, added because a published course otherwise has no way back), Arşivle, Sil. Arşivle asks in the same dialog as Sil because an archived course is an end state. **Önizle is left out** until a public course page route exists.
 - **Yayınla** with unsaved changes saves first, then publishes; the button turns secondary while the save bar shows.
@@ -88,23 +85,25 @@ Where the built page differs from the plan above, or a choice was made:
 - **Archived courses** are read only (the API answers `COURSE_ARCHIVED`); duplicating still works.
 - **Permissions:** owners and staff can do everything here (`canManageCourses`); the API decides.
 
-## 6. Üyeler tab (UI 12a, 2026-12-08, not yet browser-checked)
+## 6. Üyeler tab (UI 12a, built and browser-checked 2026-12-08)
 
-The tab is no longer a placeholder. It lists the students with an open enrolment, holds the join code (create with an end date up to 180 days, copy, on / off, renew) and the pending joins (accept by matching or creating, reject with a reason), and says that giving the code to the velis is the kurum's job. The number of pending joins is read with one request (`course-joins?courseId=&status=PENDING&size=1`) when the course loads and after each answer. Writes need the plan feature `STUDENT_MANAGEMENT`; without it the tab shows a calm notice and no write buttons. Details and decisions: [panel-students.md](panel-students.md). The course page now also gives its saved course to the tabs (`course` in `src/panel/courseEditor.ts`) and its pending count (`src/panel/joinCount.ts`). Kurs alanı is still "Çok yakında".
+It lists the students with an open enrolment, holds the join code (create with an end date up to 180 days, copy, on / off, renew) and the pending joins (accept by matching or creating, reject with a reason), and says that giving the code to the velis is the kurum's job. The number of pending joins is read with `GET /course-joins/count?courseId=` when the course loads and after each answer. Writes need the plan feature `STUDENT_MANAGEMENT`; without it the tab shows a calm notice and no write buttons. Details and decisions: [panel-students.md](panel-students.md). The course page now also gives its saved course to the tabs (`course` in `src/panel/courseEditor.ts`) and its pending count (`src/panel/joinCount.ts`). Kurs alanı is still "Çok yakında".
 
-## 7. Yoklama tab (UI 12b, 2026-12-08, not yet browser-checked)
+## 7. Yoklama tab (UI 12b, built and browser-checked 2026-12-08)
 
 A new tab after Üyeler and before Kurs alanı (only on a saved course): `/panel/courses/:id/attendance` (list), `.../attendance/new` (take) and `.../attendance/:sessionId` (open, correct, delete). The tab stays marked on the two deeper pages (`exact: false`). The tabs read the saved course from `src/panel/courseEditor.ts` (its id and its schedule slots for the lesson-time suggestions). An archived course can take yoklama too. Writes need the plan feature `ATTENDANCE`; without it a calm notice and no write buttons. Everything about the screens, the Excel export and the decisions: [panel-attendance.md](panel-attendance.md).
 
-## 8. Aidat tab (UI 12c, 2026-12-08, not yet browser-checked)
+**2026-12-10:** the list has a student filter (a select of the course's students, `?student=` in the address) with the API's `studentId`; each row then says "Geldi" / "Gelmedi" (`studentPresent`) and a summary of that student's marks shows (`.../attendance/summary`).
 
-A new tab after Yoklama and before Kurs alanı (only on a saved course): `/panel/courses/:id/dues` (the period, the records, the students with no record) and `.../dues/:duesId` (one record: Düzelt, İptal et). The tab stays marked on the deeper page (`exact: false`). The period picker follows the course's `billingPeriod` (month, twelve months, term date, lesson date, none) and the period lives in the address (`?period=`). A course with no price shows a short note and no list (free courses keep no aidat). The tabs read the saved course from `src/panel/courseEditor.ts`. An archived course can still record and be read. Writes need the plan feature `DUES`; without it a calm notice and no write buttons. Kursbul only records: the screens never say makbuz or fatura. Everything about the screens, the Excel export and the decisions: [panel-dues.md](panel-dues.md).
+## 8. Aidat tab (UI 12c, built and browser-checked 2026-12-08)
+
+A new tab after Yoklama and before Kurs alanı (only on a saved course): `/panel/courses/:id/dues` (the period, the records, the students with no record) and `.../dues/:duesId` (one record: Düzelt, İptal et). The tab stays marked on the deeper page (`exact: false`). The period picker follows the course's `billingPeriod` (month, twelve months, term date, lesson date, none) and the period lives in the address (`?period=`). A course with no price shows a short note and, since 2026-12-10, its old records (the API answers `courseFree: true` with the records only; nothing can be recorded). The tabs read the saved course from `src/panel/courseEditor.ts`. An archived course can still record and be read. Writes need the plan feature `DUES`; without it a calm notice and no write buttons. Kursbul only records: the screens never say makbuz or fatura. Everything about the screens, the Excel export and the decisions: [panel-dues.md](panel-dues.md).
 
 ## Başvurular tab (UI 7, built and browser-checked 2026-12-08)
 
-The tab is no longer a placeholder: it shows the applications of this course (the list of [panel-applications.md](panel-applications.md) with the course fixed, same filters in the address, default Yeni oldest first). The tab label shows the number of unseen applications of the course (`Başvurular 3`), read with one request (`applications?unseen=true&size=1`) when the course loads. Code: `src/views/panel/course/CourseApplicationsTab.vue`.
+It shows the applications of this course (the list of [panel-applications.md](panel-applications.md) with the course fixed, same filters in the address, default Yeni oldest first). The tab label shows the number of unseen applications of the course (`Başvurular 3`), read with one request (`applications?unseen=true&size=1`) when the course loads. Code: `src/views/panel/course/CourseApplicationsTab.vue`.
 
-## Kurs alanı tab (UI 8, 2026-12-09, not yet browser-checked)
+## Kurs alanı tab (UI 8, built 2026-12-09, browser-checked 2026-12-09 on the kurum side)
 
 `/panel/courses/:id/space`, `CourseSpaceTab.vue`. Two views in a `.seg` control, kept in the address: **Duyurular** (default) and **Etkinlikler** (`?view=events`, and `past=1` for Geçmiş; Yaklaşan is the default). Lists load 20 at a time; "Daha fazla göster" adds the next page.
 

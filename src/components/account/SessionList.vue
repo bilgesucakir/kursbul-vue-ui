@@ -70,30 +70,31 @@ onMounted(load)
 </script>
 
 <template>
-  <section aria-labelledby="sessions-title" class="surface panel">
+  <section aria-labelledby="sessions-title" class="panel">
     <h2 id="sessions-title">{{ t.account.sessions.title }}</h2>
+    <div class="surface">
 
-    <ErrorState v-if="loadError" :message="loadError" @retry="load" />
-    <SkeletonRows v-else-if="!sessions" :rows="2" />
-    <EmptyState v-else-if="sessions.length === 0" :title="t.account.sessions.empty" :level="3" />
-    <ul v-else class="rows">
-      <li v-for="s in sessions" :key="s.id" class="row">
-        <div class="row-main">
-          <p class="row-title">
-            {{ s.deviceLabel || t.account.sessions.unknownDevice }}
-            <span v-if="s.current" class="pill ok current"><span class="dot" aria-hidden="true" />{{ t.account.sessions.current }}</span>
-          </p>
-          <p class="muted">{{ t.account.sessions.started(formatDateTime(s.createdAt)) }}</p>
-          <p class="muted">{{ t.account.sessions.lastUsed(formatDateTime(s.lastUsedAt)) }}</p>
-        </div>
-        <button v-if="!s.current" class="btn secondary small" type="button" :disabled="busy" @click="end(s)">
-          {{ t.account.sessions.end }}
-        </button>
-      </li>
-    </ul>
+      <ErrorState v-if="loadError" :message="loadError" @retry="load" />
+      <SkeletonRows v-else-if="!sessions" :rows="2" />
+      <EmptyState v-else-if="sessions.length === 0" :title="t.account.sessions.empty" :level="3" />
+      <ul v-else class="rows">
+        <li v-for="s in sessions" :key="s.id" class="row">
+          <div class="row-main">
+            <p class="row-title">
+              {{ s.deviceLabel || t.account.sessions.unknownDevice }}
+              <span v-if="s.current" class="pill ok current"><span class="dot" aria-hidden="true" />{{ t.account.sessions.current }}</span>
+            </p>
+            <p class="muted">{{ t.account.sessions.started(formatDateTime(s.createdAt)) }}</p>
+            <p class="muted">{{ t.account.sessions.lastUsed(formatDateTime(s.lastUsedAt)) }}</p>
+          </div>
+          <button v-if="!s.current" class="btn secondary small" type="button" :disabled="busy" @click="end(s)">
+            {{ t.account.sessions.end }}
+          </button>
+        </li>
+      </ul>
 
-    <p class="muted all-hint">{{ t.account.sessions.logoutAllHint }}</p>
-    <button class="btn secondary" type="button" :disabled="busy" @click="endAll">{{ t.account.sessions.logoutAll }}</button>
+      <button class="btn secondary" type="button" :disabled="busy" @click="endAll">{{ t.account.sessions.logoutAll }}</button>
+    </div>
   </section>
 </template>
 
@@ -103,5 +104,4 @@ onMounted(load)
 .row-main { min-width: 0; }
 .row p { margin: 0; }
 .row-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); font-weight: var(--fw-label); font-size: var(--fs-item); }
-.all-hint { margin: 0 0 var(--s3); }
 </style>

@@ -69,34 +69,36 @@ const rowName = (name: string | null, line: number) => name ?? `#${line}`
     </table>
     </div>
 
-    <section aria-labelledby="imp-summary" class="summary surface" data-test="summary">
+    <section aria-labelledby="imp-summary" class="summary" data-test="summary">
       <h2 id="imp-summary">{{ t.equipment.import.summaryTitle }}</h2>
-      <p class="found" data-test="found">{{ t.equipment.import.found(plan.fileRows) }}</p>
-      <div v-for="s in sections" :key="s.kind" class="section" :data-test="`section-${s.kind}`">
-        <p class="heading">{{ s.heading }}</p>
-        <p v-if="s.inline" class="inline">{{ s.items.join(', ') }}</p>
-        <ul v-else class="items">
-          <li v-for="(item, i) in s.items" :key="i">{{ item }}</li>
-        </ul>
-      </div>
+      <div class="surface">
+        <p class="found" data-test="found">{{ t.equipment.import.found(plan.fileRows) }}</p>
+        <div v-for="s in sections" :key="s.kind" class="section" :data-test="`section-${s.kind}`">
+          <p class="heading">{{ s.heading }}</p>
+          <p v-if="s.inline" class="inline">{{ s.items.join(', ') }}</p>
+          <ul v-else class="items">
+            <li v-for="(item, i) in s.items" :key="i">{{ item }}</li>
+          </ul>
+        </div>
 
-      <template v-if="plan.canConfirm">
-        <p class="question" data-test="question">{{ t.equipment.import.question }}</p>
-        <div class="btn-row">
-          <button type="button" class="btn" :disabled="busy" data-test="confirm" @click="emit('confirm')">{{ busy ? t.equipment.import.importing : t.equipment.import.yes }}</button>
-          <button type="button" class="btn secondary" :disabled="busy" data-test="cancel" @click="emit('cancel')">{{ t.equipment.import.no }}</button>
-        </div>
-      </template>
-      <template v-else>
-        <p class="question" data-test="nothing">{{ t.equipment.import.nothing }} {{ t.equipment.import.fixFile }}</p>
-        <div class="btn-row">
-          <button type="button" class="btn" data-test="another" @click="emit('another')">{{ t.equipment.import.another }}</button>
-        </div>
-      </template>
-      <p class="muted manual">
-        {{ t.equipment.import.manualPrefix }}
-        <RouterLink to="/panel/equipment/new" data-test="manual">{{ t.equipment.import.manual }}</RouterLink>
-      </p>
+        <template v-if="plan.canConfirm">
+          <p class="question" data-test="question">{{ t.equipment.import.question }}</p>
+          <div class="btn-row">
+            <button type="button" class="btn" :disabled="busy" data-test="confirm" @click="emit('confirm')">{{ busy ? t.equipment.import.importing : t.equipment.import.yes }}</button>
+            <button type="button" class="btn secondary" :disabled="busy" data-test="cancel" @click="emit('cancel')">{{ t.equipment.import.no }}</button>
+          </div>
+        </template>
+        <template v-else>
+          <p class="question" data-test="nothing">{{ t.equipment.import.nothing }} {{ t.equipment.import.fixFile }}</p>
+          <div class="btn-row">
+            <button type="button" class="btn" data-test="another" @click="emit('another')">{{ t.equipment.import.another }}</button>
+          </div>
+        </template>
+        <p class="muted manual">
+          {{ t.equipment.import.manualPrefix }}
+          <RouterLink to="/panel/equipment/new" data-test="manual">{{ t.equipment.import.manual }}</RouterLink>
+        </p>
+      </div>
     </section>
   </section>
 </template>

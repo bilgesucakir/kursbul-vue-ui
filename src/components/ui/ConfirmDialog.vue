@@ -16,8 +16,10 @@ const props = withDefaults(
     busy?: boolean
     /** Undoable actions (unlinking a login) leave out the "cannot be undone" line. */
     undoable?: boolean
+    /** 'danger' (default): a filled red confirm button. 'primary': the confirm is the page's one filled blue button (a password asked, not a deletion). */
+    tone?: 'danger' | 'primary'
   }>(),
-  { confirmLabel: undefined, busy: false, undoable: false },
+  { confirmLabel: undefined, busy: false, undoable: false, tone: 'danger' },
 )
 const emit = defineEmits<{ confirm: []; cancel: [] }>()
 
@@ -65,7 +67,7 @@ function onClick(e: MouseEvent): void {
     <slot />
     <p v-if="!undoable" class="confirm-warning">{{ t.dialog.irreversible }}</p>
     <div class="btn-row confirm-actions">
-      <button type="button" class="btn danger strong" :disabled="busy" @click="emit('confirm')">
+      <button type="button" :class="tone === 'primary' ? 'btn' : 'btn danger strong'" :disabled="busy" data-test="confirm" @click="emit('confirm')">
         {{ confirmLabel ?? t.dialog.delete }}
       </button>
       <button type="button" class="btn quiet" autofocus :disabled="busy" @click="emit('cancel')">

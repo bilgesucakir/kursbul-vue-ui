@@ -209,7 +209,7 @@ function cancelled(): void {
 
   <section class="part">
     <h2>{{ t.design.skeleton }}</h2>
-    <SkeletonRows :rows="3" photo />
+    <SkeletonRows :rows="3" />
   </section>
 
   <section class="part">

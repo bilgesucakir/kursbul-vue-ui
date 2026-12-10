@@ -22,6 +22,9 @@ h1, h2, h3, h4 { line-height: var(--lh-heading); font-weight: var(--fw-strong); 
 h1 { font-size: var(--fs-title); font-weight: var(--fw-title); letter-spacing: var(--tracking-title); }
 h2 { font-size: var(--fs-section); }
 h3 { font-size: var(--fs-item); }
+/* A section title sits above its coloured box, never inside it (DESIGN.md 5): the title, then a .surface (or a box of the page's own).
+   !important because pages once set their own title margins; one rule keeps the gap the same everywhere. */
+:is(h2, h3):has(+ .surface) { margin: 0 0 var(--s2) !important; }
 button, input, select, textarea { font: inherit; color: inherit; }
 
 a { color: var(--primary); text-decoration: none; }
@@ -40,6 +43,9 @@ a:hover { color: var(--primary-hover); text-decoration: underline; text-underlin
   border-radius: var(--radius-card);
   padding: var(--s5);
 }
+/* The padding is the only space inside a panel: no extra margin above the first or below the last element (wins over page styles). */
+.card > :first-child, .surface > :first-child, .box > :first-child { margin-top: 0 !important; }
+.card > :last-child, .surface > :last-child, .box > :last-child { margin-bottom: 0 !important; }
 .card { max-width: var(--w-form); margin: 0 auto; }
 .card h1 { margin: 0 0 var(--s4); font-size: var(--fs-section); }
 .card p { margin: 0 0 var(--s4); }
@@ -52,31 +58,39 @@ main p { max-width: var(--w-text); }
 .field { display: block; margin-bottom: var(--s4); }
 .field > span { display: block; font-weight: var(--fw-label); margin-bottom: var(--s1); }
 .field .hint { font-weight: 400; color: var(--muted); font-size: var(--fs-small); margin: var(--s1) 0 0; }
-.field .hint.field-error { color: var(--error); font-weight: var(--fw-label); }
+/* A validation error: a little air above, small type */
+.field .hint.field-error { color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); margin-top: var(--s2); }
 
 input[type='text'], input[type='email'], input[type='password'], input[type='date'],
 input[type='tel'], input[type='number'], input[type='search'], input[type='time'], input[type='url'], select, textarea {
   min-height: var(--target);
-  padding: 10px 14px;
+  padding: var(--pad-field);
   font: inherit;
-  font-size: max(16px, 1rem); /* below 16px, iPhones zoom in on focus */
+  font-size: 1rem;
   border: 1px solid transparent;
   border-radius: var(--radius);
   background-color: var(--field);
   color: var(--ink);
   transition: background-color 0.12s, border-color 0.12s;
 }
+/* On touch screens a field is at least 16px, or iPhones zoom in on focus */
+@media (pointer: coarse) {
+  input[type='text'], input[type='email'], input[type='password'], input[type='date'],
+  input[type='tel'], input[type='number'], input[type='search'], input[type='time'], input[type='url'], select, textarea { font-size: max(16px, 1rem); }
+}
 input::placeholder, textarea::placeholder { color: var(--faint); }
 input:hover:not(:focus):not([type='checkbox']):not([type='radio']), select:hover:not(:focus), textarea:hover:not(:focus) { background-color: var(--field-hover); }
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--focus); }
+/* A field that cannot be used now (the other of a pair is filled): greyed, no hand, no text cursor */
+input:disabled, select:disabled, textarea:disabled { opacity: 0.5; cursor: default; pointer-events: none; }
 [aria-invalid='true'], [aria-invalid='true']:focus { border-color: var(--error); }
 select {
   appearance: none;
-  padding-right: 38px;
+  padding-right: 34px;
   cursor: pointer;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238b919b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 14px center;
+  background-position: right 12px center;
 }
 /* A field is as wide as what it holds (DESIGN.md 4), never wider than its column. Screens narrow it further with the --w-field-* sizes. */
 .field > input, .field > select, .field > textarea, .field input:not([type='checkbox']):not([type='radio']),
@@ -111,7 +125,10 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--primary); widt
 /* Two short fields side by side (from – to, min – max) */
 .pair { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
 .pair > .dash { color: var(--faint); }
-.field-row { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s4); align-items: flex-end; }
+/* Fields line up at the top, so an error under one field never moves its neighbour (Ad / Soyad). A row that ends in a button
+   (a filter bar) lines the button up with the bottom of the fields instead. */
+.field-row { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s4); align-items: flex-start; }
+.field-row:has(> .btn, > button) { align-items: flex-end; }
 /* doubled class: beats FormField's own scoped margin, so a button at the end of the row lines up with the fields */
 .field-row > .field.field, .field-row > .form-field.form-field { margin-bottom: 0; }
 
@@ -128,7 +145,7 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--primary); widt
   justify-content: center;
   gap: var(--s2);
   min-height: var(--target);
-  padding: var(--s2) 18px;
+  padding: var(--s2) 16px;
   font: inherit;
   font-weight: 650;
   border: 0;
@@ -162,14 +179,14 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--primary); widt
 .btn.block + .btn.block { margin-top: var(--s3); }
 .btn.quiet { background: transparent; color: var(--primary-text); padding-inline: var(--s2); }
 .btn.quiet:hover:not(:disabled) { background: var(--primary-soft); color: var(--primary-text); }
-.btn.small { min-height: 36px; padding: var(--s1) var(--s3); font-size: var(--fs-small); }
+.btn.small { min-height: var(--chip-h); padding: var(--s1) var(--s3); font-size: var(--fs-small); }
 .btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
 
 /* Chips: multi-select filters and choices (aria-pressed on a button, or a checkbox inside a label) */
 .chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .chip {
   display: inline-flex; align-items: center; gap: 6px;
-  min-height: var(--chip-h); padding: 6px 14px; max-width: 100%;
+  min-height: var(--chip-h); padding: 5px 12px; max-width: 100%;
   border: 0; border-radius: var(--radius-pill);
   background: var(--field); color: var(--muted);
   font-weight: 550; cursor: pointer; text-align: left;
@@ -180,9 +197,9 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--primary); widt
 .chip:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* Segmented control (Liste / Harita, period switch) */
-.seg { display: inline-flex; gap: 2px; padding: var(--s1); background: var(--sunk); border-radius: 10px; }
+.seg { display: inline-flex; gap: 2px; padding: var(--s1); background: var(--sunk); border-radius: 9px; }
 .seg button, .seg a {
-  border: 0; background: none; min-height: 34px; padding: 0 14px; border-radius: 7px;
+  border: 0; background: none; min-height: calc(var(--chip-h) - 2px); padding: 0 12px; border-radius: 6px;
   color: var(--muted); font-weight: var(--fw-label); cursor: pointer; display: inline-flex; align-items: center;
 }
 .seg [aria-pressed='true'], .seg [aria-current] { background: var(--surface); color: var(--ink); }
@@ -212,8 +229,17 @@ table.rows tbody td:first-child, table.data tbody td:first-child { border-radius
 table.rows tbody td:last-child, table.data tbody td:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
 .table-frame { background: var(--surface); border-radius: var(--radius-card); padding: 6px; overflow-x: auto; }
 
-/* Messages: a soft tinted block, no outline */
+/* Messages: a soft tinted block, no outline. A page message (PageMessage) has a close button on the right. */
 .alert { padding: var(--s3) var(--s4); border-radius: var(--radius-card); margin-bottom: var(--s4); }
+.alert.closable { display: flex; align-items: flex-start; gap: var(--s3); animation: alert-in 0.15s ease-out; }
+.alert.closable > .alert-text { flex: 1; min-width: 0; }
+.alert-close {
+  flex: none; display: inline-grid; place-items: center; width: var(--chip-h); height: var(--chip-h);
+  margin: calc(var(--s2) * -1) calc(var(--s3) * -1) calc(var(--s2) * -1) 0;
+  border: 0; border-radius: var(--radius); background: transparent; color: inherit; cursor: pointer; opacity: 0.8;
+}
+.alert-close:hover { opacity: 1; background: var(--neutral-soft); }
+@keyframes alert-in { from { opacity: 0; } to { opacity: 1; } }
 .alert.error { color: var(--error); background: var(--error-soft); }
 .alert.ok, .alert.success { color: var(--success); background: var(--success-soft); }
 .alert.info { background: var(--primary-soft); }
@@ -247,4 +273,12 @@ main:focus { outline: none; }
 }
 .container { max-width: var(--w-site); margin: 0 auto; padding-inline: var(--s5); }
 
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Maps: one light OpenFreeMap style; in dark mode the map picture is turned dark here (see src/components/map/mapStyle.ts).
+   Only the canvas is filtered: pins, popups, zoom buttons and the attribution stay in their own colours. */
+@media (prefers-color-scheme: dark) {
+  .maplibregl-canvas {
+    filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9);
+  }
+}

@@ -1,13 +1,15 @@
 <script setup lang="ts">
 /**
  * Yoklama tab of one course (docs/tabs/panel-attendance.md, API doc 32): the yoklamas, newest first, paged, with an optional date
- * range (?from=&to=&page= in the address), "Yoklama al" and Excel'e aktar. Reads and the export work on every plan; "Yoklama al"
+ * range and an optional student (?from=&to=&student=&page= in the address), "Yoklama al" and Excel'e aktar. With a student only the
+ * yoklamas that hold a mark of that student are listed, each says whether he or she came, and a summary of that student's marks shows. Reads and the export work on every plan; "Yoklama al"
  * needs the plan feature ATTENDANCE.
  */
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { attendanceApi } from '@/api/attendance'
-import type { AttendanceSummary } from '@/api/types'
+import { studentApi } from '@/api/students'
+import type { AttendanceCounts, AttendanceSummary, StudentSummary } from '@/api/types'
 import AttendanceExport from '@/components/panel/attendance/AttendanceExport.vue'
 import AttendancePlanNotice from '@/components/panel/attendance/AttendancePlanNotice.vue'
 import NoticeBar from '@/components/panel/NoticeBar.vue'
@@ -53,7 +55,12 @@ const one = (v: unknown): string => {
 }
 const from = computed(() => one(route.query.from))
 const to = computed(() => one(route.query.to))
-const filtered = computed(() => from.value !== '' || to.value !== '')
+/** The id of the student filter; anything that is not a plain id is dropped. */
+const student = computed(() => {
+  const s = Array.isArray(route.query.student) ? route.query.student[0] : route.query.student
+  return typeof s === 'string' && /^[0-9a-fA-F-]{8,40}$/.test(s) ? s : ''
+})
+const filtered = computed(() => from.value !== '' || to.value !== '' || student.value !== '')
 
 const items = ref<AttendanceSummary[]>([])
 const totalPages = ref(0)
@@ -69,37 +76,73 @@ async function load(): Promise<void> {
   const mine = ++token
   state.value = 'loading'
   try {
-    const res = await attendanceApi.list(id, cid, { from: from.value, to: to.value, page: page.value - 1, size: PAGE_SIZE })
+    const res = await attendanceApi.list(id, cid, { studentId: student.value || undefined, from: from.value, to: to.value, page: page.value - 1, size: PAGE_SIZE })
     if (mine !== token) return
     items.value = res.items
     totalPages.value = res.totalPages
     state.value = 'ready'
+    void loadSummary(id, cid, mine)
   } catch (e) {
     if (mine !== token) return
     loadError.value = errorMessage(e)
     state.value = 'error'
   }
 }
-onMounted(load)
-watch([() => route.fullPath, pid, courseId], load)
+/** The summary of the chosen student (marks over the whole range, not only this page); a failure just leaves it out. */
+const summary = ref<AttendanceCounts | null>(null)
+async function loadSummary(id: string, cid: string, mine: number): Promise<void> {
+  if (!student.value) {
+    summary.value = null
+    return
+  }
+  try {
+    const res = await attendanceApi.summary(id, cid, { studentId: student.value, from: from.value, to: to.value })
+    if (mine === token) summary.value = res
+  } catch {
+    if (mine === token) summary.value = null
+  }
+}
 
-// ---- the date range: applied with the Süz button or Enter, kept in the address ----
+/** The students of the course for the filter (students with an open enrolment; at most 100). A failure leaves the filter out. */
+const students = ref<StudentSummary[]>([])
+async function loadStudents(): Promise<void> {
+  const id = pid.value
+  const cid = courseId.value
+  if (!id || !cid) return
+  try {
+    students.value = (await studentApi.list(id, { courseId: cid, sort: 'NAME_ASC', size: 100 })).items
+  } catch {
+    students.value = []
+  }
+}
+
+onMounted(() => {
+  void load()
+  void loadStudents()
+})
+watch([() => route.fullPath, pid, courseId], load)
+watch([pid, courseId], () => void loadStudents())
+
+// ---- the date range: applied with the Filtrele button or Enter, kept in the address ----
 
 const draft = ref({ from: '', to: '' })
+const draftStudent = ref('')
 const rangeError = ref('')
 watch(
-  [from, to],
-  ([f, tt]) => {
+  [from, to, student],
+  ([f, tt, s]) => {
     draft.value = { from: f, to: tt }
+    draftStudent.value = s
     rangeError.value = ''
   },
   { immediate: true },
 )
 
-function go(f: string, tt: string): void {
+function go(f: string, tt: string, s = ''): void {
   const query: Record<string, string> = {}
   if (f) query.from = f
   if (tt) query.to = tt
+  if (s) query.student = s
   void router.push({ path: base.value, query })
 }
 function apply(): void {
@@ -108,7 +151,7 @@ function apply(): void {
     return
   }
   rangeError.value = ''
-  go(draft.value.from, draft.value.to)
+  go(draft.value.from, draft.value.to, draftStudent.value)
 }
 
 // ---- the Excel part ----
@@ -149,6 +192,13 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
       <FormField :label="t.attendance.list.range" :error="rangeError" v-slot="f">
         <DateRangeField v-model="draft" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" />
       </FormField>
+      <FormField v-if="students.length || student" :label="t.attendance.list.student" optional width="short" v-slot="f">
+        <select :id="f.id" v-model="draftStudent" data-test="student">
+          <option value="">{{ t.attendance.list.allStudents }}</option>
+          <option v-for="s in students" :key="s.id" :value="s.id">{{ s.firstName }} {{ s.lastName }}</option>
+          <option v-if="student && !students.some((s) => s.id === student)" :value="student">{{ t.attendance.list.chosenStudent }}</option>
+        </select>
+      </FormField>
       <div class="btn-row range-actions">
         <button type="submit" class="btn secondary">{{ t.attendance.list.filter }}</button>
         <button v-if="filtered" type="button" class="btn quiet" @click="go('', '')">{{ t.attendance.list.clear }}</button>
@@ -164,9 +214,15 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
       <button type="button" class="btn secondary" @click="go('', '')">{{ t.attendance.list.clear }}</button>
     </EmptyState>
     <template v-else>
+      <dl v-if="student && summary" class="summary" data-test="student-summary" :aria-label="t.attendance.list.studentSummary">
+        <div><dt>{{ t.students.attendance.sessions }}</dt><dd>{{ summary.sessionCount }}</dd></div>
+        <div><dt>{{ t.students.attendance.present }}</dt><dd>{{ summary.presentCount }}</dd></div>
+        <div><dt>{{ t.students.attendance.absent }}</dt><dd>{{ summary.absentCount }}</dd></div>
+      </dl>
       <ul class="sessions" :aria-label="t.attendance.list.label">
         <li v-for="s in items" :key="s.id" :data-test="`session-${s.id}`">
           <RouterLink :to="`${base}/${encodeURIComponent(s.id)}`" class="when">{{ when(s) }}</RouterLink>
+          <span v-if="student && s.studentPresent !== null && s.studentPresent !== undefined" :class="['pill', s.studentPresent ? 'ok' : 'warn']" data-test="student-mark"><span class="dot" aria-hidden="true" />{{ s.studentPresent ? t.students.attendance.came : t.students.attendance.missed }}</span>
           <p class="counts">
             <span>{{ t.attendance.list.present(s.presentCount) }}</span>
             <span>{{ t.attendance.list.absent(s.absentCount) }}</span>
@@ -188,6 +244,10 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
 .range { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s3) var(--s4); margin-bottom: var(--s4); }
 .range :deep(.form-field) { margin-bottom: 0; }
 .range-actions { min-height: var(--target); }
+.summary { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); margin: 0 0 var(--s3); }
+.summary div { display: flex; align-items: baseline; gap: var(--s2); }
+.summary dt { color: var(--muted); }
+.summary dd { margin: 0; font-weight: var(--fw-label); font-variant-numeric: tabular-nums; }
 .sessions { list-style: none; margin: 0 0 var(--s4); padding: var(--s2); display: grid; gap: var(--s1); background: var(--surface); border-radius: var(--radius-card); }
 .sessions li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s5); padding: var(--s3) var(--s4); border-radius: var(--radius); }
 .sessions li:hover { background: var(--sunk); }

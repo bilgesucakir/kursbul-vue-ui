@@ -6,6 +6,7 @@
 import { api } from './client'
 import { downloadFile } from './download'
 import type {
+  AttendanceCounts,
   AttendanceCreateRequest,
   AttendanceSession,
   AttendanceSummary,
@@ -20,6 +21,8 @@ const base = (providerId: string, courseId: string) =>
 const one = (providerId: string, courseId: string, sessionId: string) => `${base(providerId, courseId)}/${enc(sessionId)}`
 
 export interface AttendanceListParams {
+  /** Only the yoklamas that hold a mark of this student (`studentPresent` says whether he or she came). */
+  studentId?: string
   /** A day, "yyyy-MM-dd" (Turkish day, both ends included). */
   from?: string
   to?: string
@@ -31,6 +34,7 @@ export interface AttendanceListParams {
 /** The query string of a list request. Empty filters are left out. */
 export function attendanceListQuery(params: AttendanceListParams): string {
   const q = new URLSearchParams()
+  if (params.studentId) q.set('studentId', params.studentId)
   if (params.from) q.set('from', params.from)
   if (params.to) q.set('to', params.to)
   q.set('page', String(params.page ?? 0))
@@ -53,7 +57,45 @@ export function attendanceExportPath(providerId: string, courseId: string, param
   return `${base(providerId, courseId)}/export?${q.toString()}`
 }
 
+export interface AttendanceSummaryParams {
+  studentId?: string
+  from?: string
+  to?: string
+}
+
+/** The query of a course summary. Empty filters are left out. */
+export function attendanceSummaryQuery(params: AttendanceSummaryParams): string {
+  const q = new URLSearchParams()
+  if (params.studentId) q.set('studentId', params.studentId)
+  if (params.from) q.set('from', params.from)
+  if (params.to) q.set('to', params.to)
+  return q.toString()
+}
+
+export interface AttendanceExportAllParams extends AttendanceExportParams {
+  /** Narrows the file to one course. */
+  courseId?: string
+}
+
+/** The export address for every course of the kurum (or one, with `courseId`). The KVKK flag is always sent as true, after the box was ticked. */
+export function attendanceExportAllPath(providerId: string, params: AttendanceExportAllParams): string {
+  const q = new URLSearchParams()
+  q.set('from', params.from)
+  if (params.to) q.set('to', params.to)
+  if (params.courseId) q.set('courseId', params.courseId)
+  q.set('acknowledgeKvkk', 'true')
+  return `/api/v1/providers/${enc(providerId)}/attendance/export?${q.toString()}`
+}
+
 export const attendanceApi = {
+  /** Counts of the course (marks of all students), or of one student with `studentId`; a day range is optional. */
+  summary: (providerId: string, courseId: string, params: AttendanceSummaryParams = {}) => {
+    const q = attendanceSummaryQuery(params)
+    return api<AttendanceCounts>(`${base(providerId, courseId)}/summary${q ? `?${q}` : ''}`)
+  },
+  /** The same Excel file for every course of the kurum. Same errors as the course export. */
+  exportAll: (providerId: string, params: AttendanceExportAllParams) =>
+    downloadFile(attendanceExportAllPath(providerId, params), 'kursbul-yoklama.xlsx'),
   /** The students with an enrolment open on the Turkish day of `at` (an ISO instant; without it: now). */
   roster: (providerId: string, courseId: string, at?: string) =>
     api<Roster>(`${base(providerId, courseId)}/roster${at ? `?${new URLSearchParams({ at }).toString()}` : ''}`),

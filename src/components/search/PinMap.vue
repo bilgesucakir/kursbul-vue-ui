@@ -1,23 +1,23 @@
 <script setup lang="ts">
 /**
- * The map of the course search (docs/tabs/course-search.md section 2): MapLibre with our own OpenStreetMap basemap, one button per pin.
+ * The map of the course search (docs/tabs/course-search.md section 2): MapLibre with the OpenFreeMap basemap (mapStyle.ts), one button per pin.
  *  - Each pin is a real <button> (reachable and openable with the keyboard) and opens a small box next to it.
  *  - The box is built from DOM nodes with textContent, never from HTML: names and kurum names are written by users.
  *  - The map reports the visible area (debounced) so the parent can ask the API for it.
- * The map code is loaded on demand (loadMap.ts). If it cannot start (no basemap file, no WebGL, no network) the parent is told
+ * The map code is loaded on demand (loadMap.ts). If it cannot start (no WebGL, no network, the style cannot load) the parent is told
  * with `failed`, and shows the list instead.
  */
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import type { Map as MlMap, Marker, Popup } from 'maplibre-gl'
-import { buildStyle, readMapColors } from '@/components/map/basemapStyle'
 import { loadMapLibre } from '@/components/map/loadMap'
+import { mapStyleUrl } from '@/components/map/mapStyle'
 import { formatLira } from '@/format'
 import { t } from '@/i18n'
 import type { MapPin } from '@/api/types'
 import type { Bounds, MapView } from '@/search/mapArea'
 
-const props = defineProps<{ tilesUrl: string; view: MapView; pins: MapPin[] }>()
+const props = defineProps<{ view: MapView; pins: MapPin[] }>()
 const emit = defineEmits<{ bounds: [bounds: Bounds]; failed: [] }>()
 
 const router = useRouter()
@@ -129,13 +129,19 @@ async function start(): Promise<void> {
     if (gone || !container.value) return
     map = new ml.Map({
       container: container.value,
-      style: buildStyle(props.tilesUrl, readMapColors()),
+      style: mapStyleUrl(),
       center: [props.view.lng, props.view.lat],
       zoom: props.view.zoom,
-      attributionControl: false, // our own always-visible line below the map
       locale: { 'NavigationControl.ZoomIn': t.search.zoomIn, 'NavigationControl.ZoomOut': t.search.zoomOut },
     })
     map.addControl(new ml.NavigationControl({ showCompass: false }), 'top-right')
+    let styled = false
+    map.on('styledata', () => {
+      styled = true
+    })
+    map.on('error', () => {
+      if (!styled) emit('failed') // the style itself could not be loaded; a lost tile later is not a failure
+    })
     map.on('moveend', () => {
       window.clearTimeout(moveTimer)
       moveTimer = window.setTimeout(emitBounds, MOVE_DEBOUNCE_MS)

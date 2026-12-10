@@ -65,7 +65,7 @@ const date = ref('')
 const time = ref('')
 const rows = ref<AttendanceRow[]>([])
 const errors = ref<AttendanceErrors>({})
-/** The yoklama that already holds the chosen time (409 ATTENDANCE_ALREADY_EXISTS), when it can be found in the list. */
+/** The yoklama that already holds the chosen time (`details.existing` of 409 ATTENDANCE_ALREADY_EXISTS), when the API names it. */
 const existingId = ref<string | null>(null)
 const rosterBusy = ref(false)
 const rosterError = ref<string | null>(null)
@@ -204,19 +204,12 @@ function setNote(studentId: string, text: string): void {
 
 // ---- save ----
 
-/** Looks for the yoklama that already has this second, to link to it. Quiet when it cannot be found. */
-async function findExisting(heldAt: string): Promise<void> {
-  const id = pid.value
-  const cid = courseId.value
-  if (!id || !cid) return
-  try {
-    const res = await attendanceApi.list(id, cid, { from: date.value, to: date.value, size: 100 })
-    const at = new Date(heldAt).getTime()
-    const hit = res.items.find((s) => new Date(s.heldAt).getTime() === at && s.id !== sessionId.value)
-    existingId.value = hit?.id ?? null
-  } catch {
-    existingId.value = null
-  }
+/** The id of the yoklama that holds the time, from the error's `details.existing` (only in a rare race the API names none). */
+function existingFrom(e: unknown): string | null {
+  if (!(e instanceof ApiError)) return null
+  const hit = e.details?.existing
+  const id = hit && typeof hit === 'object' ? (hit as { id?: unknown }).id : null
+  return typeof id === 'string' && id !== sessionId.value ? id : null
 }
 
 async function save(): Promise<void> {
@@ -252,7 +245,7 @@ async function save(): Promise<void> {
       await focusTitle()
     } else if (isTimeErrorCode(code)) {
       errors.value = { time: errorMessage(e) }
-      if (code === 'ATTENDANCE_ALREADY_EXISTS') await findExisting(heldAt)
+      if (code === 'ATTENDANCE_ALREADY_EXISTS') existingId.value = existingFrom(e)
       show('error', t.validation.fixFields)
       await focusFirstError(document.getElementById('main'))
     } else {

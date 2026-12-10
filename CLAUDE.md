@@ -15,11 +15,11 @@ API docs to read before touching anything that calls the API (in the API repo):
 
 **Design: read [DESIGN.md](DESIGN.md) before building a screen**; values only from `src/styles/tokens.css`.
 
-Our own docs: [docs/auth.md](docs/auth.md), [docs/STATUS.md](docs/STATUS.md), [docs/deploy-cloudflare.md](docs/deploy-cloudflare.md) (hosting; the CSP lives in `public/_headers`).
+Our own docs: [docs/auth.md](docs/auth.md), [docs/STATUS.md](docs/STATUS.md), [docs/deploy-cloudflare.md](docs/deploy-cloudflare.md) (hosting; the CSP lives in `public/_headers`), [docs/admin-panel.md](docs/admin-panel.md), [docs/manual-tests.md](docs/manual-tests.md), [docs/sides/](docs/sides/) (the user side and the provider side) and [docs/tabs/](docs/tabs/) (one page per tab).
 
 ## Stack
 
-Vue 3.5 (Composition API, `<script setup lang="ts">`), TypeScript strict, Vite, vue-router. **No UI kit, no axios, no pinia.** Plain CSS in `src/styles/`.
+Vue 3.5 (Composition API, `<script setup lang="ts">`), TypeScript strict, Vite, vue-router. **No UI kit, no axios, no pinia.** Plain CSS in `src/styles/`. Map: MapLibre GL with the public OpenFreeMap basemap.
 
 ## Rules
 
@@ -36,7 +36,7 @@ Adapted from the API repo's CLAUDE.md and the owner's [everything-mds](https://g
 - **No `v-html`** (and no `innerHTML`) with anything that is not a constant we wrote. Vue's `{{ }}` escaping is the XSS defence; keep it.
 - **No tokens in URLs, logs, error messages or `console.*`.** Never put them in query strings or route params. Never log request bodies.
 - Access token in memory only; refresh token in `sessionStorage` only (see [docs/auth.md](docs/auth.md)). Don't add other places that store tokens or personal data. The only `localStorage` key is `kursbul.lang` (the language choice; the cookie policy lists it); no cookies written by JS.
-- A strict Content-Security-Policy is required in production (suggestion in docs/auth.md). Don't add inline scripts, `eval` or new third-party script origins without asking.
+- A strict Content-Security-Policy is required in production (the policy is in `public/_headers`; see docs/deploy-cloudflare.md). Don't add inline scripts, `eval` or new third-party script origins without asking.
 - Anything with a `VITE_` prefix is public in the bundle. Never put secrets there.
 - Don't trust the client for access control: the API decides. Router guards are only UX.
 - Show our own Turkish texts keyed by API error `code`; don't render server messages or user input as markup.
@@ -64,21 +64,37 @@ Adapted from the API repo's CLAUDE.md and the owner's [everything-mds](https://g
 
 ```
 src/
-  api/        fetch wrapper (client.ts), endpoint functions (auth.ts), types (types.ts)
-  account/    what the account pages share (context.ts: account + the message at the top) and the file-saving helper (download.ts)
-  auth/       session store (session.ts), social sign-in helpers, pending social sign-up, script loader
-  components/ small reusable components (social buttons, form parts, language switch); components/account/ holds the parts of the account sections
-  components/ui/ shared building blocks (FormField, PageMessage, StatusText, ConfirmDialog, EmptyState, ErrorState, TabNav, PagerNav, NavLink, SkeletonRows, AppIcon); see DESIGN.md section 8
-  layouts/    the four frames: PublicLayout, PanelLayout, AuthLayout, AdminLayout (chosen by route meta `layout`)
-  panel/      current provider store for the provider panel
-  admin/      helpers of the admin panel (notes, error words, activity-log text); api/admin.ts has every admin route, components/admin/ the admin parts, views/admin/ the tabs (docs/admin-panel.md)
-  legal/      addresses of the legal texts for the footer
-  composables/ small shared functions (usePage)
-  views/      one file per screen (route); views/account/ is the account area (/account, /account/security, /account/logins, /account/data)
-  router/     routes + guards
+  api/        fetch wrapper (client.ts), one file per resource (auth.ts, accounts, providers, courses, applications, ...), types (types.ts)
+  account/    what the account pages share (context.ts: account + the message at the top), branch interests, the file-saving helper (download.ts)
+  admin/      helpers of the admin panel (notes, error words, activity-log text); api/admin.ts has every admin route (docs/admin-panel.md)
+  applications/ the apply form's checks and the words for an application's status
+  auth/       session store (session.ts), social sign-in helpers, pending social sign-up, two-factor challenge, return path, script loader
+  chat/       the logic of Mesajlar: list and thread state, polling, error words
+  components/ small reusable components (social buttons, form parts, language switch, site header)
+    account/    parts of the account pages
+    admin/      parts of the admin panel (DataTable, NoteField, AdminActionDialog, records/ edit forms)
+    applications/ parts of an application page
+    chat/       conversation list, thread, composer, report dialog
+    entry/      "Mesaj gönder" and "Şikayet et" entries on public pages
+    map/        the map picker, venue map, MapLibre loader and OpenFreeMap style addresses
+    panel/      parts of the provider panel (PageHeader, FilterBar, forms; attendance/, course/, dues/, equipment/, space/, student/)
+    search/     course search: filter panel, course row, map, price text
+    stats/      the bar charts and lists of İstatistikler
+    ui/         shared building blocks (FormField, PageMessage, StatusText, ConfirmDialog, EmptyState, ErrorState, TabNav, PagerNav, NavLink, SkeletonRows, AppIcon, BackLink, DateField, DateRangeField, TimeField, CalendarMonth, usePopover); see DESIGN.md section 8
+  composables/ small shared functions (page title, paging, notices, unread notifications, cooldown)
   i18n/       Turkish strings (tr.ts), English (en.ts, same shape, typed), active language and error-code mapping (index.ts)
-  styles/     plain CSS
+  join/       the logic of "Davet kodu ile katıl"
+  layouts/    the four frames: PublicLayout, PanelLayout, AuthLayout, AdminLayout (chosen by route meta `layout`)
+  legal/      the legal texts (texts/tr, texts/en), their addresses and a small safe markdown renderer
+  panel/      the provider panel's state and logic: current provider, permissions, form checks and error words per page
+  router/     routes + guards
+  search/     search filters and their place in the address, saved courses, map area
+  space/      shared display helpers of the course space and notifications
+  stats/      period, series and funnel helpers of İstatistikler
+  styles/     tokens.css (the values), main.css (the shared parts); plain CSS
+  views/      one file per screen (route); views/account/ is the account area (/account, /account/notifications, /account/interests, /account/blocked, /account/security, /account/logins, /account/data), views/panel/ the provider panel, views/admin/ the admin tabs, plus applications/, messages/, myCourses/, notifications/, search/
   constants.ts  legal text versions, password rule, cooldowns
+  format.ts, validation.ts  date and number formats; form checks that mirror the API
 ```
 
 ## Naming
@@ -86,7 +102,7 @@ src/
 - **English route paths and code; Turkish only in UI text (src/i18n).**
 - Views end in `View.vue`; components are PascalCase; composables `useX`.
 - **Roles in a kurum** (decided 2026-12-07): OWNER is shown as "Kurum yöneticisi" (EN "Provider manager"), STAFF as "Kurum çalışanı" (EN "Provider staff"); the sign-up account type PROVIDER_MANAGER is "Kurum hesabı" (EN "Provider account"). API values stay OWNER / STAFF / PROVIDER_MANAGER. The labels live in `t.provider.roles` and `t.common.typeProvider`; never write them in a template.
-- UI strings live in `src/i18n/tr.ts` and `en.ts` (same keys), not inline in templates. Turkish sentences address the user as **siz**; buttons stay short commands ("Giriş yap"). Route meta: `public`, `layout`, `providerOnly`, `adminOnly`, `guestOnly`.
+- UI strings live in `src/i18n/tr.ts` and `en.ts` (same keys), not inline in templates. Turkish sentences address the user as **siz**, buttons stay short commands (see [DESIGN.md](DESIGN.md) section 6). Route meta: `public`, `layout`, `providerOnly`, `adminOnly`, `userOnly`, `guestOnly`, `allowUnverified`.
 
 ## Run
 

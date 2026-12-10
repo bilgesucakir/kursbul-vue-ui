@@ -96,57 +96,59 @@ async function removeStop(stop: TransitStop): Promise<void> {
 </script>
 
 <template>
-  <section class="transit surface" aria-labelledby="transit-title">
+  <section class="transit" aria-labelledby="transit-title">
     <h3 id="transit-title">{{ L.transit }}</h3>
-    <p class="muted">{{ L.transitIntro }}</p>
+    <div class="surface">
+      <p class="muted">{{ L.transitIntro }}</p>
 
-    <h4 class="sub">{{ L.transitSaved }}</h4>
-    <p v-if="!stops.length" class="muted">{{ L.transitNone }}</p>
-    <ul v-else class="rows">
-      <li v-for="s in stops" :key="s.id" class="row">
-        <span class="grow">
-          <strong>{{ s.stopName }}</strong>
-          <span class="muted line">{{ describe(s) }}</span>
-        </span>
-        <button type="button" class="btn quiet small" :disabled="busy !== null" :aria-label="L.transitRemove(s.stopName)" @click="removeStop(s)">
-          {{ t.provider.remove }}
-        </button>
-      </li>
-    </ul>
-
-    <p v-if="!canSuggest" class="muted">{{ L.transitNeedsSave }}</p>
-    <template v-else>
-      <button type="button" class="btn secondary small" :disabled="busy !== null" @click="suggest">
-        {{ busy === 'suggest' ? L.transitSuggesting : L.transitSuggest }}
-      </button>
-      <div v-if="suggestions" class="suggestions">
-        <template v-if="suggestions.length">
-          <h4 class="sub">{{ L.transitSuggestions(radius) }}</h4>
-          <ul class="rows">
-            <li v-for="s in suggestions" :key="s.osmRef" class="row">
-              <label class="check grow">
-                <input
-                  type="checkbox"
-                  :checked="s.alreadyAdded || ticked.has(s.osmRef)"
-                  :disabled="s.alreadyAdded || busy !== null"
-                  :aria-label="L.transitPick(s.name)"
-                  @change="toggle(s.osmRef, ($event.target as HTMLInputElement).checked)"
-                />
-                <span>
-                  <strong>{{ s.name }}</strong>
-                  <span class="muted line">{{ describe(s) }}<template v-if="s.alreadyAdded">, {{ L.transitAlready }}</template></span>
-                </span>
-              </label>
-            </li>
-          </ul>
-          <button type="button" class="btn small" :disabled="busy !== null || ticked.size === 0" @click="keep">
-            {{ busy === 'keep' ? L.transitKeeping : L.transitKeep }}
+      <h4 class="sub">{{ L.transitSaved }}</h4>
+      <p v-if="!stops.length" class="muted">{{ L.transitNone }}</p>
+      <ul v-else class="rows">
+        <li v-for="s in stops" :key="s.id" class="row">
+          <span class="grow">
+            <strong>{{ s.stopName }}</strong>
+            <span class="muted line">{{ describe(s) }}</span>
+          </span>
+          <button type="button" class="btn quiet small" :disabled="busy !== null" :aria-label="L.transitRemove(s.stopName)" @click="removeStop(s)">
+            {{ t.provider.remove }}
           </button>
-          <p class="muted">{{ t.provider.attribution }}</p>
-        </template>
-        <p v-else class="muted">{{ L.transitNoSuggestions }}</p>
-      </div>
-    </template>
+        </li>
+      </ul>
+
+      <p v-if="!canSuggest" class="muted">{{ L.transitNeedsSave }}</p>
+      <template v-else>
+        <button type="button" class="btn secondary small" :disabled="busy !== null" @click="suggest">
+          {{ busy === 'suggest' ? L.transitSuggesting : L.transitSuggest }}
+        </button>
+        <div v-if="suggestions" class="suggestions">
+          <template v-if="suggestions.length">
+            <h4 class="sub">{{ L.transitSuggestions(radius) }}</h4>
+            <ul class="rows">
+              <li v-for="s in suggestions" :key="s.osmRef" class="row">
+                <label class="check grow">
+                  <input
+                    type="checkbox"
+                    :checked="s.alreadyAdded || ticked.has(s.osmRef)"
+                    :disabled="s.alreadyAdded || busy !== null"
+                    :aria-label="L.transitPick(s.name)"
+                    @change="toggle(s.osmRef, ($event.target as HTMLInputElement).checked)"
+                  />
+                  <span>
+                    <strong>{{ s.name }}</strong>
+                    <span class="muted line">{{ describe(s) }}<template v-if="s.alreadyAdded">, {{ L.transitAlready }}</template></span>
+                  </span>
+                </label>
+              </li>
+            </ul>
+            <button type="button" class="btn small" :disabled="busy !== null || ticked.size === 0" @click="keep">
+              {{ busy === 'keep' ? L.transitKeeping : L.transitKeep }}
+            </button>
+            <p class="muted">{{ t.provider.attribution }}</p>
+          </template>
+          <p v-else class="muted">{{ L.transitNoSuggestions }}</p>
+        </div>
+      </template>
+    </div>
   </section>
 </template>
 

@@ -9,11 +9,12 @@ import { useRoute, useRouter } from 'vue-router'
 import { courseApi } from '@/api/courses'
 import { courseJoinApi } from '@/api/courseJoins'
 import { studentApi } from '@/api/students'
-import type { CourseSummary, StudentSummary } from '@/api/types'
+import type { CourseSummary, StudentCounts, StudentSummary } from '@/api/types'
 import FilterBar from '@/components/panel/FilterBar.vue'
 import type { FilterItem } from '@/components/panel/FilterBar.vue'
 import NoticeBar from '@/components/panel/NoticeBar.vue'
 import PageHeader from '@/components/panel/PageHeader.vue'
+import AttendanceExportAll from '@/components/panel/attendance/AttendanceExportAll.vue'
 import StudentPlanNotice from '@/components/panel/student/StudentPlanNotice.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
@@ -57,7 +58,13 @@ const state = ref<'loading' | 'ready' | 'error'>('loading')
 const loadError = ref<string | null>(null)
 const courses = ref<CourseSummary[]>([])
 const pendingJoins = ref(0)
+const exportOpen = ref(false)
+function onExportNotice(kind: 'success' | 'error', text: string): void {
+  show(kind, text)
+}
+const counts = ref<StudentCounts | null>(null)
 let token = 0
+let countsToken = 0
 
 async function load(): Promise<void> {
   const id = pid.value
@@ -77,6 +84,20 @@ async function load(): Promise<void> {
   }
 }
 
+/** The numbers of the status tabs: one request with the filters of the list except the status (so they follow the search). A failure leaves the numbers out. */
+async function loadCounts(): Promise<void> {
+  const id = pid.value
+  if (!id) return
+  const mine = ++countsToken
+  try {
+    const f = filters.value
+    const res = await studentApi.counts(id, { courseId: f.course || undefined, source: f.source ?? undefined, q: f.q || undefined })
+    if (mine === countsToken) counts.value = res
+  } catch {
+    if (mine === countsToken) counts.value = null
+  }
+}
+
 /** The course filter and the pending-joins note; both are extras, so a failure just leaves them out. */
 async function loadExtras(): Promise<void> {
   const id = pid.value
@@ -89,11 +110,18 @@ async function loadExtras(): Promise<void> {
 onMounted(() => {
   void load()
   void loadExtras()
+  void loadCounts()
 })
 watch(() => route.fullPath, load)
+// The tab numbers depend on the search, the course and the source only, not on the status, the sort or the page.
+watch(
+  () => [filters.value.q, filters.value.course, filters.value.source].join('|'),
+  () => void loadCounts(),
+)
 watch(pid, () => {
   void load()
   void loadExtras()
+  void loadCounts()
 })
 
 // ---- the search and filter form: applied with the Ara button or Enter, so a request is not sent for every key ----
@@ -123,9 +151,9 @@ function onSort(e: Event): void {
 
 const statusLink = (status: StudentFilters['status']) => ({ path: '/panel/students', query: studentFilterQuery({ ...filters.value, status, page: 1 }) })
 const statusItems = computed<FilterItem[]>(() => [
-  { to: statusLink(null), label: t.students.list.statuses.ALL!, count: null, current: filters.value.status === null },
-  { to: statusLink('ACTIVE'), label: t.students.list.statuses.ACTIVE!, count: null, current: filters.value.status === 'ACTIVE' },
-  { to: statusLink('PASSIVE'), label: t.students.list.statuses.PASSIVE!, count: null, current: filters.value.status === 'PASSIVE' },
+  { to: statusLink(null), label: t.students.list.statuses.ALL!, count: counts.value ? counts.value.total : null, current: filters.value.status === null },
+  { to: statusLink('ACTIVE'), label: t.students.list.statuses.ACTIVE!, count: counts.value ? counts.value.byStatus.ACTIVE : null, current: filters.value.status === 'ACTIVE' },
+  { to: statusLink('PASSIVE'), label: t.students.list.statuses.PASSIVE!, count: counts.value ? counts.value.byStatus.PASSIVE : null, current: filters.value.status === 'PASSIVE' },
 ])
 
 const courseNames = (s: StudentSummary): string => s.openCourses.map((c) => c.name).join(', ')
@@ -134,10 +162,16 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
 
 <template>
   <PageHeader :title="t.pages.panelStudents">
+    <button type="button" class="btn secondary" :aria-expanded="exportOpen" aria-controls="att-export-all" data-test="export-toggle" @click="exportOpen = !exportOpen">
+      {{ t.attendance.exportAll.open }}
+    </button>
     <RouterLink v-if="canAdd" to="/panel/students/new" class="btn">{{ t.students.add }}</RouterLink>
   </PageHeader>
 
   <NoticeBar :notice="notice" />
+  <div id="att-export-all">
+    <AttendanceExportAll v-if="exportOpen && pid" :provider-id="pid" :courses="courses" @notice="onExportNotice" />
+  </div>
   <StudentPlanNotice v-if="showPlanNotice" />
   <p v-if="pendingJoins > 0" class="alert info" role="note" data-test="pending-joins">{{ t.students.pendingJoins(pendingJoins) }}</p>
 

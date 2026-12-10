@@ -128,38 +128,40 @@ async function confirm(): Promise<void> {
   <EmptyState v-if="!isOwner" :title="t.provider.settings.ownerOnly" />
   <template v-else>
     <NoticeBar :notice="notice" />
-    <section aria-labelledby="delete-provider-title" class="danger-zone surface">
+    <section aria-labelledby="delete-provider-title" class="danger-zone">
       <h2 id="delete-provider-title">{{ t.provider.settings.title }}</h2>
-      <p>{{ t.provider.settings.text }}</p>
-      <ul class="goes">
-        <li v-for="g in goes" :key="g">{{ g }}</li>
-      </ul>
+      <div class="surface">
+        <p>{{ t.provider.settings.text }}</p>
+        <ul class="goes">
+          <li v-for="g in goes" :key="g">{{ g }}</li>
+        </ul>
 
-      <form v-if="hasPassword" novalidate @submit.prevent="openDialog">
-        <FormField :label="t.account.password.current" :hint="t.provider.settings.passwordHint" :error="fieldError" width="short" v-slot="f">
-          <input :id="f.id" v-model="password" type="password" autocomplete="current-password" maxlength="128" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-        </FormField>
-        <button class="btn danger" type="submit" :disabled="busy">{{ t.provider.settings.open }}</button>
-      </form>
-
-      <div v-else-if="hasPassword === false && !codeSent">
-        <p>{{ t.provider.settings.codeIntro }}</p>
-        <button class="btn secondary" type="button" :disabled="busy" @click="sendCode">{{ t.provider.settings.sendCode }}</button>
-      </div>
-
-      <form v-else-if="hasPassword === false" novalidate @submit.prevent="openDialog">
-        <FormField :label="t.common.code" :error="fieldError" width="short" v-slot="f">
-          <input :id="f.id" v-model="code" class="code-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-        </FormField>
-        <div class="btn-row">
+        <form v-if="hasPassword" novalidate @submit.prevent="openDialog">
+          <FormField :label="t.account.password.current" :hint="t.provider.settings.passwordHint" :error="fieldError" width="short" v-slot="f">
+            <input :id="f.id" v-model="password" type="password" autocomplete="current-password" maxlength="128" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+          </FormField>
           <button class="btn danger" type="submit" :disabled="busy">{{ t.provider.settings.open }}</button>
-          <button class="btn secondary" type="button" :disabled="busy || cooldown.seconds.value > 0" @click="sendCode">
-            {{ cooldown.seconds.value > 0 ? t.provider.settings.resendIn(cooldown.seconds.value) : t.provider.settings.resend }}
-          </button>
-        </div>
-      </form>
+        </form>
 
-      <p class="muted">{{ t.provider.settings.pauseNote }}</p>
+        <div v-else-if="hasPassword === false && !codeSent">
+          <p>{{ t.provider.settings.codeIntro }}</p>
+          <button class="btn secondary" type="button" :disabled="busy" @click="sendCode">{{ t.provider.settings.sendCode }}</button>
+        </div>
+
+        <form v-else-if="hasPassword === false" novalidate @submit.prevent="openDialog">
+          <FormField :label="t.common.code" :error="fieldError" width="short" v-slot="f">
+            <input :id="f.id" v-model="code" class="code-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+          </FormField>
+          <div class="btn-row">
+            <button class="btn danger" type="submit" :disabled="busy">{{ t.provider.settings.open }}</button>
+            <button class="btn secondary" type="button" :disabled="busy || cooldown.seconds.value > 0" @click="sendCode">
+              {{ cooldown.seconds.value > 0 ? t.provider.settings.resendIn(cooldown.seconds.value) : t.provider.settings.resend }}
+            </button>
+          </div>
+        </form>
+
+        <p class="muted">{{ t.provider.settings.pauseNote }}</p>
+      </div>
     </section>
 
     <ConfirmDialog

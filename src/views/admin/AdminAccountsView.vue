@@ -103,14 +103,16 @@ async function lookup(): Promise<void> {
   <h1>{{ t.adminRecords.accounts.title }}</h1>
   <PageMessage kind="success" :message="notice" />
 
-  <section class="surface block" aria-labelledby="lookup-title">
+  <section class="block" aria-labelledby="lookup-title">
     <h2 id="lookup-title">{{ t.adminRecords.accounts.lookupTitle }}</h2>
-    <form novalidate class="inline" @submit.prevent="lookup">
-      <FormField :label="t.adminRecords.accounts.lookupLabel" :hint="t.adminRecords.accounts.lookupHint" :error="lookupError" v-slot="f">
-        <input :id="f.id" v-model="email" type="email" autocomplete="off" maxlength="254" data-test="lookup-email" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-      </FormField>
-      <button type="submit" class="btn" :disabled="finding" data-test="lookup-submit">{{ finding ? t.adminRecords.accounts.finding : t.adminRecords.accounts.lookupButton }}</button>
-    </form>
+    <div class="surface">
+      <form novalidate class="inline" @submit.prevent="lookup">
+        <FormField :label="t.adminRecords.accounts.lookupLabel" :hint="t.adminRecords.accounts.lookupHint" :error="lookupError" v-slot="f">
+          <input :id="f.id" v-model="email" type="email" autocomplete="off" maxlength="254" data-test="lookup-email" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+        </FormField>
+        <button type="submit" class="btn" :disabled="finding" data-test="lookup-submit">{{ finding ? t.adminRecords.accounts.finding : t.adminRecords.accounts.lookupButton }}</button>
+      </form>
+    </div>
   </section>
 
   <form class="field-row filters" role="search" :aria-label="t.adminRecords.accounts.filterLabel" @submit.prevent="setFilter('q', search)">
@@ -159,7 +161,8 @@ async function lookup(): Promise<void> {
 </template>
 
 <style scoped>
-.block { padding: var(--s4); margin: var(--s4) 0; }
+.block { margin: var(--s4) 0; }
+.block > .surface { padding: var(--s4); }
 .block h2 { margin-top: 0; }
 .inline { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s3) var(--s4); }
 .inline .btn { margin-top: var(--s5); }

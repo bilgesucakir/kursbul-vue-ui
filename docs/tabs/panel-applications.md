@@ -12,11 +12,9 @@ Routes: `/panel/applications`, one application `/panel/applications/:id`. API: d
 Başvurular
 Kurs: [Tüm kurslar v]
 Yeni 5 · İnceleniyor 3 · Seçme 4 · Kabul 14 · Ret 2 · Tümü 28
-───────────────────────────────────────────────────────────────────────
 Başvuran              Kurs                    Durum            Tarih
 Elif Kaya             Kız Voleybol Okulu      ■ Yeni           bugün
 Deniz Ak              Kız Voleybol Okulu      ■ Seçme 12 Ara   3 gün önce
-───────────────────────────────────────────────────────────────────────
 ```
 
 - **Yeni** = not yet opened by anyone in the kurum. Opening an application marks it seen for everyone; the menu count goes down. Who opened it is not stored. Its status does not change by opening.

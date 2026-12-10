@@ -67,63 +67,66 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <form class="surface edit" novalidate :aria-label="t.adminRecords.provider.editLocationTitle" @submit.prevent="submit">
+  <form class="edit" novalidate :aria-label="t.adminRecords.provider.editLocationTitle" @submit.prevent="submit">
     <h3>{{ t.adminRecords.provider.editLocationTitle }}</h3>
-    <FormField :label="t.provider.locations.name" :error="errors.label" optional v-slot="f">
-      <input :id="f.id" v-model="form.label" type="text" :maxlength="LOCATION_LIMITS.label" data-test="loc-label" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-    </FormField>
-    <AreaSelect
-      v-model:city-id="form.cityId"
-      v-model:district-id="form.districtId"
-      v-model:neighborhood-id="form.neighborhoodId"
-      with-neighborhood
-      :district-error="errors.districtId"
-      :neighborhood-error="errors.neighborhoodId"
-      :city-label="t.provider.locations.city"
-      :district-label="t.provider.locations.district"
-      :neighborhood-label="t.provider.locations.neighborhood"
-    />
-    <FormField :label="t.provider.locations.address" :error="errors.addressLine" optional v-slot="f">
-      <input :id="f.id" v-model="form.addressLine" type="text" :maxlength="LOCATION_LIMITS.address" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-    </FormField>
-    <section class="map-area" aria-labelledby="map-title">
-      <h4 id="map-title" class="sub">{{ t.provider.locations.mapTitle }}</h4>
-      <p class="muted">{{ t.adminRecords.provider.pinHint }}</p>
-      <MapPicker v-model="pin" :center="null" />
-    </section>
-    <div class="checks">
-      <label class="check"><input v-model="form.showExactAddress" type="checkbox" :disabled="!hasPin(form)" /><span>{{ t.provider.locations.showExact }}</span></label>
-      <label class="check"><input v-model="form.primary" type="checkbox" /><span>{{ t.provider.locations.primaryLabel }}</span></label>
-    </div>
-    <p v-if="errors.showExactAddress" class="field-error" role="alert">{{ errors.showExactAddress }}</p>
-    <p v-if="!hasPin(form)" class="muted">{{ t.adminRecords.provider.noPin }}</p>
+    <div class="surface">
+      <FormField :label="t.provider.locations.name" :error="errors.label" optional v-slot="f">
+        <input :id="f.id" v-model="form.label" type="text" :maxlength="LOCATION_LIMITS.label" data-test="loc-label" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+      </FormField>
+      <AreaSelect
+        v-model:city-id="form.cityId"
+        v-model:district-id="form.districtId"
+        v-model:neighborhood-id="form.neighborhoodId"
+        with-neighborhood
+        :district-error="errors.districtId"
+        :neighborhood-error="errors.neighborhoodId"
+        :city-label="t.provider.locations.city"
+        :district-label="t.provider.locations.district"
+        :neighborhood-label="t.provider.locations.neighborhood"
+      />
+      <FormField :label="t.provider.locations.address" :error="errors.addressLine" optional v-slot="f">
+        <input :id="f.id" v-model="form.addressLine" type="text" :maxlength="LOCATION_LIMITS.address" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+      </FormField>
+      <section class="map-area" aria-labelledby="map-title">
+        <h4 id="map-title" class="sub">{{ t.provider.locations.mapTitle }}</h4>
+        <p class="muted">{{ t.adminRecords.provider.pinHint }}</p>
+        <MapPicker v-model="pin" :center="null" />
+      </section>
+      <div class="checks">
+        <label class="check"><input v-model="form.showExactAddress" type="checkbox" :disabled="!hasPin(form)" /><span>{{ t.provider.locations.showExact }}</span></label>
+        <label class="check"><input v-model="form.primary" type="checkbox" /><span>{{ t.provider.locations.primaryLabel }}</span></label>
+      </div>
+      <p v-if="errors.showExactAddress" class="field-error" role="alert">{{ errors.showExactAddress }}</p>
+      <p v-if="!hasPin(form)" class="muted">{{ t.adminRecords.provider.noPin }}</p>
 
-    <h4 class="sub">{{ t.provider.locations.accessibility }}</h4>
-    <FormField v-for="k in ACCESSIBILITY_FEATURES" :key="k" :label="t.provider.locations.features[k] ?? k" width="short" v-slot="f">
-      <select :id="f.id" v-model="form.accessibility[k]">
-        <option value="">{{ t.provider.choose }}</option>
-        <option value="yes">{{ t.admin.yes }}</option>
-        <option value="no">{{ t.admin.no }}</option>
-      </select>
-    </FormField>
-    <p v-if="errors.accessibility" class="field-error" role="alert">{{ errors.accessibility }}</p>
-    <FormField :label="t.provider.locations.otherAccessibility" :error="errors.otherAccessibilityText" optional v-slot="f">
-      <textarea :id="f.id" v-model="form.otherAccessibilityText" rows="2" :maxlength="LOCATION_LIMITS.otherAccessibility" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-    </FormField>
+      <h4 class="sub">{{ t.provider.locations.accessibility }}</h4>
+      <FormField v-for="k in ACCESSIBILITY_FEATURES" :key="k" :label="t.provider.locations.features[k] ?? k" width="short" v-slot="f">
+        <select :id="f.id" v-model="form.accessibility[k]">
+          <option value="">{{ t.provider.choose }}</option>
+          <option value="yes">{{ t.admin.yes }}</option>
+          <option value="no">{{ t.admin.no }}</option>
+        </select>
+      </FormField>
+      <p v-if="errors.accessibility" class="field-error" role="alert">{{ errors.accessibility }}</p>
+      <FormField :label="t.provider.locations.otherAccessibility" :error="errors.otherAccessibilityText" optional v-slot="f">
+        <textarea :id="f.id" v-model="form.otherAccessibilityText" rows="2" :maxlength="LOCATION_LIMITS.otherAccessibility" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+      </FormField>
 
-    <NoteField v-model="note" :optional="false" team />
-    <p v-if="noteError" class="field-error" role="alert" data-test="note-error">{{ noteError }}</p>
-    <PageMessage kind="error" :message="message" />
-    <div class="btn-row">
-      <button type="submit" class="btn" :disabled="busy" data-test="loc-save">{{ busy ? t.provider.saving : t.provider.save }}</button>
-      <button type="button" class="btn quiet" :disabled="busy" @click="emit('cancel')">{{ t.provider.cancel }}</button>
+      <NoteField v-model="note" :optional="false" team />
+      <p v-if="noteError" class="field-error" role="alert" data-test="note-error">{{ noteError }}</p>
+      <PageMessage kind="error" :message="message" />
+      <div class="btn-row">
+        <button type="submit" class="btn" :disabled="busy" data-test="loc-save">{{ busy ? t.provider.saving : t.provider.save }}</button>
+        <button type="button" class="btn quiet" :disabled="busy" @click="emit('cancel')">{{ t.provider.cancel }}</button>
+      </div>
     </div>
   </form>
 </template>
 
 <style scoped>
-.edit { padding: var(--s4); max-width: var(--w-form); margin-top: var(--s3); background: var(--sunk); }
+.edit { max-width: var(--w-form); margin-top: var(--s4); }
+.edit > .surface { padding: var(--s4); background: var(--sunk); }
 .edit h3 { margin-top: 0; }
 .sub { font-size: 1rem; color: var(--muted); margin: var(--s4) 0 var(--s2); }
-.field-error { color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); margin: var(--s1) 0 var(--s3); }
+.field-error { color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); margin: var(--s2) 0 var(--s3); }
 </style>

@@ -9,6 +9,8 @@ import type {
   EnrolmentUpdateRequest,
   Paged,
   Student,
+  StudentAttendancePage,
+  StudentCounts,
   StudentCreateRequest,
   StudentSort,
   StudentSource,
@@ -27,6 +29,8 @@ export interface StudentListParams {
   courseId?: string
   status?: StudentStatus
   source?: StudentSource
+  /** Only students who applied through the app (true) or not (false). */
+  appliedViaApp?: boolean
   /** Name search (max 100 characters; Turkish letters are folded by the API). */
   q?: string
   sort?: StudentSort
@@ -41,8 +45,40 @@ export function studentListQuery(params: StudentListParams): string {
   if (params.courseId) q.set('courseId', params.courseId)
   if (params.status) q.set('status', params.status)
   if (params.source) q.set('source', params.source)
+  if (params.appliedViaApp !== undefined) q.set('appliedViaApp', String(params.appliedViaApp))
   if (params.q) q.set('q', params.q)
   if (params.sort) q.set('sort', params.sort)
+  q.set('page', String(params.page ?? 0))
+  q.set('size', String(params.size ?? 20))
+  return q.toString()
+}
+
+/** The query of a counts request: the list's filters without status, sort and paging (the API ignores a status here). */
+export function studentCountsQuery(params: Pick<StudentListParams, 'courseId' | 'source' | 'appliedViaApp' | 'q'>): string {
+  const q = new URLSearchParams()
+  if (params.courseId) q.set('courseId', params.courseId)
+  if (params.source) q.set('source', params.source)
+  if (params.appliedViaApp !== undefined) q.set('appliedViaApp', String(params.appliedViaApp))
+  if (params.q) q.set('q', params.q)
+  return q.toString()
+}
+
+export interface StudentAttendanceParams {
+  courseId?: string
+  /** A day, "yyyy-MM-dd" (both ends included). */
+  from?: string
+  to?: string
+  /** 0-based, as the API counts. */
+  page?: number
+  size?: number
+}
+
+/** The query of the student's attendance. Empty filters are left out. */
+export function studentAttendanceQuery(params: StudentAttendanceParams): string {
+  const q = new URLSearchParams()
+  if (params.courseId) q.set('courseId', params.courseId)
+  if (params.from) q.set('from', params.from)
+  if (params.to) q.set('to', params.to)
   q.set('page', String(params.page ?? 0))
   q.set('size', String(params.size ?? 20))
   return q.toString()
@@ -51,8 +87,16 @@ export function studentListQuery(params: StudentListParams): string {
 export const studentApi = {
   list: (providerId: string, params: StudentListParams = {}) =>
     api<Paged<StudentSummary>>(`${base(providerId)}?${studentListQuery(params)}`),
+  /** The numbers of the status tabs (ACTIVE, PASSIVE), computed with the same filters as the list. */
+  counts: (providerId: string, params: Pick<StudentListParams, 'courseId' | 'source' | 'appliedViaApp' | 'q'> = {}) => {
+    const q = studentCountsQuery(params)
+    return api<StudentCounts>(`${base(providerId)}/counts${q ? `?${q}` : ''}`)
+  },
+  /** The marks of one student across the courses of the kurum, newest first, with the summary over every match (never gated by the plan). */
+  attendance: (providerId: string, studentId: string, params: StudentAttendanceParams = {}) =>
+    api<StudentAttendancePage>(`${one(providerId, studentId)}/attendance?${studentAttendanceQuery(params)}`),
   get: (providerId: string, studentId: string) => api<Student>(one(providerId, studentId)),
-  /** 201, a MANUAL student. With `courseIds` the whole request fails or nothing is saved. */
+  /** 201, a MANUAL student. With `courses` (at most 20, each with its own options) the whole request fails or nothing is saved (400 DUPLICATE_COURSE, TOO_MANY_COURSES). */
   create: (providerId: string, body: StudentCreateRequest) => api<Student>(base(providerId), { method: 'POST', body }),
   /** A full replace of the editable form; `version` is required (409 STALE_VERSION). */
   update: (providerId: string, studentId: string, body: StudentUpdateRequest) =>

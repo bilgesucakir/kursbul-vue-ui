@@ -15,17 +15,18 @@ Mesajlar
 │ Kız Voleybol Okulu   2 │ Kız Voleybol Okulu            [Engelle] │
 │ Siz: Salı antrenmanı ..│        Merhaba, Salı günü forma ...     │
 │ ...                    │  Evet, ilk derste verilecek.            │
-│                        │ [ Mesajınızı yazın                ] [Gönder] │
+│                        │ [ Mesajınızı yazın             ➤ ]  │
 └────────────────────────┴─────────────────────────────────────────┘
 ```
 
 - **List rows** (`ConversationList`): the other side's name, the course, the last line ("Siz: " in front when our side wrote it), a short time (clock today, "Dün", then "9 Ara") and the unread count as a small number badge. Newest first; "Daha fazla göster" loads the next page. Refreshed every 30 s while the tab is visible.
 - **Thread** (`MessageThread`): header with the name and the course; messages oldest first, own on the right on `--primary-soft`, the other side's on the left on `--surface`; small muted times; a date line between days ("Bugün", "Dün", "9 Aralık 2026", Istanbul days). "Daha eski mesajlar" at the top loads `before=<first id>` and keeps the scroll position. On open the newest 30 are loaded, the pane scrolls to the bottom and the thread is marked read (the list row goes to 0 and the header bell is counted again).
 - **Polling:** `after=<last id>` every 10 s while the thread is open and the tab is visible (nothing while hidden; one run when it comes back). A new message from the other side marks the thread read again. No websockets (API doc 21).
-- **Composer** (`MessageComposer`): Enter sends, Shift+Enter is a new line, plus a "Gönder" button. Trimmed, 1 to 2000 characters; the characters left show in the last 200. Off while sending; the text stays if the send fails.
+- **Composer** (`MessageComposer`): Enter sends, Shift+Enter is a new line; the send button is a **paper-plane icon button inside the text box, bottom right** (`aria-label` "Gönder", "Gönderiliyor…" while sending). Trimmed, 1 to 2000 characters; the characters left show in the last 200. Off while sending; the text stays if the send fails.
 - Text only in v1 (doc 06). No v-html: bodies are shown as text with `white-space: pre-wrap`. A message body never goes into an address, a log or storage; the pure helpers are in `src/chat/`.
-- **Thread actions:** "Engelle" in the header (`ConfirmDialog`, undoable: the other side cannot write to you, you can unblock later). When we blocked, the composer is replaced by "Bu konuşmayı engellediniz." with "Engeli kaldır". When the other side blocked (or the kurum is switched off) a calm note "Bu konuşmada şu an mesaj gönderilemiyor." replaces the composer; who blocked is never said (the API only gives `blockedByMe` and `canSend`). A refused send (409 `CONVERSATION_BLOCKED` / `CONVERSATION_UNAVAILABLE`, 429) is said in words and the conversation is read again.
-- **Şikayet et:** a small quiet button under each message of the **other** side (on hover or focus on a pointer device, always on touch) opens `ReportDialog` with `MESSAGE`; on success "Şikayetiniz alındı." Reading and reporting stay possible while blocked.
+- **Thread actions:** "Engelle" (soft red `.btn.danger.small`) in the header (`ConfirmDialog`, undoable: the other side cannot write to you, you can unblock later). When we blocked, the composer is replaced by "Bu konuşmayı engellediniz." with "Engeli kaldır". When the other side blocked (or the kurum is switched off) a calm note "Bu konuşmada şu an mesaj gönderilemiyor." replaces the composer; who blocked is never said (the API only gives `blockedByMe` and `canSend`). A refused send (409 `CONVERSATION_BLOCKED` / `CONVERSATION_UNAVAILABLE`, 429) is said in words and the conversation is read again.
+- **Back link and header links** (owner review 2026-12-10): above the thread a back link on every width, to "Mesajlar" or, when the person came from another page of ours (e.g. the application that said "Konuşmayı aç"), "Geri dön" to it (the router's history `back`). A user's header names the kurum and the course as links to their public pages. The list pane and the thread pane are the same height from 900px.
+- **Şikayet et:** a **red flag icon button** (`title` and `aria-label` "Şikayet et") under each message of the **other** side (on hover or focus on a pointer device, always on touch) opens `ReportDialog` with `MESSAGE`; on success "Şikayetiniz alındı." Reading and reporting stay possible while blocked.
 - **Notifications:** a `NEW_MESSAGE` notice opens `/messages/:conversationId` (user) or `/panel/messages/:conversationId` (kurum), the list when the id is missing.
 
 ## 2. User side
@@ -49,12 +50,12 @@ Empty list: user side "Henüz mesajınız yok. Bir kursun ya da kurumun sayfası
 
 `src/views/messages/MessagesView.vue` (both sides, chosen by the route name `panel…`), `NewMessageView.vue`; `src/components/chat/` (`ConversationList`, `MessageThread`, `MessageComposer`, `ReportDialog`); `src/chat/` (`helpers` merging, day lines, times, body checks; `errors`; `backend` one face for both sides; `useThread`, `useConversationList`, `usePolling`). Strings under `chat` in `src/i18n`. Tests: `src/chat/helpers.test.ts`, `src/views/messages/messages.test.ts`.
 
+## 6. The list follows a sent message (2026-12-10)
+
+When our own message is sent, the list row is updated (last line, time, unread 0) and, with the **NEWEST** sort, moved to the top (`ThreadHooks.onSent` in `useThread`, `patch(id, changes, moveToTop)` in `useConversationList`). With any other sort the row is only updated in place. Blocking and re-reading a thread never move a row. Tests: `messages.test.ts` ("moves the row to the top…", "keeps the row where it is…").
+
 ## 7. Application steps in the thread (2026-12-10)
 
 Steps of an application (sent, in review, tryout, accepted, rejected, withdrawn, left, removed, course deleted) come from the API as messages with `kind: 'APPLICATION_EVENT'` and an `event` (`body` and `senderName` are null; a missing `kind` is TEXT). In the thread they are a **quiet centred line** (small, muted, no bubble) with the clock time, worded per side ("Başvurunuz kabul edildi" for the user, "Kabul edildi" for the kurum), with the tryout time and place and the course name after " · ". The line links to `/applications/:id` (user) or `/panel/applications/:id` (kurum). A step line has **no "Şikayet et"**, no own-message styling, no read mark; polling a new step line does not mark the thread read. Conversation rows carry `lastEvent` when the newest item is a step: the preview then shows the short wording ("Seçmeye çağrıldınız · Kurs"), the unread badge is unchanged, and sending a text clears it. Helpers: `isStepLine`, `stepText`, `stepLink`, `previewLine` in `src/chat/helpers.ts`; strings `chat.step`. Tests: `src/chat/steps.test.ts`.
 
-Not built: a "Mesajlara git" link on the application pages, because the application answers carry no conversation id.
-
-## 6. The list follows a sent message (2026-12-10)
-
-When our own message is sent, the list row is updated (last line, time, unread 0) and, with the **NEWEST** sort, moved to the top (`ThreadHooks.onSent` in `useThread`, `patch(id, changes, moveToTop)` in `useConversationList`). With any other sort the row is only updated in place. Blocking and re-reading a thread never move a row. Tests: `messages.test.ts` ("moves the row to the top…", "keeps the row where it is…").
+Built: "Konuşmayı aç" on both application pages.

@@ -23,7 +23,7 @@ const tags = computed<Tag[]>(() => {
     if (label) out.push({ key, label, remove })
   }
   /** One tag per value of a list filter; removing it drops only that value. */
-  const each = <K extends 'periodTypes' | 'providerTypes' | 'equipment' | 'disabilityTypes' | 'accessibilityFeatures'>(key: K, label: (v: NonNullable<SearchFilters[K]>[number]) => string): void => {
+  const each = <K extends 'lessonFormat' | 'deliveryModes' | 'periodTypes' | 'providerTypes' | 'equipment' | 'disabilityTypes' | 'accessibilityFeatures'>(key: K, label: (v: NonNullable<SearchFilters[K]>[number]) => string): void => {
     const list = (f[key] ?? []) as NonNullable<SearchFilters[K]>
     for (const v of list) add(`${key}-${v}`, label(v), () => withValue(f, key, list.filter((x) => x !== v) as SearchFilters[K]))
   }
@@ -33,7 +33,6 @@ const tags = computed<Tag[]>(() => {
 
   for (const v of f.types ?? []) add(`type-${v}`, t.courses.types[v] ?? v, () => withTypes(f, (f.types ?? []).filter((x) => x !== v)))
   if (f.branchIds?.length) add('branchIds', t.search.tags.branches(f.branchIds.length), () => withValue(f, 'branchIds', null))
-  if (f.lessonFormat) add('lessonFormat', t.courses.formats[f.lessonFormat] ?? '', () => withValue(f, 'lessonFormat', null))
   if (f.age !== undefined) add('age', t.search.tags.age(f.age), () => withValue(f, 'age', null))
   if (f.grade !== undefined) add('grade', t.courses.grade(f.grade), () => withValue(f, 'grade', null))
   if (f.gender) add('gender', f.gender === 'MALE' ? t.search.genderMale : t.search.genderFemale, () => withValue(f, 'gender', null))
@@ -49,7 +48,8 @@ const tags = computed<Tag[]>(() => {
   flag('para', t.search.para)
   if (f.tryoutRequired !== undefined) add('tryout', f.tryoutRequired ? t.search.tryoutYes : t.search.tryoutNo, () => withValue(f, 'tryoutRequired', null))
   flag('acceptingApplications', t.search.accepting)
-  if (f.online !== undefined) add('online', f.online ? t.search.online : t.search.inPerson, () => withValue(f, 'online', null))
+  each('deliveryModes', (v) => t.search.delivery[v] ?? v)
+  each('lessonFormat', (v) => t.courses.formats[v] ?? v)
   each('periodTypes', (v) => t.courses.periods[v] ?? v)
   if (f.dateFrom || f.dateTo) {
     const label = `${f.dateFrom ? formatDay(f.dateFrom) : ''} – ${f.dateTo ? formatDay(f.dateTo) : ''}`

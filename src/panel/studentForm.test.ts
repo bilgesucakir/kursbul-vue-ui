@@ -17,11 +17,10 @@ import {
   formToFields,
   hasStudentFilters,
   isMinor,
-  joinAnswerBy,
   maxCodeDate,
   parsePersonalAmount,
   parseStudentFilters,
-  planEnrolments,
+  toEnrolRequests,
   studentFilterQuery,
   toAcceptRequest,
   toCreateRequest,
@@ -99,15 +98,19 @@ describe('the student form', () => {
     expect(body.guardianPhone).toBeNull()
     expect(Object.keys(body).join()).not.toMatch(/health|sagl/i)
   })
-  it('courseIds only travel when there are some', () => {
-    expect('courseIds' in toCreateRequest(adult())).toBe(false)
-    expect(toCreateRequest(adult(), ['c1']).courseIds).toEqual(['c1'])
+  it('courses only travel when there are some', () => {
+    expect('courses' in toCreateRequest(adult())).toBe(false)
+    expect('courses' in toCreateRequest(adult(), [])).toBe(false)
+    expect('courseIds' in toCreateRequest(adult(), [{ courseId: 'c1' }])).toBe(false)
+    expect(toCreateRequest(adult(), [{ courseId: 'c1' }]).courses).toEqual([{ courseId: 'c1' }])
   })
   it('puts an API code under the field it belongs to', () => {
     expect(fieldForStudentErrorCode('INVALID_BIRTH_DATE', adult())).toBe('birthDate')
     expect(fieldForStudentErrorCode('GUARDIAN_REQUIRED', child())).toBe('guardianFirstName')
     expect(fieldForStudentErrorCode('AGE_OUT_OF_RANGE', adult())).toBe('courses')
     expect(fieldForStudentErrorCode('COURSE_FULL', adult())).toBe('courses')
+    expect(fieldForStudentErrorCode('DUPLICATE_COURSE', adult())).toBe('courses')
+    expect(fieldForStudentErrorCode('TOO_MANY_COURSES', adult())).toBe('courses')
     expect(fieldForStudentErrorCode('STALE_VERSION', adult())).toBeNull()
   })
 })
@@ -120,15 +123,13 @@ describe('the courses chosen with a new student', () => {
     expect(checkStartDate('2028-01-01', today)).toBeTruthy()
     expect(checkStartDate('2026-02-30', today)).toBeTruthy()
   })
-  it('courses that start today go in one request', () => {
-    const plan = planEnrolments([{ courseId: 'a', startDate: '', keepDiscountedPrice: false }, { courseId: 'b', startDate: '2026-12-08', keepDiscountedPrice: false }], today)
-    expect(plan).toEqual({ mode: 'atomic', courseIds: ['a', 'b'] })
-  })
-  it('another start date or the kept discounted price enrols one by one', () => {
-    const later = planEnrolments([{ courseId: 'a', startDate: '2027-01-05', keepDiscountedPrice: false }], today)
-    expect(later.mode).toBe('sequential')
-    const keep = planEnrolments([{ courseId: 'a', startDate: '', keepDiscountedPrice: true }], today)
-    expect(keep).toEqual({ mode: 'sequential', items: [{ courseId: 'a', startDate: undefined, keepDiscountedPrice: true }] })
+  it('every course goes in one request with its own start date and kept price; empty options are left out', () => {
+    const list = toEnrolRequests([
+      { courseId: 'a', startDate: '', keepDiscountedPrice: false },
+      { courseId: 'b', startDate: '2027-01-05', keepDiscountedPrice: false },
+      { courseId: 'c', startDate: '', keepDiscountedPrice: true },
+    ])
+    expect(list).toEqual([{ courseId: 'a' }, { courseId: 'b', startDate: '2027-01-05' }, { courseId: 'c', keepDiscountedPrice: true }])
   })
 })
 
@@ -224,7 +225,7 @@ describe('accepting a pending join', () => {
   const join = (over: Partial<CourseJoin> = {}): CourseJoin => ({
     id: 'j1', courseId: 'c1', courseName: 'Voleybol', status: 'PENDING', requesterName: 'Veli Kaya', studentFirstName: 'Ali',
     studentLastName: 'Kaya', studentBirthDate: '2016-03-10', studentAge: 10, studentGender: null, studentGrade: null, guardian: null,
-    studentId: null, rejectReason: null, createdAt: '2026-12-01T10:00:00Z', decidedAt: null,
+    studentId: null, rejectReason: null, createdAt: '2026-12-01T10:00:00Z', decidedAt: null, expiresAt: '2026-12-31T10:00:00Z',
     suggestedMatches: [
       { studentId: 's-linked', firstName: 'Ali', lastName: 'Kaya', birthDate: '2016-03-10', status: 'ACTIVE', matchedBy: ['NAME_AND_BIRTH_DATE'], linkedToAccount: true, matchable: false },
       { studentId: 's-ok', firstName: 'Ali', lastName: 'Kaya', birthDate: '2016-03-10', status: 'ACTIVE', matchedBy: ['GUARDIAN_PHONE'], linkedToAccount: false, matchable: true },
@@ -258,9 +259,5 @@ describe('accepting a pending join', () => {
     expect(whyNotMatchable(linked!)).toBe('linked')
     expect(whyNotMatchable(ok!)).toBeNull()
     expect(whyNotMatchable({ ...linked!, linkedToAccount: false, status: 'PASSIVE' })).toBe('passive')
-  })
-  it('an unanswered join can be answered for 30 days', () => {
-    expect(joinAnswerBy('2026-12-01T10:00:00Z').slice(0, 10)).toBe('2026-12-31')
-    expect(joinAnswerBy('nope')).toBe('')
   })
 })

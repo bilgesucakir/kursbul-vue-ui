@@ -1,6 +1,6 @@
 # Provider side: the Kurum paneli (web)
 
-Written 2026-12-06 from the owner's decisions of the same day. **Not built yet** beyond the frame (menu, routes, placeholders). This is the detailed plan: what the panel is for, how it is laid out, how every page looks, and which API call each page uses. Each tab has its own page in [../tabs/](../tabs/); the user side is in [user.md](user.md), the admin side in [../admin-panel.md](../admin-panel.md). Design rules: [../../DESIGN.md](../../DESIGN.md).
+Written 2026-12-06 from the owner's decisions of the same day. **Built** (UI 3 to 12). This page is the original plan plus the decisions that still hold: what the panel is for, how it is laid out, how every page looks, and which API call each page uses. The as-built notes of each page are in its own page in [../tabs/](../tabs/); the user side is in [user.md](user.md), the admin side in [../admin-panel.md](../admin-panel.md). Design rules: [../../DESIGN.md](../../DESIGN.md).
 
 ## 1. Who it is for and what it must do
 
@@ -17,17 +17,20 @@ So the panel opens on what is waiting, not on numbers, and the rarely used thing
 ## 2. Frame
 
 ```
-┌──────────────────────────────── 960px ────────────────────────────────┐
-│ kursbul Kurumlar   Kurs ara  Kurum paneli   TR EN   (o) Hesap v       │  shared SiteHeader
+┌──────────────────────────────── 1200px ───────────────────────────────┐
+│ kursbul Kurumlar   Kurs ara  Kurum paneli  (bell) TR EN  (o) Hesap v  │  shared SiteHeader
 │         için                                                          │
 ├───────────────┬───────────────────────────────────────────────────────┤
-│ Demo · Kadıköy│  Page title                         [main action]     │
-│ Voleybol Kulübü│  one line saying what this page is for (optional)    │
+│ Demo Voleybol │ Page title                          [main action]     │
+│ Kulübü        │ one line saying what this page is for (optional)      │
 │               │                                                       │
-│ Genel bakış   │  page content, max 680px for text, tables may use    │
-│ Kurslar     3 │  the full content width                              │
+│ Genel bakış   │ page content, max 680px for text; tables may use      │
+│ Kurslar       │ the full content width                                │
+│ Öğrenciler    │                                                       │
+│ Aidat         │                                                       │
+│ Malzeme       │                                                       │
 │ Başvurular  5 │                                                       │
-│ Mesajlar    2 │                                                       │
+│ Mesajlar      │                                                       │
 │ İstatistikler │                                                       │
 │ Kurum         │                                                       │
 │   Bilgiler    │                                                       │
@@ -39,34 +42,35 @@ So the panel opens on what is waiting, not on numbers, and the rarely used thing
 ```
 
 - **Header:** the same `SiteHeader` as the public site. For managers the wordmark is the lockup "kursbul **Kurumlar / için**" and goes to the main page; "Kurum paneli" is marked on every panel page.
-- **Side menu (15rem):** the kurum's name on top (a switcher if the person ever manages more than one; today `UNIQUE(account_id)` makes it one). Then the six items. The **Kurum** pages show under it only while one of them is open.
+- **Side menu (15rem):** the kurum's logo (40px) beside its name, the role in small text under the name (a switcher if the person ever manages more than one; today `UNIQUE(account_id)` makes it one). Then the items (DESIGN.md section 6). The **Kurum** pages show under it only while one of them is open.
 - **Bell:** the header also has the notification bell with the unread count; it opens `/panel/notifications` (the same inbox as the user side, inside the panel frame). See [notifications.md](../tabs/notifications.md).
-- **Counts** sit at the right end of a menu line, as a plain number in the primary colour: "Başvurular 5" = 5 applications nobody in the kurum has opened yet, "Mesajlar 2" = 2 threads with unread messages. No red bubbles: a number is enough and stays calm.
-- **Read state is shared by the whole kurum and kept simple (owner, 2026-12-06):** an application or a thread counts as new until **any** manager opens it; opening it clears it for everyone. Who opened it is not stored or shown. (API change needed: API STATUS section 4 item 5.)
-- **Content:** page title (h1, `--fs-title`) on the left, the page's one main action on the right of the same line. Under 900px the menu becomes wrapping rows above the content (today's behaviour); the phone app has its own tab bar (section 7).
+- **Counts** sit at the right end of a menu line, as a small round badge in the primary colour (DESIGN.md section 4): "Başvurular 5" = 5 applications nobody in the kurum has opened yet. Only Başvurular has a count in the menu; unread messages are counted by the bell. No red bubbles: a number is enough and stays calm.
+- **Read state is shared by the whole kurum and kept simple (owner, 2026-12-06):** an application or a thread counts as new until **any** manager opens it; opening it clears it for everyone. Who opened it is not stored or shown.
+- **Content:** page title (h1, `--fs-title`) on the left, the page's one main action on the right of the same line. Under 900px the menu becomes one row above the content that scrolls sideways (the Kurum pages get a second row of their own); the phone app has its own tab bar (section 7).
 
 ## 3. Design plan
 
-Kursbul's system is already decided (DESIGN.md): cobalt `--primary`, Alegreya Sans at 18px, 4px corners, light and dark following the device, the 960px frame. The panel adds no new colours or fonts. What makes it feel like Kursbul and not a template is **how little it shows at once**: the panel is a reception desk, not a cockpit.
+Kursbul's system is already decided ([DESIGN.md](../../DESIGN.md)): Grafit with one blue `--primary`, Figtree at 16px, corners by what the thing is (`src/styles/tokens.css`), a 1200px frame, no borders or dividers, light and dark following the device. The panel adds no new colours or fonts. What makes it feel like Kursbul and not a template is **how little it shows at once**: the panel is a reception desk, not a cockpit.
 
 ### 3.1 Principles
 1. **Waiting things first.** The first screen lists what needs an answer, in words ("3 yeni başvuru"), each a link. No dashboard of big numbers on the first screen: numbers live in İstatistikler.
-2. **Rows, not cards.** Lists are full-width rows separated by one hairline (`--line`), like a register book. No grid of rounded cards, no shadows.
-3. **Status is a word with a small mark, not a pill.** "Yayında", "Taslak", "Arşivde", "Bekliyor", "Kabul edildi", shown with `StatusText` (a 0.5em square in the status colour + the word). The colour never carries meaning alone.
+2. **Rows on a panel, not cards.** Lists are rows on one `--surface` panel, separated by space, with no divider lines. No grid of identical cards, no shadows.
+3. **Status is a pill with a dot and a word.** "Yayında", "Taslak", "Arşivde", "Bekliyor", "Kabul edildi", shown as a `.pill` (a dot in the status colour + the word). The colour never carries meaning alone.
 4. **One main button per page**, top right ("Kurs ekle", "Konum ekle", "Davet gönder"). Everything else is a quiet button or a link.
-5. **Forms are one column, 560px**, in sections with an h2 each. Long forms (a course) keep a save bar at the bottom of the window while there are unsaved changes: "Kaydedilmemiş değişiklikler var · [Vazgeç] [Kaydet]".
-6. **Every list can be sorted** by the person: date newest / oldest, name A–Z / Z–A, and status where there is one. The sort is a small select at the right of the filter row ("Sırala: En yeni") and lives in the address with the filters. (API change needed for courses and applications.)
+5. **Forms are one column, 560px**, in sections with an h2 each. Only the long course form keeps a save bar at the bottom of the window while there are unsaved changes: "Kaydedilmemiş değişiklikler var · [Vazgeç] [Kaydet]". Other forms have a Kaydet button.
+6. **Every list can be sorted** by the person: date newest / oldest, name A–Z / Z–A, and status where there is one. The sort is a small select at the right of the filter row ("Sırala: En yeni") and lives in the address with the filters.
 7. **Empty pages invite the next step** in one sentence and one button, never "Nothing here yet".
 8. **Motion only answers an action:** a row that changed status fades its new status in (120ms), a saved form shows its message at the top. Nothing moves on page load. `prefers-reduced-motion` turns even that off.
 
-### 3.2 Parts (existing, `DESIGN.md` section 8, plus three new)
-- Existing: `PageMessage` (messages at the top of the page, no toasts), `StatusText`, `EmptyState`, `ErrorState`, `SkeletonRows`, `ConfirmDialog`, `FormField`, `PagerNav`, `NavLink`.
-- **New `DataRows`:** a list of rows with a header line (column names in `--fs-small`, `--muted`, sentence case, not capitals). The first column is the link. On phones the columns fold under the first one.
-- **New `FilterBar`:** a row of links that set the query (`?status=SUBMITTED`), each with its count: "Tümü 24 · Yeni 5 · İnceleniyor 3 · Kabul 14 · Ret 2". The current one is underlined in the primary colour. Filters are links, so back and forward work and a filtered list can be shared with a colleague.
-- **New `PageTabs`:** the tabs across the top of a course page; underlined current tab, each a real route (`/panel/courses/:id/applications`).
+### 3.2 Parts (as built, DESIGN.md section 8)
+- Shared: `PageMessage` (messages at the top of the page, no toasts), `StatusText`, `EmptyState`, `ErrorState`, `SkeletonRows`, `ConfirmDialog`, `FormField`, `PagerNav`, `NavLink`, `TabNav`.
+- **Lists** are `table.rows` inside a `.table-frame` (a surface): a header line with the column names in `--fs-small`, faint, sentence case, not capitals; the first column is the link. Under 700px the columns fold under the first one. The admin panel uses `DataTable` for the same look.
+- **`PageHeader`** (`src/components/panel/`): the page title (and an optional one-line lead) on the left, the page's actions on the right.
+- **`FilterBar`** (`src/components/panel/`): a row of links that set the query (`?status=SUBMITTED`), each with its count, drawn as chips with the current one filled, and room for compact fields (search, selects, dates). Filters are links, so back and forward work and a filtered list can be shared with a colleague.
+- **`TabNav`:** the tabs across the top of a course page; blue underline under the current tab, each tab a real route (`/panel/courses/:id/applications`).
 
 ### 3.3 Words
-Turkish uses "siz". Buttons are short commands ("Kaydet", "Yayınla", "Kabul et"). The provider *receives*: "Başvurular", never "Başvurularım". Errors say what happened and what to do; they come from the API's `code`, never its message.
+Turkish copy follows [DESIGN.md](../../DESIGN.md) section 6 (siz; buttons are short commands). The provider *receives*: "Başvurular", never "Başvurularım". Errors say what happened and what to do; they come from the API's `code`, never its message.
 
 ## 4. Pages
 
@@ -77,8 +81,9 @@ Turkish uses "siz". Buttons are short commands ("Kaydet", "Yayınla", "Kabul et"
 | Öğrenciler | `/panel/students`, `/panel/students/new`, `/panel/students/:id` | [panel-students.md](../tabs/panel-students.md) | Öğrenci ekle |
 | Aidat | `/panel/dues` (and the course tab `/panel/courses/:id/dues`) | [panel-dues.md](../tabs/panel-dues.md) | Excel'e aktar |
 | Malzeme | `/panel/equipment` (and `new`, `import`, `overdue`, `:itemId` with `increase`, `adjust`, `give`, `loans/:loanId/return`) | [panel-equipment.md](../tabs/panel-equipment.md) | Malzeme ekle |
-| Başvurular | `/panel/applications` | [panel-applications.md](../tabs/panel-applications.md) (built and browser-checked 2026-12-08) | – |
+| Başvurular | `/panel/applications` | [panel-applications.md](../tabs/panel-applications.md) | – |
 | Mesajlar | `/panel/messages` | [messages.md](../tabs/messages.md) (provider section) | – |
+| Bildirimler (the bell in the header, not in the menu) | `/panel/notifications` | [notifications.md](../tabs/notifications.md) | – |
 | İstatistikler | `/panel/stats` | [panel-stats.md](../tabs/panel-stats.md) | Dışa aktar (later) |
 | Kurum › Bilgiler | `/panel/provider` | [panel-provider.md](../tabs/panel-provider.md) | Kaydet |
 | Kurum › Konumlar | `/panel/provider/locations` | same page, section 2 | Konum ekle |
@@ -96,9 +101,9 @@ Owner decision 2026-12-06: a Kurum yöneticisi (owner) may open the account and 
 | | Kurum yöneticisi (`OWNER`) | Kurum çalışanı (`STAFF`) |
 |---|---|---|
 | Genel bakış, Kurslar (create, edit, delete), Başvurular, Mesajlar, İstatistikler | yes | yes |
-| Kurum › Bilgiler, Konumlar (edit) | yes | **yes** (API change needed: today `OWNER_ONLY`) |
-| Kurum › Ekip (invite, change roles, remove) | yes | read only |
-| Kurum › Üyelik (buy, change) | yes | read only |
+| Kurum › Bilgiler, Konumlar (edit) | yes | **yes** |
+| Kurum › Ekip (invite, change roles, remove) | yes | a short note (the member list is for owners) |
+| Kurum › Üyelik | read only (the plan is bought in the apps) | read only |
 | Kurum › Ayarlar (delete the kurum) | yes | hidden |
 
 The API decides (403); the UI only hides what would fail. Read-only pages show the values as text, without empty form fields.
@@ -124,16 +129,16 @@ Tab bar: **Özet, Kurslar, Başvurular, Mesajlar, Kurum**. The Kurum tab is a li
 ## 8. Maps (decided 2026-12-06)
 
 Venue pins on Kurum › Konumlar and the public map use OpenStreetMap data, suggested through our server (API doc 15, doc 07). Map display:
-- **Web:** MapLibre GL JS with an OpenStreetMap basemap **hosted on our own Cloudflare R2** (Protomaps file), so no visitor data goes to a map company and there is no per-load cost. New dependency: checked with OSV and approved by the owner before it is added.
+- **Web:** MapLibre GL JS with the public **OpenFreeMap** basemap (decided 2026-12-11; free, no key, OpenStreetMap data, light and dark styles). No file to host and no per-load cost, but no SLA, and the visitor's browser contacts OpenFreeMap. A self-hosted Protomaps file on R2 is the fallback ([deploy-cloudflare.md](../deploy-cloudflare.md)).
 - **iOS app:** Apple MapKit. **Android app:** Google Maps SDK.
-- Every map shows "© OpenStreetMap contributors" (the web basemap is OSM data).
+- Every map shows "© OpenStreetMap contributors" (the web basemap is OSM data; MapLibre's attribution control also shows the OpenFreeMap credit).
 
 ## 9. Discounts and promotions
 
-- **İndirim (course discount, planned):** the kurum sets percent or amount off a course's price on Kurslar › course › Program ve ücret ([panel-courses.md](../tabs/panel-courses.md) section 3a). Users see it on search rows and the course page and can filter "İndirimli kurslar". Display only.
+- **İndirim (course discount, built):** the kurum sets percent or amount off a course's price on Kurslar › course › Program ve ücret ([panel-courses.md](../tabs/panel-courses.md) section 3a). Users see it on search rows and the course page and can filter "İndirimli kurslar". Display only.
 
 - **Kampanya (promotion):** sponsor deals for users (for example a brand's discount code), made by the Kursbul admin. They have nothing to do with kurums or courses and do not appear in the panel. See [../tabs/promotions.md](../tabs/promotions.md).
 
-## 10. Build order (UI steps in [../STATUS.md](../STATUS.md))
+## 10. What was built, in order (UI steps in [../STATUS.md](../STATUS.md))
 
-UI 3 (Kurum: create, Bilgiler, Konumlar with the map, Ekip, Ayarlar) → UI 4 (Kurslar) → UI 7 (Başvurular) → UI 8 (the course's Kurs alanı: announcements and events) → UI 9 (Mesajlar) → UI 10 (İstatistikler). Üyelik comes with the store work. Genel bakış grows with each step: it shows only the sources that exist.
+UI 3 (Kurum: create, Bilgiler, Konumlar with the map, Ekip, Ayarlar) → UI 4 (Kurslar) → UI 7 (Başvurular) → UI 8 (the course's Kurs alanı: announcements and events, Bildirimler) → UI 9 (Mesajlar) → UI 10 (Genel bakış, İstatistikler) → UI 12a to 12d (Öğrenciler, Yoklama, Aidat, Malzeme). **Üyelik** is a read-only page (built 2026-12-10); the plan is bought in the apps. Genel bakış shows only the sources that exist.

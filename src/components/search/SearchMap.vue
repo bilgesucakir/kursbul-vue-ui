@@ -4,7 +4,7 @@
  *  - Asks `GET /courses/map` with the same filters (without place and sort) and the visible area, after the map stops moving.
  *  - Only venues that show their exact address have a pin; a line under the map says where the other courses are (the list).
  *  - Under the map the pinned courses are listed as links, so keyboard and screen reader users reach every course without the map.
- *  - Without a basemap address (or when the map code cannot start) there is no map: a calm note and the link to the list.
+ *  - When the map cannot start (no WebGL, no network, the basemap style does not load) there is no map: a calm note and the link to the list.
  */
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -17,17 +17,16 @@ import ErrorState from '@/components/ui/ErrorState.vue'
 import { formatLira } from '@/format'
 import { errorMessage, t } from '@/i18n'
 import { waitInWords } from '@/search/courseText'
-import { mapFilterParams, serializeSearch } from '@/search/filters'
+import { mapFilterParams, onlineOnly, serializeSearch } from '@/search/filters'
 import type { SearchFilters } from '@/search/filters'
 import { boundsKey, boundsTooLarge, boundsValid, centreOf, pinnedCourses, roundBounds, startView } from '@/search/mapArea'
 import type { Bounds } from '@/search/mapArea'
 
-const props = defineProps<{ filters: SearchFilters; tilesUrl?: string }>()
+const props = defineProps<{ filters: SearchFilters }>()
 
 const route = useRoute()
-const url = computed(() => (props.tilesUrl ?? import.meta.env.VITE_MAP_PMTILES_URL ?? '').trim())
 const failed = ref(false)
-const showMap = computed(() => url.value !== '' && !failed.value)
+const showMap = computed(() => !failed.value)
 
 const hasPlace = computed(() => props.filters.lat !== undefined || props.filters.cityId !== undefined)
 const listLink = computed(() => ({ path: route.path, query: serializeSearch({ filters: props.filters, view: 'list', page: 1 }) }))
@@ -61,7 +60,7 @@ const errorText = ref<string | null>(null)
 let token = 0
 
 async function load(): Promise<void> {
-  if (!showMap.value || !bounds.value || props.filters.online) return
+  if (!showMap.value || !bounds.value || onlineOnly(props.filters)) return
   const b = roundBounds(bounds.value)
   if (!boundsValid(b)) return
   const mine = ++token
@@ -105,7 +104,7 @@ const status = computed(() => {
 
 <template>
   <section class="map-area" data-test="search-map">
-    <p v-if="filters.online" class="note" data-test="map-online-note">{{ t.search.mapOnlineNote }}</p>
+    <p v-if="onlineOnly(filters)" class="note" data-test="map-online-note">{{ t.search.mapOnlineNote }}</p>
 
     <div v-if="!showMap" class="fallback" data-test="map-fallback">
       <p>{{ failed ? t.search.mapFailed : t.search.mapNoBasemap }}</p>
@@ -113,17 +112,13 @@ const status = computed(() => {
     </div>
 
     <template v-else>
-      <PinMap :tiles-url="url" :view="view" :pins="pins" @bounds="bounds = $event" @failed="failed = true" />
+      <PinMap :view="view" :pins="pins" @bounds="bounds = $event" @failed="failed = true" />
       <p class="status" role="status" data-test="map-status">{{ status }}</p>
       <p v-if="result?.truncated" class="alert warning" data-test="map-truncated">{{ t.search.mapTruncated }}</p>
       <ErrorState v-if="state === 'error'" :message="errorText" @retry="load" />
     </template>
 
     <p class="muted attribution" data-test="attribution">{{ t.provider.attribution }}</p>
-    <p class="hidden-note" data-test="map-hidden-note">
-      {{ t.search.mapHiddenNote }} <RouterLink :to="listLink" data-test="map-see-list">{{ t.search.mapSeeList }}</RouterLink>
-    </p>
-
     <section v-if="list.items.length" class="pinned" aria-labelledby="pinned-title">
       <h2 id="pinned-title">{{ t.search.mapListTitle }}</h2>
       <ul class="rows">
@@ -145,7 +140,6 @@ const status = computed(() => {
 .fallback p { margin: 0 0 var(--s3); }
 .status { margin: var(--s2) 0; min-height: 1.5em; }
 .attribution { margin: var(--s1) 0 var(--s2); }
-.hidden-note { margin: 0 0 var(--s5); }
 .rows { list-style: none; margin: 0; padding: 0; }
 .pinrow { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s4); }
 .name { display: inline-flex; align-items: center; min-height: var(--target); font-weight: 700; }

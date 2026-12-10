@@ -71,39 +71,41 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <section aria-labelledby="areas-title" class="areas surface">
+  <section aria-labelledby="areas-title" class="areas">
     <h2 id="areas-title">{{ t.provider.info.serviceAreas }}</h2>
-    <p class="muted">{{ t.provider.info.serviceAreasIntro }}</p>
+    <div class="surface">
+      <p class="muted">{{ t.provider.info.serviceAreasIntro }}</p>
 
-    <p v-if="loadError" class="alert error" role="alert">
-      {{ loadError }}
-      <button type="button" class="btn quiet small" @click="load">{{ t.ui.retry }}</button>
-    </p>
-    <template v-else-if="loaded">
-      <p v-if="!areas.length" class="muted">{{ t.provider.info.serviceAreasEmpty }}</p>
-      <ul v-else class="rows">
-        <li v-for="a in areas" :key="a.districtId" class="row">
-          <span class="grow">{{ a.districtName }}, {{ a.cityName }}</span>
-          <button type="button" class="btn quiet small" :aria-label="t.provider.info.serviceAreaRemove(a.districtName)" @click="removeArea(a.districtId)">
-            {{ t.provider.remove }}
-          </button>
-        </li>
-      </ul>
+      <p v-if="loadError" class="alert error" role="alert">
+        {{ loadError }}
+        <button type="button" class="btn quiet small" @click="load">{{ t.ui.retry }}</button>
+      </p>
+      <template v-else-if="loaded">
+        <p v-if="!areas.length" class="muted">{{ t.provider.info.serviceAreasEmpty }}</p>
+        <ul v-else class="rows">
+          <li v-for="a in areas" :key="a.districtId" class="row">
+            <span class="grow">{{ a.districtName }}, {{ a.cityName }}</span>
+            <button type="button" class="btn quiet small" :aria-label="t.provider.info.serviceAreaRemove(a.districtName)" @click="removeArea(a.districtId)">
+              {{ t.provider.remove }}
+            </button>
+          </li>
+        </ul>
 
-      <AreaSelect
-        v-model:city-id="cityId"
-        v-model:district-id="districtId"
-        :city-label="t.provider.info.city"
-        :district-label="t.provider.info.district"
-        :district-error="addError"
-        @city="city = $event"
-        @district="district = $event"
-      />
-      <div class="btn-row">
-        <button type="button" class="btn secondary" @click="add">{{ t.provider.info.serviceAreasAdd }}</button>
-        <button type="button" class="btn" :disabled="busy" @click="save">{{ busy ? t.provider.saving : t.provider.info.serviceAreasSave }}</button>
-      </div>
-    </template>
+        <AreaSelect
+          v-model:city-id="cityId"
+          v-model:district-id="districtId"
+          :city-label="t.provider.info.city"
+          :district-label="t.provider.info.district"
+          :district-error="addError"
+          @city="city = $event"
+          @district="district = $event"
+        />
+        <div class="btn-row">
+          <button type="button" class="btn secondary" @click="add">{{ t.provider.info.serviceAreasAdd }}</button>
+          <button type="button" class="btn" :disabled="busy" @click="save">{{ busy ? t.provider.saving : t.provider.info.serviceAreasSave }}</button>
+        </div>
+      </template>
+    </div>
   </section>
 </template>
 

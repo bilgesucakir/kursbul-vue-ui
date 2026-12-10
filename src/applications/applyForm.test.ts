@@ -117,11 +117,16 @@ describe('checks said at the field', () => {
     expect(validateApply(form(), course(), TODAY)).toEqual({})
   })
 
-  it('says the age problem at the birth date, in plain words, before sending', () => {
-    expect(validateApply(form({ birthDate: '2019-01-01' }), course(), TODAY).birthDate).toBe('Başvuran 7 yaşında; bu kurs 8 yaş ve üzerine açık.')
-    expect(validateApply(form({ birthDate: '2010-01-01' }), course(), TODAY).birthDate).toBe('Başvuran 16 yaşında; bu kurs en çok 12 yaşındakilere açık.')
+  it('says an age outside the course range at the birth date: "Girilen yaş bu kursa uygun değil."', () => {
+    expect(validateApply(form({ birthDate: '2019-01-01' }), course(), TODAY).birthDate).toBe('Girilen yaş bu kursa uygun değil.')
+    expect(validateApply(form({ birthDate: '2010-01-01' }), course(), TODAY).birthDate).toBe('Girilen yaş bu kursa uygun değil.')
     // an empty end is open
     expect(validateApply(form({ birthDate: '2000-01-01', guardianFirstName: '' }), course({ ageMax: null }), TODAY).birthDate).toBeUndefined()
+  })
+
+  it('an empty form reports every required field at once (names, birth date, gender, privacy consent)', () => {
+    const errs = validateApply(emptyApplyForm(), course(), TODAY)
+    expect(Object.keys(errs).sort()).toEqual(['birthDate', 'firstName', 'gender', 'lastName', 'privacyConsent'])
   })
 
   it('Eğitim: the grade is required and checked against the range; the age is not looked at', () => {

@@ -1,8 +1,15 @@
 <script setup lang="ts">
 /** Renders the blocks of a parsed legal text with ordinary elements (no v-html). */
 import LegalInline from '@/components/LegalInline.vue'
+import { formatDay } from '@/format'
 import { t } from '@/i18n'
 import type { Block } from '@/legal/markdown'
+
+/** A version that is a date ("2026-12-01") reads as "(1 Aralık 2026)"; any other version keeps the plain "Sürüm: …". */
+function versionText(v: string): string {
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(v) ? formatDay(v) : ''
+  return day ? t.legal.versionDated(day) : t.legal.version(v)
+}
 
 defineProps<{
   blocks: Block[]
@@ -41,7 +48,7 @@ defineProps<{
       <blockquote v-else-if="b.type === 'blockquote'">
         <LegalText :blocks="b.blocks" :lang="lang" />
       </blockquote>
-      <p v-else-if="b.type === 'updated' && version" class="version">{{ t.legal.version(version) }}</p>
+      <p v-else-if="b.type === 'updated' && version" class="version">{{ versionText(version) }}</p>
     </template>
   </article>
 </template>

@@ -9,7 +9,7 @@ Routes: `/my-courses`, `/my-courses/join` (join with a code), one course's space
 - Top: **Yaklaşan etkinlikler**, the first 5 of the combined upcoming events (course, title, date and time in Istanbul time, place). Hidden when there are none.
 - **Davet kodu ile katıl** button (see section 3).
 - **Onay bekleyen katılımlar:** the account's PENDING joins (`GET course-joins?status=PENDING`): course, provider, "X için", an "Onay bekleniyor" pill and **Geri çek** (asks first, `POST .../withdraw`). Rejected, withdrawn and expired joins are not listed.
-- The courses (`myCourses`, size 100): one card per row, course name (link to its space), provider, and "X için" when the person is not the account's own person. A parent with two children in one course sees two cards.
+- The courses (`myCourses`, size 100): one row per course, the course name (link to its space), provider, and "X için" when the person is not the account's own person. A parent with two children in one course sees two rows.
 - Empty (no courses and no pending joins): "Henüz kabul edildiğiniz bir kurs yok." with "Kurs ara".
 - The list is the union of accepted applications and open enrolments (students the kurum added or matched, accepted join codes). A row has `source` (`APPLICATION` or `ENROLMENT`); a missing `source` (older API) is an application. Enrolment rows have no `applicationId`.
 
@@ -22,7 +22,7 @@ Header: course name, provider, "Kurs sayfası". A `.seg` **Duyurular / Etkinlikl
 - Read marks: lists never mark. After items are shown, each is marked once with `POST .../read` (fire and forget, failures ignored, never twice for the same id in one page view).
 - "Daha fazla göster" loads the next page of 20.
 - **Kurstan ayrıl** (`ConfirmDialog`, `POST .../applications/{id}/leave`), then back to Kurslarım with a notice. With two children in the course it asks which person leaves. **Enrolment rows cannot be left here** (the API has no endpoint): instead the note "Kurstan ayrılmak için kurumla iletişime geçin."
-- Not built: "Mesaj gönder" (UI 9), the "Bilgiler" tab. No replies.
+- Not built: the "Bilgiler" tab. No replies.
 - A course that is not among the account's courses shows "Bu kursun alanını göremezsiniz" with a link to Kurslarım (same as the API's 404 `COURSE_NOT_FOUND`).
 
 ## 3. Join with a code (built)

@@ -49,7 +49,7 @@ const today = turkishNow().date
 const courseId = computed(() => course.value?.id ?? null)
 const base = computed(() => `/panel/courses/${encodeURIComponent(courseId.value ?? '')}/dues`)
 const billing = computed(() => course.value?.billingPeriod ?? null)
-/** A free course (no price) keeps no aidat: the API answers 400 DUES_COURSE_FREE, so the tab does not even ask. */
+/** A free course (no price) records no new aidat, but its old records stay readable: the API answers 200 with `courseFree: true`. */
 const isFree = computed(() => !!course.value && (course.value.free || !course.value.billingPeriod))
 const canWrite = computed(() => plan.canWrite.value)
 const showPlanNotice = computed(() => plan.planBlocked.value && canManageStudents(currentProvider.role.value))
@@ -61,6 +61,7 @@ const one = (v: unknown): string => {
 const queryPeriod = computed(() => one(route.query.period))
 /** The period on screen: the address, else what the API read (today's period). ONE_TIME has none. */
 const period = computed<string | null>(() => {
+  if (isFree.value) return null
   const b = billing.value
   if (!b || b === 'ONE_TIME') return null
   return normalizePeriod(b, queryPeriod.value) ?? data.value?.reference ?? defaultPeriod(b, today)
@@ -77,15 +78,12 @@ async function load(quiet = false): Promise<void> {
   const cid = courseId.value
   if (!id || !cid) return
   if (route.path.replace(/\/+$/, '') !== base.value) return // already on the way to another page
-  if (isFree.value) {
-    data.value = null
-    state.value = 'ready'
-    return
-  }
   const mine = ++token
   if (!quiet) state.value = 'loading'
   try {
-    const res = await duesApi.course(id, cid, billing.value === 'ONE_TIME' ? null : queryPeriod.value ? normalizePeriod(billing.value, queryPeriod.value) : null)
+    // A free course lists all its old records (no period); a paid ONE_TIME course ignores the period too.
+    const asked = isFree.value || !billing.value || billing.value === 'ONE_TIME' ? null : queryPeriod.value ? normalizePeriod(billing.value, queryPeriod.value) : null
+    const res = await duesApi.course(id, cid, asked)
     if (mine !== token) return
     data.value = res
     selected.value = selected.value.filter((s) => res.notRecorded.some((r) => r.studentId === s))
@@ -116,6 +114,8 @@ const missing = computed(() => data.value?.notRecorded ?? [])
 const showRecorded = computed(() => !onlyMissing.value && records.value.length > 0)
 const empty = computed(() => records.value.length === 0 && missing.value.length === 0)
 const summary = computed(() => (data.value ? t.dues.summary(data.value.recordedCount, formatLira(data.value.recordedTotal)) : ''))
+/** A free course: only the old records are listed; nothing can be recorded. */
+const readOnlyFree = computed(() => isFree.value || data.value?.courseFree === true)
 const fullName = (r: { firstName: string; lastName: string }) => `${r.firstName} ${r.lastName}`
 const prefillOf = (r: DuesNotRecorded) => rowPrefill(r, data.value?.priceAmount ?? course.value?.priceAmount ?? null)
 const recordPeriod = (r: { billingPeriod: BillingPeriod; periodStart: string | null; periodLabel: string | null }) =>
@@ -175,7 +175,7 @@ async function recordOne(r: DuesNotRecorded, v: DuesFieldValues): Promise<void> 
   }
 }
 
-async function recordMulti(r: DuesNotRecorded, v: DuesFieldValues & { periods: string[] }): Promise<void> {
+async function recordMulti(r: DuesNotRecorded, v: DuesFieldValues & { periods: string[]; periodLabels?: string[] }): Promise<void> {
   const id = pid.value
   const cid = courseId.value
   if (!id || !cid || formBusy.value || !canWrite.value) return
@@ -183,7 +183,7 @@ async function recordMulti(r: DuesNotRecorded, v: DuesFieldValues & { periods: s
   formError.value = ''
   formBusy.value = true
   try {
-    const made = await duesApi.multiPeriod(id, cid, { studentId: r.studentId, periods: v.periods, amount: v.amount, paidOn: v.paidOn, note: v.note })
+    const made = await duesApi.multiPeriod(id, cid, { studentId: r.studentId, periods: v.periods, ...(v.periodLabels ? { periodLabels: v.periodLabels } : {}), amount: v.amount, paidOn: v.paidOn, note: v.note })
     closeForm()
     show('success', t.dues.multi.recorded(fullName(r), made.length))
     await load(true)
@@ -285,12 +285,15 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
       <ExportForm v-if="exportOpen" :texts="t.dues.export" :run="runExport" @notice="onExportNotice" />
     </div>
 
-    <EmptyState v-if="isFree" :level="3" :title="t.dues.free.title" :text="t.dues.free.text" data-test="free">
-      <RouterLink :to="`/panel/courses/${encodeURIComponent(course.id)}/schedule`" class="btn secondary">{{ t.dues.free.link }}</RouterLink>
-    </EmptyState>
+    <section v-if="readOnlyFree" class="alert info free" aria-labelledby="dues-free" data-test="free">
+      <h3 id="dues-free">{{ t.dues.free.title }}</h3>
+      <p>{{ t.dues.free.text }}</p>
+      <p>{{ t.dues.free.oldRecords }}</p>
+      <RouterLink :to="`/panel/courses/${encodeURIComponent(course.id)}/schedule`" class="btn secondary small">{{ t.dues.free.link }}</RouterLink>
+    </section>
 
-    <template v-else-if="billing">
-      <DuesPeriodPicker :billing="billing" :period="period" :label="label" :today="today" @update:period="goPeriod" @update:label="label = $event" />
+    <template v-if="billing || readOnlyFree">
+      <DuesPeriodPicker v-if="billing && !readOnlyFree" :billing="billing" :period="period" :label="label" :today="today" @update:period="goPeriod" @update:label="label = $event" />
 
       <SkeletonRows v-if="state === 'loading'" :rows="4" />
       <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load()" />
@@ -310,30 +313,33 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
           <button type="button" class="btn quiet small" @click="bulkResult = null">{{ t.dues.bulk.dismiss }}</button>
         </section>
 
-        <EmptyState v-if="empty" :level="3" :title="t.dues.emptyTitle" :text="t.dues.emptyText">
+        <p v-if="empty && readOnlyFree" class="muted" data-test="free-none">{{ t.dues.free.noRecords }}</p>
+        <EmptyState v-else-if="empty" :level="3" :title="t.dues.emptyTitle" :text="t.dues.emptyText">
           <RouterLink :to="`/panel/courses/${encodeURIComponent(course.id)}/members`" class="btn secondary">{{ t.dues.membersLink }}</RouterLink>
         </EmptyState>
 
-        <section v-if="showRecorded" aria-labelledby="dues-recorded" class="block surface">
+        <section v-if="showRecorded" aria-labelledby="dues-recorded" class="block">
           <h3 id="dues-recorded">{{ t.dues.recordedTitle }}</h3>
-          <ul class="rows" :aria-label="t.dues.recordedLabel">
-            <li v-for="r in records" :key="r.id" :class="{ cancelled: r.status === 'CANCELLED' }" :data-test="`record-${r.id}`">
-              <div class="line">
-                <RouterLink :to="`${base}/${encodeURIComponent(r.id)}`" class="name" :aria-label="t.dues.row.open(fullName(r))">{{ fullName(r) }}</RouterLink>
-                <StatusText :kind="r.status === 'CANCELLED' ? 'cancelled' : 'paid'" />
-                <span class="amount">{{ formatLira(r.amount) }}</span>
-                <span v-if="r.differentAmountEntered" class="diff" :title="t.dues.row.differentAmountTitle(formatLira(r.prefillAmount))" data-test="different">{{ t.dues.row.differentAmount }}</span>
-              </div>
-              <p class="muted meta">
-                <span>{{ t.dues.row.paidOn(formatDay(r.paidOn)) }}</span>
-                <span v-if="recordPeriod(r)">{{ t.dues.row.periodLabel(recordPeriod(r)) }}</span>
-              </p>
-              <p v-if="r.note" class="muted note">{{ t.dues.row.note(r.note) }}</p>
-            </li>
-          </ul>
+          <div class="surface">
+            <ul class="rows" :aria-label="t.dues.recordedLabel">
+              <li v-for="r in records" :key="r.id" :class="{ cancelled: r.status === 'CANCELLED' }" :data-test="`record-${r.id}`">
+                <div class="line">
+                  <RouterLink :to="`${base}/${encodeURIComponent(r.id)}`" class="name" :aria-label="t.dues.row.open(fullName(r))">{{ fullName(r) }}</RouterLink>
+                  <StatusText :kind="r.status === 'CANCELLED' ? 'cancelled' : 'paid'" />
+                  <span class="amount">{{ formatLira(r.amount) }}</span>
+                  <span v-if="r.differentAmountEntered" class="diff" :title="t.dues.row.differentAmountTitle(formatLira(r.prefillAmount))" data-test="different">{{ t.dues.row.differentAmount }}</span>
+                </div>
+                <p class="muted meta">
+                  <span>{{ t.dues.row.paidOn(formatDay(r.paidOn)) }}</span>
+                  <span v-if="recordPeriod(r)">{{ t.dues.row.periodLabel(recordPeriod(r)) }}</span>
+                </p>
+                <p v-if="r.note" class="muted note">{{ t.dues.row.note(r.note) }}</p>
+              </li>
+            </ul>
+          </div>
         </section>
 
-        <section v-if="missing.length" aria-labelledby="dues-missing" class="block surface">
+        <section v-if="missing.length" aria-labelledby="dues-missing" class="block">
           <div class="subhead">
             <h3 id="dues-missing">{{ t.dues.missingTitle }}</h3>
             <div v-if="canWrite" class="btn-row">
@@ -341,49 +347,51 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
               <button v-if="selected.length" type="button" class="btn quiet small" data-test="select-none" @click="selectNone">{{ t.dues.bulk.selectNone }}</button>
             </div>
           </div>
-          <ul class="rows" :aria-label="t.dues.missingLabel">
-            <li v-for="r in missing" :key="r.studentId" :data-test="`missing-${r.studentId}`">
-              <div class="line">
-                <label v-if="canWrite" class="tick">
-                  <input type="checkbox" :checked="isSelected(r)" :aria-label="t.dues.bulk.select(fullName(r))" data-test="pick" @change="toggle(r, ($event.target as HTMLInputElement).checked)" />
-                  <span class="name">{{ fullName(r) }}</span>
-                </label>
-                <span v-else class="name">{{ fullName(r) }}</span>
-                <StatusText v-if="r.passive" kind="passive" />
-                <StatusText kind="notRecorded" />
-              </div>
-              <p class="muted meta">
-                <span v-if="prefillOf(r) !== null">{{ t.dues.row.price(formatLira(prefillOf(r)!)) }}<template v-if="r.personalAmount !== null"> ({{ t.dues.row.personalPrice }})</template></span>
-                <span v-else>{{ t.dues.row.noPrice }}</span>
-                <span v-if="billing === 'YEARLY' && r.periodStart">{{ t.dues.row.periodLabel(periodWords('YEARLY', r.periodStart)) }}</span>
-              </p>
-              <div v-if="canWrite && openForm?.id !== r.studentId" class="btn-row actions">
-                <button type="button" class="btn secondary small" :aria-label="t.dues.actions.markPaidFor(fullName(r))" data-test="mark-paid" @click="openQuick(r)">{{ t.dues.actions.markPaid }}</button>
-                <button v-if="billing !== 'ONE_TIME'" type="button" class="btn quiet small" :aria-label="t.dues.actions.severalFor(fullName(r))" data-test="several" @click="openMulti(r)">{{ t.dues.actions.several }}</button>
-              </div>
-              <DuesQuickForm
-                v-if="openForm?.kind === 'quick' && openForm.id === r.studentId"
-                :student-name="fullName(r)"
-                :prefill="prefillOf(r)"
-                :busy="formBusy"
-                :error="formError"
-                @save="(v) => recordOne(r, v)"
-                @cancel="closeForm"
-              />
-              <DuesMultiForm
-                v-if="openForm?.kind === 'multi' && openForm.id === r.studentId && billing"
-                :billing="billing"
-                :student-name="fullName(r)"
-                :prefill="prefillOf(r)"
-                :first-period="r.periodStart ?? period ?? today"
-                :today="today"
-                :busy="formBusy"
-                :error="formError"
-                @save="(v) => recordMulti(r, v)"
-                @cancel="closeForm"
-              />
-            </li>
-          </ul>
+          <div class="surface">
+            <ul class="rows" :aria-label="t.dues.missingLabel">
+              <li v-for="r in missing" :key="r.studentId" :data-test="`missing-${r.studentId}`">
+                <div class="line">
+                  <label v-if="canWrite" class="tick">
+                    <input type="checkbox" :checked="isSelected(r)" :aria-label="t.dues.bulk.select(fullName(r))" data-test="pick" @change="toggle(r, ($event.target as HTMLInputElement).checked)" />
+                    <span class="name">{{ fullName(r) }}</span>
+                  </label>
+                  <span v-else class="name">{{ fullName(r) }}</span>
+                  <StatusText v-if="r.passive" kind="passive" />
+                  <StatusText kind="notRecorded" />
+                </div>
+                <p class="muted meta">
+                  <span v-if="prefillOf(r) !== null">{{ t.dues.row.price(formatLira(prefillOf(r)!)) }}<template v-if="r.personalAmount !== null"> ({{ t.dues.row.personalPrice }})</template></span>
+                  <span v-else>{{ t.dues.row.noPrice }}</span>
+                  <span v-if="billing === 'YEARLY' && r.periodStart">{{ t.dues.row.periodLabel(periodWords('YEARLY', r.periodStart)) }}</span>
+                </p>
+                <div v-if="canWrite && openForm?.id !== r.studentId" class="btn-row actions">
+                  <button type="button" class="btn secondary small" :aria-label="t.dues.actions.markPaidFor(fullName(r))" data-test="mark-paid" @click="openQuick(r)">{{ t.dues.actions.markPaid }}</button>
+                  <button v-if="billing !== 'ONE_TIME'" type="button" class="btn quiet small" :aria-label="t.dues.actions.severalFor(fullName(r))" data-test="several" @click="openMulti(r)">{{ t.dues.actions.several }}</button>
+                </div>
+                <DuesQuickForm
+                  v-if="openForm?.kind === 'quick' && openForm.id === r.studentId"
+                  :student-name="fullName(r)"
+                  :prefill="prefillOf(r)"
+                  :busy="formBusy"
+                  :error="formError"
+                  @save="(v) => recordOne(r, v)"
+                  @cancel="closeForm"
+                />
+                <DuesMultiForm
+                  v-if="openForm?.kind === 'multi' && openForm.id === r.studentId && billing"
+                  :billing="billing"
+                  :student-name="fullName(r)"
+                  :prefill="prefillOf(r)"
+                  :first-period="r.periodStart ?? period ?? today"
+                  :today="today"
+                  :busy="formBusy"
+                  :error="formError"
+                  @save="(v) => recordMulti(r, v)"
+                  @cancel="closeForm"
+                />
+              </li>
+            </ul>
+          </div>
         </section>
 
         <p v-if="onlyMissing && missing.length === 0" class="muted">{{ t.dues.emptyMissing }}</p>
@@ -403,6 +411,9 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 <style scoped>
 .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3) var(--s4); margin-bottom: var(--s4); }
 .head h2 { margin: 0; }
+.free { margin-bottom: var(--s4); }
+.free h3 { margin: 0 0 var(--s1); font-size: var(--fs-item); }
+.free p { margin: 0 0 var(--s2); }
 .summary { margin: 0 0 var(--s3); font-size: var(--fs-item); font-weight: var(--fw-label); }
 .filter { margin-bottom: var(--s4); }
 .filter .chip { position: relative; }

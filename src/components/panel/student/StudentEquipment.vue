@@ -82,55 +82,57 @@ const closedKind = (l: EquipmentLoan) => (l.status === 'GIVEN_AWAY' ? 'loanGiven
 </script>
 
 <template>
-  <section aria-labelledby="stu-equipment" class="block surface" data-test="equipment">
+  <section aria-labelledby="stu-equipment" class="block" data-test="equipment">
     <h2 id="stu-equipment">{{ t.equipment.title }}</h2>
-    <SkeletonRows v-if="state === 'loading'" :rows="2" />
-    <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
-    <template v-else>
-      <p class="held" data-test="held">{{ t.equipment.student.heldNow(held) }}</p>
-      <p v-if="empty" class="muted" data-test="none">{{ t.equipment.student.none }}</p>
+    <div class="surface">
+      <SkeletonRows v-if="state === 'loading'" :rows="2" />
+      <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
+      <template v-else>
+        <p class="held" data-test="held">{{ t.equipment.student.heldNow(held) }}</p>
+        <p v-if="empty" class="muted" data-test="none">{{ t.equipment.student.none }}</p>
 
-      <template v-if="open.length">
-        <h3>{{ t.equipment.student.openTitle }}</h3>
-        <ul class="rows" :aria-label="t.equipment.student.openLabel" data-test="open">
-          <li v-for="l in open" :key="l.id" :data-test="`open-${l.id}`">
-            <div class="line">
-              <RouterLink :to="itemPath(l)" class="what">{{ l.itemName }}</RouterLink>
-              <span class="qty">{{ t.equipment.student.outstanding(l.outstandingQuantity) }}</span>
-              <StatusText :kind="l.overdue ? 'overdue' : 'loanOpen'" />
-            </div>
-            <p class="meta muted">
-              <span>{{ t.equipment.student.givenOn(formatDay(l.givenOn)) }}</span>
-              <span v-if="l.expectedBackOn">{{ t.equipment.student.expected(formatDay(l.expectedBackOn)) }}</span>
-            </p>
-            <RouterLink v-if="canWrite" :to="returnTo(l)" class="btn secondary small" :aria-label="t.equipment.student.takeBackFor(l.itemName)" data-test="take-back">{{ t.equipment.student.takeBack }}</RouterLink>
-          </li>
-        </ul>
+        <template v-if="open.length">
+          <h3>{{ t.equipment.student.openTitle }}</h3>
+          <ul class="rows" :aria-label="t.equipment.student.openLabel" data-test="open">
+            <li v-for="l in open" :key="l.id" :data-test="`open-${l.id}`">
+              <div class="line">
+                <RouterLink :to="itemPath(l)" class="what">{{ l.itemName }}</RouterLink>
+                <span class="qty">{{ t.equipment.student.outstanding(l.outstandingQuantity) }}</span>
+                <StatusText :kind="l.overdue ? 'overdue' : 'loanOpen'" />
+              </div>
+              <p class="meta muted">
+                <span>{{ t.equipment.student.givenOn(formatDay(l.givenOn)) }}</span>
+                <span v-if="l.expectedBackOn">{{ t.equipment.student.expected(formatDay(l.expectedBackOn)) }}</span>
+              </p>
+              <RouterLink v-if="canWrite" :to="returnTo(l)" class="btn secondary small" :aria-label="t.equipment.student.takeBackFor(l.itemName)" data-test="take-back">{{ t.equipment.student.takeBack }}</RouterLink>
+            </li>
+          </ul>
+        </template>
+
+        <template v-if="past.length">
+          <h3>{{ t.equipment.student.pastTitle }}</h3>
+          <ul class="rows" :aria-label="t.equipment.student.pastLabel" data-test="past">
+            <li v-for="l in past" :key="l.id" :data-test="`past-${l.id}`">
+              <div class="line">
+                <RouterLink :to="itemPath(l)" class="what">{{ l.itemName }}</RouterLink>
+                <span class="qty">{{ t.equipment.quantityUnit(l.quantity) }}</span>
+                <StatusText :kind="closedKind(l)" />
+              </div>
+              <p class="meta muted">
+                <span>{{ t.equipment.student.givenOn(formatDay(l.givenOn)) }}</span>
+                <span v-if="l.returnedOn">{{ t.equipment.student.returnedOn(formatDay(l.returnedOn)) }}</span>
+              </p>
+            </li>
+          </ul>
+          <button v-if="hasMore" type="button" class="btn secondary" :disabled="moreBusy" data-test="more" @click="more">{{ moreBusy ? t.equipment.student.loading : t.equipment.student.more }}</button>
+        </template>
+
+        <p class="list-link">
+          {{ t.equipment.student.listText }}
+          <RouterLink to="/panel/equipment" data-test="to-list">{{ t.equipment.student.listLink }}</RouterLink>
+        </p>
       </template>
-
-      <template v-if="past.length">
-        <h3>{{ t.equipment.student.pastTitle }}</h3>
-        <ul class="rows" :aria-label="t.equipment.student.pastLabel" data-test="past">
-          <li v-for="l in past" :key="l.id" :data-test="`past-${l.id}`">
-            <div class="line">
-              <RouterLink :to="itemPath(l)" class="what">{{ l.itemName }}</RouterLink>
-              <span class="qty">{{ t.equipment.quantityUnit(l.quantity) }}</span>
-              <StatusText :kind="closedKind(l)" />
-            </div>
-            <p class="meta muted">
-              <span>{{ t.equipment.student.givenOn(formatDay(l.givenOn)) }}</span>
-              <span v-if="l.returnedOn">{{ t.equipment.student.returnedOn(formatDay(l.returnedOn)) }}</span>
-            </p>
-          </li>
-        </ul>
-        <button v-if="hasMore" type="button" class="btn secondary" :disabled="moreBusy" data-test="more" @click="more">{{ moreBusy ? t.equipment.student.loading : t.equipment.student.more }}</button>
-      </template>
-
-      <p class="list-link">
-        {{ t.equipment.student.listText }}
-        <RouterLink to="/panel/equipment" data-test="to-list">{{ t.equipment.student.listLink }}</RouterLink>
-      </p>
-    </template>
+    </div>
   </section>
 </template>
 

@@ -148,5 +148,5 @@ async function save(): Promise<void> {
 .row { display: flex; align-items: center; gap: var(--s3); padding: var(--s2) 0; }
 .grow { flex: 1; min-width: 0; }
 .line { display: block; font-size: var(--fs-small); }
-.field-error { color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); margin: var(--s1) 0 var(--s3); }
+.field-error { color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); margin: var(--s2) 0 var(--s3); }
 </style>

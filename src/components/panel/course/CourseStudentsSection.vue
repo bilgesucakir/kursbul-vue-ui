@@ -32,23 +32,25 @@ watch(() => [props.providerId, props.courseId, props.reloadKey], load)
 </script>
 
 <template>
-  <section aria-labelledby="course-students" class="surface">
+  <section aria-labelledby="course-students">
     <h2 id="course-students">{{ t.students.course.studentsTitle }}</h2>
-    <SkeletonRows v-if="state === 'loading'" :rows="2" />
-    <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
-    <p v-else-if="items.length === 0" class="muted">{{ t.students.course.studentsNone }}</p>
-    <template v-else>
-      <ul class="list" :aria-label="t.students.course.studentsLabel">
-        <li v-for="s in items" :key="s.id">
-          <RouterLink :to="`/panel/students/${encodeURIComponent(s.id)}`" class="name">{{ s.firstName }} {{ s.lastName }}</RouterLink>
-          <span class="muted">{{ t.students.course.age }}: {{ s.age }}</span>
-        </li>
-      </ul>
-      <p v-if="total > items.length" class="muted">
-        {{ t.students.course.studentsMore }}
-        <RouterLink :to="{ path: '/panel/students', query: { course: courseId } }">{{ t.students.course.studentsAll }}</RouterLink>
-      </p>
-    </template>
+    <div class="surface">
+      <SkeletonRows v-if="state === 'loading'" :rows="2" />
+      <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
+      <p v-else-if="items.length === 0" class="muted">{{ t.students.course.studentsNone }}</p>
+      <template v-else>
+        <ul class="list" :aria-label="t.students.course.studentsLabel">
+          <li v-for="s in items" :key="s.id">
+            <RouterLink :to="`/panel/students/${encodeURIComponent(s.id)}`" class="name">{{ s.firstName }} {{ s.lastName }}</RouterLink>
+            <span class="muted">{{ t.students.course.age }}: {{ s.age }}</span>
+          </li>
+        </ul>
+        <p v-if="total > items.length" class="muted">
+          {{ t.students.course.studentsMore }}
+          <RouterLink :to="{ path: '/panel/students', query: { course: courseId } }">{{ t.students.course.studentsAll }}</RouterLink>
+        </p>
+      </template>
+    </div>
   </section>
 </template>
 

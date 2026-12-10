@@ -198,21 +198,23 @@ async function confirmRemove(): Promise<void> {
       <p v-if="limitText" class="muted limit" data-test="limit">{{ limitText }}</p>
       <p v-if="limit.full" class="alert warning" role="note">{{ t.provider.team.full }}</p>
 
-      <form v-if="inviteOpen" class="invite surface" novalidate @submit.prevent="sendInvite">
+      <form v-if="inviteOpen" class="invite" novalidate @submit.prevent="sendInvite">
         <h2>{{ t.provider.team.formTitle }}</h2>
-        <FormField :label="t.provider.team.email" :hint="t.provider.team.formHint" :error="inviteError" v-slot="f">
-          <input :id="f.id" ref="emailInput" :value="inviteEmail" type="email" autocomplete="off" maxlength="254" :aria-describedby="f.describedby" :aria-invalid="f.invalid" @input="inviteEmail = ($event.target as HTMLInputElement).value" />
-        </FormField>
-        <fieldset class="role-choice">
-          <legend>{{ t.provider.team.role }}</legend>
-          <div class="chips">
-            <label class="chip"><input v-model="inviteRole" type="radio" name="invite-role" value="STAFF" /><span>{{ roleName('STAFF') }}</span></label>
-            <label class="chip"><input v-model="inviteRole" type="radio" name="invite-role" value="OWNER" /><span>{{ roleName('OWNER') }}</span></label>
+        <div class="surface">
+          <FormField :label="t.provider.team.email" :hint="t.provider.team.formHint" :error="inviteError" v-slot="f">
+            <input :id="f.id" ref="emailInput" :value="inviteEmail" type="email" autocomplete="off" maxlength="254" :aria-describedby="f.describedby" :aria-invalid="f.invalid" @input="inviteEmail = ($event.target as HTMLInputElement).value" />
+          </FormField>
+          <fieldset class="role-choice">
+            <legend>{{ t.provider.team.role }}</legend>
+            <div class="chips">
+              <label class="chip"><input v-model="inviteRole" type="radio" name="invite-role" value="STAFF" /><span>{{ roleName('STAFF') }}</span></label>
+              <label class="chip"><input v-model="inviteRole" type="radio" name="invite-role" value="OWNER" /><span>{{ roleName('OWNER') }}</span></label>
+            </div>
+          </fieldset>
+          <div class="btn-row">
+            <button type="submit" class="btn" :disabled="inviting">{{ inviting ? t.provider.team.sending : t.provider.team.send }}</button>
+            <button type="button" class="btn quiet" :disabled="inviting" @click="inviteOpen = false">{{ t.provider.cancel }}</button>
           </div>
-        </fieldset>
-        <div class="btn-row">
-          <button type="submit" class="btn" :disabled="inviting">{{ inviting ? t.provider.team.sending : t.provider.team.send }}</button>
-          <button type="button" class="btn quiet" :disabled="inviting" @click="inviteOpen = false">{{ t.provider.cancel }}</button>
         </div>
       </form>
 

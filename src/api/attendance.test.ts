@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { attendanceApi, attendanceExportPath, attendanceListQuery } from './attendance'
+import { attendanceApi, attendanceExportAllPath, attendanceExportPath, attendanceListQuery, attendanceSummaryQuery } from './attendance'
 import { api } from './client'
 import { downloadFile } from './download'
 
@@ -64,5 +64,30 @@ describe('the export address', () => {
     vi.mocked(downloadFile).mockResolvedValue('kursbul-x.xlsx')
     await expect(attendanceApi.exportFile(P, C, { from: '2026-03-01' })).resolves.toBe('kursbul-x.xlsx')
     expect(downloadFile).toHaveBeenCalledWith(`${BASE}/export?from=2026-03-01&acknowledgeKvkk=true`, expect.stringMatching(/\.xlsx$/))
+  })
+})
+
+describe('attendance gaps closed on 2026-12-10 (doc 32)', () => {
+  it('lists by student and reads the course summary with the same filters', async () => {
+    expect(attendanceListQuery({ studentId: 's1', from: '2026-03-01' })).toBe('studentId=s1&from=2026-03-01&page=0&size=20')
+    expect(attendanceSummaryQuery({})).toBe('')
+    expect(attendanceSummaryQuery({ studentId: 's1', from: '2026-03-01', to: '2026-03-31' })).toBe('studentId=s1&from=2026-03-01&to=2026-03-31')
+    await attendanceApi.summary(P, C)
+    expect(mockApi).toHaveBeenLastCalledWith(`${BASE}/summary`)
+    await attendanceApi.summary(P, C, { studentId: 's1' })
+    expect(mockApi).toHaveBeenLastCalledWith(`${BASE}/summary?studentId=s1`)
+  })
+
+  it('builds the provider-wide export address with the KVKK flag always true and the course optional', async () => {
+    expect(attendanceExportAllPath(P, { from: '2026-03-01' })).toBe(`/api/v1/providers/${P}/attendance/export?from=2026-03-01&acknowledgeKvkk=true`)
+    expect(attendanceExportAllPath(P, { from: '2026-03-01', to: '2026-03-31', courseId: 'c1' })).toBe(
+      `/api/v1/providers/${P}/attendance/export?from=2026-03-01&to=2026-03-31&courseId=c1&acknowledgeKvkk=true`,
+    )
+    vi.mocked(downloadFile).mockResolvedValue('x.xlsx')
+    await attendanceApi.exportAll(P, { from: '2026-03-01', courseId: 'c1' })
+    const [path, fallback] = vi.mocked(downloadFile).mock.calls[0]!
+    expect(path).toBe(`/api/v1/providers/${P}/attendance/export?from=2026-03-01&courseId=c1&acknowledgeKvkk=true`)
+    expect(fallback).toBe('kursbul-yoklama.xlsx')
+    expect(path).not.toMatch(/token|access|bearer/i) // the token only travels in the header
   })
 })

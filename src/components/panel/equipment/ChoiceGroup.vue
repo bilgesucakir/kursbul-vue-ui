@@ -61,5 +61,5 @@ legend { padding: 0; font-weight: var(--fw-label); margin-bottom: var(--s2); }
 .text { display: grid; gap: var(--s1); }
 .label { font-weight: 600; }
 .hint { color: var(--muted); font-size: var(--fs-small); }
-.error { margin: var(--s1) 0 0; color: var(--error); font-weight: 600; font-size: var(--fs-small); }
+.error { margin: var(--s2) 0 0; color: var(--error); font-weight: 600; font-size: var(--fs-small); }
 </style>

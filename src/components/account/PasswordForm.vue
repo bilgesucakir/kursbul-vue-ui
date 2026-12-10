@@ -49,22 +49,24 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <section aria-labelledby="password-title" class="surface panel">
+  <section aria-labelledby="password-title" class="panel">
     <h2 id="password-title">{{ t.account.password.title }}</h2>
-    <p v-if="!hasPassword">{{ t.account.password.none }}</p>
-    <form v-else novalidate @submit.prevent="submit">
-      <FormField :label="t.account.password.current" :error="errs.current" v-slot="f">
-        <input :id="f.id" v-model="currentPassword" type="password" autocomplete="current-password" maxlength="128"
-          :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-      </FormField>
-      <FormField :label="t.account.password.next" :hint="t.account.password.rule" :error="errs.next" v-slot="f">
-        <input :id="f.id" v-model="newPassword" type="password" autocomplete="new-password" maxlength="128"
-          :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-      </FormField>
-      <p class="muted">{{ t.account.password.sessionsNote }}</p>
-      <button class="btn" type="submit" :disabled="busy">
-        {{ busy ? t.account.password.working : t.account.password.submit }}
-      </button>
-    </form>
+    <div class="surface">
+      <p v-if="!hasPassword">{{ t.account.password.none }}</p>
+      <form v-else novalidate @submit.prevent="submit">
+        <FormField :label="t.account.password.current" :error="errs.current" v-slot="f">
+          <input :id="f.id" v-model="currentPassword" type="password" autocomplete="current-password" maxlength="128"
+            :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+        </FormField>
+        <FormField :label="t.account.password.next" :hint="t.account.password.rule" :error="errs.next" v-slot="f">
+          <input :id="f.id" v-model="newPassword" type="password" autocomplete="new-password" maxlength="128"
+            :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+        </FormField>
+        <p class="muted">{{ t.account.password.sessionsNote }}</p>
+        <button class="btn" type="submit" :disabled="busy">
+          {{ busy ? t.account.password.working : t.account.password.submit }}
+        </button>
+      </form>
+    </div>
   </section>
 </template>

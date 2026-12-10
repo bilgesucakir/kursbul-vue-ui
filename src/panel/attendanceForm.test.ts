@@ -66,17 +66,18 @@ describe('the rows of a saved yoklama', () => {
 })
 
 describe('what is sent', () => {
-  it('lists every row; the note goes only for unticked rows, trimmed, and a blank one is left out', () => {
-    const rows = rowsFromRoster([student('1'), student('2'), student('3')])
-    rows[0] = { ...rows[0]!, present: true, note: 'yazıldı ama geldi' } // typed, then ticked: kept in memory, not sent
+  it('lists every row; the note goes for ticked and unticked rows alike, trimmed, and a blank one is left out', () => {
+    const rows = rowsFromRoster([student('1'), student('2'), student('3'), student('4')])
+    rows[0] = { ...rows[0]!, present: true, note: 'geç geldi' } // a present student keeps the note
     rows[1] = { ...rows[1]!, note: '  hasta  ' }
     rows[2] = { ...rows[2]!, note: '   ' }
+    rows[3] = { ...rows[3]!, present: true, note: '   ' }
     expect(toEntries(rows)).toEqual([
-      { studentId: '1', present: true },
+      { studentId: '1', present: true, note: 'geç geldi' },
       { studentId: '2', present: false, note: 'hasta' },
       { studentId: '3', present: false },
+      { studentId: '4', present: true },
     ])
-    expect(rows[0]!.note).toBe('yazıldı ama geldi')
   })
 
   it('has no entries for an empty roster', () => {
@@ -97,12 +98,12 @@ describe('the checks before sending', () => {
     expect(validateAttendance('1999-01-01', '15:00', [], now).time).toBe(t.attendance.timeProblems.past)
   })
 
-  it('refuses a note over 500 characters on an unticked row only (a ticked row sends none)', () => {
-    const rows = rowsFromRoster([student('1'), student('2')])
+  it('refuses a note over 500 characters, on a ticked row as well', () => {
+    const rows = rowsFromRoster([student('1'), student('2'), student('3')])
     rows[0]!.note = 'x'.repeat(NOTE_MAX + 1)
     rows[1] = { ...rows[1]!, present: true, note: 'y'.repeat(NOTE_MAX + 1) }
     const e = validateAttendance('2026-03-10', '15:00', rows, now)
-    expect(e.notes).toEqual({ '1': t.attendance.noteTooLong(NOTE_MAX) })
+    expect(e.notes).toEqual({ '1': t.attendance.noteTooLong(NOTE_MAX), '2': t.attendance.noteTooLong(NOTE_MAX) })
     expect(hasErrors(e)).toBe(true)
   })
 

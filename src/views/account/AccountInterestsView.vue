@@ -98,46 +98,47 @@ onMounted(load)
 </script>
 
 <template>
-  <section aria-labelledby="interests-title" class="surface interests">
+  <section aria-labelledby="interests-title" class="interests">
     <h2 id="interests-title">{{ t.account.interests.title }}</h2>
+    <div class="surface">
 
-    <p v-if="!isUser" data-test="manager-note">{{ t.account.interests.managerOnly }}</p>
+      <p v-if="!isUser" data-test="manager-note">{{ t.account.interests.managerOnly }}</p>
 
-    <template v-else>
-      <p>{{ t.account.interests.intro }}</p>
-      <ErrorState v-if="loadError" :message="loadError" @retry="load" />
-      <SkeletonRows v-else-if="!loaded" :rows="6" />
       <template v-else>
-        <FormField :label="t.account.interests.filterLabel" width="short" v-slot="f">
-          <input :id="f.id" v-model="query" type="search" autocomplete="off" maxlength="60"
-            :aria-describedby="f.describedby" />
-        </FormField>
+        <ErrorState v-if="loadError" :message="loadError" @retry="load" />
+        <SkeletonRows v-else-if="!loaded" :rows="6" />
+        <template v-else>
+          <FormField :label="t.account.interests.filterLabel" width="short" v-slot="f">
+            <input :id="f.id" v-model="query" type="search" autocomplete="off" maxlength="60"
+              :aria-describedby="f.describedby" />
+          </FormField>
 
-        <form novalidate @submit.prevent="submit">
-          <p class="count" data-test="count" aria-live="polite">
-            {{ t.account.interests.count(selected.length, MAX_INTERESTS) }}
-          </p>
-          <p v-if="limitHit" class="alert warning" role="alert" data-test="limit">{{ t.account.interests.limit(MAX_INTERESTS) }}</p>
+          <form novalidate @submit.prevent="submit">
+            <p class="count" data-test="count" aria-live="polite">
+              {{ t.account.interests.count(selected.length, MAX_INTERESTS) }}
+            </p>
+            <p v-if="limitHit" class="alert warning" role="alert" data-test="limit">{{ t.account.interests.limit(MAX_INTERESTS) }}</p>
 
-          <p v-if="branches.length === 0">{{ t.account.interests.empty }}</p>
-          <p v-else-if="groups.length === 0" data-test="no-match">{{ t.account.interests.noMatch }}</p>
+            <p v-if="branches.length === 0">{{ t.account.interests.empty }}</p>
+            <p v-else-if="groups.length === 0" data-test="no-match">{{ t.account.interests.noMatch }}</p>
 
-          <fieldset v-for="g in groups" :key="g.type" class="group" :data-test="`group-${g.type}`">
-            <legend>{{ t.courses.types[g.type] }}</legend>
-            <div class="chips">
-              <label v-for="b in g.items" :key="b.id" class="chip">
-                <input type="checkbox" :checked="selected.includes(b.id)" :value="b.id" @change="onToggle(b.id, $event)" />
-                <span>{{ branchName(b, lang) }}</span>
-              </label>
-            </div>
-          </fieldset>
+            <fieldset v-for="g in groups" :key="g.type" class="group" :data-test="`group-${g.type}`">
+              <legend>{{ t.courses.types[g.type] }}</legend>
+              <div class="chips">
+                <label v-for="b in g.items" :key="b.id" class="chip">
+                  <input type="checkbox" :checked="selected.includes(b.id)" :value="b.id" @change="onToggle(b.id, $event)" />
+                  <span>{{ branchName(b, lang) }}</span>
+                </label>
+              </div>
+            </fieldset>
 
-          <button class="btn" type="submit" :disabled="busy || !changed">
-            {{ busy ? t.account.interests.saving : t.account.interests.save }}
-          </button>
-        </form>
+            <button class="btn" type="submit" :disabled="busy || !changed">
+              {{ busy ? t.account.interests.saving : t.account.interests.save }}
+            </button>
+          </form>
+        </template>
       </template>
-    </template>
+    </div>
   </section>
 </template>
 

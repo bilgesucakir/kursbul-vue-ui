@@ -16,7 +16,6 @@
   "dependencies": {
     "@fontsource-variable/figtree": "5.3.1",
     "maplibre-gl": "6.21.0",
-    "pmtiles": "4.5.0",
     "vue": "3.5.45",
     "vue-router": "5.5.1"
   },

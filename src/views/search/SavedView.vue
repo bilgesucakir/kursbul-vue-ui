@@ -108,13 +108,13 @@ const removedMessage = computed(() => (undoable.value ? t.saved.removed(undoable
   <section class="saved">
     <h1>{{ t.saved.title }}</h1>
     <PageMessage :kind="notice?.kind ?? 'info'" :message="notice?.text ?? null" />
-    <PageMessage v-if="undoable" kind="info">
+    <PageMessage v-if="undoable" kind="info" sticky>
       <span data-test="removed">{{ removedMessage }}</span>
       <button type="button" class="btn quiet undo" :disabled="busy !== null" data-test="undo" @click="undo">{{ t.saved.undo }}</button>
     </PageMessage>
 
     <ErrorState v-if="status === 'error'" :message="loadError" @retry="load" />
-    <SkeletonRows v-else-if="status === 'loading' && !result" :rows="5" photo />
+    <SkeletonRows v-else-if="status === 'loading' && !result" :rows="5" />
     <template v-else-if="result">
       <EmptyState v-if="items.length === 0 && result.totalElements === 0" :title="t.saved.emptyTitle" :text="t.saved.emptyText">
         <RouterLink to="/courses" class="btn" data-test="find-courses">{{ t.saved.findCourses }}</RouterLink>

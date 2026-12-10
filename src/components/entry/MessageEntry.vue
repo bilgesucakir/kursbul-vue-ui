@@ -12,10 +12,12 @@
 import { computed, ref, watch } from 'vue'
 import { searchApi } from '@/api/search'
 import { loginLocation } from '@/auth/returnPath'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { useSaveSide } from '@/composables/useSaveSide'
 import { t } from '@/i18n'
 
-const props = defineProps<{ providerId?: string | null; courseId?: string | null }>()
+/** `icon`: a paper plane before the words (the kurum page). */
+const props = defineProps<{ providerId?: string | null; courseId?: string | null; icon?: boolean }>()
 
 const mode = useSaveSide()
 const found = ref<{ courseId: string; providerId: string } | null>(null)
@@ -49,5 +51,9 @@ const hint = computed(() => (mode.value === 'login' ? t.chatEntry.signInToMessag
 </script>
 
 <template>
-  <RouterLink v-if="show" :to="to" class="btn secondary small" :title="hint" data-test="message-entry">{{ t.chatEntry.message }}</RouterLink>
+  <RouterLink v-if="show" :to="to" :class="['btn', 'secondary', 'small', { 'with-icon': icon }]" :title="hint" data-test="message-entry"><AppIcon v-if="icon" name="send" />{{ t.chatEntry.message }}</RouterLink>
 </template>
+
+<style scoped>
+.with-icon { gap: var(--s2); }
+</style>

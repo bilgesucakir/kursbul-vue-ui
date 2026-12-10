@@ -3,9 +3,7 @@
  *
  * Decisions:
  *  - A new yoklama starts with nobody ticked (the coach ticks who came); "Hepsini işaretle" ticks everybody.
- *  - The note field is shown for unticked (absent) rows only. A note typed for a row stays in memory when the row is ticked
- *    and comes back when it is unticked, but only the notes of unticked rows are sent. The API also allows a note for a present
- *    student; one saved by another client is therefore dropped when the yoklama is saved here (listed as an API gap).
+ *  - Every row has a Not field, ticked or not (the API keeps a note for a present student too). Every non-blank note is sent, trimmed.
  *  - When the date changes, the roster of the new day is loaded and the ticks and notes of students that are still on it are kept.
  */
 import type { AttendanceEntry, AttendanceEntryRequest, RosterStudent } from '@/api/types'
@@ -56,10 +54,10 @@ export function setAll(rows: AttendanceRow[], present: boolean): AttendanceRow[]
   return rows.map((r) => ({ ...r, present }))
 }
 
-/** The entries to send: every row, the note only for unticked rows and only when it is not blank. */
+/** The entries to send: every row, with its note (ticked or not) when it is not blank. */
 export function toEntries(rows: AttendanceRow[]): AttendanceEntryRequest[] {
   return rows.map((r) => {
-    const note = r.present ? '' : r.note.trim()
+    const note = r.note.trim()
     return note ? { studentId: r.studentId, present: r.present, note } : { studentId: r.studentId, present: r.present }
   })
 }
@@ -70,13 +68,13 @@ export interface AttendanceErrors {
   notes?: Record<string, string>
 }
 
-/** The checks before sending: a usable time and notes within 500 characters (only the notes that are sent count). */
+/** The checks before sending: a usable time and notes within 500 characters. */
 export function validateAttendance(date: string, time: string, rows: AttendanceRow[], now: Date = new Date()): AttendanceErrors {
   const errors: AttendanceErrors = {}
   const problem = checkHeldAt(date, time, now)
   if (problem) errors.time = t.attendance.timeProblems[problem]
   for (const r of rows) {
-    if (!r.present && r.note.trim().length > NOTE_MAX) (errors.notes ??= {})[r.studentId] = t.attendance.noteTooLong(NOTE_MAX)
+    if (r.note.trim().length > NOTE_MAX) (errors.notes ??= {})[r.studentId] = t.attendance.noteTooLong(NOTE_MAX)
   }
   return errors
 }

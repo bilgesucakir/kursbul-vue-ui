@@ -269,136 +269,152 @@ async function changePlan(): Promise<void> {
     <PageMessage kind="error" :message="actionError" />
     <p class="muted" data-test="logged">{{ t.admin.logged }}</p>
 
-    <section class="surface block" aria-labelledby="prov-summary">
+    <section class="block" aria-labelledby="prov-summary">
       <h2 id="prov-summary">{{ L.summary }}</h2>
-      <dl class="facts">
-        <div v-for="[k, v] in summary" :key="k"><dt>{{ k }}</dt><dd>{{ v }}</dd></div>
-      </dl>
-      <p class="links">
-        <RouterLink :to="{ path: '/admin/courses', query: { providerId: view.id } }">{{ L.coursesLink }}</RouterLink>
-        <RouterLink :to="{ path: '/admin/activity', query: { providerId: view.id } }" data-test="link-activity">{{ L.activityLink }}</RouterLink>
-      </p>
+      <div class="surface">
+        <dl class="facts">
+          <div v-for="[k, v] in summary" :key="k"><dt>{{ k }}</dt><dd>{{ v }}</dd></div>
+        </dl>
+        <p class="links">
+          <RouterLink :to="{ path: '/admin/courses', query: { providerId: view.id } }">{{ L.coursesLink }}</RouterLink>
+          <RouterLink :to="{ path: '/admin/activity', query: { providerId: view.id } }" data-test="link-activity">{{ L.activityLink }}</RouterLink>
+        </p>
+      </div>
     </section>
 
     <ProviderEditForm v-if="editingProfile && profile" :provider="profile" @saved="profileSaved" @cancel="editingProfile = false" />
-    <section v-else class="surface block" aria-labelledby="prov-profile">
+    <section class="block" v-else aria-labelledby="prov-profile">
       <h2 id="prov-profile">{{ L.profile }}</h2>
-      <p v-if="!profile" class="muted">{{ L.profileFailed }}</p>
-      <template v-else>
-        <div v-if="profile.logo || profile.cover" class="pics">
-          <img v-if="profile.logo" :src="profile.logo.urls.small" :alt="t.provider.info.logo" class="logo" decoding="async" />
-          <img v-if="profile.cover" :src="profile.cover.urls.medium" :alt="t.provider.info.cover" class="cover" decoding="async" />
-        </div>
-        <dl class="facts">
-          <div v-for="[k, v] in profileFacts" :key="k"><dt>{{ k }}</dt><dd class="text">{{ v }}</dd></div>
-        </dl>
-      </template>
-    </section>
-
-    <section class="surface block" aria-labelledby="prov-members">
-      <h2 id="prov-members">{{ L.members }}</h2>
-      <p v-if="view.members.length === 0" class="muted">{{ L.noMembers }}</p>
-      <DataTable
-        v-else
-        :columns="memberCols"
-        :rows="view.members"
-        :row-key="(r: AdminProviderMember) => r.accountId"
-        :first-to="(r: AdminProviderMember) => `/admin/accounts/${r.accountId}`"
-        :caption="L.members"
-      >
-        <template #cell-name="{ row }">{{ fullName(row as AdminProviderMember) }}</template>
-        <template #cell-role="{ row }">{{ t.provider.roles[(row as AdminProviderMember).role] ?? (row as AdminProviderMember).role }}</template>
-        <template #cell-accountStatus="{ row }">{{ t.admin.overview.statuses[(row as AdminProviderMember).accountStatus] ?? (row as AdminProviderMember).accountStatus }}</template>
-        <template #cell-joinedAt="{ row }">{{ formatDate((row as AdminProviderMember).joinedAt) }}</template>
-      </DataTable>
-    </section>
-
-    <section class="surface block" aria-labelledby="prov-membership">
-      <h2 id="prov-membership">{{ L.membership }}</h2>
-      <dl class="facts">
-        <div><dt>{{ t.provider.membership.state }}</dt><dd>{{ t.provider.membership.states[view.membership.state] ?? view.membership.state }}</dd></div>
-        <div><dt>{{ t.provider.membership.plan }}</dt><dd>{{ view.membership.planCode ? (t.provider.membership.planNames[view.membership.planCode] ?? view.membership.planCode) : t.admin.none }}</dd></div>
-        <div><dt>{{ L.freeUntil }}</dt><dd>{{ view.membership.freePeriodEndsAt ? formatDate(view.membership.freePeriodEndsAt) : t.admin.none }}</dd></div>
-        <div><dt>{{ L.expires }}</dt><dd>{{ view.membership.expiresAt ? formatDate(view.membership.expiresAt) : t.admin.none }}</dd></div>
-        <div><dt>{{ L.source }}</dt><dd>{{ view.membership.source ? L.sources[view.membership.source] : t.admin.none }}</dd></div>
-        <div><dt>{{ L.autoRenew }}</dt><dd>{{ yn(view.membership.autoRenew) }}</dd></div>
-      </dl>
-    </section>
-
-    <section class="surface block" aria-labelledby="prov-locations">
-      <h2 id="prov-locations">{{ L.locations }}</h2>
-      <p v-if="locations === null" class="muted">{{ L.locationsFailed }}</p>
-      <p v-else-if="locations.length === 0" class="muted">{{ L.noLocations }}</p>
-      <div v-for="l in locations ?? []" :key="l.id" class="loc" data-test="location">
-        <h3>{{ l.label || t.provider.locations.unnamed }}</h3>
-        <LocationEditForm v-if="editingLocation === l.id" :provider-id="view.id" :location="l" @saved="locationSaved" @cancel="editingLocation = null" />
+      <div class="surface">
+        <p v-if="!profile" class="muted">{{ L.profileFailed }}</p>
         <template v-else>
-          <dl class="facts">
-            <div v-for="[k, v] in locationFacts(l)" :key="k"><dt>{{ k }}</dt><dd class="text">{{ v }}</dd></div>
-          </dl>
-          <AdminTransitStops v-if="editingStops === l.id" :provider-id="view.id" :location="l" @saved="stopsSaved" @cancel="editingStops = null" />
-          <div v-else class="btn-row">
-            <button type="button" class="btn secondary small" data-test="edit-location" @click="editingLocation = l.id">{{ L.editLocation }}</button>
-            <button type="button" class="btn secondary small" data-test="edit-stops" @click="editingStops = l.id">{{ L.transit.edit }}</button>
+          <div v-if="profile.logo || profile.cover" class="pics">
+            <img v-if="profile.logo" :src="profile.logo.urls.small" :alt="t.provider.info.logo" class="logo" decoding="async" />
+            <img v-if="profile.cover" :src="profile.cover.urls.medium" :alt="t.provider.info.cover" class="cover" decoding="async" />
           </div>
+          <dl class="facts">
+            <div v-for="[k, v] in profileFacts" :key="k"><dt>{{ k }}</dt><dd class="text">{{ v }}</dd></div>
+          </dl>
         </template>
       </div>
     </section>
 
-    <section class="surface block" aria-labelledby="prov-pictures" data-test="pictures">
-      <h2 id="prov-pictures">{{ L.pictures }}</h2>
-      <p class="muted">{{ L.picturesHint }}</p>
-      <p v-if="images === null" class="muted">{{ L.picturesFailed }}</p>
-      <p v-else-if="images.length === 0" class="muted">{{ L.picturesNone }}</p>
-      <ul v-else class="thumbs">
-        <li v-for="im in images" :key="im.id">
-          <img :src="im.image.urls.small" :alt="t.adminCatalog.images.kinds[im.kind] ?? im.kind" loading="lazy" decoding="async" />
-          <span class="muted">{{ t.adminCatalog.images.kinds[im.kind] ?? im.kind }}</span>
-        </li>
-      </ul>
-      <p v-if="imageTotal > IMAGE_LIMIT" class="muted">{{ L.picturesMore(IMAGE_LIMIT) }}</p>
-      <p class="links"><RouterLink :to="{ path: '/admin/images', query: { providerId: view.id } }" data-test="link-images">{{ L.picturesLink }}</RouterLink></p>
+    <section class="block" aria-labelledby="prov-members">
+      <h2 id="prov-members">{{ L.members }}</h2>
+      <div class="surface">
+        <p v-if="view.members.length === 0" class="muted">{{ L.noMembers }}</p>
+        <DataTable
+          v-else
+          :columns="memberCols"
+          :rows="view.members"
+          :row-key="(r: AdminProviderMember) => r.accountId"
+          :first-to="(r: AdminProviderMember) => `/admin/accounts/${r.accountId}`"
+          :caption="L.members"
+        >
+          <template #cell-name="{ row }">{{ fullName(row as AdminProviderMember) }}</template>
+          <template #cell-role="{ row }">{{ t.provider.roles[(row as AdminProviderMember).role] ?? (row as AdminProviderMember).role }}</template>
+          <template #cell-accountStatus="{ row }">{{ t.admin.overview.statuses[(row as AdminProviderMember).accountStatus] ?? (row as AdminProviderMember).accountStatus }}</template>
+          <template #cell-joinedAt="{ row }">{{ formatDate((row as AdminProviderMember).joinedAt) }}</template>
+        </DataTable>
+      </div>
     </section>
 
-    <section class="surface block" aria-labelledby="prov-courses">
+    <section class="block" aria-labelledby="prov-membership">
+      <h2 id="prov-membership">{{ L.membership }}</h2>
+      <div class="surface">
+        <dl class="facts">
+          <div><dt>{{ t.provider.membership.state }}</dt><dd>{{ t.provider.membership.states[view.membership.state] ?? view.membership.state }}</dd></div>
+          <div><dt>{{ t.provider.membership.plan }}</dt><dd>{{ view.membership.planCode ? (t.provider.membership.planNames[view.membership.planCode] ?? view.membership.planCode) : t.admin.none }}</dd></div>
+          <div><dt>{{ L.freeUntil }}</dt><dd>{{ view.membership.freePeriodEndsAt ? formatDate(view.membership.freePeriodEndsAt) : t.admin.none }}</dd></div>
+          <div><dt>{{ L.expires }}</dt><dd>{{ view.membership.expiresAt ? formatDate(view.membership.expiresAt) : t.admin.none }}</dd></div>
+          <div><dt>{{ L.source }}</dt><dd>{{ view.membership.source ? L.sources[view.membership.source] : t.admin.none }}</dd></div>
+          <div><dt>{{ L.autoRenew }}</dt><dd>{{ yn(view.membership.autoRenew) }}</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="block" aria-labelledby="prov-locations">
+      <h2 id="prov-locations">{{ L.locations }}</h2>
+      <div class="surface">
+        <p v-if="locations === null" class="muted">{{ L.locationsFailed }}</p>
+        <p v-else-if="locations.length === 0" class="muted">{{ L.noLocations }}</p>
+        <div v-for="l in locations ?? []" :key="l.id" class="loc" data-test="location">
+          <h3>{{ l.label || t.provider.locations.unnamed }}</h3>
+          <LocationEditForm v-if="editingLocation === l.id" :provider-id="view.id" :location="l" @saved="locationSaved" @cancel="editingLocation = null" />
+          <template v-else>
+            <dl class="facts">
+              <div v-for="[k, v] in locationFacts(l)" :key="k"><dt>{{ k }}</dt><dd class="text">{{ v }}</dd></div>
+            </dl>
+            <AdminTransitStops v-if="editingStops === l.id" :provider-id="view.id" :location="l" @saved="stopsSaved" @cancel="editingStops = null" />
+            <div v-else class="btn-row">
+              <button type="button" class="btn secondary small" data-test="edit-location" @click="editingLocation = l.id">{{ L.editLocation }}</button>
+              <button type="button" class="btn secondary small" data-test="edit-stops" @click="editingStops = l.id">{{ L.transit.edit }}</button>
+            </div>
+          </template>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" aria-labelledby="prov-pictures" data-test="pictures">
+      <h2 id="prov-pictures">{{ L.pictures }}</h2>
+      <div class="surface">
+        <p class="muted">{{ L.picturesHint }}</p>
+        <p v-if="images === null" class="muted">{{ L.picturesFailed }}</p>
+        <p v-else-if="images.length === 0" class="muted">{{ L.picturesNone }}</p>
+        <ul v-else class="thumbs">
+          <li v-for="im in images" :key="im.id">
+            <img :src="im.image.urls.small" :alt="t.adminCatalog.images.kinds[im.kind] ?? im.kind" loading="lazy" decoding="async" />
+            <span class="muted">{{ t.adminCatalog.images.kinds[im.kind] ?? im.kind }}</span>
+          </li>
+        </ul>
+        <p v-if="imageTotal > IMAGE_LIMIT" class="muted">{{ L.picturesMore(IMAGE_LIMIT) }}</p>
+        <p class="links"><RouterLink :to="{ path: '/admin/images', query: { providerId: view.id } }" data-test="link-images">{{ L.picturesLink }}</RouterLink></p>
+      </div>
+    </section>
+
+    <section class="block" aria-labelledby="prov-courses">
       <h2 id="prov-courses">{{ L.courses }}</h2>
-      <p class="muted">{{ L.courseCount(courseTotal) }}</p>
-      <p v-if="courses === null" class="muted">{{ L.coursesFailed }}</p>
-      <DataTable
-        v-else-if="courses.length"
-        :columns="courseCols"
-        :rows="courses"
-        :row-key="(r: AdminCourseItem) => r.id"
-        :first-to="(r: AdminCourseItem) => `/admin/courses/${r.id}`"
-        :caption="L.courses"
-      >
-        <template #cell-type="{ row }">{{ t.courses.types[(row as AdminCourseItem).type] ?? (row as AdminCourseItem).type }}</template>
-        <template #cell-status="{ row }">{{ t.admin.reports.courseStatuses[(row as AdminCourseItem).status] ?? (row as AdminCourseItem).status }}</template>
-        <template #cell-onAdminHold="{ row }">{{ yn((row as AdminCourseItem).onAdminHold) }}</template>
-      </DataTable>
-      <p v-if="courseTotal > COURSE_LIMIT" class="muted">
-        {{ L.firstCourses(COURSE_LIMIT) }}
-        <RouterLink :to="{ path: '/admin/courses', query: { providerId: view.id } }">{{ L.coursesLink }}</RouterLink>
-      </p>
+      <div class="surface">
+        <p class="muted">{{ L.courseCount(courseTotal) }}</p>
+        <p v-if="courses === null" class="muted">{{ L.coursesFailed }}</p>
+        <DataTable
+          v-else-if="courses.length"
+          :columns="courseCols"
+          :rows="courses"
+          :row-key="(r: AdminCourseItem) => r.id"
+          :first-to="(r: AdminCourseItem) => `/admin/courses/${r.id}`"
+          :caption="L.courses"
+        >
+          <template #cell-type="{ row }">{{ t.courses.types[(row as AdminCourseItem).type] ?? (row as AdminCourseItem).type }}</template>
+          <template #cell-status="{ row }">{{ t.admin.reports.courseStatuses[(row as AdminCourseItem).status] ?? (row as AdminCourseItem).status }}</template>
+          <template #cell-onAdminHold="{ row }">{{ yn((row as AdminCourseItem).onAdminHold) }}</template>
+        </DataTable>
+        <p v-if="courseTotal > COURSE_LIMIT" class="muted">
+          {{ L.firstCourses(COURSE_LIMIT) }}
+          <RouterLink :to="{ path: '/admin/courses', query: { providerId: view.id } }">{{ L.coursesLink }}</RouterLink>
+        </p>
+      </div>
     </section>
 
     <p class="muted">{{ L.noMessages }}</p>
 
     <template v-if="!editingProfile && editingLocation === null">
       <h2>{{ L.actions }}</h2>
-      <form v-if="planOpen" class="surface block plan" novalidate @submit.prevent="changePlan">
+      <form class="block plan" v-if="planOpen" novalidate @submit.prevent="changePlan">
         <h3>{{ L.planTitle }}</h3>
-        <p class="muted">{{ L.planHint }}</p>
-        <FormField :label="t.provider.membership.plan" width="short" v-slot="f">
-          <select :id="f.id" v-model="plan" data-test="plan-select">
-            <option v-for="p in PLANS" :key="p" :value="p">{{ t.provider.membership.planNames[p] }}</option>
-          </select>
-        </FormField>
-        <NoteField v-model="planNote" :optional="false" team />
-        <p v-if="planNoteError" class="field-error" role="alert" data-test="note-error">{{ planNoteError }}</p>
-        <div class="btn-row">
-          <button type="submit" class="btn" :disabled="planBusy" data-test="plan-save">{{ planBusy ? t.provider.saving : L.planSave }}</button>
-          <button type="button" class="btn quiet" :disabled="planBusy" @click="planOpen = false">{{ t.provider.cancel }}</button>
+        <div class="surface">
+          <p class="muted">{{ L.planHint }}</p>
+          <FormField :label="t.provider.membership.plan" width="short" v-slot="f">
+            <select :id="f.id" v-model="plan" data-test="plan-select">
+              <option v-for="p in PLANS" :key="p" :value="p">{{ t.provider.membership.planNames[p] }}</option>
+            </select>
+          </FormField>
+          <NoteField v-model="planNote" :optional="false" team />
+          <p v-if="planNoteError" class="field-error" role="alert" data-test="note-error">{{ planNoteError }}</p>
+          <div class="btn-row">
+            <button type="submit" class="btn" :disabled="planBusy" data-test="plan-save">{{ planBusy ? t.provider.saving : L.planSave }}</button>
+            <button type="button" class="btn quiet" :disabled="planBusy" @click="planOpen = false">{{ t.provider.cancel }}</button>
+          </div>
         </div>
       </form>
       <div class="btn-row">
@@ -427,7 +443,8 @@ async function changePlan(): Promise<void> {
 
 <style scoped>
 h2 { margin-top: var(--s6); }
-.block { padding: var(--s4); margin-top: var(--s3); }
+.block { margin-top: var(--s4); }
+.block > .surface { padding: var(--s4); }
 .block h2 { margin-top: 0; font-size: 1.125rem; }
 .facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--w-field-short), 1fr)); gap: var(--s3) var(--s5); margin: 0 0 var(--s3); }
 .facts dt { font-size: var(--fs-small); color: var(--faint); font-weight: var(--fw-label); }
@@ -443,5 +460,5 @@ h2 { margin-top: var(--s6); }
 .loc { margin-top: var(--s4); }
 .loc h3 { font-size: 1rem; color: var(--muted); margin: 0 0 var(--s2); }
 .plan { max-width: var(--w-form); }
-.field-error { color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); margin: var(--s1) 0 var(--s3); }
+.field-error { color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); margin: var(--s2) 0 var(--s3); }
 </style>

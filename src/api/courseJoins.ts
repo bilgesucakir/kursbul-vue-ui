@@ -48,8 +48,9 @@ export const courseJoinApi = {
     q.set('size', String(params.size ?? 20))
     return api<Paged<CourseJoin>>(`${joins(providerId)}?${q.toString()}`)
   },
-  /** All pending joins of the kurum (overdue ones are not counted). */
-  count: (providerId: string) => api<{ pending: number }>(`${joins(providerId)}/count`),
+  /** All pending joins of the kurum, or of one course with `courseId` (overdue ones are not counted). */
+  count: (providerId: string, courseId?: string) =>
+    api<{ pending: number }>(`${joins(providerId)}/count${courseId ? `?${new URLSearchParams({ courseId }).toString()}` : ''}`),
   /** With `studentId` the join is matched to that student; without, a new student is created (or the account's own is reused). */
   accept: (providerId: string, joinId: string, body: AcceptJoinRequest = {}) =>
     api<CourseJoin>(`${joins(providerId)}/${enc(joinId)}/accept`, { method: 'POST', body }),

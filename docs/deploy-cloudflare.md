@@ -26,7 +26,6 @@ Wrangler is **not** in `package.json`; Cloudflare's build runs `npx wrangler dep
    | `VITE_GOOGLE_CLIENT_ID` | the Google OAuth web client id |
    | `VITE_APPLE_CLIENT_ID` | `com.kursbul.web` |
    | `VITE_APPLE_REDIRECT_URI` | `https://kursbul.app/auth/apple/callback` |
-   | `VITE_MAP_PMTILES_URL` | the public address of the basemap file on R2, e.g. `https://maps.kursbul.app/turkey.pmtiles` (leave unset until the file exists: the map is then replaced by the coordinates as text) |
    | `NODE_VERSION` | `22` (Vite 8 wants Node 22.18 or newer; `24` also works) |
 
    If a build already ran without them, add the variables and retry the build: changing a variable does not rebuild by itself.
@@ -64,13 +63,17 @@ Cloudflare builds every branch and pull request too and runs `npx wrangler previ
 
 ### Map (UI 3, 2026-12-07)
 
-The map on Kurum > Konumlar (MapLibre GL 6.21.0 + PMTiles 4.5.0, own chunk, loaded only when a location form opens) needed two changes in `public/_headers`:
+The map on Kurum > Konumlar (MapLibre GL 6.21.0, own chunk, loaded only when a location form opens) needed two changes in `public/_headers`:
 
 | Change | Why |
 |---|---|
 | `worker-src 'self' blob:` (new) | MapLibre draws tiles in a Web Worker it starts from a blob address. No `unsafe-eval`, no wildcard. |
 | `blob:` added to `img-src` | MapLibre hands marker and tile bitmaps around as blob addresses. `https:` and `data:` were already allowed. |
 
-**One line to add when the basemap file is on R2** (not derivable now, the address does not exist yet): add the file's exact origin, nothing broader, to `connect-src`, for example `connect-src 'self' https://api.kursbul.app https://maps.kursbul.app ...`. PMTiles reads the file with HTTP Range requests, so the bucket (or its custom domain) also needs a CORS rule: allowed origin `https://kursbul.app`, method `GET`, allowed header `Range`, exposed header `Content-Range`, `ETag`. Then set `VITE_MAP_PMTILES_URL` and rebuild. The map has no text labels (no font source decided yet).
+**Basemap (2026-12-11):** the maps use the public OpenFreeMap instance (https://openfreemap.org). There is no file to host, no variable to set and no key. The style addresses are one constant each in `src/components/map/mapStyle.ts`: `https://tiles.openfreemap.org/styles/positron` (light) and `https://tiles.openfreemap.org/styles/dark` (dark); the map follows the device theme. The style brings labels, sprites and fonts. The only origin needed is `https://tiles.openfreemap.org` (style, tile source, tiles, sprites, glyphs), allowed in `connect-src`; sprite images and tiles are fetched and turned into blobs, covered by `blob:` and `https:` in `img-src`; fonts are fetched as data, so `font-src` stays `'self'`. Keep `worker-src 'self' blob:`. MapLibre 6 loads its worker from a bundled asset (`src/components/map/loadMap.ts`, `setWorkerUrl`), allowed by `worker-src 'self'`.
+
+Attribution: MapLibre's attribution control stays visible on every map (it shows "OpenFreeMap © OpenMapTiles Data from OpenStreetMap", read from the tile source); our own "© OpenStreetMap contributors" line sits under the map too. Never hide either. There is no SLA: OpenFreeMap is a free public service. If it fails, the pages still work (the map is replaced by a note or the coordinates as text). To change provider, change the two addresses in `mapStyle.ts` and the origin in `connect-src`. Map visitors' browsers contact OpenFreeMap (their IP address is visible to it); mention it in the privacy notice if the owner wants it listed.
+
+**Fallback: self-hosted basemap.** A ready Turkey file exists outside the repo (Protomaps build 20261210, bbox 25.5,35.7,45.0,42.3, maxzoom 15, 1.68 GB, made with go-pmtiles 1.31.2 `extract`). If OpenFreeMap stops working: upload it to an R2 bucket `kursbul-maps` behind `maps.kursbul.app` (CORS: GET and HEAD, allowed headers `range` and `if-match`, exposed `etag`, `content-range`, `content-length`; use rclone, the dashboard caps uploads at 300 MB), re-add the `pmtiles` dependency after an OSV check, switch the web back to a PMTiles source and allow `https://maps.kursbul.app` in `connect-src`. No code for it is kept now.
 
 The header lives in `public/_headers`. Google Identity Services and Apple JS are the only third-party origins allowed. If a new third-party script, frame or API origin is ever needed, ask first and update both `_headers` and this page. The first rollout is enforcing (not report-only); watch the console on the first test.

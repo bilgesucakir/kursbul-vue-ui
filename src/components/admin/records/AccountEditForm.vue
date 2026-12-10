@@ -76,42 +76,45 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <form class="surface edit" novalidate :aria-label="t.adminRecords.account.editTitle" @submit.prevent="submit">
+  <form class="edit" novalidate :aria-label="t.adminRecords.account.editTitle" @submit.prevent="submit">
     <h2>{{ t.adminRecords.account.editTitle }}</h2>
-    <p class="muted">{{ t.adminRecords.account.editHint }}</p>
-    <div class="field-row">
-      <FormField :label="t.common.firstName" :error="errors.firstName" width="short" v-slot="f">
-        <input :id="f.id" v-model="form.firstName" type="text" maxlength="100" data-test="edit-firstName" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+    <div class="surface">
+      <p class="muted">{{ t.adminRecords.account.editHint }}</p>
+      <div class="field-row">
+        <FormField :label="t.common.firstName" :error="errors.firstName" width="short" v-slot="f">
+          <input :id="f.id" v-model="form.firstName" type="text" maxlength="100" data-test="edit-firstName" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+        </FormField>
+        <FormField :label="t.common.lastName" :error="errors.lastName" width="short" v-slot="f">
+          <input :id="f.id" v-model="form.lastName" type="text" maxlength="100" data-test="edit-lastName" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+        </FormField>
+      </div>
+      <FormField :label="t.account.profile.phone" optional width="short" :error="errors.phone" v-slot="f">
+        <input :id="f.id" v-model="form.phone" type="tel" autocomplete="off" maxlength="30" data-test="edit-phone" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
       </FormField>
-      <FormField :label="t.common.lastName" :error="errors.lastName" width="short" v-slot="f">
-        <input :id="f.id" v-model="form.lastName" type="text" maxlength="100" data-test="edit-lastName" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-      </FormField>
-    </div>
-    <FormField :label="t.account.profile.phone" optional width="short" :error="errors.phone" v-slot="f">
-      <input :id="f.id" v-model="form.phone" type="tel" autocomplete="off" maxlength="30" data-test="edit-phone" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-    </FormField>
-    <h3 class="sub">{{ t.adminRecords.account.homePlace }}</h3>
-    <AreaSelect
-      v-model:city-id="form.cityId"
-      v-model:district-id="form.districtId"
-      v-model:neighborhood-id="form.neighborhoodId"
-      with-neighborhood
-      :city-label="t.provider.locations.city"
-      :district-label="t.provider.locations.district"
-      :neighborhood-label="t.provider.locations.neighborhood"
-    />
-    <NoteField v-model="note" :optional="false" />
-    <p v-if="errors.note" class="field-error" role="alert" data-test="note-error">{{ errors.note }}</p>
-    <PageMessage kind="error" :message="message" />
-    <div class="btn-row">
-      <button type="submit" class="btn" :disabled="busy" data-test="edit-save">{{ busy ? t.provider.saving : t.provider.save }}</button>
-      <button type="button" class="btn quiet" :disabled="busy" @click="emit('cancel')">{{ t.provider.cancel }}</button>
+      <h3 class="sub">{{ t.adminRecords.account.homePlace }}</h3>
+      <AreaSelect
+        v-model:city-id="form.cityId"
+        v-model:district-id="form.districtId"
+        v-model:neighborhood-id="form.neighborhoodId"
+        with-neighborhood
+        :city-label="t.provider.locations.city"
+        :district-label="t.provider.locations.district"
+        :neighborhood-label="t.provider.locations.neighborhood"
+      />
+      <NoteField v-model="note" :optional="false" />
+      <p v-if="errors.note" class="field-error" role="alert" data-test="note-error">{{ errors.note }}</p>
+      <PageMessage kind="error" :message="message" />
+      <div class="btn-row">
+        <button type="submit" class="btn" :disabled="busy" data-test="edit-save">{{ busy ? t.provider.saving : t.provider.save }}</button>
+        <button type="button" class="btn quiet" :disabled="busy" @click="emit('cancel')">{{ t.provider.cancel }}</button>
+      </div>
     </div>
   </form>
 </template>
 
 <style scoped>
-.edit { padding: var(--s4); max-width: var(--w-form); margin-top: var(--s3); }
+.edit { max-width: var(--w-form); margin-top: var(--s4); }
+.edit > .surface { padding: var(--s4); }
 .sub { font-size: 1rem; color: var(--muted); margin: var(--s3) 0 var(--s2); }
-.field-error { color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); margin: var(--s1) 0 var(--s3); }
+.field-error { color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); margin: var(--s2) 0 var(--s3); }
 </style>

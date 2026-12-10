@@ -83,9 +83,9 @@ const columns = computed<DataColumn[]>(() => [
 
 function pillTone(s: string): string {
   if (s === 'ACCEPTED') return 'ok'
-  if (s === 'SUBMITTED' || s === 'IN_REVIEW') return 'info'
   if (s === 'TRYOUT_PENDING') return 'warn'
-  return ''
+  if (['REJECTED', 'WITHDRAWN', 'LEFT', 'REMOVED', 'COURSE_DELETED'].includes(s)) return 'bad'
+  return '' // sent, in review: grey
 }
 
 </script>

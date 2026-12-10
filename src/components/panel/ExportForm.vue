@@ -4,6 +4,7 @@
  * it keeps only the tick, and `run` is called with an empty `from`. The parent says what to run and gives
  * the texts. The file is fetched with the Authorization header and saved from a temporary object URL (src/api/download.ts); no
  * token is ever in an address. The result is said in the page message at the top (the parent shows it).
+ * The default slot takes extra fields (a course) above the KVKK notice.
  */
 import { computed, reactive, ref, useId } from 'vue'
 import { ApiError } from '@/api/client'
@@ -88,25 +89,28 @@ async function download(): Promise<void> {
 </script>
 
 <template>
-  <section :aria-labelledby="`${id}-title`" class="export surface" data-test="export">
+  <section :aria-labelledby="`${id}-title`" class="export" data-test="export">
     <h2 :id="`${id}-title`">{{ texts.title }}</h2>
-    <form novalidate @submit.prevent="download">
-      <FormField v-if="!noDates" :label="texts.range ?? ''" :error="errors.from || errors.to" v-slot="f">
-        <DateRangeField v-model="range" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" />
-      </FormField>
-      <div class="alert warning notice">
-        <p>{{ texts.kvkk }}</p>
-        <div class="check">
-          <input :id="`${id}-kvkk`" v-model="ack" type="checkbox" :aria-describedby="errors.ack ? `${id}-kvkk-error` : undefined" :aria-invalid="errors.ack ? 'true' : undefined" />
-          <label :for="`${id}-kvkk`">{{ texts.ack }}</label>
+    <div class="surface">
+      <form novalidate @submit.prevent="download">
+        <FormField v-if="!noDates" :label="texts.range ?? ''" :error="errors.from || errors.to" v-slot="f">
+          <DateRangeField v-model="range" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" />
+        </FormField>
+        <slot />
+        <div class="alert warning notice">
+          <p>{{ texts.kvkk }}</p>
+          <div class="check">
+            <input :id="`${id}-kvkk`" v-model="ack" type="checkbox" :aria-describedby="errors.ack ? `${id}-kvkk-error` : undefined" :aria-invalid="errors.ack ? 'true' : undefined" />
+            <label :for="`${id}-kvkk`">{{ texts.ack }}</label>
+          </div>
+          <p v-if="errors.ack" :id="`${id}-kvkk-error`" class="err">{{ errors.ack }}</p>
         </div>
-        <p v-if="errors.ack" :id="`${id}-kvkk-error`" class="err">{{ errors.ack }}</p>
-      </div>
-      <button type="submit" class="btn secondary" :disabled="busy">
-        <svg class="dl" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11M7 11l5 5 5-5M5 20h14" /></svg>
-        {{ busy ? texts.downloading : texts.download }}
-      </button>
-    </form>
+        <button type="submit" class="btn secondary" :disabled="busy">
+          <svg class="dl" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11M7 11l5 5 5-5M5 20h14" /></svg>
+          {{ busy ? texts.downloading : texts.download }}
+        </button>
+      </form>
+    </div>
   </section>
 </template>
 

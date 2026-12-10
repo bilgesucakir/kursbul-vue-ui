@@ -10,6 +10,7 @@ import type {
   Gender,
   GuardianRelationship,
   JoinSuggestedMatch,
+  EnrolRequest,
   Student,
   StudentCreateRequest,
   StudentFields,
@@ -29,7 +30,7 @@ export const STUDENT_SORTS: StudentSort[] = ['NAME_ASC', 'NAME_DESC', 'NEWEST']
 export const STUDENT_STATUSES: StudentStatus[] = ['ACTIVE', 'PASSIVE']
 export const STUDENT_SOURCES: StudentSource[] = ['APPLICATION', 'MANUAL', 'JOIN_CODE']
 
-export const STUDENT_LIMITS = { note: 1000, phone: 30, email: 254, courses: 20, joinCodeDays: 180, joinTtlDays: 30, listPage: 20 } as const
+export const STUDENT_LIMITS = { note: 1000, phone: 30, email: 254, courses: 20, joinCodeDays: 180, listPage: 20 } as const
 
 // ---- dates ----
 
@@ -172,8 +173,9 @@ export function formToFields(form: StudentForm): StudentFields {
   }
 }
 
-export const toCreateRequest = (form: StudentForm, courseIds?: string[]): StudentCreateRequest =>
-  courseIds && courseIds.length ? { ...formToFields(form), courseIds } : formToFields(form)
+/** `courses` (each with its own start date and kept price) travel only when there are some; the API saves all or nothing. */
+export const toCreateRequest = (form: StudentForm, courses?: EnrolRequest[]): StudentCreateRequest =>
+  courses && courses.length ? { ...formToFields(form), courses } : formToFields(form)
 
 export const toUpdateRequest = (form: StudentForm): StudentUpdateRequest => ({ ...formToFields(form), version: form.version })
 
@@ -199,6 +201,8 @@ export function fieldForStudentErrorCode(code: string, form: StudentForm): Stude
     case 'COURSE_ARCHIVED':
     case 'NO_ACTIVE_DISCOUNT':
     case 'INVALID_START_DATE':
+    case 'DUPLICATE_COURSE':
+    case 'TOO_MANY_COURSES':
       return 'courses'
     default:
       return null
@@ -232,22 +236,16 @@ export function validateChoices(choices: CourseChoice[], today: Date = new Date(
   return e
 }
 
-export type EnrolPlan =
-  | { mode: 'atomic'; courseIds: string[] }
-  | { mode: 'sequential'; items: { courseId: string; startDate: string | undefined; keepDiscountedPrice: boolean }[] }
-
 /**
- * One request when every course starts today and no discounted price is kept: the student and the enrolments are saved
- * together or not at all. Otherwise the student is saved first and each course is enrolled in turn.
+ * The `courses` of the create request: one entry per chosen course with its own start date (left out when empty: today) and
+ * the kept discounted price (only when ticked). The student and every enrolment are saved together or not at all.
  */
-export function planEnrolments(choices: CourseChoice[], today: Date = new Date()): EnrolPlan {
-  const now = toIsoDate(today)
-  const plain = choices.every((c) => (!c.startDate || c.startDate === now) && !c.keepDiscountedPrice)
-  if (plain) return { mode: 'atomic', courseIds: choices.map((c) => c.courseId) }
-  return {
-    mode: 'sequential',
-    items: choices.map((c) => ({ courseId: c.courseId, startDate: c.startDate || undefined, keepDiscountedPrice: c.keepDiscountedPrice })),
-  }
+export function toEnrolRequests(choices: CourseChoice[]): EnrolRequest[] {
+  return choices.map((c) => ({
+    courseId: c.courseId,
+    ...(c.startDate ? { startDate: c.startDate } : {}),
+    ...(c.keepDiscountedPrice ? { keepDiscountedPrice: true } : {}),
+  }))
 }
 
 /** A course a student can be enrolled in: not archived (drafts are fine, API doc 30). */
@@ -424,14 +422,6 @@ export function codeExpiryToInput(iso: string): string {
 }
 
 // ---- pending joins ----
-
-/** A pending join that nobody answers is closed after 30 days; this is the last moment it can still be answered. */
-export function joinAnswerBy(createdAt: string): string {
-  const d = new Date(createdAt)
-  if (Number.isNaN(d.getTime())) return ''
-  d.setDate(d.getDate() + STUDENT_LIMITS.joinTtlDays)
-  return d.toISOString()
-}
 
 export interface AcceptForm {
   mode: 'new' | 'match'

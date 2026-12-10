@@ -8,7 +8,8 @@ import { t } from '@/i18n'
  * date is picked (31 Şubat stays ""). Years start at 18 years ago: accounts are for adults (checked by the API too).
  */
 const model = defineModel<string>({ required: true })
-const props = withDefaults(defineProps<{ describedBy?: string; minAge?: number; maxAge?: number; label?: string; hint?: string }>(), {
+const props = withDefaults(defineProps<{ describedBy?: string; minAge?: number; maxAge?: number; label?: string; hint?: string; invalid?: boolean }>(), {
+  invalid: false,
   describedBy: undefined,
   minAge: 18,
   maxAge: 100,
@@ -41,15 +42,15 @@ watch(value, (v) => (model.value = v))
   <fieldset class="field date-select" :aria-describedby="describedBy">
     <legend>{{ label ?? t.common.birthDate }}</legend>
     <div class="pair row">
-      <select v-model="day" class="w-day" :aria-label="t.date.day" autocomplete="bday-day" required :aria-invalid="invalidDay || undefined">
+      <select v-model="day" class="w-day" :aria-label="t.date.day" autocomplete="bday-day" required :aria-invalid="invalidDay || invalid || undefined">
         <option value="" disabled>{{ t.date.day }}</option>
         <option v-for="d in days" :key="d" :value="d">{{ d }}</option>
       </select>
-      <select v-model="month" class="w-month" :aria-label="t.date.month" autocomplete="bday-month" required>
+      <select v-model="month" class="w-month" :aria-label="t.date.month" autocomplete="bday-month" required :aria-invalid="invalid || undefined">
         <option value="" disabled>{{ t.date.month }}</option>
         <option v-for="(name, i) in t.date.months" :key="name" :value="i + 1">{{ name }}</option>
       </select>
-      <select v-model="year" class="w-year" :aria-label="t.date.year" autocomplete="bday-year" required>
+      <select v-model="year" class="w-year" :aria-label="t.date.year" autocomplete="bday-year" required :aria-invalid="invalid || undefined">
         <option value="" disabled>{{ t.date.year }}</option>
         <option v-for="y in years" :key="y" :value="y">{{ y }}</option>
       </select>

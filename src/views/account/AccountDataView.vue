@@ -29,12 +29,14 @@ async function download(): Promise<void> {
 
 <template>
   <div v-if="ctx.account.value">
-    <section aria-labelledby="export-title" class="surface panel">
+    <section aria-labelledby="export-title" class="panel">
       <h2 id="export-title">{{ t.account.data.downloadTitle }}</h2>
-      <p>{{ t.account.data.downloadText }}</p>
-      <button class="btn" type="button" :disabled="busy" @click="download">
-        {{ busy ? t.account.data.downloading : t.account.data.download }}
-      </button>
+      <div class="surface">
+        <p>{{ t.account.data.downloadText }}</p>
+        <button class="btn" type="button" :disabled="busy" @click="download">
+          {{ busy ? t.account.data.downloading : t.account.data.download }}
+        </button>
+      </div>
     </section>
     <DeleteAccountSection :has-password="ctx.account.value.hasPassword" />
   </div>

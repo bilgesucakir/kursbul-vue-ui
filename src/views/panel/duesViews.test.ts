@@ -20,7 +20,7 @@ vi.mock('@/api/courses', () => ({ courseApi: { list: vi.fn() } }))
 vi.mock('@/api/dues', () => ({
   duesApi: {
     course: vi.fn(), record: vi.fn(), bulk: vi.fn(), multiPeriod: vi.fn(), get: vi.fn(), correct: vi.fn(), cancel: vi.fn(), history: vi.fn(),
-    totals: vi.fn(), exportCourse: vi.fn(), exportAll: vi.fn(),
+    totals: vi.fn(), status: vi.fn(), exportCourse: vi.fn(), exportAll: vi.fn(),
   },
 }))
 
@@ -68,6 +68,7 @@ const view = (over: Record<string, unknown> = {}) => ({
   notRecorded: [missing('4'), missing('5', { personalAmount: 900, prefillAmount: 900 })],
   recordedCount: 2,
   recordedTotal: 2700,
+  courseFree: false,
   ...over,
 })
 
@@ -217,11 +218,26 @@ describe('the Aidat tab of a course', () => {
     expect(duesApi.record).toHaveBeenCalledWith('p1', 'c1', { studentId: '4', period: '2026-09-14', periodLabel: 'Güz dönemi', paidOn: '2026-12-08' })
   })
 
-  it('says a free course keeps no aidat and does not ask the API', async () => {
+  it('a course that became free lists its old records (no period asked) and offers nothing to record', async () => {
+    vi.mocked(duesApi.course).mockResolvedValue(
+      view({ billingPeriod: null, priceAmount: null, currency: null, reference: null, notRecorded: [], courseFree: true, recordedCount: 2, recordedTotal: 2700 }) as never,
+    )
     const { w } = await mountTab(BASE, CourseDuesTab, { free: true, priceAmount: null, billingPeriod: null })
-    expect(duesApi.course).not.toHaveBeenCalled()
+    expect(duesApi.course).toHaveBeenCalledWith('p1', 'c1', null)
     expect(w.text()).toContain(t.dues.free.title)
+    expect(w.text()).toContain(t.dues.free.oldRecords)
     expect(w.find('a[href="/panel/courses/c1/schedule"]').exists()).toBe(true)
+    expect(w.find('[data-test=record-d1]').exists()).toBe(true)
+    expect(w.find('[data-test=record-d3]').exists()).toBe(true) // the cancelled one stays visible
+    expect(w.find('[data-test=mark-paid]').exists()).toBe(false)
+    expect(w.find('[data-test=pick]').exists()).toBe(false)
+    expect(w.find('[data-test=bulk-bar]').exists()).toBe(false)
+  })
+
+  it('a free course with no records says so', async () => {
+    vi.mocked(duesApi.course).mockResolvedValue(view({ billingPeriod: null, priceAmount: null, records: [], notRecorded: [], courseFree: true, recordedCount: 0, recordedTotal: 0 }) as never)
+    const { w } = await mountTab(BASE, CourseDuesTab, { free: true, priceAmount: null, billingPeriod: null })
+    expect(w.find('[data-test=free-none]').text()).toBe(t.dues.free.noRecords)
   })
 
   describe('"Ödendi" for one student', () => {
@@ -373,6 +389,44 @@ describe('the Aidat tab of a course', () => {
       await flushPromises()
       expect(duesApi.multiPeriod).toHaveBeenCalledWith('p1', 'c1', { studentId: '4', periods: ['2026-12-01', '2027-02-01'], paidOn: '2026-12-08' })
       expect(w.text()).toContain(t.dues.multi.recorded('Ad4 Demir', 3))
+    })
+
+    it('a per-term course lets each term be named and sends the names parallel to the periods', async () => {
+      vi.mocked(duesApi.course).mockResolvedValue(view({ billingPeriod: 'PER_TERM', reference: null, notRecorded: [missing('4', { periodStart: null, periodEnd: null })] }) as never)
+      vi.mocked(duesApi.multiPeriod).mockResolvedValue([rec(), rec()] as never)
+      const { w } = await mountTab(BASE, CourseDuesTab, { billingPeriod: 'PER_TERM' })
+      await w.find('[data-test=missing-4] [data-test=several]').trigger('click')
+      const date = w.findAllComponents({ name: 'DateField' }).find((c) => c.attributes('data-test') === 'multi-date')!
+      await date.vm.$emit('update:modelValue', '2026-09-14')
+      await w.find('[data-test=add-one]').trigger('click')
+      await date.vm.$emit('update:modelValue', '2027-02-01')
+      await w.find('[data-test=add-one]').trigger('click')
+      const names = w.findAll<HTMLInputElement>('[data-test=term-name]')
+      expect(names).toHaveLength(2)
+      await names[0]!.setValue('  Güz dönemi ')
+      await w.find('[data-test=multi-form]').trigger('submit')
+      await flushPromises()
+      expect(duesApi.multiPeriod).toHaveBeenCalledWith('p1', 'c1', {
+        studentId: '4', periods: ['2026-09-14', '2027-02-01'], periodLabels: ['Güz dönemi', ''], paidOn: '2026-12-08',
+      })
+    })
+
+    it('without any term name no periodLabels are sent, and a monthly course never shows the name field', async () => {
+      vi.mocked(duesApi.course).mockResolvedValue(view({ billingPeriod: 'PER_TERM', reference: null, notRecorded: [missing('4', { periodStart: null, periodEnd: null })] }) as never)
+      vi.mocked(duesApi.multiPeriod).mockResolvedValue([rec()] as never)
+      const a = await mountTab(BASE, CourseDuesTab, { billingPeriod: 'PER_TERM' })
+      await a.w.find('[data-test=missing-4] [data-test=several]').trigger('click')
+      await a.w.findAllComponents({ name: 'DateField' }).find((c) => c.attributes('data-test') === 'multi-date')!.vm.$emit('update:modelValue', '2026-09-14')
+      await a.w.find('[data-test=add-one]').trigger('click')
+      await a.w.find('[data-test=multi-form]').trigger('submit')
+      await flushPromises()
+      expect(vi.mocked(duesApi.multiPeriod).mock.calls[0]![2]).not.toHaveProperty('periodLabels')
+      a.w.unmount()
+      vi.mocked(duesApi.course).mockResolvedValue(view() as never)
+      const b = await mountTab(BASE, CourseDuesTab)
+      await b.w.find('[data-test=missing-4] [data-test=several]').trigger('click')
+      await b.w.find('[data-test=add-run]').trigger('click')
+      expect(b.w.find('[data-test=term-name]').exists()).toBe(false)
     })
 
     it('needs at least one period and stops at 36', async () => {
@@ -597,7 +651,17 @@ describe('the Aidat page', () => {
       { billingPeriod: 'MONTHLY', periodStart: '2026-12-01', count: 3, total: 3600.5 },
       { billingPeriod: 'ONE_TIME', periodStart: null, count: 2, total: 500 },
     ],
-    totalCount: 17, totalAmount: 18500.5, ...over,
+    totalCount: 17, totalAmount: 18500.5,
+    courses: [
+      { courseId: 'c1', courseName: 'Voleybol', count: 12, total: 14400 },
+      { courseId: 'c3', courseName: 'Yüzme', count: 5, total: 4100.5 },
+    ],
+    ...over,
+  })
+  const statusRow = (over: Record<string, unknown> = {}) => ({
+    courseId: 'c1', courseName: 'Voleybol', billingPeriod: 'MONTHLY', studentId: 's1', firstName: 'Ayşe', lastName: 'Yılmaz', enrolmentId: 'e1',
+    currentPeriodStart: '2026-12-01', currentPeriodEnd: '2026-12-31', lastPaidPeriodStart: '2026-11-01', paidUntil: '2026-11-30', lastPaidOn: '2026-11-03',
+    overdue: true, ...over,
   })
   const courses = [
     { id: 'c1', name: 'Voleybol', free: false, billingPeriod: 'MONTHLY', priceAmount: 1200 },
@@ -606,10 +670,11 @@ describe('the Aidat page', () => {
   ]
   async function openPage(path = '/panel/dues') {
     vi.mocked(duesApi.totals).mockResolvedValue(totals() as never)
+    vi.mocked(duesApi.status).mockResolvedValue(pageOf([statusRow(), statusRow({ studentId: 's2', firstName: 'Can', lastName: 'Kaya', enrolmentId: 'e2', overdue: false, paidUntil: '2027-01-31' }), statusRow({ courseId: 'c4', courseName: 'Satranç', billingPeriod: 'PER_TERM', studentId: 's3', firstName: 'Eda', lastName: 'Çelik', enrolmentId: 'e3', overdue: null, paidUntil: null })]) as never)
     vi.mocked(courseApi.list).mockResolvedValue(pageOf(courses) as never)
     const router = createRouter({
       history: createMemoryHistory(),
-      routes: [{ path: '/panel/dues', component: page }, { path: '/panel/courses/:id/dues', component: page }],
+      routes: [{ path: '/panel/dues', component: page }, { path: '/panel/courses/:id/dues', component: page }, { path: '/panel/students/:id', component: page }],
     })
     await router.push(path)
     await router.isReady()
@@ -632,6 +697,62 @@ describe('the Aidat page', () => {
     expect(w.findAll('.stat')).toHaveLength(2)
     expect(w.find('.totals').classes()).toContain('surface')
     expect(w.find('h1').text()).toBe('Aidat')
+  })
+
+  it('splits the totals per course, each linking to the Aidat tab of the course', async () => {
+    const { w } = await openPage()
+    const rows = w.findAll('[data-test=by-course-row]')
+    expect(rows.map((r) => r.findAll('th, td').map((c) => c.text()))).toEqual([
+      ['Voleybol', '12', '14.400 TL'],
+      ['Yüzme', '5', '4.100,50 TL'],
+    ])
+    expect(rows[0]!.find('a').attributes('href')).toBe('/panel/courses/c1/dues')
+  })
+
+  it('leaves the per-course split out when one course is all there is', async () => {
+    vi.mocked(duesApi.totals).mockResolvedValue(totals({ courses: [{ courseId: 'c1', courseName: 'Voleybol', count: 17, total: 18500.5 }] }) as never)
+    vi.mocked(duesApi.status).mockResolvedValue(pageOf([]) as never)
+    vi.mocked(courseApi.list).mockResolvedValue(pageOf(courses) as never)
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/panel/dues', component: page }] })
+    await router.push('/panel/dues')
+    const w = mount(DuesView, { global: { plugins: [router] }, attachTo: document.body })
+    await flushPromises()
+    expect(w.find('[data-test=by-course]').exists()).toBe(false)
+  })
+
+  it('shows the paid-until view: the day paid until, Gecikti or Ödendi, and no rule for per-term courses', async () => {
+    const { w } = await openPage()
+    expect(duesApi.status).toHaveBeenCalledWith('p1', { courseId: undefined, overdueOnly: false, page: 0, size: 20 })
+    const rows = w.findAll('[data-test=status-row]')
+    expect(rows.map((r) => r.findAll('th, td').map((c) => c.text()))).toEqual([
+      ['Ayşe Yılmaz', 'Voleybol', '30 Kasım 2026', t.status.overdue],
+      ['Can Kaya', 'Voleybol', '31 Ocak 2027', t.status.paid],
+      ['Eda Çelik', 'Satranç', t.dues.page.status.none, '–'],
+    ])
+    expect(rows[0]!.find('a').attributes('href')).toBe('/panel/students/s1')
+    expect(w.find('[data-test=status-norule]').text()).toBe(t.dues.page.status.noRule)
+  })
+
+  it('filters the paid-until view to the overdue ones and to one course, kept in the address', async () => {
+    const { w, router } = await openPage('/panel/dues?from=2026-11-01&to=2026-11-30')
+    await w.find('[data-test=only-overdue]').setValue(true)
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ from: '2026-11-01', to: '2026-11-30', overdue: '1' })
+    expect(duesApi.status).toHaveBeenLastCalledWith('p1', { courseId: undefined, overdueOnly: true, page: 0, size: 20 })
+    await w.find('[data-test=status-course]').setValue('c1')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ from: '2026-11-01', to: '2026-11-30', overdue: '1', statusCourse: 'c1' })
+    expect(duesApi.status).toHaveBeenLastCalledWith('p1', { courseId: 'c1', overdueOnly: true, page: 0, size: 20 })
+    // the totals were not asked again for a status filter
+    expect(vi.mocked(duesApi.totals).mock.calls).toHaveLength(1)
+  })
+
+  it('says in words when nobody is overdue', async () => {
+    const { w } = await openPage('/panel/dues?overdue=1')
+    vi.mocked(duesApi.status).mockResolvedValue(pageOf([]) as never)
+    await w.find('[data-test=status-course]').setValue('c1')
+    await flushPromises()
+    expect(w.find('[data-test=status-empty]').text()).toBe(t.dues.page.status.emptyOverdue)
   })
 
   it('keeps the range and the course in the address', async () => {

@@ -1,6 +1,6 @@
 # Tab: Kampanyalar (promotions)
 
-**Planned, not certain (owner, 2026-12-06).** **Used by:** [user side](../sides/user.md) only (Hesap menu; inside Profilim on the phone). Entered by the Kursbul admin only ([../admin-panel.md](../admin-panel.md) section 3.11). Not part of the Kurum paneli.
+**Planned, not certain (owner, 2026-12-06). No route or view exists yet** (only the admin side, `/admin/promotions`, is built). **Used by:** [user side](../sides/user.md) only (Hesap menu; inside Profilim on the phone). Entered by the Kursbul admin only ([../admin-panel.md](../admin-panel.md) section 3.11). Not part of the Kurum paneli.
 
 Route `/promotions`, signed in. API: `kursbul-api/docs/28-promotions.md` (`GET /api/v1/promotions`).
 
@@ -13,11 +13,9 @@ Deals Kursbul makes with sponsors for its users. The owner's example: a sports b
 ```
 Kampanyalar
 Kursbul kullanıcılarına özel fırsatlar. Kodları ilgili markanın sitesinde kullanabilirsiniz.
-───────────────────────────────────────────────────────────────────────
 [logo] Örnek Spor'da %10 indirim                    13 Aralık'a kadar
        Tüm ürünlerde geçerli, kişi başı bir kullanım.
        Kod: KURSBUL10  [Kopyala]          Örnek Spor'un sitesine git ↗
-───────────────────────────────────────────────────────────────────────
 ```
 
 - Rows, newest order set by the admin. The sponsor's name is always visible, so the offer reads as theirs (advertising rules).

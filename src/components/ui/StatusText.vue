@@ -1,5 +1,9 @@
 <script setup lang="ts">
-/** A status is always a word in a pill with a dot; colour only helps (DESIGN.md 5). */
+/**
+ * A status is always a word in a pill with a dot; colour only helps (DESIGN.md 5).
+ * The colour follows the meaning: good = green, a negative end (not accepted, withdrawn, left, removed, cancelled, gone) = red,
+ * "waiting for the tryout" = amber, sent / waiting / in review = grey.
+ */
 import { computed } from 'vue'
 import { t } from '@/i18n'
 
@@ -11,7 +15,7 @@ const props = defineProps<{ kind: StatusKind }>()
 
 const TONES: Record<StatusKind, Tone> = {
   new: 'info',
-  waiting: 'warn',
+  waiting: 'neutral',
   accepted: 'ok',
   rejected: 'bad',
   draft: 'neutral',
@@ -22,19 +26,19 @@ const TONES: Record<StatusKind, Tone> = {
   passive: 'neutral',
   paid: 'ok',
   notRecorded: 'neutral',
-  cancelled: 'neutral',
+  cancelled: 'bad',
   loanOpen: 'info',
   loanReturned: 'ok',
   loanGivenAway: 'neutral',
   overdue: 'bad',
   submitted: 'neutral',
-  inReview: 'info',
+  inReview: 'neutral',
   tryout: 'warn',
-  notAccepted: 'neutral',
-  withdrawn: 'neutral',
-  left: 'neutral',
-  removed: 'neutral',
-  courseGone: 'neutral',
+  notAccepted: 'bad',
+  withdrawn: 'bad',
+  left: 'bad',
+  removed: 'bad',
+  courseGone: 'bad',
 }
 const tone = computed(() => TONES[props.kind])
 </script>

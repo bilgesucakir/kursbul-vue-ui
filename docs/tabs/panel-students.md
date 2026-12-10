@@ -20,7 +20,6 @@ Routes: `/panel/students`, `/panel/students/new`, `/panel/students/:id`. The cou
 Ad veya soyad [____________]  Kurs [Tüm kurslar v]  Kaynak [Tüm kaynaklar v]
 [Ara] Filtreleri temizle
 Tümü  Aktif  Pasif                               Sırala [Ada göre A–Z v]
-──────────────────────────────────────────────────────────────────────
 Öğrenci          Yaş  Kurslar                     Kaynak          Uygulamada
 Ayşe Yılmaz      12   Kız Voleybol Okulu          Elle eklendi    Hayır
 Can Demir        9    Kursu yok                   Kodla katıldı   Evet
@@ -29,12 +28,16 @@ Can Demir        9    Kursu yok                   Kodla katıldı   Evet
 - `GET /providers/{id}/students?courseId=&status=&source=&q=&sort=&page=&size=20`. Everything is kept in the address: `?q=&course=&status=&source=&sort=&page=`. Defaults are left out.
 - **Search** (name; the API folds Turkish letters) and the course and source selects are applied with **Ara** or Enter, so no request is sent for every key; changing a filter goes back to page 1. **Durum** (Tümü, Aktif, Pasif) is a row of links like Kurslar, without counts (the API has no counts endpoint). **Sırala:** Ada göre A–Z (default), Ada göre Z–A, En son eklenen.
 - **Kaynak:** Başvuru (`APPLICATION`), Elle eklendi (`MANUAL`), Kodla katıldı (`JOIN_CODE`).
+- **Tab numbers (2026-12-10):** Tümü, Aktif and Pasif show their counts from one `GET /students/counts?courseId=&source=&appliedViaApp=&q=` request that follows the search, the course and the source but not the status; a failed request leaves the numbers out.
+- **Yoklamayı Excel'e aktar (2026-12-10):** a secondary button in the page header opens the export form for all courses (`GET /providers/{id}/attendance/export`), with an optional course, the date range and the KVKK tick; the same download helper and messages as the course export. Open on every plan.
 - **Columns:** name (link; a passive student also shows "Pasif"), Yaş (the API's `age`, from the birth date), Kurslar (open enrolments), Kaynak, Uygulamada (Evet / Hayır = `linkedToAccount`; the account itself is never shown).
 - **Under 700px** each row stacks with its labels (as Kurslar).
 - **Empty:** no students at all: "Henüz öğrenci yok" with **Öğrenci ekle** (hidden without the plan feature). Filters with no match: "Aramanıza uyan öğrenci yok" with "Filtreleri temizle".
 - A note above the list when joins wait (`GET /course-joins/count`, provider wide): "N katılım isteği yanıt bekliyor. Yanıtlamak için ilgili kursun Üyeler sekmesini açın." The count is not a menu badge (see decisions).
 
 ## 3. Öğrenci ekle `/panel/students/new`
+
+**2026-12-10:** the student and every chosen course go in **one** `POST /students` with `courses: [{courseId, startDate?, keepDiscountedPrice?}]` (at most 20, all or nothing). The old "save the student, then enrol one by one" path is gone, and so is the "some courses could not be enrolled" message. New codes `DUPLICATE_COURSE` and `TOO_MANY_COURSES` are said in words under the courses.
 
 One column, 560px. **No health data** (doc 29 Q-F); the note field says so.
 
@@ -47,6 +50,8 @@ One column, 560px. **No health data** (doc 29 Q-F); the note field says so.
 - Without the plan feature the page shows the notice and a link back.
 
 ## 4. Student page `/panel/students/:id`
+
+**2026-12-10:** the price next to Kişisel ücret is read from the enrolment itself (`courseFree`, `coursePriceAmount`, `courseBillingPeriod`, ...), no longer from the course list (which is still loaded for the "other course" select). **Yoklama** is now a real section: a summary (lessons, Geldi, Gelmedi over every match) and a list of the student's marks across the courses, newest first, 10 a page (Önceki / Sonraki, kept in the page, not in the address, because the aidat history uses `?page=`), with an optional course and date range; each row opens that yoklama in its course. Read on every plan, also for a passive student.
 
 ```
 Ayşe Yılmaz
@@ -70,13 +75,13 @@ Yoklama           Kız Voleybol Okulu   [Yoklama]   (one link per course)
   - **Başka bir kursa yaz:** a course not archived and not already open, optional start date, and the İndirim tick when the course has one (unticked). A passive student sees why it is not possible.
 - **Aidat (UI 12c):** the history from `GET /students/{studentId}/dues`, newest period first, 10 a page (`?page=`), cancelled records too (grey); each row names the course (a link to that record), the period in words, the amount, "Ödeme tarihi ..." and the status (Ödendi or İptal edildi). Empty: "Bu öğrenci için aidat kaydı yok." A read, open on every plan. Details: [panel-dues.md](panel-dues.md) section 6.
 - **Malzeme (UI 12d):** `StudentEquipment.vue` from `GET /students/{studentId}/equipment`: "Şu an elinde: n adet", the open loans (item, quantity, days, **Gecikti**, **Geri al** back to this page) and the past loans below (Geri alındı, Verildi, geri alınmayacak), shown with a **Daha fazla göster** button (the `?page=` of this page belongs to the aidat history). A link to the Malzeme list. Reads are open on every plan; **Geri al** needs the `EQUIPMENT` entitlement. Details: [panel-equipment.md](panel-equipment.md) section 8.
-- **Yoklama (UI 12b):** the API has no per-student attendance endpoint, so the page lists each of the student's courses (once per course, open or ended enrolment) with a link **Yoklama** to that course's Yoklama tab (`/panel/courses/:id/attendance`), and one sentence: "Yoklamayı kursun sayfasından açabilirsiniz; öğrenciye göre tüm yoklama geçmişi sonraki adımda burada görünecek." Nothing is fetched. The link has an `aria-label` that names the course.
+- **Yoklama (2026-12-10):** the history comes from `GET /students/{studentId}/attendance` (summary and a paged list), see the note above; it replaces the links-only version of UI 12b.
 - **Öğrenciyi sil:** only for `MANUAL` students (ConfirmDialog; "Bu işlem geri alınamaz."). Others show the API's rule: a student from an application or a join code is made passive instead. 409 `STUDENT_HAS_EQUIPMENT_OUT` is said in words.
 - Without the plan feature: everything is readable, the form is disabled and no button is shown.
 
 ## 5. Course page, Üyeler tab
 
-`/panel/courses/:id/members` (replaces the "Çok yakında" placeholder). The tab label shows the number of pending joins ("Üyeler 3"): one `GET /course-joins?courseId=&status=PENDING&size=1` and its `totalElements`, loaded with the course and again after each answer.
+`/panel/courses/:id/members` (replaces the "Çok yakında" placeholder). The tab label shows the number of pending joins ("Üyeler 3"): one `GET /course-joins/count?courseId=` (`pending`), loaded with the course and again after each answer. Each pending join says its last day to answer from the API's `expiresAt` (no more "created + 30 days").
 
 1. **Bu kursun öğrencileri:** students with an open enrolment in this course (`courseId` filter, first 100, with a link to the filtered student list when there are more): name (link) and age.
 2. **Katılım kodu** (doc 31):
@@ -96,7 +101,7 @@ Yoklama           Kız Voleybol Okulu   [Yoklama]   (one link per course)
 - **Matching** is limited to the API's suggestions. There is no search for any other student; if the kurum added the child under another spelling, they accept as new and merge later (no merge exists yet, see API gaps in the report).
 - **Version conflict** on a student reloads the latest and asks the person to redo the changes (no side by side view like the course editor).
 - **Ending and renewing** are not "are you sure" cases by DESIGN.md rule 6, except **Kodu yenile** (the old code stops at once, parents may have it) and **Reddet** (asked for), which use the same ConfirmDialog.
-- **Course price** next to Kişisel ücret comes from the course list (first 100 courses), not from the enrolment (the API does not send it).
+- **Course price** next to Kişisel ücret comes from the enrolment (`coursePriceAmount` and the other `course*` fields, 2026-12-10); the course list is only read for the "other course" select.
 - **First aidat period** is picked as a date (any day of the month, doc 33) and shown as a month.
 - "Uygulamada" is `linkedToAccount`, as asked; the API's `appliedViaApp` (source is an application) is not shown.
 - Archived courses are not offered when enrolling (the API refuses them).

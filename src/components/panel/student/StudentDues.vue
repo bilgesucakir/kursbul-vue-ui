@@ -52,28 +52,30 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
 </script>
 
 <template>
-  <section aria-labelledby="stu-dues" class="block surface" data-test="dues-history">
+  <section aria-labelledby="stu-dues" class="block" data-test="dues-history">
     <h2 id="stu-dues">{{ t.dues.history.title }}</h2>
-    <p class="muted">{{ t.dues.history.intro }}</p>
-    <SkeletonRows v-if="state === 'loading'" :rows="2" />
-    <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
-    <p v-else-if="empty" class="muted" data-test="dues-empty">{{ t.dues.history.empty }}</p>
-    <template v-else>
-      <ul class="rows" :aria-label="t.dues.history.label">
-        <li v-for="r in items" :key="r.id" :class="{ cancelled: r.status === 'CANCELLED' }" :data-test="`history-${r.id}`">
-          <div class="line">
-            <RouterLink :to="to(r)" class="what" :aria-label="t.dues.history.open(r.courseName, words(r))">{{ r.courseName }}</RouterLink>
-            <span class="period">{{ words(r) }}</span>
-          </div>
-          <p class="meta">
-            <span class="amount">{{ formatLira(r.amount) }}</span>
-            <span class="muted">{{ t.dues.history.paidOn(formatDay(r.paidOn)) }}</span>
-            <StatusText :kind="r.status === 'CANCELLED' ? 'cancelled' : 'paid'" />
-          </p>
-        </li>
-      </ul>
-      <PagerNav :total-pages="totalPages" />
-    </template>
+    <div class="surface">
+      <p class="muted">{{ t.dues.history.intro }}</p>
+      <SkeletonRows v-if="state === 'loading'" :rows="2" />
+      <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
+      <p v-else-if="empty" class="muted" data-test="dues-empty">{{ t.dues.history.empty }}</p>
+      <template v-else>
+        <ul class="rows" :aria-label="t.dues.history.label">
+          <li v-for="r in items" :key="r.id" :class="{ cancelled: r.status === 'CANCELLED' }" :data-test="`history-${r.id}`">
+            <div class="line">
+              <RouterLink :to="to(r)" class="what" :aria-label="t.dues.history.open(r.courseName, words(r))">{{ r.courseName }}</RouterLink>
+              <span class="period">{{ words(r) }}</span>
+            </div>
+            <p class="meta">
+              <span class="amount">{{ formatLira(r.amount) }}</span>
+              <span class="muted">{{ t.dues.history.paidOn(formatDay(r.paidOn)) }}</span>
+              <StatusText :kind="r.status === 'CANCELLED' ? 'cancelled' : 'paid'" />
+            </p>
+          </li>
+        </ul>
+        <PagerNav :total-pages="totalPages" />
+      </template>
+    </div>
   </section>
 </template>
 

@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { ApiError } from '@/api/client'
+import { attendanceApi } from '@/api/attendance'
 import { courseApi } from '@/api/courses'
 import { courseJoinApi } from '@/api/courseJoins'
 import { duesApi } from '@/api/dues'
@@ -21,7 +22,7 @@ import CourseMembersTab from './course/CourseMembersTab.vue'
 vi.mock('@/api/students', async (original) => ({
   ...(await original<typeof import('@/api/students')>()),
   studentApi: {
-    list: vi.fn(), get: vi.fn(), create: vi.fn(), update: vi.fn(), setStatus: vi.fn(), remove: vi.fn(), enrol: vi.fn(),
+    list: vi.fn(), counts: vi.fn(), attendance: vi.fn(), get: vi.fn(), create: vi.fn(), update: vi.fn(), setStatus: vi.fn(), remove: vi.fn(), enrol: vi.fn(),
     endEnrolment: vi.fn(), updateEnrolment: vi.fn(),
   },
 }))
@@ -31,6 +32,7 @@ vi.mock('@/api/courseJoins', () => ({
 }))
 vi.mock('@/api/providers', () => ({ providerApi: { membership: vi.fn() } }))
 vi.mock('@/api/dues', () => ({ duesApi: { history: vi.fn() } }))
+vi.mock('@/api/attendance', () => ({ attendanceApi: { exportAll: vi.fn() } }))
 vi.mock('@/api/equipment', () => ({ equipmentApi: { studentEquipment: vi.fn() } }))
 
 setLang('tr')
@@ -71,7 +73,9 @@ const row = (over: Record<string, unknown> = {}) => ({
 
 const enrolment = (over: Record<string, unknown> = {}) => ({
   id: 'e1', courseId: 'c1', courseName: 'Kız Voleybol Okulu', startDate: '2026-09-01', endDate: null, open: true, source: 'MANUAL',
-  applicationId: null, firstDuesPeriodStart: null, personalAmount: 900, createdAt: '2026-09-01T10:00:00Z', ...over,
+  applicationId: null, firstDuesPeriodStart: null, personalAmount: 900, createdAt: '2026-09-01T10:00:00Z',
+  courseFree: false, coursePriceAmount: 1200, courseCurrency: 'TRY', courseBillingPeriod: 'MONTHLY', courseDiscountedPriceAmount: null,
+  courseHasActiveDiscount: false, ...over,
 })
 const student = (over: Record<string, unknown> = {}) => ({
   ...row(), version: 2, gender: null, schoolGrade: null, guardianFirstName: 'Fatma', guardianLastName: 'Yılmaz', guardianPhone: '+905321234567',
@@ -105,6 +109,8 @@ beforeEach(() => {
   plan(true)
   vi.mocked(courseApi.list).mockResolvedValue(pageOf([course()]) as never)
   vi.mocked(courseJoinApi.count).mockResolvedValue({ pending: 0 })
+  vi.mocked(studentApi.counts).mockResolvedValue({ total: 7, byStatus: { ACTIVE: 5, PASSIVE: 2 } })
+  vi.mocked(studentApi.attendance).mockResolvedValue({ summary: { sessionCount: 0, presentCount: 0, absentCount: 0 }, items: [], page: 0, size: 10, totalElements: 0, totalPages: 0 })
   vi.mocked(duesApi.history).mockResolvedValue(pageOf([]) as never)
   vi.mocked(equipmentApi.studentEquipment).mockResolvedValue({ heldNowQuantity: 0, loans: pageOf([]) } as never)
 })
@@ -126,6 +132,40 @@ describe('/panel/students (the list)', () => {
     expect(rows[1]!.text()).toContain(t.students.list.yes)
     expect(w.find('a[href="/panel/students/new"]').text()).toBe(t.students.add)
     expect(w.find('table.rows').exists()).toBe(true)
+  })
+
+  it('shows the numbers of the status tabs from one counts request that follows the search but not the status', async () => {
+    vi.mocked(studentApi.list).mockResolvedValue(pageOf([row()]) as never)
+    const { w } = await mountAt('/panel/students?q=ay&course=c1&source=JOIN_CODE&status=PASSIVE', '/panel/students', StudentsView)
+    const tabs = w.findAll('nav.filters a').map((a) => a.text())
+    expect(tabs).toEqual([`${t.students.list.statuses.ALL} 7`, `${t.students.list.statuses.ACTIVE} 5`, `${t.students.list.statuses.PASSIVE} 2`])
+    expect(studentApi.counts).toHaveBeenCalledTimes(1)
+    expect(studentApi.counts).toHaveBeenCalledWith('p1', { courseId: 'c1', source: 'JOIN_CODE', q: 'ay' })
+  })
+
+  it('leaves the tab numbers out when the counts request fails', async () => {
+    vi.mocked(studentApi.list).mockResolvedValue(pageOf([row()]) as never)
+    vi.mocked(studentApi.counts).mockRejectedValue(new Error('x'))
+    const { w } = await mountAt('/panel/students', '/panel/students', StudentsView)
+    expect(w.findAll('nav.filters a').map((a) => a.text())).toEqual([t.students.list.statuses.ALL, t.students.list.statuses.ACTIVE, t.students.list.statuses.PASSIVE])
+  })
+
+  it('offers the Yoklama Excel file of all courses, with an optional course, and sends the KVKK tick', async () => {
+    vi.mocked(studentApi.list).mockResolvedValue(pageOf([row()]) as never)
+    vi.mocked(attendanceApi.exportAll).mockResolvedValue('kursbul-yoklama.xlsx')
+    const { w } = await mountAt('/panel/students', '/panel/students', StudentsView)
+    expect(w.find('[data-test=export]').exists()).toBe(false)
+    await w.find('[data-test=export-toggle]').trigger('click')
+    // without the tick nothing is downloaded
+    await w.find('[data-test=export] button[type=submit]').trigger('click')
+    await flushPromises()
+    expect(attendanceApi.exportAll).not.toHaveBeenCalled()
+    await w.find('[data-test=export-course]').setValue('c1')
+    await w.find('[data-test=export] input[type=checkbox]').setValue(true)
+    await w.find('[data-test=export] form').trigger('submit')
+    await flushPromises()
+    expect(attendanceApi.exportAll).toHaveBeenCalledWith('p1', expect.objectContaining({ courseId: 'c1', from: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) }))
+    expect(w.text()).toContain('kursbul-yoklama.xlsx')
   })
 
   it('sends the search, course, status, source and sort from the address to the API', async () => {
@@ -220,7 +260,7 @@ describe('/panel/students/new', () => {
     expect(w.text()).toContain(t.students.errors.guardianContact)
   })
 
-  it('courses that start today are sent with the student in one request', async () => {
+  it('the courses are sent with the student in one request, each as {courseId}', async () => {
     vi.mocked(studentApi.create).mockResolvedValue(student({ id: 'new1' }) as never)
     const { w, router } = await open()
     await fill(w, [1, 1, 1990])
@@ -228,7 +268,7 @@ describe('/panel/students/new', () => {
     await w.find('form').trigger('submit')
     await flushPromises()
     expect(studentApi.create).toHaveBeenCalledTimes(1)
-    expect(vi.mocked(studentApi.create).mock.calls[0]![1]).toMatchObject({ firstName: 'Ali', lastName: 'Kaya', birthDate: '1990-01-01', courseIds: ['c1'] })
+    expect(vi.mocked(studentApi.create).mock.calls[0]![1]).toMatchObject({ firstName: 'Ali', lastName: 'Kaya', birthDate: '1990-01-01', courses: [{ courseId: 'c1' }] })
     expect(studentApi.enrol).not.toHaveBeenCalled()
     expect(router.currentRoute.value.path).toBe('/panel/students/new1')
   })
@@ -252,10 +292,39 @@ describe('/panel/students/new', () => {
     await tick.setValue(true)
     await w.find('form').trigger('submit')
     await flushPromises()
-    // the student first, then each course in turn, the discounted one with the flag
+    // one request, all or nothing: each course with its own options, the discounted one with the flag
+    expect(studentApi.create).toHaveBeenCalledTimes(1)
     expect(vi.mocked(studentApi.create).mock.calls[0]![1]).not.toHaveProperty('courseIds')
-    expect(studentApi.enrol).toHaveBeenCalledWith('p1', 'new2', { courseId: 'c1' })
-    expect(studentApi.enrol).toHaveBeenCalledWith('p1', 'new2', { courseId: 'c2', keepDiscountedPrice: true })
+    expect(vi.mocked(studentApi.create).mock.calls[0]![1]).toMatchObject({ courses: [{ courseId: 'c1' }, { courseId: 'c2', keepDiscountedPrice: true }] })
+    expect(studentApi.enrol).not.toHaveBeenCalled()
+  })
+
+  it('a start date travels with its own course in the same request', async () => {
+    vi.mocked(courseApi.list).mockResolvedValue(pageOf([course(), course({ id: 'c2', name: 'Piyano' })]) as never)
+    vi.mocked(studentApi.create).mockResolvedValue(student({ id: 'new3' }) as never)
+    const { w } = await open()
+    await fill(w, [1, 1, 1990])
+    const boxes = () => w.findAll('.courses input[type=checkbox]')
+    await boxes()[0]!.setValue(true)
+    await boxes()[1]!.setValue(true)
+    const dates = w.findAllComponents({ name: 'DateField' })
+    await dates[1]!.vm.$emit('update:modelValue', '2027-01-05')
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    expect(vi.mocked(studentApi.create).mock.calls[0]![1]).toMatchObject({ courses: [{ courseId: 'c1' }, { courseId: 'c2', startDate: '2027-01-05' }] })
+    expect(studentApi.enrol).not.toHaveBeenCalled()
+  })
+
+  it.each(['DUPLICATE_COURSE', 'TOO_MANY_COURSES'])('%s from the API is said in words under the courses and nothing typed is lost', async (code) => {
+    vi.mocked(studentApi.create).mockRejectedValue(new ApiError(400, code, 'x'))
+    const { w } = await open()
+    await fill(w, [1, 1, 1990])
+    await w.find('.courses input[type=checkbox]').setValue(true)
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    expect(t.errors.byCode[code]).toBeTruthy()
+    expect(w.find('.courses').text()).toContain(t.errors.byCode[code]!)
+    expect(w.find<HTMLInputElement>('input[type=text]').element.value).toBe('Ali')
   })
 
   it('NO_ACTIVE_DISCOUNT from the API is said in words and nothing typed is lost', async () => {
@@ -296,19 +365,55 @@ describe('/panel/students/:id', () => {
   it('has the sections Aidat, Yoklama and Malzeme (the Malzeme one reads the student equipment)', async () => {
     vi.mocked(studentApi.get).mockResolvedValue(student() as never)
     const { w } = await open()
-    for (const s of [t.dues.history.title, t.students.later.attendance, t.students.later.equipment]) expect(w.text()).toContain(s)
+    for (const s of [t.dues.history.title, t.students.attendance.title, t.students.later.equipment]) expect(w.text()).toContain(s)
   })
 
-  it('links the Yoklama tab of each of the student courses, once per course, and fetches no attendance', async () => {
+  it('shows the price next to Kişisel ücret from the enrolment itself, without a course list', async () => {
+    vi.mocked(courseApi.list).mockRejectedValue(new Error('x'))
+    vi.mocked(studentApi.get).mockResolvedValue(
+      student({ enrolments: [enrolment(), enrolment({ id: 'e2', courseId: 'c2', courseFree: true, coursePriceAmount: null, courseBillingPeriod: null, personalAmount: null })] }) as never,
+    )
+    const { w } = await open()
+    expect(li(w).find('[data-test=personal-amount]').text()).toContain(t.students.enrol.coursePrice('1.200 TL / ay'))
+    expect(w.find('[data-test="enrolment-e2"] [data-test=personal-amount]').text()).toContain(t.students.enrol.courseFree)
+  })
+
+  it('shows the attendance summary and a paged list across the courses, each row opening that yoklama', async () => {
     vi.mocked(studentApi.get).mockResolvedValue(
       student({ enrolments: [enrolment(), enrolment({ id: 'e2', open: false, endDate: '2026-10-01' }), enrolment({ id: 'e3', courseId: 'c2', courseName: 'Piyano' })] }) as never,
     )
+    const item = (over: Record<string, unknown> = {}) => ({ sessionId: 'a1', courseId: 'c1', courseName: 'Kız Voleybol Okulu', heldAt: '2026-12-01T12:00:00Z', heldDate: '2026-12-01', heldTime: '15:00:00', present: true, note: null, ...over })
+    vi.mocked(studentApi.attendance).mockImplementation(async (_p, _s, params) =>
+      params?.page === 1
+        ? ({ summary: { sessionCount: 12, presentCount: 9, absentCount: 3 }, items: [item({ sessionId: 'a3' })], page: 1, size: 10, totalElements: 11, totalPages: 2 } as never)
+        : ({ summary: { sessionCount: 12, presentCount: 9, absentCount: 3 }, items: [item(), item({ sessionId: 'a2', courseId: 'c2', courseName: 'Piyano', present: false, note: 'hasta' })], page: 0, size: 10, totalElements: 11, totalPages: 2 } as never),
+    )
     const { w } = await open()
-    const links = w.findAll('[data-test=attendance-links] a')
-    expect(links.map((a) => a.attributes('href'))).toEqual(['/panel/courses/c1/attendance', '/panel/courses/c2/attendance'])
-    expect(links.every((a) => a.text() === t.students.later.attendanceLink)).toBe(true)
-    expect(links[1]!.attributes('aria-label')).toBe(t.students.later.attendanceLinkLabel('Piyano'))
-    expect(w.text()).toContain(t.students.later.attendanceText)
+    expect(studentApi.attendance).toHaveBeenCalledWith('p1', 's1', expect.objectContaining({ page: 0, size: 10 }))
+    const sum = w.find('[data-test=att-summary]').text()
+    expect(sum).toContain('12')
+    expect(sum).toContain('9')
+    expect(sum).toContain('3')
+    expect(w.find('[data-test=att-a1] a').attributes('href')).toBe('/panel/courses/c1/attendance/a1')
+    expect(w.find('[data-test=att-a2] a').attributes('href')).toBe('/panel/courses/c2/attendance/a2')
+    expect(w.find('[data-test=att-a1]').text()).toContain(t.students.attendance.came)
+    expect(w.find('[data-test=att-a2]').text()).toContain(t.students.attendance.missed)
+    expect(w.find('[data-test=att-a2]').text()).toContain('hasta')
+    // the course filter lists each course of the student once
+    expect(w.findAll('[data-test=att-course] option').map((o) => o.text())).toEqual([t.students.attendance.allCourses, 'Kız Voleybol Okulu', 'Piyano'])
+    await w.find('[data-test=att-next]').trigger('click')
+    await flushPromises()
+    expect(studentApi.attendance).toHaveBeenLastCalledWith('p1', 's1', expect.objectContaining({ page: 1 }))
+    expect(w.find('[data-test=att-a3]').exists()).toBe(true)
+    await w.find('[data-test=att-course]').setValue('c2')
+    await flushPromises()
+    expect(studentApi.attendance).toHaveBeenLastCalledWith('p1', 's1', expect.objectContaining({ courseId: 'c2', page: 0 }))
+  })
+
+  it('says when the student has no attendance yet', async () => {
+    vi.mocked(studentApi.get).mockResolvedValue(student() as never)
+    const { w } = await open()
+    expect(w.find('[data-test=att-empty]').text()).toBe(t.students.attendance.empty)
   })
 
   it('changes the personal price: the typed amount is read and sent, the dates are kept', async () => {
@@ -369,14 +474,14 @@ describe('/panel/students/:id', () => {
     vi.mocked(studentApi.get).mockResolvedValue(student() as never)
     const first = await open()
     expect(first.w.text()).toContain(t.students.remove.ruleManual)
-    expect(first.w.findAll('section > button.danger')).toHaveLength(1)
+    expect(first.w.findAll('section .surface > button.danger')).toHaveLength(1)
     first.w.unmount()
     document.body.innerHTML = ''
 
     vi.mocked(studentApi.get).mockResolvedValue(student({ source: 'APPLICATION', appliedViaApp: true }) as never)
     const second = await open()
     expect(second.w.text()).toContain(t.students.remove.ruleApplication)
-    expect(second.w.findAll('section > button.danger')).toHaveLength(0)
+    expect(second.w.findAll('section .surface > button.danger')).toHaveLength(0)
   })
 
   it('deleting asks first, names the student and goes back to the list', async () => {
@@ -423,7 +528,8 @@ describe('/panel/students/:id', () => {
     const { w } = await open()
     expect(w.find('[data-test=plan-notice]').exists()).toBe(true)
     expect(w.find('fieldset[disabled]').exists()).toBe(true)
-    expect(w.findAll('button').filter((b) => !b.element.closest('dialog'))).toHaveLength(0)
+    // the only buttons left are the read-only filter and paging of the Yoklama history (a read on every plan)
+    expect(w.findAll('button').filter((b) => !b.element.closest('dialog') && !b.element.closest('[data-test=attendance-history]'))).toHaveLength(0)
     expect(li(w).text()).toContain('900 TL')
   })
 
@@ -439,7 +545,7 @@ describe('Üyeler tab of a course', () => {
     id: 'j1', courseId: 'c1', courseName: 'Piyano', status: 'PENDING', requesterName: 'Veli Kaya', studentFirstName: 'Ali', studentLastName: 'Kaya',
     studentBirthDate: '2016-03-10', studentAge: 10, studentGender: null, studentGrade: null,
     guardian: { firstName: 'Veli', lastName: 'Kaya', phone: '+905320000000', relationship: 'FATHER' }, studentId: null, rejectReason: null,
-    createdAt: new Date(Date.now() - 2 * 86_400_000).toISOString(), decidedAt: null,
+    createdAt: new Date(Date.now() - 2 * 86_400_000).toISOString(), decidedAt: null, expiresAt: '2027-01-14T10:00:00Z',
     suggestedMatches: [
       { studentId: 's9', firstName: 'Ali', lastName: 'Kaya', birthDate: '2016-03-10', status: 'ACTIVE', matchedBy: ['NAME_AND_BIRTH_DATE'], linkedToAccount: false, matchable: true },
     ],
@@ -538,6 +644,13 @@ describe('Üyeler tab of a course', () => {
     expect(item.text()).toContain(t.students.course.matchBy.NAME_AND_BIRTH_DATE)
     expect(item.text()).toContain('İstek zamanı')
     expect(w.text()).toContain(t.students.course.pendingExpire)
+  })
+
+  it('says the last day to answer from the join expiresAt, not from the creation day plus 30', async () => {
+    vi.mocked(courseJoinApi.list).mockResolvedValue(pageOf([join({ expiresAt: '2027-01-14T10:00:00Z' }), join({ id: 'j2', expiresAt: null })]) as never)
+    const w = await openTab()
+    expect(w.find('[data-test="join-j1"]').text()).toContain(t.students.course.answerBy('14 Ocak 2027'))
+    expect(w.find('[data-test="join-j2"]').text()).not.toContain('tarihine kadar yanıtlayın')
   })
 
   it('accepts as a new student by default, with no discount tick when the course has none', async () => {

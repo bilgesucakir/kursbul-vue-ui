@@ -36,33 +36,35 @@ The Apple sign-in button keeps Apple's own black / white.
 
 ## 3. Type
 
-- **Figtree** (SIL Open Font License; decided 2026-12-09, replacing Alegreya Sans): clean and friendly, not decorative. Every Turkish letter. Base size **16px**.
+- **Figtree** (SIL Open Font License; decided 2026-12-09, replacing Alegreya Sans): clean and friendly, not decorative. Every Turkish letter. Base size **15px** (the owner's review of 2026-12-10: 16px felt too big; everything scales from `--fs-base`).
 - **Self-hosted** (the CSP allows only our own fonts) from `@fontsource-variable/figtree` (pinned 5.3.1, no dependencies, no OSV advisories on 2026-12-09), imported in `src/main.ts`: the variable font, latin and latin-ext, normal style. Licence at `/licenses/figtree-OFL.txt`.
-- Sizes: landing title 2.5rem (Kurs ara only), page title 2rem (weight 750, tracking −0.02em), section 1.25rem, list item 1.125rem, text 1rem, small 0.875rem. Labels 600. Inputs never below 16px (iPhones zoom in). Numbers are tabular.
+- Sizes (rem of the 15px base): landing title 1.875rem (Kurs ara only), page title 1.5rem (weight 750, tracking −0.02em), section 1.125rem, list item 1.0625rem, text 1rem, small 0.875rem (notes, captions, table headers, field errors). Labels 600. On touch screens (`pointer: coarse`) inputs stay at 16px or more, or iPhones zoom in. Numbers are tabular.
 - Sentence case everywhere; no all-capital labels. `lang="tr"` so İ / ı are right.
 
 ## 4. Spacing, shape, layout
 
-- Spacing steps 4, 8, 12, 16, 24, 32, 48px (`--s1` … `--s7`).
+- Spacing steps 4, 7, 11, 14, 22, 30, 44px (`--s1` … `--s7`; the old 4 / 8 / 12 / 16 / 24 / 32 / 48 scaled by 15/16 on 2026-12-10). Corners 7px fields and buttons, 11px panels.
+- **A section title sits above its coloured box, never inside it** (decided by the owner on 2026-12-10, whole app: user, kurum and admin side). The pattern is `<section aria-labelledby="x"><h2 id="x">Title</h2><div class="surface">…</div></section>`: the title on the page background, then the `.surface` (or the page's own tinted box). One rule in `main.css` (`h2 / h3` directly before a `.surface`) gives the title the same small gap to its box everywhere. A filter box, a form, a notice with a title all follow it; a surface does not start with a heading. A heading that belongs to a row of actions (a title with buttons beside it) sits above the box with the buttons.
 - **Group with space and surfaces, not lines.** No divider lines between rows or sections, no outlined boxes, no outlined buttons. Related things sit together on one `--surface` panel; panels are separated by space. A border appears only on a focused field (blue) or an invalid one (red).
 - **Corners by what the thing is:** 8px fields, buttons, menu items, table rows (`--radius`); 12px panels, cards, messages, dialogs (`--radius-card`); fully round chips, status pills, avatars (`--radius-pill`). Shadows only on popovers, menus and dialogs.
 - **Fields are as wide as what they hold**, never wider than their column: age / count `--w-field-num`, price and time `--w-field-money` / `--w-field-time`, a date `--w-field-date`, a date range `--w-field-range`, a short select `--w-field-short`, a name or email `--w-field` (the default), the main search `--w-field-search`. Text areas fill the column. Short related fields sit side by side (`.pair` for from – to, `.field-row` for a row of fields).
 - **Labels:** one label per field, directly above it. A group of fields has one group label, not a label plus a second heading.
-- Widths: a **1200px frame** (`--w-site`) shared by header, page and footer; the panel content is at most 1080px; forms 560px, paragraphs 680px, sign-in card 448px. Anything tappable is at least 44px tall (chips 36px with an 8px gap).
-- Header: wordmark left, links grouped on the right with language (plain words TR EN) and the account button (a round initials avatar and "Hesap", no border).
+- Widths: a **1200px frame** (`--w-site`) shared by header, page and footer; the panel content is at most 1080px; forms 560px, paragraphs 680px, sign-in card 448px. Anything tappable is at least 44px tall on touch screens (chips 36px with an 8px gap); with a mouse, buttons and fields are 40px (chips 32px). `--target` and `--chip-h` switch on `pointer: coarse`.
+- Header: wordmark left, links grouped on the right with the notification bell (small round unread badge, outside the folded menu on phones), language (plain small words TR EN) and the account button (a round initials avatar and "Hesap", no border), with only a small gap between "Hesap" and the bell. Signed out, the right side is light: "Giriş yap" as a plain text link (`.btn.quiet.small`) and "Kayıt ol" as one small filled button (`.btn.small`). The footer has only a 1px line above it, no coloured band.
 - **Public site:** phones first; Kurs ara has the filters in a left panel (`--w-filters`) and the results on the right; on phones the filters open from a button.
 - **Provider panel:** a **left side menu**: the kurum's **logo (40px, 8px corners; initials in a tinted square when there is none) beside its name**, the role in small text under the name, then the menu items (current one on a soft blue background), with counts as small round badges. It becomes one sideways-scrolling row at the top on narrow screens.
-- **Course lists:** each course on its own surface with a photo on the left (4:3), title, provider, then place and distance, days and times, age and format as a line of small facts with icons; status pill bottom left, price bottom right (old price struck through when discounted).
+- **Course lists:** each course on its own surface (courses have no photo or logo; kurums get a logo and photos later), title, provider, then place and distance, days and times, age and format as a line of small facts with icons; status pill bottom left, price bottom right (old price struck through when discounted).
 
 ## 5. Parts that repeat
 
+- **Buttons in one section are one type and size**: a form's "Kaydet" and the secondary action next to or under it use the same height (no `.small` in a section whose other buttons are normal). `.small` is for actions inside a list row or a table.
 - **Buttons:** one **filled** primary per screen (Ara, Kaydet, Ödeme kaydet); **secondary** is a soft blue tint with no border (Göster, İndir, Excel'e aktar); **quiet** is blue text for small actions (Temizle, Vazgeç, Konumumu kullan); deleting is a soft red button, and the confirm button inside the delete dialog is filled red. While working the button says so ("Gönderiliyor…").
-- **Fields:** filled background, no border; label above, "(isteğe bağlı)" on optional ones, hint or error under the field. Errors say how to fix it. Helper text only where people would otherwise make a mistake.
+- **Fields:** filled background, no border; label above, "(isteğe bağlı)" on optional ones, hint or error under the field. An error has a little space above it and is `--fs-small`; fields in a row (`.field-row`) line up at the top, so an error under one never moves its neighbour. Errors say how to fix it. Helper text only where people would otherwise make a mistake.
 - **Choices:** several allowed → **chips** (`.chip` with `aria-pressed` or a hidden checkbox); one of a few → chips or a segmented control (`.seg`); many → a select. Radio lists only in forms where each choice needs a sentence.
 - **On/off statements in a form** ("Ücretsiz deneme dersi var", "Sağlık raporu gerekir", "Ekipman kurum tarafından verilir") are **tick boxes with their text** (`.check` rows in a `.checks` column), not chips: chips are for picking values (filters, branches, types). Decided by the owner 2026-12-09.
 - **Dates and times:** our own pickers, not the browser's: a date opens a Turkish month calendar (Pt … Pz, week starts Monday), a date range adds quick picks (Bu ay, Geçen ay, Bu yıl), a time opens a short list of half-hour times. Birth dates keep the day / month / year selects.
-- **Messages:** a soft tinted block with no outline (info blue, success green, error red, warning amber). **No toasts:** nothing floats or disappears by itself. A message sits at the top of the content area, is announced to screen readers, and stays until the next action. Legal or KVKK notes before an export are a short amber notice with the tick box inside it.
-- **Statuses:** a **pill** with a dot and a word (`.pill.ok` / `.warn` / `.bad` / neutral / `.info`); colour only helps.
+- **Messages:** a soft tinted block with no outline (info blue, success green, error red, warning amber). **No toasts:** nothing floats. A message sits at the top of the content area and is announced to screen readers. It has a **× close button** (`aria-label` "Mesajı kapat"). **Success and info messages go away by themselves after about 5 seconds** (`PageMessage`, no fade with reduced motion); **errors and warnings stay** until they are closed or the problem is fixed. A standing note that is not the answer to an action (an archived course, a plan limit) is `sticky` and stays. Legal or KVKK notes before an export are a short amber notice with the tick box inside it.
+- **Statuses:** a **pill** with a dot and a word (`.pill.ok` / `.warn` / `.bad` / neutral / `.info`); colour only helps. The colour follows the meaning (decided 2026-12-10), in `StatusText`: **green** accepted, paid, active; **red** every negative end (Kabul edilmedi, Reddedildi, Geri çekildi, Ayrıldı, Kurstan çıkarıldı, İptal edildi, Kurs kaldırıldı) and overdue; **amber** waiting for the tryout (Seçme bekleniyor); **grey** sent, waiting, in review (Gönderildi, Beklemede, İnceleniyor). Blue (`.info`) is for "new" and badges. Same tokens in light and dark (`--success`, `--error`, `--warning`, `--neutral-soft`).
 - **Tables:** on a surface (`.table-frame`), header in small faint text, no header band, no row lines; the row under the pointer gets `--sunk`; cells don't wrap; amounts right-aligned.
 - **Delete confirmation:** one dialog that names the item and what goes with it, "Bu işlem geri alınamaz."
 - **Empty states:** one short sentence and the one next step as a button.
@@ -87,8 +89,8 @@ The Apple sign-in button keeps Apple's own black / white.
 | | User (Kullanıcı) | Provider account (Kurum hesabı) |
 |---|---|---|
 | After sign-in | home page | `/panel` |
-| Web header | Kurs ara, Kurslarım, Başvurularım, Mesajlar | Kurs ara, **Kurum paneli** |
-| Web account menu | Profilim, Kaydettiklerim, Çıkış yap | Profilim, Çıkış yap |
+| Web header | Kurs ara, Kurslarım, Başvurularım, Mesajlar; the bell (`/notifications`) | Kurs ara, **Kurum paneli**; the bell (`/panel/notifications`) |
+| Web account menu | Profilim, Kaydettiklerim, Yönetim paneli (admins only), Çıkış yap | Profilim, Yönetim paneli (admins only), Çıkış yap |
 | Web wordmark | kursbul | kursbul + **Kurumlar / için** on two lines (one lockup); goes to the main page |
 | Web panel | – | the same site header on top; the panel menu on the left below it |
 | Mobile tab bar | Keşfet (search), Kurslarım, Başvurularım, Mesajlar, Profilim | Özet, Kurslar, Başvurular, Mesajlar, Kurum |
@@ -112,7 +114,7 @@ The Apple sign-in button keeps Apple's own black / white.
 | ↳ Üyelik | `/panel/provider/membership` | Başlangıç or Profesyonel plan |
 | ↳ Ayarlar | `/panel/provider/settings` | deactivate or delete the provider |
 
-On the phone the Kurum tab opens a list of its pages, with İstatistikler added to that list so the bar keeps five tabs. Staff who are not the owner see the Kurum pages read-only. The old addresses (`/panel/locations` and so on) redirect to the new ones.
+On the phone the Kurum tab opens a list of its pages, with İstatistikler added to that list so the bar keeps five tabs. Staff edit Bilgiler and Konumlar; Ekip shows them a short note, Üyelik is read-only for everyone and Ayarlar is hidden from them. The old addresses (`/panel/locations` and so on) redirect to the new ones.
 
 User-side pages (`meta.userOnly`) send a manager to the panel. Each side has its own page with every tab and the panel's design plan: [docs/sides/user.md](docs/sides/user.md), [docs/sides/provider.md](docs/sides/provider.md); each tab has its own page in [docs/tabs/](docs/tabs/). Admins get a third side, `/admin` ([docs/admin-panel.md](docs/admin-panel.md)).
 
@@ -137,7 +139,8 @@ Built in UI step 1. Use these instead of writing new ones; look at all of them o
 | Empty state, error state with "Tekrar dene" | `src/components/ui/EmptyState.vue`, `ErrorState.vue` |
 | Tabs, paging, current link | `src/components/ui/TabNav.vue`, `PagerNav.vue`, `NavLink.vue` |
 | Loading rows | `src/components/ui/SkeletonRows.vue` |
-| Icons | `src/components/ui/AppIcon.vue` |
+| Icons (incl. `send` paper plane, `flag`) | `src/components/ui/AppIcon.vue` |
+| A question after a button (the current password, or a mailed code): a `ConfirmDialog` with one field, empty each time, focused, Enter confirms | `src/components/account/ReauthDialog.vue` |
 | Language switch (TR / EN) | `src/components/LanguageSwitch.vue` |
 | Admin panel frame (left menu on wide screens, a "Menü" button on phones, "Admin" label by the wordmark) | `src/layouts/AdminLayout.vue` |
 | **Data table** for the admin lists: a header, one row per item, the first column a link (`firstTo`), empty values "–", cells replaced with a `cell-<key>` slot; on a `.table-frame`, no lines. Never an email, phone or birth date column | `src/components/admin/DataTable.vue` |

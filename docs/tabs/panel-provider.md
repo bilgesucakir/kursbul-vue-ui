@@ -57,15 +57,13 @@ Ek not (isteğe bağlı): [ Arife günleri 13:00’e kadar ]
 
 ```
 Konumlar                                                 [Konum ekle]
-───────────────────────────────────────────────────────────────────────
 Kadıköy spor salonu       Ana konum · Caferağa, Kadıköy · haritada   Düzenle
 Moda havuzu               Moda, Kadıköy · adres gizli                Düzenle
-───────────────────────────────────────────────────────────────────────
 ```
 
 **Location form** (doc 02 "Venue form flow"):
 1. Name (optional), district and **mahalle** (required), street address (optional).
-2. **"Haritada bul"** suggests a pin from the address (`POST .../locations/geocode`); the map (MapLibre, our OSM basemap) shows it and the pin can be **dragged**. Nothing is saved until "Kaydet". No result: the map centres on the district and the person places the pin.
+2. **"Haritada bul"** suggests a pin from the address (`POST .../locations/geocode`); the map (MapLibre, OpenFreeMap basemap) shows it and the pin can be **dragged**. Nothing is saved until "Kaydet". No result: the map centres on the district and the person places the pin.
 3. **"Tam adresi göster"** switch: only with a pin (`COORDINATES_REQUIRED`). Only these venues are on the public map; the form says so.
 4. **Erişilebilirlik:** each question yes / no / don't know, plus a free note.
 5. **Yakındaki toplu taşıma:** suggested stops (`.../transit-stops/suggestions`), ticked to keep; only ticked ones are saved.
@@ -78,10 +76,8 @@ Delete: `ConfirmDialog`. A venue used by a course that is not archived can't be 
 ```
 Ekip                                                  [Davet gönder]
 Başlangıç planında 1, Profesyonel planda 10 ekip üyesi olabilir. (1 / 10)
-───────────────────────────────────────────────────────────────────────
 Elif Kaya                Kurum yöneticisi
 Mert Demir               Kurum çalışanı                  Rolü değiştir · Çıkar
-───────────────────────────────────────────────────────────────────────
 Bekleyen davetler
 ayse@ornek.com           Kurum çalışanı · 3 gün içinde sona eriyor     Geri al
 ```

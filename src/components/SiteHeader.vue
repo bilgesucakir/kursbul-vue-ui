@@ -142,8 +142,9 @@ async function logout(): Promise<void> {
           </ul>
         </details>
         <template v-else>
-          <RouterLink to="/login" class="btn secondary">{{ t.nav.login }}</RouterLink>
-          <RouterLink to="/register" class="btn">{{ t.nav.register }}</RouterLink>
+          <!-- Signed out: a plain link and one small button, light enough not to compete with the wordmark -->
+          <RouterLink to="/login" class="btn quiet small" data-test="login-link">{{ t.nav.login }}</RouterLink>
+          <RouterLink to="/register" class="btn small" data-test="register-link">{{ t.nav.register }}</RouterLink>
         </template>
       </div>
     </div>
@@ -161,7 +162,7 @@ async function logout(): Promise<void> {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--s2) var(--s5);
+  gap: var(--s2) var(--s3);
 }
 .brand { text-decoration: none; min-height: var(--target); display: inline-flex; align-items: center; gap: var(--s2); }
 .brand:hover { text-decoration: none; color: var(--ink); }
@@ -244,7 +245,7 @@ async function logout(): Promise<void> {
 }
 .main-nav :deep(a:hover), .account-list :deep(a:hover), .account-list button:hover { background: var(--surface); color: var(--ink); text-decoration: none; }
 .main-nav :deep(a[aria-current='page']), .account-list :deep(a[aria-current='page']) { background: var(--surface); color: var(--ink); }
-.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); padding-top: var(--s2); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1); padding-top: var(--s2); }
 
 /* Account button: a round initials avatar and the word, no border */
 .account summary {
@@ -280,7 +281,7 @@ async function logout(): Promise<void> {
   /* After the menu (links, language, account): the far right of the header */
   .bell { order: 3; margin-inline-start: 0; }
   /* Wordmark on the left; the links sit together on the right, next to language and account */
-  .site-menu { display: flex; flex: 1; align-items: center; justify-content: flex-end; gap: var(--s5); flex-basis: auto; padding-bottom: 0; }
+  .site-menu { display: flex; flex: 1; align-items: center; justify-content: flex-end; gap: var(--s4); flex-basis: auto; padding-bottom: 0; }
   .main-nav ul { display: flex; gap: var(--s1); }
   .main-nav :deep(a) { width: auto; }
   .actions { padding-top: 0; position: relative; }

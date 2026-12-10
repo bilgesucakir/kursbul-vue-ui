@@ -3,7 +3,7 @@
  * OWNER and STAFF may do all of it (doc 16 "Permissions"); the API answers 403 for anyone else.
  */
 import { api } from './client'
-import type { Course, CourseRequest, CourseSort, CoursePage, CourseStatus } from './types'
+import type { Course, CourseCounts, CourseRequest, CourseSort, CoursePage, CourseStatus, CourseType } from './types'
 
 const enc = encodeURIComponent
 const base = (providerId: string) => `/api/v1/providers/${enc(providerId)}/courses`
@@ -18,6 +18,9 @@ export interface CourseListParams {
 }
 
 export const courseApi = {
+  /** The numbers of the status tabs in one request (every status present, 0 when none); `type` narrows all numbers. */
+  counts: (providerId: string, type?: CourseType) =>
+    api<CourseCounts>(`${base(providerId)}/counts${type ? `?${new URLSearchParams({ type }).toString()}` : ''}`),
   /** `status` filters; without it every course is listed, archived ones too. Default sort: NEWEST (updatedAt desc). */
   list: (providerId: string, params: CourseListParams = {}) => {
     const q = new URLSearchParams()
