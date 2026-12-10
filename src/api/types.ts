@@ -1539,6 +1539,8 @@ export interface ApplicationSummary {
   relationship: ApplicationRelationship
   submittedAt: string
   updatedAt: string
+  /** The thread of this provider and the applicant account (applying always opens one); null if none. */
+  conversationId?: string | null
 }
 
 /** A row of the provider's list: the summary plus the shared "seen" state. */
@@ -1550,6 +1552,8 @@ export interface ProviderApplicationSummary extends ApplicationSummary {
 /** `ApplicationResponse` (the applicant's own view and the provider's view). */
 export interface ApplicationDetail {
   id: string
+  /** The thread of this provider and the applicant account (applying always opens one); null if none. */
+  conversationId?: string | null
   version: number
   status: ApplicationStatus
   courseId: string | null

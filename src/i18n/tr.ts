@@ -1241,6 +1241,7 @@ export const tr = {
   },
   chatEntry: {
     message: 'Mesaj gönder',
+    openThread: 'Konuşmayı aç',
     signInToMessage: 'Mesaj göndermek için giriş yapın.',
     verifyToMessage: 'Mesaj göndermek için e-posta adresinizi doğrulayın.',
     dialog: {
@@ -1312,6 +1313,30 @@ export const tr = {
     blockTitle: 'Bu konuşmayı engelle',
     blockText: 'Engellerseniz karşı taraf size mesaj yazamaz. İstediğiniz zaman engeli kaldırabilirsiniz.',
     report: 'Şikayet et',
+    step: {
+      user: {
+        SUBMITTED: 'Başvurunuz gönderildi',
+        IN_REVIEW: 'Başvurunuz incelemeye alındı',
+        TRYOUT_PENDING: 'Seçmeye çağrıldınız',
+        ACCEPTED: 'Başvurunuz kabul edildi',
+        REJECTED: 'Başvurunuz kabul edilmedi',
+        WITHDRAWN: 'Başvurunuzu geri çektiniz',
+        LEFT: 'Kurstan ayrıldınız',
+        REMOVED: 'Kurstan çıkarıldınız',
+        COURSE_DELETED: 'Kurs kaldırıldı',
+      } as Record<string, string>,
+      provider: {
+        SUBMITTED: 'Başvuru gönderildi',
+        IN_REVIEW: 'İncelemeye alındı',
+        TRYOUT_PENDING: 'Seçmeye çağrıldı',
+        ACCEPTED: 'Kabul edildi',
+        REJECTED: 'Kabul edilmedi',
+        WITHDRAWN: 'Başvuran geri çekti',
+        LEFT: 'Kurstan ayrıldı',
+        REMOVED: 'Kurstan çıkarıldı',
+        COURSE_DELETED: 'Kurs kaldırıldı',
+      } as Record<string, string>,
+    },
     composer: {
       label: 'Mesajınız',
       placeholder: 'Mesajınızı yazın',

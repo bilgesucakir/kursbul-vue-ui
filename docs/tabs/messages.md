@@ -49,6 +49,12 @@ Empty list: user side "Henüz mesajınız yok. Bir kursun ya da kurumun sayfası
 
 `src/views/messages/MessagesView.vue` (both sides, chosen by the route name `panel…`), `NewMessageView.vue`; `src/components/chat/` (`ConversationList`, `MessageThread`, `MessageComposer`, `ReportDialog`); `src/chat/` (`helpers` merging, day lines, times, body checks; `errors`; `backend` one face for both sides; `useThread`, `useConversationList`, `usePolling`). Strings under `chat` in `src/i18n`. Tests: `src/chat/helpers.test.ts`, `src/views/messages/messages.test.ts`.
 
+## 7. Application steps in the thread (2026-12-10)
+
+Steps of an application (sent, in review, tryout, accepted, rejected, withdrawn, left, removed, course deleted) come from the API as messages with `kind: 'APPLICATION_EVENT'` and an `event` (`body` and `senderName` are null; a missing `kind` is TEXT). In the thread they are a **quiet centred line** (small, muted, no bubble) with the clock time, worded per side ("Başvurunuz kabul edildi" for the user, "Kabul edildi" for the kurum), with the tryout time and place and the course name after " · ". The line links to `/applications/:id` (user) or `/panel/applications/:id` (kurum). A step line has **no "Şikayet et"**, no own-message styling, no read mark; polling a new step line does not mark the thread read. Conversation rows carry `lastEvent` when the newest item is a step: the preview then shows the short wording ("Seçmeye çağrıldınız · Kurs"), the unread badge is unchanged, and sending a text clears it. Helpers: `isStepLine`, `stepText`, `stepLink`, `previewLine` in `src/chat/helpers.ts`; strings `chat.step`. Tests: `src/chat/steps.test.ts`.
+
+Not built: a "Mesajlara git" link on the application pages, because the application answers carry no conversation id.
+
 ## 6. The list follows a sent message (2026-12-10)
 
 When our own message is sent, the list row is updated (last line, time, unread 0) and, with the **NEWEST** sort, moved to the top (`ThreadHooks.onSent` in `useThread`, `patch(id, changes, moveToTop)` in `useConversationList`). With any other sort the row is only updated in place. Blocking and re-reading a thread never move a row. Tests: `messages.test.ts` ("moves the row to the top…", "keeps the row where it is…").
