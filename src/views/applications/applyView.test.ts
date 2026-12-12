@@ -13,7 +13,7 @@ import ApplyView from './ApplyView.vue'
 vi.mock('@/api/auth', async (orig) => ({ ...(await orig<object>()), accountApi: { get: vi.fn() } }))
 vi.mock('@/api/applications', () => ({ applicationApi: { submit: vi.fn() } }))
 vi.mock('@/api/legal', () => ({ legalApi: { versions: vi.fn() } }))
-vi.mock('@/api/search', () => ({ searchApi: { course: vi.fn() } }))
+vi.mock('@/api/search', () => ({ searchApi: { course: vi.fn(), applyStart: vi.fn() } }))
 
 setLang('tr')
 
@@ -34,6 +34,7 @@ const course = (over: Record<string, unknown> = {}) => ({
 
 async function mountApply(c: Record<string, unknown> = course(), a: Record<string, unknown> = account()) {
   vi.mocked(searchApi.course).mockResolvedValue(c as never)
+  vi.mocked(searchApi.applyStart).mockResolvedValue(undefined as never)
   vi.mocked(accountApi.get).mockResolvedValue(a as never)
   vi.mocked(legalApi.versions).mockResolvedValue(versions as never)
   const router = createRouter({
@@ -68,12 +69,20 @@ describe('ApplyView', () => {
     const { w } = await mountApply(course(), account({ accountType: 'PROVIDER_MANAGER' }))
     expect(w.find('[data-test=manager-note]').exists()).toBe(true)
     expect(w.find('form').exists()).toBe(false)
+    expect(searchApi.applyStart).not.toHaveBeenCalled()
+  })
+
+  it('counts "Başvuruya başladı" once when the form opens for a user', async () => {
+    await mountApply()
+    expect(searchApi.applyStart).toHaveBeenCalledTimes(1)
+    expect(searchApi.applyStart).toHaveBeenCalledWith('c1')
   })
 
   it('shows a calm message with a link back when the course takes no applications', async () => {
     const { w } = await mountApply(course({ acceptingApplications: false }))
     expect(w.find('[data-test=closed]').exists()).toBe(true)
     expect(w.find('form').exists()).toBe(false)
+    expect(searchApi.applyStart).not.toHaveBeenCalled()
   })
 
   it('starts as "Çocuğum", with no consent ticked', async () => {

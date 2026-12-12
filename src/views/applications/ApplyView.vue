@@ -115,6 +115,10 @@ async function load(): Promise<void> {
     if (form.relationship === 'SELF') fillSelf(form, a)
     status.value = 'ready'
     if (a.accountType === 'USER') void loadVersions()
+    // "Başvuruya başladı" in the kurum stats: counted when the form really opens (also when the page was reached from a
+    // link or after signing in), not on the course page button, so a sent application always has a start before it.
+    // Anonymous, never waited for, a failure is ignored.
+    if (a.accountType === 'USER' && c.acceptingApplications) void searchApi.applyStart(c.id).catch(() => undefined)
   } catch (e) {
     if (mine !== token) return
     if (e instanceof ApiError && e.status === 404 && e.code === 'COURSE_NOT_FOUND') status.value = 'notfound'

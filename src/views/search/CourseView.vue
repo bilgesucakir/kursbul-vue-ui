@@ -67,10 +67,8 @@ async function load(): Promise<void> {
 watch(courseId, () => void load(), { immediate: true })
 
 /** One tap is counted anonymously by the API (no cookie, no storage); the page never waits for it and ignores a failure. */
-function count(kind: 'apply' | ContactTapKind): void {
-  const id = courseId.value
-  const call = kind === 'apply' ? searchApi.applyStart(id) : searchApi.contactTap(id, kind)
-  void call.catch(() => undefined)
+function count(kind: ContactTapKind): void {
+  void searchApi.contactTap(courseId.value, kind).catch(() => undefined)
 }
 
 const applyPath = computed(() => `/courses/${courseId.value}/apply`)
@@ -199,7 +197,7 @@ function photoSrc(p: PublicCourse['photos'][number], i: number): string {
           <RouterLink :to="`/providers/${c.provider.id}`" class="provider" data-test="provider-link"><span class="visually-hidden">{{ t.course.provider }}: </span>{{ c.provider.name }}</RouterLink>
         </p>
         <div class="actions">
-          <RouterLink v-if="canApply && c.acceptingApplications" :to="applyTo" class="btn" data-test="apply" @click="count('apply')">{{ t.course.apply }}</RouterLink>
+          <RouterLink v-if="canApply && c.acceptingApplications" :to="applyTo" class="btn" data-test="apply">{{ t.course.apply }}</RouterLink>
           <SaveButton :course-id="c.id" :course-name="c.name" @failed="show('error', $event)" @changed="clear" />
           <MessageEntry :provider-id="c.provider.id" :course-id="c.id" />
           <ReportLink target-type="COURSE" :target-id="c.id" @sent="reported" />
