@@ -91,7 +91,8 @@ void loadCourseNames()
 
 const text = (n: AppNotification): string => notificationText(n, manager.value)
 const link = (n: AppNotification): string | null => notificationLink(n, manager.value)
-const courseName = (n: AppNotification): string => (n.payload.courseId ? (courseNames.value[n.payload.courseId] ?? '') : '')
+// A dues reminder names its course in the sentence, so there is no extra course line (and, as for other types, no sender line).
+const courseName = (n: AppNotification): string => (n.type === 'DUES_REMINDER' ? '' : n.payload.courseId ? (courseNames.value[n.payload.courseId] ?? '') : '')
 const href = (n: AppNotification): string | undefined => {
   const l = link(n)
   return l ? router.resolve(l).href : undefined

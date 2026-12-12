@@ -32,6 +32,7 @@ const all = [
   pref('APPLICATION_STATUS', 'EMAIL', true), pref('APPLICATION_STATUS', 'PUSH', true),
   pref('TRYOUT_INVITE', 'EMAIL', false), pref('NEW_APPLICATION', 'EMAIL', true),
   pref('NEW_MESSAGE', 'EMAIL', true), pref('NEW_ANNOUNCEMENT', 'EMAIL', true), pref('NEW_COURSE_MATCH', 'EMAIL', false),
+  pref('DUES_REMINDER', 'EMAIL', true), pref('DUES_REMINDER', 'PUSH', true),
 ]
 
 beforeEach(() => {
@@ -42,10 +43,10 @@ beforeEach(() => {
 })
 
 describe('Bildirimler (account)', () => {
-  it('shows the three email switches of a user as tick boxes with their state, and the notes', async () => {
+  it('shows the four email switches of a user as tick boxes with their state, and the notes', async () => {
     const w = await mountAndWait()
     const labels = w.findAll('label.check')
-    expect(labels).toHaveLength(3)
+    expect(labels).toHaveLength(4)
     expect(w.find('[data-test=switch-APPLICATION_STATUS] input').element).toHaveProperty('checked', true)
     expect(w.find('[data-test=switch-TRYOUT_INVITE] input').element).toHaveProperty('checked', false)
     expect(w.find('[data-test=switch-NEW_MESSAGE]').exists()).toBe(true)
@@ -53,7 +54,7 @@ describe('Bildirimler (account)', () => {
     expect(w.text()).toContain('Uygulama içi bildirimler her zaman gelir.')
     expect(w.text()).toContain('Güvenlik e-postaları')
     expect(w.text()).not.toContain('Telefon bildirimleri')
-    expect(labels.map((l) => l.text())).toEqual(['Başvuru durum değişiklikleri', 'Seçmeler', 'Yeni mesaj'])
+    expect(labels.map((l) => l.text())).toEqual(['Başvuru durum değişiklikleri', 'Seçmeler', 'Yeni mesaj', 'Aidat hatırlatmaları'])
   })
 
   it('sends only the listed email switches, with the change made', async () => {
@@ -68,11 +69,12 @@ describe('Bildirimler (account)', () => {
       { type: 'APPLICATION_STATUS', channel: 'EMAIL', enabled: false },
       { type: 'TRYOUT_INVITE', channel: 'EMAIL', enabled: true },
       { type: 'NEW_MESSAGE', channel: 'EMAIL', enabled: true },
+      { type: 'DUES_REMINDER', channel: 'EMAIL', enabled: true },
     ])
     expect(notify).toHaveBeenLastCalledWith({ kind: 'success', text: 'Bildirim ayarlarınız kaydedildi.' })
   })
 
-  it('gives a provider manager the manager switches and sends only those', async () => {
+  it('gives a provider manager the manager switches (no fee reminders) and sends only those', async () => {
     const w = await mountAndWait('PROVIDER_MANAGER')
     expect(w.findAll('label.check')).toHaveLength(3)
     expect(w.find('[data-test=switch-NEW_APPLICATION]').exists()).toBe(true)

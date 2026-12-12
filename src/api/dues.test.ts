@@ -80,6 +80,18 @@ describe('dues endpoints (doc 33)', () => {
   })
 })
 
+describe('payment reminder of a monthly course', () => {
+  it('reads, saves and turns off the reminder on the course path, never a /me address', async () => {
+    await duesApi.reminder(P, C)
+    expect(mockApi).toHaveBeenLastCalledWith(`${BASE}/reminder`)
+    await duesApi.saveReminder(P, C, { startDay: 1, endDay: 5 })
+    expect(mockApi).toHaveBeenLastCalledWith(`${BASE}/reminder`, { method: 'PUT', body: { startDay: 1, endDay: 5 } })
+    await duesApi.removeReminder(P, C)
+    expect(mockApi).toHaveBeenLastCalledWith(`${BASE}/reminder`, { method: 'DELETE' })
+    for (const [path] of mockApi.mock.calls) expect(path).not.toContain('/me')
+  })
+})
+
 describe('paid-until view and multi-period names (doc 33)', () => {
   it('reads the status view with its filters and leaves empty ones out', async () => {
     expect(duesStatusQuery({})).toBe('page=0&size=20')

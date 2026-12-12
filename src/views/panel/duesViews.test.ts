@@ -20,7 +20,7 @@ vi.mock('@/api/courses', () => ({ courseApi: { list: vi.fn() } }))
 vi.mock('@/api/dues', () => ({
   duesApi: {
     course: vi.fn(), record: vi.fn(), bulk: vi.fn(), multiPeriod: vi.fn(), get: vi.fn(), correct: vi.fn(), cancel: vi.fn(), history: vi.fn(),
-    totals: vi.fn(), status: vi.fn(), exportCourse: vi.fn(), exportAll: vi.fn(),
+    totals: vi.fn(), status: vi.fn(), exportCourse: vi.fn(), exportAll: vi.fn(), reminder: vi.fn(), saveReminder: vi.fn(), removeReminder: vi.fn(),
   },
 }))
 
@@ -69,6 +69,7 @@ const view = (over: Record<string, unknown> = {}) => ({
   recordedCount: 2,
   recordedTotal: 2700,
   courseFree: false,
+  reminder: { enabled: false, startDay: null, endDay: null },
   ...over,
 })
 
@@ -518,6 +519,96 @@ describe('the Aidat tab of a course', () => {
     const { w } = await mountTab(BASE, CourseDuesTab)
     expect(w.find('[data-test=summary]').exists()).toBe(false)
     expect(w.text()).toContain(t.errors.generic)
+  })
+})
+
+describe('the payment reminder of the Aidat tab', () => {
+  const on = { enabled: true, startDay: 1, endDay: 5 }
+
+  it('shows "Kapalı" with "Aç" on a monthly course and opens the days with 1 - 5', async () => {
+    const { w } = await mountTab(BASE, CourseDuesTab)
+    expect(w.find('[data-test=reminder]').text()).toContain('Ödeme hatırlatması')
+    expect(w.find('[data-test=reminder-state]').text()).toContain('Kapalı')
+    expect(w.text()).toContain('Aralığın ilk günü ve ödeme kaydı yoksa son günü öğrencilere hatırlatma gönderilir.')
+    await w.find('[data-test=reminder-on]').trigger('click')
+    expect((w.find('[data-test=reminder-start]').element as HTMLSelectElement).value).toBe('1')
+    expect((w.find('[data-test=reminder-end]').element as HTMLSelectElement).value).toBe('5')
+    expect(w.findAll('[data-test=reminder-start] option')).toHaveLength(31)
+    expect(w.find('[data-test=reminder-off]').exists()).toBe(false)
+  })
+
+  it('is hidden for a yearly, a per-term, a one-time and a free course', async () => {
+    for (const billingPeriod of ['YEARLY', 'PER_TERM', 'PER_SESSION', 'ONE_TIME']) {
+      vi.mocked(duesApi.course).mockResolvedValue(view({ billingPeriod }) as never)
+      const { w } = await mountTab(BASE, CourseDuesTab, { billingPeriod })
+      expect(w.find('[data-test=reminder]').exists(), billingPeriod).toBe(false)
+      w.unmount()
+    }
+    vi.mocked(duesApi.course).mockResolvedValue(view({ courseFree: true, billingPeriod: null }) as never)
+    const free = await mountTab(BASE, CourseDuesTab, { free: true, priceAmount: null, billingPeriod: null })
+    expect(free.w.find('[data-test=reminder]').exists()).toBe(false)
+  })
+
+  it('saves with a PUT of the two days and then shows them with "Kapat"', async () => {
+    vi.mocked(duesApi.saveReminder).mockResolvedValue({ enabled: true, startDay: 3, endDay: 10 })
+    const { w } = await mountTab(BASE, CourseDuesTab)
+    await w.find('[data-test=reminder-on]').trigger('click')
+    await w.find('[data-test=reminder-start]').setValue('3')
+    await w.find('[data-test=reminder-end]').setValue('10')
+    await w.find('[data-test=reminder-save]').trigger('click')
+    await flushPromises()
+    expect(duesApi.saveReminder).toHaveBeenCalledWith('p1', 'c1', { startDay: 3, endDay: 10 })
+    expect((w.find('[data-test=reminder-start]').element as HTMLSelectElement).value).toBe('3')
+    expect(w.find('[data-test=reminder-off]').text()).toBe('Kapat')
+    expect(w.text()).toContain('Hatırlatma kaydedildi.')
+  })
+
+  it('shows the saved days of a reminder that is on, and "Kapat" calls DELETE', async () => {
+    vi.mocked(duesApi.course).mockResolvedValue(view({ reminder: { enabled: true, startDay: 2, endDay: 9 } }) as never)
+    vi.mocked(duesApi.removeReminder).mockResolvedValue(undefined)
+    const { w } = await mountTab(BASE, CourseDuesTab)
+    expect((w.find('[data-test=reminder-start]').element as HTMLSelectElement).value).toBe('2')
+    expect((w.find('[data-test=reminder-end]').element as HTMLSelectElement).value).toBe('9')
+    await w.find('[data-test=reminder-off]').trigger('click')
+    await flushPromises()
+    expect(duesApi.removeReminder).toHaveBeenCalledWith('p1', 'c1')
+    expect(w.find('[data-test=reminder-state]').text()).toContain('Kapalı')
+    expect(w.find('[data-test=reminder-on]').exists()).toBe(true)
+  })
+
+  it('blocks a start day after the end day on the client', async () => {
+    const { w } = await mountTab(BASE, CourseDuesTab)
+    await w.find('[data-test=reminder-on]').trigger('click')
+    await w.find('[data-test=reminder-start]').setValue('20')
+    await w.find('[data-test=reminder-end]').setValue('10')
+    await w.find('[data-test=reminder-save]').trigger('click')
+    await flushPromises()
+    expect(duesApi.saveReminder).not.toHaveBeenCalled()
+    expect(w.find('[data-test=reminder-error]').text()).toBe('Başlangıç günü bitiş gününden sonra olamaz.')
+  })
+
+  it('says the error of the API in our own words', async () => {
+    vi.mocked(duesApi.saveReminder).mockRejectedValue(new ApiError(400, 'DUES_REMINDER_MONTHLY_ONLY', 'server text'))
+    const { w } = await mountTab(BASE, CourseDuesTab)
+    await w.find('[data-test=reminder-on]').trigger('click')
+    await w.find('[data-test=reminder-save]').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-test=reminder-error]').text()).toBe(t.errors.byCode.DUES_REMINDER_MONTHLY_ONLY)
+    expect(w.text()).not.toContain('server text')
+    vi.mocked(duesApi.saveReminder).mockRejectedValue(new ApiError(403, 'PLAN_FEATURE_NOT_INCLUDED', 'x'))
+    await w.find('[data-test=reminder-save]').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-test=reminder-error]').text()).toContain('Profesyonel')
+  })
+
+  it('on a plan without Aidat it only says what is set, with no buttons', async () => {
+    plan(false)
+    vi.mocked(duesApi.course).mockResolvedValue(view({ reminder: on }) as never)
+    const { w } = await mountTab(BASE, CourseDuesTab)
+    expect(w.find('[data-test=reminder-state]').text()).toContain('Her ayın 1. ile 5. günü arası')
+    expect(w.find('[data-test=reminder-on]').exists()).toBe(false)
+    expect(w.find('[data-test=reminder-save]').exists()).toBe(false)
+    expect(w.find('[data-test=reminder-off]').exists()).toBe(false)
   })
 })
 
