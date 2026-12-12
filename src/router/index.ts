@@ -66,6 +66,9 @@ const routes: RouteRecordRaw[] = [
     meta: { ...auth, allowUnverified: true },
   },
 
+  // Where Apple sign-in for the Android app lands if the app did not open (an App Link normally opens the app); no menu entry
+  { path: '/auth/apple/android', name: 'appleAndroidReturn', component: () => import('@/views/AppleAndroidReturnView.vue'), meta: open },
+
   // Public site
   { path: '/', name: 'home', component: () => import('@/views/HomeView.vue'), meta: open },
   { path: '/courses', name: 'courses', component: () => import('@/views/search/CoursesView.vue'), meta: open },

@@ -1201,6 +1201,13 @@ export const tr = {
     title: 'Çok yakında',
     text: 'Bu sayfa üzerinde çalışıyoruz. Hazır olunca burada olacak.',
   },
+  // /auth/apple/android: where Apple sign-in for the Android app lands when the app did not open
+  appleAndroid: {
+    title: 'Kursbul uygulamasına dönün',
+    text: 'Apple ile girişi tamamlamak için bu sayfayı Kursbul uygulamasında açın. Uygulama yüklü değilse önce yükleyin.',
+    cancelled: 'Apple ile giriş iptal edildi.',
+    failed: 'Apple ile giriş tamamlanamadı. Uygulamadan yeniden deneyin.',
+  },
   notFound: {
     title: 'Sayfa bulunamadı',
   },
