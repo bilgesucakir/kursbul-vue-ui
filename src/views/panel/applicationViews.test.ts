@@ -148,10 +148,12 @@ describe('panel list of applications', () => {
     expect(providerApplicationApi.list).toHaveBeenCalledWith('p1', expect.objectContaining({ courseId: 'c1', status: undefined, unseen: undefined, sort: 'OLDEST', page: 1 }))
   })
 
-  it('says so when there is nothing new, and offers all', async () => {
+  it('says only that nothing matches the filter when there is nothing new (no extra text, no button)', async () => {
     vi.mocked(providerApplicationApi.list).mockResolvedValue(paged([]) as never)
     const { w } = await mountList()
     expect(w.find('[data-test=empty-new]').exists()).toBe(true)
+    expect(w.find('[data-test=empty-new]').text()).toBe('Filtreye uyan başvuru yok.')
+    expect(w.find('[data-test=empty-new] button').exists()).toBe(false)
   })
 
   it('says so when there are no applications at all', async () => {

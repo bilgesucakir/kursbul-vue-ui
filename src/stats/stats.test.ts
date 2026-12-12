@@ -5,6 +5,7 @@ import { formatPercent } from './format'
 import { funnelIsEmpty, funnelSteps } from './funnel'
 import { DEFAULT_PERIOD, granularityFor, parseCourse, parsePeriod, periodRange, statsQuery } from './period'
 import { applicationPoints, layoutBars } from './series'
+import { labelIndexes, labelStep, niceTicks, shortDay, shortDayYear } from './axis'
 
 setLang('tr')
 
@@ -88,5 +89,36 @@ describe('distribution', () => {
     expect(rows[0]!.hidden).toBe(true)
     expect(rows[0]!.value).toBeNull()
     expect(nothingToShow(rows)).toBe(true)
+  })
+})
+
+describe('axis helpers', () => {
+  it('gives whole-number ticks that cover the max', () => {
+    expect(niceTicks(0)).toEqual([0, 1])
+    expect(niceTicks(1)).toEqual([0, 1])
+    expect(niceTicks(2)).toEqual([0, 1, 2])
+    expect(niceTicks(4)).toEqual([0, 1, 2, 3, 4])
+    expect(niceTicks(7)).toEqual([0, 2, 4, 6, 8])
+    expect(niceTicks(13)).toEqual([0, 5, 10, 15])
+    expect(niceTicks(240)).toEqual([0, 100, 200, 300])
+    expect(niceTicks(2.4)).toEqual([0, 1, 2, 3])
+  })
+  it('thins the labels by the room each bucket has', () => {
+    expect(labelStep(60, 46)).toBe(1)
+    expect(labelStep(20, 46)).toBe(3)
+    expect(labelStep(0, 46)).toBe(1)
+    expect(labelIndexes(7, 3)).toEqual([0, 3, 6])
+    expect(labelIndexes(0, 2)).toEqual([])
+  })
+  it('writes short dates in both languages', () => {
+    setLang('tr')
+    expect(shortDay('2026-11-30')).toBe('30 Kas')
+    expect(shortDayYear('2026-12-07')).toBe('7 Ara 2026')
+    expect(shortDay('2026-12-01', true)).toBe('Ara')
+    setLang('en')
+    expect(shortDay('2026-11-30')).toBe('30 Nov')
+    expect(shortDayYear('2026-12-07')).toBe('7 Dec 2026')
+    expect(shortDay('nope')).toBe('')
+    setLang('tr')
   })
 })

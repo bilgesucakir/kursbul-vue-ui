@@ -62,22 +62,33 @@ Sign in with a **kurum account that owns a kurum** (kurum1, kurum2 or kurum3).
 | 3.11 | Signed in as that new member | "Rolünüz: Kurum çalışanı"; Ekip and Ayarlar show a short note instead of the controls |
 | 3.12 | As the owner: **Rolü değiştir** on the member to Kurum yöneticisi, then back | The member's role changes; the member sees the new role after reload |
 | 3.13 | As the owner: remove the member; revoke an unused invitation | Both disappear from the list |
-| 3.14 | **Üyelik** | Shows "Ücretsiz dönem" with its end date and "lansmandan sonra" limits; no buy button on the web |
-| 3.15 | **Ayarlar → Kurumu sil** only with a throw-away kurum | Asks for the password (or an email code); afterwards the account is back at `/panel/new` |
+| 3.14 | **Üyelik** | A tinted plan card with "Ücretsiz dönem" large and its end date; limits read "en çok N" (no "lansmandan sonra"); no banner; "Plan detayları" table with lines, Profesyonel tinted; no buy button on the web |
+| 3.15 | **Ayarlar → Kurumu sil** only with a throw-away kurum | A password dialog opens (an email code for accounts without a password; no password box on the page); afterwards the account is back at `/panel/new` |
 | 3.16 | Phone: open each Kurum page | No sideways scrolling of the page; the menu rows scroll on their own; buttons easy to tap |
 | 3.17 | **Bilgiler → Çalışma saatleri** on a kurum without hours | "Henüz eklenmedi" and "Çalışma saatlerini ekle"; save without pressing it and reload: still "Henüz eklenmedi" (and a kurum that had hours keeps them) |
-| 3.18 | Press "Çalışma saatlerini ekle" | Hafta içi chosen, Pazartesi–Cuma 09:00 and 18:00, "Resmi tatillerde kapalıyız" ticked, and a line "Kurum sayfanızda şöyle görünür" with "Hafta içi 09:00–18:00, Hafta sonu kapalı, Resmi tatillerde kapalı" (one line each). "Vazgeç" takes it back to "Henüz eklenmedi" |
+| 3.18 | Press "Çalışma saatlerini ekle" | Hafta içi chosen, Pazartesi–Cuma 09:00 and 18:00, "Resmi tatillerde kapalı" ticked, and a heading "Kurum sayfanızda şöyle görünür" above a box with with "Hafta içi 09:00–18:00, Hafta sonu kapalı, Resmi tatillerde kapalı" (one line each). "Vazgeç" takes it back to "Henüz eklenmedi" |
 | 3.19 | Example 1: Hafta içi 08:00–17:00, save, reload | Hafta içi is chosen again with 08:00 and 17:00 |
 | 3.20 | Example 2: Özel seçim; Pazartesi and Salı 10:00–16:00, Çarşamba to Cuma 12:00–18:00, Cumartesi 08:00–12:00, Pazar not "Açık"; save, reload | Özel seçim is chosen again with the same rows; the text reads "Pzt–Sal 10:00–16:00, Çar–Cum 12:00–18:00, Cumartesi 08:00–12:00, Pazar kapalı, Resmi tatillerde kapalı" |
 | 3.21 | Example 3: Her gün 12:00–18:00, untick nothing else, save, reload | Her gün chosen; "Her gün 12:00–18:00, Resmi tatillerde kapalı" |
 | 3.22 | Switch Hafta içi → Özel seçim → back to Hafta içi, then Özel seçim → Her gün after unticking Pazartesi | The first switch keeps every time; going back uses the first open day's range |
-| 3.23 | Untick "Resmi tatillerde kapalıyız", save, reload | Stays unticked; the text says "Resmi tatillerde açık" |
+| 3.23 | Untick "Resmi tatillerde kapalı", save, reload | Stays unticked; the text says "Resmi tatillerde açık" |
 | 3.24 | Set closing before opening (shortcut range, then one day in Özel seçim) and save | Nothing is sent; "Kapanış saati, açılış saatinden sonra olmalı." under the field (under that day's row in Özel seçim); focus goes to the field; a day left without a time asks for both |
 | 3.25 | Özel seçim with no day "Açık", save | Accepted; reads "Her gün kapalı, Resmi tatillerde kapalı" |
 | 3.26 | "Ek not (isteğe bağlı)": type "Arife günleri 13:00’e kadar", save, reload | Stays under the picker; the English page reads "Extra note" |
 | 3.27 | Hours already saved | No "Vazgeç" and no way to remove them (only change); the kurum page in English reads "Weekdays 08:00–17:00, Weekends closed, Closed on public holidays" |
 | 3.28 | Phone (375 px) and Özel seçim | No sideways scrolling; each day's times sit under its name and tick; every control easy to tap |
 | 3.29 | Keyboard only | Tab reaches every radio (arrows move between modes), tick, time field and "Çalışma saatlerini ekle"; focus is visible; a screen reader says the group "Çalışma saatleri", the days as "Günler", and each time field with its day ("Pazartesi açılış saati") |
+| 3.30 * | Side menu | Genel bakış, Kurum, Kurslar, Öğrenciler, ... and Bildirimler last; Bildirimler opens the list inside the panel; the bell opens the same page |
+| 3.31 * | Genel bakış with nothing waiting | "Bekleyen bir şey yok." plus a line saying what would show here; no "Kurum sayfanızı görün" link on this page |
+| 3.32 * | Kurum bilgileri | The link "Kurum sayfanızı görün" is on the title row at the right (opens in a new tab); one Kaydet at the bottom; no "Kurum" sub-title, no "Diğer bağlantı", no "Görseller seçer seçmez…"; ages are two boxes with a dash; Ekle and the hint share a row; the contact note has an info icon and "En az biri zorunludur." |
+| 3.33 * | Konumlar form | Haritada bul gives no "Adresten bir konum önerdik" line; no extra OpenStreetMap line under the map (the MapLibre credit stays); coordinates as "41.01303, 28.98090" at the right beside "Pini kaldır"; Kaydet below "Yakındaki toplu taşıma"; no Vazgeç |
+| 3.34 * | A venue map on a course or kurum page, and the Kurs ara map | No second OpenStreetMap line under them |
+| 3.35 * | Ekip → Davet gönder | Rol is a dropdown; the send button is small with a paper-plane icon; no "Ekip üyeleri" heading, no launch note; pending invitations start at the same left edge as the members |
+| 3.36 * | Ayarlar | Only "Kurumu sil" and what goes with it; clicking it opens a dialog with the password; wrong password shows the message at the top |
+| 3.37 * | Hesabım → Bildirimler (kurum account) | The e-mail boxes read "Yeni başvuru", "Başvuru durum güncellemeleri", "Yeni mesaj" |
+| 3.38 * | Phone (375 px): the panel menu | One scrolling row; Kurum's pages follow the Kurum item in the same row when one is open |
+| 3.39 * | Konumlar → open a location with a pin → **Durak öner** | Within a second or two a list of named stops within 800 m (name, mode, distance), nearest first; no line numbers; "© OpenStreetMap contributors" under the list; the map view returns to where it was. Tick one, **Seçili durakları kaydet**: it moves to "Kayıtlı duraklar"; asking again marks it "Zaten kayıtlı". Check a few names against the real street (bus, tram, metro, ferry) |
+| 3.40 * | Konumlar → remove the pin (or open a location without one), press **Durak öner** | "Durak önermek için önce haritada pini yerleştirin."; with the network cut / map not loading: "Harita yüklenemediği için durak önerilemiyor. …" |
 
 ## 4. Courses (UI 4)
 
@@ -104,7 +115,7 @@ Sign in as a kurum owner or staff member. Have at least one location saved (3.7)
 | 4.17 | Menu → **Taslağa al** on a published course; then → **Arşivle** (dialog) | Draft again; after archiving the form is read only, with a note, and **Kopyala** still works |
 | 4.18 | Menu → **Sil** on a course without applications, then on one that has applications | The first is deleted and you return to the list; the second says in words that it has applications and offers archiving |
 | 4.19 | Two browsers: edit the same course in both, save in A, then save in B | B shows "Bu kurs siz düzenlerken değişti." with **Son hâlini yükle**; what B typed stays visible; after loading, B's changes are listed and **Değişikliklerimi geri getir** puts them back |
-| 4.20 | List: status links with counts, the sort select (Son güncellenen, En eski, Ada göre A–Z / Z–A), "İndirimli" next to a discounted course, "açık / kapalı" for published courses | The address holds `?status=` and `?sort=`; reload and back keep them |
+| 4.20 | List: status links with counts, no sort select, "İndirimli" next to a discounted course, "açık / kapalı" for published courses | The address holds `?status=`; reload and back keep it |
 | 4.21 | Staff member (3.10): add, edit, publish and delete a course | Everything works (staff can do the same as the owner for courses) |
 | 4.22 | Phone (375 px): list, a course, the schedule rows, the discount section | No sideways scrolling of the page; list rows stack with their labels; the save bar does not cover the last field |
 | 4.23 | Keyboard only: the **Diğer işlemler** menu (Enter opens, Tab through, Esc closes), the delete dialog, radio groups | Reachable, visible focus, Esc returns focus to the button |
@@ -278,7 +289,7 @@ Sign in as a kurum owner (and later as staff). Have, if you can, one published c
 | 9.43 * | A **Aylık** course: **Birkaç dönem** | No name fields are offered |
 | 9.44 * | **Aidat** menu page with records in two courses | A table "Kurslara göre" lists each course, its count and total; the figures add up to the "Genel toplam"; a course name opens its Aidat tab. With a course filter chosen the table is not shown |
 | 9.45 * | **Aidat** menu page → **Ödeme durumu** | One row per active student of a course with aidat: name, course, "Şu güne kadar ödendi" and **Gecikti** or **Ödendi**; a student paid in advance shows a later date and **Gecikti** if this month is not recorded; a per-term course shows "–" and the note about it |
-| 9.46 * | Tick **Yalnızca gecikenler**, then pick a course | Only students with no record for this period; the address holds `?overdue=1&statusCourse=`; reload and back keep them; the totals above do not reload |
+| 9.46 * | Choose the chip **Gecikenler**, then pick a course (the select is on the right of the chips); then **Zamanında ödenenler**; then **Hepsi** | Gecikenler: only students with no record for this period (`?overdue=1&statusCourse=`); Zamanında ödenenler: the ones that are not overdue (`?paid=1`); one chip is always selected; reload and back keep it; the totals above do not reload |
 | 9.47 * | Record the missing month for an overdue student, come back | The student is no longer listed as overdue; "Geciken öğrenci yok." when nobody is |
 | 9.48 * | A passive student and a student whose enrolment ended | Not listed |
 | 9.49 * | The wording of the whole **Ödeme durumu** block | Plain "siz" Turkish; it says Kursbul takes no payment; nothing reads like a debt, a fee or a reminder |
@@ -302,12 +313,12 @@ Sign in as a kurum owner (then as staff). Have a Pro plan (or enforcement off), 
 | 10.10 | Give an item with an expected day in the past (type the day by hand), then open **Geciken iadeler** and the list | The list has "Geciken iadeler: n"; Geciken iadeler shows the student, the item, the day and **Geri al**; the item page marks the loan **Gecikti**; with none overdue the line is gone |
 | 10.11 | Try **Sil** on an item with pieces out, then on one with none | No **Sil** button while pieces are out; with none the dialog names the item; if a loan exists in history the page explains and points to Sayımı düzelt |
 | 10.12 | Open the same item in two tabs, change the name in one, then in the other | The second says someone changed it, loads the latest values and keeps none of the typed ones |
-| 10.13 | **Excel'den yükle**: the page | The columns (Malzeme adı, Adet, Not), the rules, the template buttons; **Şablonu indir** downloads a `.xlsx` and a `.csv` in the page language |
+| 10.13 | **Excel'den yükle**: the page | The columns (Malzeme adı, Adet, Not), the rules, the green template buttons with the download icon, the file picker (**Dosya seç** + upload icon, "Dosya seçilmedi" until a file is chosen, then its name; Tab reaches it and Enter or Space opens the chooser), the green **Yükle** button; **Şablonu indir** downloads a `.xlsx` and a `.csv` in the page language |
 | 10.14 | Choose a `.txt` file, then a text file renamed to `.xlsx`, then a 2 MB `.xlsx` | `.txt` and 2 MB are refused in the browser with no request; the renamed one goes to the check and the API's own message about the file is shown in words |
 | 10.15 | Fill the template with 3 new items, 2 existing ones, one row with a letter as the quantity, and one name twice; upload it | The preview lists every row with its line; new rows say Yeni, existing ones show "30 → 50"; the error row says "Satır n: ..." in red with an icon; the repeated name is merged and its lines are named in the summary; nothing is saved yet |
 | 10.16 | In the preview switch one existing row to **Atla** | The summary moves it to "atlanacak" at once; nothing is saved |
-| 10.17 | **Hayır, vazgeç** | Back to the upload with "Vazgeçildi; hiçbir şey kaydedilmedi."; the list is unchanged |
-| 10.18 | Upload again and **Evet, içe aktar** | The done step says how many were added, raised and skipped; the list shows the new numbers; the skipped item is unchanged |
+| 10.17 | **Hayır** | Back to the upload with "Vazgeçildi; hiçbir şey kaydedilmedi."; the list is unchanged |
+| 10.18 | Upload again and **Evet** | The done step says how many were added, raised and skipped; the list shows the new numbers; the skipped item is unchanged |
 | 10.19 | Stock changed: in tab A check a file that raises Forma; in tab B raise Forma by hand; in tab A press **Evet** | Tab A says "Siz bakarken stok değişti. Yeni hâlini kontrol edip yeniden onaylayın." and shows the fresh preview with the new totals; pressing **Evet** again saves |
 | 10.20 | Upload a file where every row is wrong | The preview shows the errors, there is no **Evet** button, only **Başka bir dosya yükle** and the link to Malzeme ekle |
 | 10.21 | Upload more than 30 files in an hour (or ask the API owner to lower the limit) | The page says the hourly limit in words |

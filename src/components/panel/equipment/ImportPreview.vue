@@ -2,7 +2,7 @@
 /**
  * The preview after the check of an upload (API doc 34 section 4, doc 29 section 6): the rows one by one (Yeni, Var: 30 → 50 with an
  * Ekle / Atla choice, or the API's own message for an error), merged rows named, and under them the summary in plain words, which
- * follows the choices, with "Bu değişiklikleri onaylıyor musunuz?" and [Evet, içe aktar] [Hayır, vazgeç]. Nothing is saved here: the
+ * follows the choices, with "Bu değişiklikleri onaylıyor musunuz?" and [Evet] [Hayır]. Nothing is saved here: the
  * parent confirms or cancels. The numbers and words come from src/panel/equipmentImport.ts.
  */
 import { computed } from 'vue'

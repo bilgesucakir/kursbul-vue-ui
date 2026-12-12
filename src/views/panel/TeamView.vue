@@ -9,6 +9,7 @@ import { providerApi } from '@/api/providers'
 import type { Invitation, Member, Membership, ProviderRole } from '@/api/types'
 import NoticeBar from '@/components/panel/NoticeBar.vue'
 import PageHeader from '@/components/panel/PageHeader.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
@@ -62,7 +63,7 @@ const limit = computed(() => managerLimit(membership.value))
 const limitText = computed(() => {
   if (!membership.value) return ''
   const l = limit.value
-  if (!l.enforced) return t.provider.team.preLaunch
+  if (!l.enforced) return ''
   return l.limit === null ? t.provider.team.unlimited : t.provider.team.limit(l.limit, l.used)
 })
 
@@ -204,22 +205,20 @@ async function confirmRemove(): Promise<void> {
           <FormField :label="t.provider.team.email" :hint="t.provider.team.formHint" :error="inviteError" v-slot="f">
             <input :id="f.id" ref="emailInput" :value="inviteEmail" type="email" autocomplete="off" maxlength="254" :aria-describedby="f.describedby" :aria-invalid="f.invalid" @input="inviteEmail = ($event.target as HTMLInputElement).value" />
           </FormField>
-          <fieldset class="role-choice">
-            <legend>{{ t.provider.team.role }}</legend>
-            <div class="chips">
-              <label class="chip"><input v-model="inviteRole" type="radio" name="invite-role" value="STAFF" /><span>{{ roleName('STAFF') }}</span></label>
-              <label class="chip"><input v-model="inviteRole" type="radio" name="invite-role" value="OWNER" /><span>{{ roleName('OWNER') }}</span></label>
-            </div>
-          </fieldset>
+          <FormField :label="t.provider.team.role" width="short" v-slot="f">
+            <select :id="f.id" v-model="inviteRole" data-test="invite-role">
+              <option value="STAFF">{{ roleName('STAFF') }}</option>
+              <option value="OWNER">{{ roleName('OWNER') }}</option>
+            </select>
+          </FormField>
           <div class="btn-row">
-            <button type="submit" class="btn" :disabled="inviting">{{ inviting ? t.provider.team.sending : t.provider.team.send }}</button>
+            <button type="submit" class="btn small with-icon" :disabled="inviting"><AppIcon name="send" />{{ inviting ? t.provider.team.sending : t.provider.team.send }}</button>
             <button type="button" class="btn quiet" :disabled="inviting" @click="inviteOpen = false">{{ t.provider.cancel }}</button>
           </div>
         </div>
       </form>
 
-      <section class="sec" aria-labelledby="team-members">
-        <h2 id="team-members">{{ t.provider.team.members }}</h2>
+      <section class="sec" :aria-label="t.provider.team.members">
         <ul class="people surface" :aria-label="t.provider.team.members">
           <li v-for="m in members" :key="m.accountId" class="person">
             <div class="grow">
@@ -243,9 +242,8 @@ async function confirmRemove(): Promise<void> {
 
       <section class="sec" aria-labelledby="team-invitations">
         <h2 id="team-invitations">{{ t.provider.team.invitations }}</h2>
-        <div class="surface">
-          <p v-if="!invitations.length" class="muted none">{{ t.provider.team.noInvitations }}</p>
-          <ul v-else class="people" :aria-label="t.provider.team.invitations">
+        <p v-if="!invitations.length" class="muted none surface">{{ t.provider.team.noInvitations }}</p>
+        <ul v-else class="people surface" :aria-label="t.provider.team.invitations">
             <li v-for="i in invitations" :key="i.id" class="person">
               <div class="grow">
                 <strong class="mail">{{ i.email }}</strong>
@@ -254,8 +252,7 @@ async function confirmRemove(): Promise<void> {
               <span class="pill">{{ roleName(i.role) }}</span>
               <button type="button" class="btn quiet small" :aria-label="t.provider.team.revokeFor(i.email)" @click="revoke(i)">{{ t.provider.team.revoke }}</button>
             </li>
-          </ul>
-        </div>
+        </ul>
       </section>
     </template>
   </template>
@@ -286,8 +283,6 @@ async function confirmRemove(): Promise<void> {
 .limit { margin: 0 0 var(--s4); }
 .invite { max-width: var(--w-form); margin-bottom: var(--s5); }
 .invite h2 { margin-bottom: var(--s3); }
-.role-choice { border: 0; margin: 0 0 var(--s4); padding: 0; min-width: 0; }
-.role-choice legend { padding: 0; font-weight: var(--fw-label); margin-bottom: var(--s1); }
 .sec { margin-top: var(--s5); }
 .people { list-style: none; margin: 0; padding: var(--s2); }
 ul.people.surface { padding: var(--s2); }
@@ -297,5 +292,5 @@ ul.people.surface { padding: var(--s2); }
 .line { display: block; font-size: var(--fs-small); }
 .you { margin-inline-start: var(--s2); font-size: var(--fs-small); }
 .mail { overflow-wrap: anywhere; }
-.none { margin: 0; padding: var(--s2) var(--s3); }
+.none { margin: 0; padding: var(--s4) var(--s5); }
 </style>

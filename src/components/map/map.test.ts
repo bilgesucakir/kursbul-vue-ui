@@ -14,14 +14,15 @@ beforeEach(() => {
 })
 
 describe('MapPicker when the map code cannot start', () => {
-  it('shows no map, the coordinates as text, a note and the attribution', async () => {
+  it('shows no map, the coordinates as plain numbers, and no own attribution line', async () => {
     vi.mocked(loadMapLibre).mockRejectedValue(new Error('no WebGL'))
     const w = mount(MapPicker, { props: { modelValue: { lat: 40.9912, lng: 29.0312 } } })
     await flushPromises()
     expect(w.find('[data-test="map"]').exists()).toBe(false)
     expect(w.find('[data-test="map-fallback"]').text()).toBe(t.provider.locations.mapLoadFailed)
     expect(w.get('[data-test="coords"]').text()).toBe(t.provider.locations.coordinates('40.99120', '29.03120'))
-    expect(w.get('[data-test="attribution"]').text()).toBe('© OpenStreetMap contributors')
+    expect(w.get('[data-test="coords"]').text()).toBe('40.99120, 29.03120')
+    expect(w.find('[data-test="attribution"]').exists()).toBe(false)
   })
 
   it('says there is no pin yet, and the pin can be removed', async () => {
@@ -57,5 +58,17 @@ describe('basemap style address', () => {
   it('uses the OpenFreeMap positron style for every map (dark mode darkens it with CSS)', () => {
     expect(mapStyleUrl()).toBe(MAP_STYLE)
     expect(MAP_STYLE).toBe('https://tiles.openfreemap.org/styles/positron')
+  })
+})
+
+describe('MapPicker stopsAround', () => {
+  it('answers "no-pin" without a pin and "map" when the map is not there', async () => {
+    vi.mocked(loadMapLibre).mockRejectedValue(new Error('no WebGL'))
+    const empty = mount(MapPicker, { props: { modelValue: null } })
+    await flushPromises()
+    expect(await (empty.vm as unknown as { stopsAround: () => Promise<unknown> }).stopsAround()).toEqual({ ok: false, reason: 'no-pin' })
+    const pinned = mount(MapPicker, { props: { modelValue: { lat: 41, lng: 29 } } })
+    await flushPromises()
+    expect(await (pinned.vm as unknown as { stopsAround: () => Promise<unknown> }).stopsAround()).toEqual({ ok: false, reason: 'map' })
   })
 })

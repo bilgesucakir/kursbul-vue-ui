@@ -115,3 +115,5 @@ It shows the applications of this course (the list of [panel-applications.md](pa
 ### "Mesaj gönder" per row (2026-12-10)
 
 Each row of the list (here and on `/panel/applications`, one shared `ApplicationList`) has a quiet **Mesaj gönder** button while the application is SUBMITTED, IN_REVIEW, TRYOUT_PENDING or ACCEPTED (the same statuses as the application page). It opens `ProviderMessageDialog`, which starts the thread (`POST .../applications/{id}/conversation`) and goes to `/panel/messages/{id}`. Test: `applicationViews.test.ts`.
+
+**Review fixes (2026-12-11):** the inline **Sırala** select is gone from the Kurslar list (order: son güncellenen first; `?sort=` is no longer read). **Kurs ekle** is a small button with a + icon. In the course tabs: **Etkinlik ekle**, **Ders ekle** and **Ücret ekle** carry the + icon; the Yoklama and Aidat tabs have their green **Excel'e aktar** button under the list.

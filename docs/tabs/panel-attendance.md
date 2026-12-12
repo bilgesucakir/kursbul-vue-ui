@@ -93,3 +93,5 @@ A secondary button on the list opens a small form below the header (`aria-expand
 ## 9. Tests
 
 `src/panel/attendanceTime.test.ts` (conversion both ways, midnight and year borders, no daylight saving, the future limit, suggestions), `attendanceForm.test.ts` (counts, tick all, merge on a new day, what is sent, checks), `src/api/attendance.test.ts` (paths, query, export address), `src/api/download.test.ts` (Authorization header, no token in the address, file name, revoke, errors), `src/views/panel/attendanceViews.test.ts` (list, new, one yoklama, plan gate, export with a mocked `fetch`), `studentViews.test.ts` (the links), `errorCodes.test.ts` (the new codes in both languages), `studentPlan.test.ts`.
+
+**Review fixes (2026-12-11):** **Excel'e aktar** is a green button with the download icon under the list of yoklamas; the list rows have a thin divider.

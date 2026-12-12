@@ -14,7 +14,7 @@ const CODES = [
   'TRANSIT_STOP_NOT_FOUND', 'PROVIDER_NOT_FOUND', 'NO_PROVIDER', 'MEMBER_NOT_FOUND', 'INVITATION_NOT_FOUND', 'LAST_OWNER',
   'TOO_MANY_INVITATIONS', 'PLAN_LIMIT_REACHED', 'ALREADY_PROVIDER_MEMBER', 'INVALID_INVITATION', 'INVITATION_EMAIL_MISMATCH',
   'REAUTHENTICATION_REQUIRED', 'REAUTHENTICATION_FAILED', 'INVALID_OR_EXPIRED_CODE', 'PASSWORD_REAUTH_REQUIRED', 'CODE_COOLDOWN',
-  'GEOCODER_UNAVAILABLE', 'GEOCODER_BUSY', 'TRANSIT_LOOKUP_UNAVAILABLE', 'TRANSIT_LOOKUP_BUSY', 'FILE_REQUIRED', 'INVALID_IMAGE',
+  'GEOCODER_UNAVAILABLE', 'GEOCODER_BUSY', 'FILE_REQUIRED', 'INVALID_IMAGE',
   'IMAGE_TOO_LARGE', 'FILE_TOO_LARGE', 'UNSUPPORTED_IMAGE_TYPE', 'IMAGE_NOT_FOUND', 'IMAGE_STORAGE_FAILED', 'IMAGES_NOT_CONFIGURED',
   'IMAGE_PROCESSING_BUSY',
   // Courses (doc 16)
@@ -242,11 +242,11 @@ describe('error codes and texts of the Malzeme screens', () => {
     expect(errorMessage(new ApiError(409, 'EQUIPMENT_STOCK_CHANGED', 'x'))).toBe('Siz bakarken stok değişti. Yeni hâlini kontrol edip yeniden onaylayın.')
   })
 
-  it('uses the words of the plan: Geri alınacak, Geri alınmayacak, Evet, içe aktar, Hayır, vazgeç, Elle ekleyin', () => {
+  it('uses the words of the plan: Geri alınacak, Geri alınmayacak, Evet, Hayır, Elle ekleyin', () => {
     expect(tr.equipment.give.returnable).toBe('Geri alınacak')
     expect(tr.equipment.give.notReturnable).toBe('Geri alınmayacak')
-    expect(tr.equipment.import.yes).toBe('Evet, içe aktar')
-    expect(tr.equipment.import.no).toBe('Hayır, vazgeç')
+    expect(tr.equipment.import.yes).toBe('Evet')
+    expect(tr.equipment.import.no).toBe('Hayır')
     expect(tr.equipment.import.manual).toBe('Elle ekleyin')
     expect(tr.equipment.add.exists('Forma', 30)).toBe('Bu malzeme zaten var (Forma, 30 adet). Adedini artırmak ister misiniz?')
     expect(tr.equipment.increase.question('Forma', 30)).toBe('Forma: 30 adet. Kaç adet eklensin?')

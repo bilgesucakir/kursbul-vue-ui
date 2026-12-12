@@ -4,7 +4,7 @@
 
 ## 1. The bell
 
-In the shared `SiteHeader`, for every signed-in, verified account: a bell with the unread count as a small round badge (99+ above 99). Its label is "Bildirimler, 3 okunmamış". It stays outside the folded menu, so it is one tap away on a phone. Users go to `/notifications`, managers to `/panel/notifications`.
+In the shared `SiteHeader`, for every signed-in, verified account: a bell with the unread count as a small round badge (99+ above 99). Its label is "Bildirimler, 3 okunmamış". It stays outside the folded menu, so it is one tap away on a phone. Users go to `/notifications`, managers to `/panel/notifications`, which also has its own item (Bildirimler, last) in the panel side menu.
 
 The count lives in `src/composables/useUnreadNotifications.ts` (memory only). It is read when the account signs in, on every route change, and every 60 seconds while the tab is visible. Sign-out clears it. The inbox updates it after marking.
 

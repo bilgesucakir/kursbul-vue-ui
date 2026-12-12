@@ -12,6 +12,7 @@ import EquipmentPlanNotice from '@/components/panel/equipment/EquipmentPlanNotic
 import ExportForm from '@/components/panel/ExportForm.vue'
 import NoticeBar from '@/components/panel/NoticeBar.vue'
 import PageHeader from '@/components/panel/PageHeader.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import PagerNav from '@/components/ui/PagerNav.vue'
@@ -115,33 +116,31 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 <template>
   <PageHeader :title="t.equipment.title">
     <div v-if="canWrite" class="btn-row">
-      <RouterLink to="/panel/equipment/import" class="btn secondary" data-test="upload">{{ t.equipment.list.upload }}</RouterLink>
-      <RouterLink to="/panel/equipment/new" class="btn" data-test="add">{{ t.equipment.list.add }}</RouterLink>
+      <RouterLink to="/panel/equipment/import" class="btn excel small" data-test="upload"><AppIcon name="upload" />{{ t.equipment.list.upload }}</RouterLink>
+      <RouterLink to="/panel/equipment/new" class="btn small" data-test="add"><AppIcon name="plus" />{{ t.equipment.list.add }}</RouterLink>
     </div>
   </PageHeader>
 
   <NoticeBar :notice="notice" />
   <EquipmentPlanNotice v-if="showPlanNotice" />
-  <p v-if="overdue > 0" class="overdue" data-test="overdue-line">
-    <RouterLink to="/panel/equipment/overdue" class="pill bad"><span class="dot" aria-hidden="true" />{{ t.equipment.list.overdue(overdue) }}</RouterLink>
-  </p>
-
-  <form class="search field-row" role="search" novalidate @submit.prevent="search">
-    <div class="field-q">
-      <label for="eq-q">{{ t.equipment.list.searchLabel }}</label>
-      <input id="eq-q" v-model="draft" type="search" maxlength="100" autocomplete="off" data-test="q" />
-    </div>
-    <button type="submit" class="btn secondary">{{ t.equipment.list.search }}</button>
-    <button v-if="q" type="button" class="btn quiet" @click="clear">{{ t.equipment.list.clear }}</button>
-  </form>
+  <div class="toolbar">
+    <p v-if="overdue > 0" class="overdue" data-test="overdue-line">
+      <RouterLink to="/panel/equipment/overdue" class="pill bad"><span class="dot" aria-hidden="true" />{{ t.equipment.list.overdue(overdue) }}</RouterLink>
+    </p>
+    <form class="search" role="search" novalidate @submit.prevent="search">
+      <input id="eq-q" v-model="draft" type="search" maxlength="100" autocomplete="off" :placeholder="t.equipment.list.searchPlaceholder" :aria-label="t.equipment.list.searchLabel" data-test="q" />
+      <button type="submit" class="btn secondary">{{ t.equipment.list.search }}</button>
+      <button v-if="q" type="button" class="btn quiet" @click="clear">{{ t.equipment.list.clear }}</button>
+    </form>
+  </div>
 
   <SkeletonRows v-if="state === 'loading'" :rows="4" />
   <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
   <EmptyState v-else-if="empty && !q" :title="t.equipment.list.emptyTitle" :text="t.equipment.list.emptyText">
     <template v-if="canWrite">
       <div class="btn-row">
-        <RouterLink to="/panel/equipment/new" class="btn">{{ t.equipment.list.add }}</RouterLink>
-        <RouterLink to="/panel/equipment/import" class="btn secondary">{{ t.equipment.list.upload }}</RouterLink>
+        <RouterLink to="/panel/equipment/new" class="btn small"><AppIcon name="plus" />{{ t.equipment.list.add }}</RouterLink>
+        <RouterLink to="/panel/equipment/import" class="btn excel small"><AppIcon name="upload" />{{ t.equipment.list.upload }}</RouterLink>
       </div>
     </template>
   </EmptyState>
@@ -192,10 +191,10 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 </template>
 
 <style scoped>
-.overdue { margin: 0 0 var(--s4); }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3) var(--s4); margin-bottom: var(--s4); }
+.overdue { margin: 0; }
 .overdue .pill:hover { text-decoration: none; }
-.search { margin: var(--s4) 0; }
-.search label { display: block; font-weight: var(--fw-label); margin-bottom: var(--s1); }
+.search { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-inline-start: auto; }
 .search input { width: min(100%, var(--w-field)); }
 .table-frame { margin-bottom: var(--s3); }
 .rows td { white-space: nowrap; }

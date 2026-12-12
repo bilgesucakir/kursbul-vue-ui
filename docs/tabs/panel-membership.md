@@ -5,9 +5,9 @@ Route `/panel/provider/membership` (`/panel/membership` redirects there); menu i
 Shows:
 - the plan in words (Başlangıç, Profesyonel, Ücretsiz dönem, Varsayılan), the state, the end date (free period or paid), auto-renew, the store (App Store / Google Play) and "purchased by you";
 - what the plan allows with the numbers in use (team members, published courses, locations);
-- **Planlar neleri içerir?** a plain two-column list, Başlangıç and Profesyonel. The API only returns the caller's own entitlements, so the list is static (`src/panel/planFeatures.ts`) and must follow doc 27. The paid plan in force is marked "Planınız"; in the free period a note says every Pro feature is open. No prices;
+- **Plan detayları** a plain two-column list, Başlangıç and Profesyonel. The API only returns the caller's own entitlements, so the list is static (`src/panel/planFeatures.ts`) and must follow doc 27. The paid plan in force is marked "Planınız". The table uses the shared `table-lined` look and the Profesyonel column is tinted and bold, Başlangıç plain. No prices;
 - **how to buy:** "Üyelik Kursbul uygulamasından (iOS / Android) alınır." No buy button (store rules);
-- while `enforce` is false a calm note: all features are open to everyone, memberships start when the apps are released.
+- the plan is a tinted card: its name large, the end date as a clear line. No banner and no note about launch or the free period.
 
 Links here: the four plan notices (Yoklama, Aidat, Malzeme, Öğrenciler: "Üyelik sayfası") and the Genel bakış membership line (only while enforce is on and something needs attention).
 

@@ -11,6 +11,7 @@ import { equipmentApi } from '@/api/equipment'
 import EquipmentPlanNotice from '@/components/panel/equipment/EquipmentPlanNotice.vue'
 import NoticeBar from '@/components/panel/NoticeBar.vue'
 import PageHeader from '@/components/panel/PageHeader.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import FormField from '@/components/ui/FormField.vue'
 import { useNotice } from '@/composables/useNotice'
 import { t } from '@/i18n'
@@ -89,7 +90,7 @@ const increaseTo = computed(() => ({
 
 <template>
   <PageHeader :title="t.equipment.add.title">
-    <RouterLink v-if="!blocked" to="/panel/equipment/import" class="btn secondary" data-test="to-import">{{ t.equipment.list.upload }}</RouterLink>
+    <RouterLink v-if="!blocked" to="/panel/equipment/import" class="btn excel small" data-test="to-import"><AppIcon name="upload" />{{ t.equipment.list.upload }}</RouterLink>
   </PageHeader>
   <NoticeBar :notice="notice" />
   <EquipmentPlanNotice v-if="blocked" />

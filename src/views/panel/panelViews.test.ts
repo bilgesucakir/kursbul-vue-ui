@@ -16,6 +16,14 @@ vi.mock('@/api/auth', () => ({ accountApi: { get: vi.fn(async () => ({ hasPasswo
 
 setLang('tr')
 
+// jsdom has no modal dialog: a minimal stand-in
+HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+  this.setAttribute('open', '')
+}
+HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+  this.removeAttribute('open')
+}
+
 async function mountAt(path: string, view: object) {
   const page = { template: '<div />' }
   const router = createRouter({
@@ -68,13 +76,47 @@ describe('owner-only pages', () => {
     setProvider('STAFF')
     const { w } = await mountAt('/panel/provider/settings', SettingsView)
     expect(w.text()).toContain(t.provider.settings.ownerOnly)
-    expect(w.find('input[type=password]').exists()).toBe(false)
+    expect(w.find('[data-test="delete-open"]').exists()).toBe(false)
   })
 
-  it('the owner sees the delete form on Ayarlar', async () => {
+  it('the owner sees only the "Kurumu sil" button on Ayarlar; the password is asked in a dialog', async () => {
     setProvider('OWNER')
     const { w } = await mountAt('/panel/provider/settings', SettingsView)
-    expect(w.find('input[type=password]').exists()).toBe(true)
+    expect(w.find('form').exists()).toBe(false)
+    expect(w.find('dialog[open]').exists()).toBe(false)
+    expect(w.text()).not.toContain('yayından kaldırmak')
+    await w.get('[data-test="delete-open"]').trigger('click')
+    await flushPromises()
+    expect(w.find('dialog[open] input[type=password]').exists()).toBe(true)
+  })
+
+  it('deletes the kurum with the password typed in the dialog', async () => {
+    setProvider('OWNER')
+    vi.mocked(providerApi.remove).mockResolvedValueOnce(undefined as never)
+    const { w } = await mountAt('/panel/provider/settings', SettingsView)
+    await w.get('[data-test="delete-open"]').trigger('click')
+    await flushPromises()
+    await w.get('[data-test="reauth-input"]').setValue('secret-pass')
+    await w.get('[data-test="reauth-input"]').trigger('keydown.enter')
+    await flushPromises()
+    expect(providerApi.remove).toHaveBeenCalledWith('p1', { password: 'secret-pass' })
+  })
+})
+
+describe('team: the invite form', () => {
+  it('asks the role in a dropdown and has a small "Davet gönder" button with an icon', async () => {
+    setProvider('OWNER')
+    vi.mocked(providerApi.members).mockResolvedValueOnce([] as never)
+    vi.mocked(providerApi.membership).mockResolvedValueOnce({ enforce: false, entitlements: [] } as never)
+    const { w } = await mountAt('/panel/provider/team', TeamView)
+    await w.findAll('button').find((b) => b.text() === t.provider.team.invite)!.trigger('click')
+    const select = w.get('[data-test="invite-role"]')
+    expect(select.element.tagName).toBe('SELECT')
+    expect(select.findAll('option').map((o) => o.text())).toEqual([t.provider.roles.STAFF, t.provider.roles.OWNER])
+    expect(w.find('input[type=radio]').exists()).toBe(false)
+    const send = w.get('form button[type=submit]')
+    expect(send.classes()).toContain('small')
+    expect(send.find('svg').exists()).toBe(true)
   })
 })
 
@@ -111,7 +153,8 @@ describe('team: the only owner', () => {
     const { w } = await mountAt('/panel/provider/team', TeamView)
     const buttons = w.findAll('.person button').map((b) => b.text())
     expect(buttons.filter((x) => x === t.provider.team.changeRole)).toHaveLength(1)
-    expect(w.text()).toContain('Ekip üyeleri')
+    expect(w.text()).not.toContain('Ekip üyeleri')
+    expect(w.text()).not.toContain('Lansmana')
   })
 
   it('a second owner gets the button back for both owners', async () => {

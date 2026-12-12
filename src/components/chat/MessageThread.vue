@@ -145,14 +145,9 @@ watch(
 .meta { display: flex; align-items: center; gap: var(--s2); margin: var(--s1) 0 0; }
 /* The time always sits at the right edge; the report flag (if any) at the left */
 .meta [data-test="msg-time"] { margin-left: auto; }
-/* On a pointer device the report button waits for hover or focus; on touch it is always there */
 /* A small plain flag button at the left of the bubble, no colour of its own */
 .report { display: inline-grid; place-items: center; width: var(--target); height: var(--target); margin: calc(-1 * var(--s2)) 0; padding: 0; border-radius: var(--radius); background: transparent; color: var(--muted); margin-left: calc(-1 * var(--s2)); }
 .report:hover, .report:focus-visible { color: var(--ink); }
-@media (hover: hover) {
-  .report { opacity: 0; }
-  .msg:hover .report, .msg:focus-within .report, .report:focus-visible { opacity: 1; }
-}
 .foot { padding: var(--s3) var(--s4); background: var(--surface); }
 .foot:empty { display: none; }
 </style>

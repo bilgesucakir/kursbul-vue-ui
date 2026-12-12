@@ -65,7 +65,8 @@ describe('Genel bakış', () => {
   it('says nothing is waiting and shows no group', async () => {
     overviewMocks()
     const { w } = await mountAt('/panel', OverviewView)
-    expect(w.find('[data-test="nothing"]').text()).toBe(t.panelHome.nothing)
+    expect(w.find('[data-test="nothing"]').text()).toContain(t.panelHome.nothing)
+    expect(w.find('[data-test="nothing-hint"]').text()).toBe(t.panelHome.nothingHint)
     expect(w.find('[data-test="group-waiting"]').exists()).toBe(false)
     expect(w.find('[data-test="group-courses"]').exists()).toBe(false)
     expect(w.find('[data-test="group-provider"]').exists()).toBe(false)
@@ -98,13 +99,10 @@ describe('Genel bakış', () => {
     expect(lines[0]!.text()).toContain('Moda havuzu')
   })
 
-  it('links to the public page of the kurum in a new tab', async () => {
+  it('does not link to the public page any more (it is on Kurum bilgileri)', async () => {
     overviewMocks()
     const { w } = await mountAt('/panel', OverviewView)
-    const a = w.find('[data-test="public-page"]')
-    expect(a.text()).toBe(t.panelHome.viewPage)
-    expect(a.attributes('href')).toBe('/providers/p1')
-    expect(a.attributes('target')).toBe('_blank')
+    expect(w.find('[data-test="public-page"]').exists()).toBe(false)
   })
 
   it('a source that fails does not hide the others', async () => {

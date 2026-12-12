@@ -1,18 +1,19 @@
 <script setup lang="ts">
 /**
  * Kurslar (docs/tabs/panel-courses.md section 1): counts per status, the list with status, applications and last update,
- * sort. Filter, sort and page live in the address (?status=&sort=&page=).
+ * Filter and page live in the address (?status=&page=); the order is the newest update first.
  * The list items carry the admin hold and the counts of new applications and pending joins; the tab numbers come from
  * one counts request (API doc 16).
  */
 import { computed, onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import { courseApi } from '@/api/courses'
-import type { CourseStatus, CourseSort, CourseSummary } from '@/api/types'
+import type { CourseStatus, CourseSummary } from '@/api/types'
 import FilterBar from '@/components/panel/FilterBar.vue'
 import type { FilterItem } from '@/components/panel/FilterBar.vue'
 import NoticeBar from '@/components/panel/NoticeBar.vue'
 import PageHeader from '@/components/panel/PageHeader.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import PagerNav from '@/components/ui/PagerNav.vue'
@@ -28,10 +29,8 @@ import { canManageCourses } from '@/panel/permissions'
 import { useProviderId } from '@/panel/useProviderId'
 
 const STATUSES: CourseStatus[] = ['PUBLISHED', 'DRAFT', 'ARCHIVED']
-const SORTS: CourseSort[] = ['NEWEST', 'OLDEST', 'NAME_ASC', 'NAME_DESC']
 
 const route = useRoute()
-const router = useRouter()
 const pid = useProviderId()
 const page = usePage()
 const { notice, show } = useNotice()
@@ -42,7 +41,6 @@ const canAdd = computed(() => canManageCourses(currentProvider.role.value))
 
 const one = (v: unknown): string => (Array.isArray(v) ? String(v[0] ?? '') : typeof v === 'string' ? v : '')
 const status = computed(() => STATUSES.find((s) => s === one(route.query.status)) ?? null)
-const sort = computed<CourseSort>(() => SORTS.find((s) => s === one(route.query.sort)) ?? 'NEWEST')
 
 const items = ref<CourseSummary[]>([])
 const totalPages = ref(0)
@@ -57,7 +55,7 @@ async function load(): Promise<void> {
   const mine = ++token
   state.value = 'loading'
   try {
-    const res = await courseApi.list(id, { status: status.value ?? undefined, sort: sort.value, page: page.value - 1 })
+    const res = await courseApi.list(id, { status: status.value ?? undefined, sort: 'NEWEST', page: page.value - 1 })
     if (mine !== token) return
     items.value = res.items
     totalPages.value = res.totalPages
@@ -97,22 +95,12 @@ const total = ref<number | null>(null)
 function linkTo(s: CourseStatus | null) {
   const query: Record<string, string> = {}
   if (s) query.status = s
-  if (sort.value !== 'NEWEST') query.sort = sort.value
   return { path: '/panel/courses', query }
 }
 const filters = computed<FilterItem[]>(() => [
   { to: linkTo(null), label: t.courses.filters.ALL!, count: total.value, current: status.value === null },
   ...STATUSES.map((s) => ({ to: linkTo(s), label: t.courses.filters[s]!, count: counts.value ? counts.value[s] : null, current: status.value === s })),
 ])
-
-function onSort(e: Event): void {
-  const value = (e.target as HTMLSelectElement).value
-  const query = { ...route.query }
-  delete query.page
-  if (value === 'NEWEST') delete query.sort
-  else query.sort = value
-  void router.push({ path: route.path, query })
-}
 
 function kindLine(c: CourseSummary): string {
   const branch = c.branch ? (lang.value === 'en' ? c.branch.nameEn : c.branch.nameTr) : (c.customBranchName ?? '')
@@ -126,24 +114,17 @@ const noCourses = computed(() => total.value === 0 && status.value === null)
 
 <template>
   <PageHeader :title="t.pages.panelCourses">
-    <RouterLink v-if="canAdd" to="/panel/courses/new" class="btn">{{ t.courses.add }}</RouterLink>
+    <RouterLink v-if="canAdd" to="/panel/courses/new" class="btn small"><AppIcon name="plus" />{{ t.courses.add }}</RouterLink>
   </PageHeader>
 
   <NoticeBar :notice="notice" />
 
-  <FilterBar v-if="!noCourses" :items="filters" :label="t.courses.filterLabel">
-    <div class="sort">
-      <label for="course-sort">{{ t.courses.sortLabel }}</label>
-      <select id="course-sort" :value="sort" @change="onSort">
-        <option v-for="s in SORTS" :key="s" :value="s">{{ t.courses.sorts[s] }}</option>
-      </select>
-    </div>
-  </FilterBar>
+  <FilterBar v-if="!noCourses" :items="filters" :label="t.courses.filterLabel" />
 
   <SkeletonRows v-if="state === 'loading'" :rows="4" />
   <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
   <EmptyState v-else-if="items.length === 0 && noCourses" :title="t.courses.emptyTitle" :text="t.courses.emptyText">
-    <RouterLink v-if="canAdd" to="/panel/courses/new" class="btn">{{ t.courses.add }}</RouterLink>
+    <RouterLink v-if="canAdd" to="/panel/courses/new" class="btn small"><AppIcon name="plus" />{{ t.courses.add }}</RouterLink>
   </EmptyState>
   <EmptyState v-else-if="items.length === 0" :title="t.courses.emptyFilterTitle" :text="t.courses.emptyFilterText">
     <RouterLink :to="linkTo(null)" class="btn secondary">{{ t.courses.showAll }}</RouterLink>
@@ -187,9 +168,6 @@ const noCourses = computed(() => total.value === 0 && status.value === null)
 </template>
 
 <style scoped>
-.sort { display: flex; align-items: center; gap: var(--s2); margin-inline-start: auto; }
-.sort label { color: var(--muted); font-size: var(--fs-small); font-weight: var(--fw-label); }
-.sort select { width: auto; min-height: var(--chip-h); padding-block: var(--s1); }
 .rows td { white-space: nowrap; vertical-align: middle; }
 .name { white-space: normal; }
 .link { font-size: var(--fs-item); font-weight: var(--fw-label); }

@@ -38,7 +38,7 @@ Mesajlar
 
 - The other side is the user's first and last name and the course.
 - **One read mark for the whole kurum** (owner, 2026-12-06, built in the API, V26): when any manager opens a thread it is read for everyone. Who read it is not shown.
-- **Sırala:** En yeni / En eski / Ada göre (A–Z) / Ada göre (Z–A) (`NEWEST`, `OLDEST`, `NAME_ASC`, `NAME_DESC`), kept in the address (`?sort=`, left out when NEWEST) and kept while moving between threads.
+- **Sırala:** En yeni / En eski / İsme göre (A–Z) / İsme göre (Z–A) (`NEWEST`, `OLDEST`, `NAME_ASC`, `NAME_DESC`), kept in the address (`?sort=`, left out when NEWEST) and kept while moving between threads.
 - **No filter by course:** the API has no course filter on the conversation list (doc 21), so the screen has none; the course is shown on every row.
 - A thread can be started from an application in Başvurular ("Mesaj gönder", `POST /providers/{id}/applications/{applicationId}/conversation`).
 

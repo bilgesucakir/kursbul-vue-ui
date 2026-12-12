@@ -200,7 +200,6 @@ const status = computed(() => {
       <ErrorState v-if="state === 'error'" :message="errorText" @retry="load" />
     </template>
 
-    <p class="muted attribution" data-test="attribution">{{ t.provider.attribution }}</p>
     <section v-if="list.items.length" class="pinned" aria-labelledby="pinned-title">
       <h2 id="pinned-title">{{ t.search.mapListTitle }}</h2>
       <ul class="rows">
@@ -221,7 +220,6 @@ const status = computed(() => {
 .fallback { padding: var(--s4); background: var(--sunk); border-radius: var(--radius); margin-bottom: var(--s3); }
 .fallback p { margin: 0 0 var(--s3); }
 .status { margin: var(--s2) 0; min-height: 1.5em; }
-.attribution { margin: var(--s1) 0 var(--s2); }
 .rows { list-style: none; margin: 0; padding: 0; }
 .pinrow { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s4); }
 .name { display: inline-flex; align-items: center; min-height: var(--target); font-weight: 700; }

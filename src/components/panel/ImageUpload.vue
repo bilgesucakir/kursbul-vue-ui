@@ -40,7 +40,7 @@ function onChange(e: Event): void {
       <img v-if="src" :src="src" :alt="alt" :width="image?.width" :height="image?.height" />
       <span v-else class="muted">{{ t.provider.info.imageNone }}</span>
     </div>
-    <div class="btn-row">
+    <div class="btn-row action-row">
       <input ref="input" class="visually-hidden" type="file" accept="image/jpeg,image/png" tabindex="-1" :aria-describedby="hintId" @change="onChange" />
       <button type="button" class="btn secondary small" :disabled="busy" :aria-label="`${image ? t.provider.info.imageChange : t.provider.info.imageAdd}: ${what}`" @click="input?.click()">
         {{ busy ? t.provider.info.imageUploading : image ? t.provider.info.imageChange : t.provider.info.imageAdd }}
@@ -48,8 +48,8 @@ function onChange(e: Event): void {
       <button v-if="image" type="button" class="btn danger small" :disabled="busy" :aria-label="`${t.provider.info.imageRemove}: ${what}`" @click="emit('remove')">
         {{ t.provider.info.imageRemove }}
       </button>
+      <span :id="hintId" class="muted hint">{{ t.provider.info.imageHint }}</span>
     </div>
-    <p :id="hintId" class="muted hint">{{ t.provider.info.imageHint }}</p>
   </div>
 </template>
 
@@ -60,5 +60,6 @@ function onChange(e: Event): void {
 .preview.medium { max-width: var(--w-form); aspect-ratio: 16 / 6; }
 .preview img { width: 100%; height: 100%; object-fit: contain; }
 .preview.medium img { object-fit: cover; }
-.hint { margin: var(--s2) 0 0; }
+.action-row { align-items: center; }
+.hint { font-size: var(--fs-small); }
 </style>

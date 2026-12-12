@@ -1,5 +1,5 @@
 /* Base styles and shared parts. Values come from tokens.css; the rules are in DESIGN.md (Grafit + Figtree). */
-/* Group with space and surfaces, not lines: no dividers, no outlined boxes, no outlined buttons. */
+/* Group with space and surfaces, not lines: no outlined boxes, no outlined buttons; the one line is the thin divider in tables. */
 @import './tokens.css';
 
 html { font-size: var(--fs-base); }
@@ -161,6 +161,8 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--primary); widt
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn.secondary { background: var(--primary-soft); color: var(--primary-text); }
 .btn.secondary:hover:not(:disabled) { background: var(--primary-soft-hover); color: var(--primary-text); }
+.btn.excel { background: var(--excel-soft); color: var(--excel-text); } /* every Excel button: import, export, template */
+.btn.excel:hover:not(:disabled) { background: var(--excel-soft-hover); color: var(--excel-text); }
 .btn.danger { background: var(--error-soft); color: var(--error); }
 .btn.danger:hover:not(:disabled) { background: var(--error-soft); color: var(--error); filter: brightness(1.15); }
 .btn.danger.strong { background: var(--error); color: var(--bg); } /* the confirm button inside a delete dialog */
@@ -217,16 +219,18 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--primary); widt
 .pill.info { color: var(--primary-text); background: var(--primary-soft); }
 .pill .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
 
-/* Tables: on a surface, no lines; rows highlight on hover; cells don't wrap */
-table.rows, table.data { width: 100%; border-collapse: separate; border-spacing: 0; }
-table.rows th, table.data th {
+/* Tables: on a surface; a thin divider (--line) under the header row and between the rows; rows highlight on hover; cells don't wrap.
+   table.rows and table.data are the shared table; .table-lined gives the same look to any other table. */
+table.rows, table.data, table.table-lined { width: 100%; border-collapse: separate; border-spacing: 0; }
+table.rows th, table.data th, table.table-lined th {
   text-align: left; font-size: var(--fs-small); font-weight: var(--fw-label); color: var(--faint);
-  padding: 10px 14px 8px; white-space: nowrap; background: none; border: 0;
+  padding: 10px 14px 8px; white-space: nowrap; background: none; border: 0; border-bottom: 1px solid var(--line);
 }
-table.rows td, table.data td { padding: 12px 14px; vertical-align: middle; border: 0; }
-table.rows tbody tr:hover td, table.data tbody tr:hover td { background: var(--sunk); }
-table.rows tbody td:first-child, table.data tbody td:first-child { border-radius: var(--radius) 0 0 var(--radius); }
-table.rows tbody td:last-child, table.data tbody td:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
+table.rows td, table.data td, table.table-lined td { padding: 12px 14px; vertical-align: middle; border: 0; border-bottom: 1px solid var(--line); }
+table.rows tbody tr:last-child > *, table.data tbody tr:last-child > *, table.table-lined tbody tr:last-child > * { border-bottom-color: transparent; }
+table.rows tbody tr:hover td, table.data tbody tr:hover td, table.table-lined tbody tr:hover td { background: var(--sunk); }
+table.rows tbody td:first-child, table.data tbody td:first-child, table.table-lined tbody td:first-child { border-radius: var(--radius) 0 0 var(--radius); }
+table.rows tbody td:last-child, table.data tbody td:last-child, table.table-lined tbody td:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
 .table-frame { background: var(--surface); border-radius: var(--radius-card); padding: 6px; overflow-x: auto; }
 
 /* Messages: a soft tinted block, no outline. A page message (PageMessage) has a close button on the right. */

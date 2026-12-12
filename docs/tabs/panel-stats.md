@@ -16,7 +16,7 @@ Görünürlük
   Aramada görüldü 1.240 ── %25 bir sonraki adıma geçti ── Sayfası açıldı 310 ── ... ── Başvurdu 28
 
 Başvurular
-  weekly bars (SVG) + the same numbers as a table, then the current status of the applications as a table
+  bar chart per week or month (SVG: y axis with whole-number ticks and faint gridlines, date labels under the bars) + the same numbers as a table, then the current status of the applications as a table
 
 Kimler başvuruyor
   age groups, grades (Eğitim) and gender as bars with their numbers
@@ -27,7 +27,7 @@ Talep
 
 - **Address:** `?period=7|30|90|180|365` (default 30, left out of the address) and `?course=<id>` (drafts are not offered; they have no numbers). Changing a select changes the address and reloads every part. Periods of 180 days or more are summed by month, the others by week.
 - **Every part loads on its own** (SkeletonRows, own "Tekrar dene").
-- **Every chart has its numbers in text or in a table:** funnel steps and shares are text, the weekly bars have a table with the same numbers, the bar lists print each number. The SVG has `role="img"` and a spoken summary. Bars are thin, one blue on a grey track, no gradients, no colour per category.
+- **Every chart has its numbers in text or in a table:** funnel steps and shares are text, the weekly bars have a table with the same numbers, the bar lists print each number. The SVG has `role="img"` and a spoken summary. The applications chart (`BarChart`, own SVG, width follows the container, height 220px) has a y axis (whole numbers 0 to a nice top, at most 5 ticks), x labels ("30 Kas", "30 Nov"; month name for monthly buckets) thinned by `labelStep` so they never touch, rounded `--primary` bars (a zero bucket is a small faded stub), and a tooltip "7 Ara 2026: 2 başvuru" on hover and focus (one tab stop, arrow keys / Home / End move between bars). Helpers and tests: `src/stats/axis.ts`, `stats.test.ts`, `components/stats/barChart.test.ts`. The "En çok: n" footer is gone; the y axis shows the scale. No gradients, no colour per category.
 - **Small groups:** a bucket or count the API marks `suppressed` shows "Yeterli veri yok" (never a number), with a note about the 5-person rule. Merged age buckets come from the API as they are.
 - **Plan gating:** funnel and demand answer 403 `PLAN_FEATURE_NOT_INCLUDED` when plans are enforced; that part shows "Bu bölüm planınızda yok…", the others still work (the weekly chart needs the funnel series, so it is missing then; the status table stays).
 - **New kurum:** when there are no applications and the funnel is all zero, the page shows only "İlk başvurular geldikçe istatistikler burada görünecek." plus Talep (demand does not depend on the kurum's own data).

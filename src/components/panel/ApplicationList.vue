@@ -96,13 +96,6 @@ function onSort(e: Event): void {
   const sort = (APPLICATION_SORTS.find((s) => s === (e.target as HTMLSelectElement).value) ?? defaultSort(filters.value.status)) as ApplicationSort
   go({ ...filters.value, sort })
 }
-function clear(): void {
-  go({ course: '', status: DEFAULT_PROVIDER_STATUS, sort: defaultSort(DEFAULT_PROVIDER_STATUS), page: 1 })
-}
-function showAll(): void {
-  go({ ...filters.value, status: 'ALL', sort: defaultSort('ALL') })
-}
-
 const statusOptionLabel = (s: ProviderStatusFilter): string => (s === 'NEW' ? t.panelApps.statusNew : s === 'ALL' ? t.panelApps.statusAll : statusLabel(s))
 const ageText = (a: ProviderApplicationSummary): string => (a.courseType === 'EDUCATION' && a.applicantGrade !== null ? t.panelApps.gradeValue(a.applicantGrade) : t.panelApps.ageValue(a.applicantAge))
 const empty = computed(() => items.value.length === 0 && state.value === 'ready')
@@ -137,13 +130,9 @@ const filterId = (n: string): string => `app-filter-${n}`
 
   <SkeletonRows v-if="state === 'loading'" :rows="4" />
   <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
-  <EmptyState v-else-if="empty && filters.status === 'NEW' && !filters.course" :title="t.panelApps.emptyNewTitle" :text="t.panelApps.emptyNewText" data-test="empty-new">
-    <button type="button" class="btn secondary" @click="showAll">{{ t.panelApps.emptyNewAction }}</button>
-  </EmptyState>
+  <EmptyState v-else-if="empty && filters.status === 'NEW' && !filters.course" :title="t.panelApps.emptyFilterTitle" data-test="empty-new" />
   <EmptyState v-else-if="empty && !narrowed" :title="t.panelApps.emptyTitle" :text="t.panelApps.emptyText" data-test="empty" />
-  <EmptyState v-else-if="empty" :title="t.panelApps.emptyFilterTitle" :text="t.panelApps.emptyFilterText" data-test="empty-filter">
-    <button type="button" class="btn secondary" @click="clear">{{ t.panelApps.clear }}</button>
-  </EmptyState>
+  <EmptyState v-else-if="empty" :title="t.panelApps.emptyFilterTitle" data-test="empty-filter" />
   <template v-else>
     <div class="table-frame">
       <table class="rows">
@@ -154,7 +143,7 @@ const filterId = (n: string): string => `app-filter-${n}`
             <th scope="col">{{ t.panelApps.cols.age }}</th>
             <th v-if="!oneCourse" scope="col">{{ t.panelApps.cols.course }}</th>
             <th scope="col">{{ t.panelApps.cols.status }}</th>
-            <th scope="col" class="end">{{ t.panelApps.cols.date }}</th>
+            <th scope="col">{{ t.panelApps.cols.date }}</th>
             <th scope="col" class="act"><span class="visually-hidden">{{ t.panelApps.cols.actions }}</span></th>
           </tr>
         </thead>
@@ -169,7 +158,7 @@ const filterId = (n: string): string => `app-filter-${n}`
               <StatusText v-if="a.unseen" kind="new" data-test="row-new" />
               <StatusText :kind="statusKind(a.status)" data-test="row-status" />
             </div></td>
-            <td class="end"><time :datetime="a.submittedAt" :title="formatDate(a.submittedAt)">{{ formatRelative(a.submittedAt) }}</time></td>
+            <td><time :datetime="a.submittedAt" :title="formatDate(a.submittedAt)">{{ formatRelative(a.submittedAt) }}</time></td>
             <td class="act">
               <button v-if="MESSAGE_STATUSES.includes(a.status)" type="button" class="btn quiet small" data-test="row-message" @click="messaging = a.id">{{ t.chatEntry.message }}</button>
             </td>
@@ -187,7 +176,6 @@ const filterId = (n: string): string => `app-filter-${n}`
 .f label { display: block; font-weight: var(--fw-label); margin-bottom: var(--s1); }
 .f select { width: var(--w-field-short); max-width: 100%; }
 .rows td { white-space: nowrap; }
-.rows .end { text-align: right; }
 .link { font-weight: var(--fw-label); }
 .course { color: var(--muted); }
 .act { text-align: right; }

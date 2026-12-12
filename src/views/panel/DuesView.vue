@@ -6,15 +6,19 @@
  * totals and the Excel file stay open on every plan. Kursbul only records; nothing is charged.
  * Also: the totals split per course, and "Ödeme durumu" (API doc 33 section 8a): one row per student and course with the day the
  * latest recorded period runs to and whether this period has no record yet ("Gecikti"), with a filter for the ones without a
- * record and one for a course (?overdue=1&statusCourse=, paged with ?page=).
+ * record (chips Hepsi / Zamanında ödenenler / Gecikenler: ?overdue=1 or ?paid=1) and one for a course (?statusCourse=, paged with ?page=).
+ * "Zamanında ödenenler" is "not overdue": the API can only filter the overdue ones, so the page it sends is filtered here.
  */
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { courseApi } from '@/api/courses'
 import { duesApi } from '@/api/dues'
 import type { CourseSummary, DuesStatusRow, DuesTotals } from '@/api/types'
+import FilterBar from '@/components/panel/FilterBar.vue'
+import type { FilterItem } from '@/components/panel/FilterBar.vue'
 import ExportForm from '@/components/panel/ExportForm.vue'
 import NoticeBar from '@/components/panel/NoticeBar.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import DateRangeField from '@/components/ui/DateRangeField.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import FormField from '@/components/ui/FormField.vue'
@@ -49,6 +53,7 @@ const from = computed(() => day(route.query.from) || yearStart)
 const to = computed(() => day(route.query.to) || today)
 const courseId = computed(() => one(route.query.courseId))
 const overdueOnly = computed(() => one(route.query.overdue) === '1')
+const paidOnly = computed(() => !overdueOnly.value && one(route.query.paid) === '1')
 const statusCourse = computed(() => one(route.query.statusCourse))
 
 // ---- the paid courses ----
@@ -109,7 +114,7 @@ async function loadStatus(): Promise<void> {
   try {
     const res = await duesApi.status(id, { courseId: statusCourse.value || undefined, overdueOnly: overdueOnly.value, page: page.value - 1, size: 20 })
     if (mine !== statusToken) return
-    statusRows.value = res.items
+    statusRows.value = paidOnly.value ? res.items.filter((r) => r.overdue !== true) : res.items
     statusPages.value = res.totalPages
     statusState.value = 'ready'
   } catch (e) {
@@ -120,24 +125,26 @@ async function loadStatus(): Promise<void> {
 }
 
 /** The address of this page with the totals' query kept and the status filters changed (the page number starts again). */
-function statusLink(next: { overdue?: boolean; course?: string }) {
+function statusLink(next: { filter?: 'all' | 'paid' | 'overdue'; course?: string }) {
   const query: Record<string, string> = {}
   if (one(route.query.from)) query.from = one(route.query.from)
   if (one(route.query.to)) query.to = one(route.query.to)
   if (courseId.value) query.courseId = courseId.value
-  const overdue = next.overdue ?? overdueOnly.value
+  const filter = next.filter ?? (overdueOnly.value ? 'overdue' : paidOnly.value ? 'paid' : 'all')
   const course = next.course ?? statusCourse.value
-  if (overdue) query.overdue = '1'
+  if (filter === 'overdue') query.overdue = '1'
+  if (filter === 'paid') query.paid = '1'
   if (course) query.statusCourse = course
   return { path: '/panel/dues', query }
 }
-function onOverdue(e: Event): void {
-  void router.push(statusLink({ overdue: (e.target as HTMLInputElement).checked }))
-}
+const statusFilters = computed<FilterItem[]>(() => [
+  { to: statusLink({ filter: 'all' }), label: t.dues.page.status.filterAll, count: null, current: !overdueOnly.value && !paidOnly.value },
+  { to: statusLink({ filter: 'paid' }), label: t.dues.page.status.filterPaid, count: null, current: paidOnly.value },
+  { to: statusLink({ filter: 'overdue' }), label: t.dues.page.status.filterOverdue, count: null, current: overdueOnly.value },
+])
 function onStatusCourse(e: Event): void {
   void router.push(statusLink({ course: (e.target as HTMLSelectElement).value }))
 }
-const hasNoRule = computed(() => statusRows.value.some((r) => r.overdue === null))
 const paidUntilText = (r: DuesStatusRow) => (r.paidUntil ? formatDay(r.paidUntil) : t.dues.page.status.none)
 
 onMounted(() => {
@@ -152,7 +159,7 @@ watch(pid, () => {
 })
 // The totals depend on the range and the totals' course only; the status list on its own filters and the page.
 watch([from, to, courseId], () => void load())
-watch([statusCourse, overdueOnly, page], () => void loadStatus())
+watch([statusCourse, overdueOnly, paidOnly, page], () => void loadStatus())
 
 // ---- the form: range and course, kept in the address ----
 
@@ -178,6 +185,7 @@ function apply(): void {
   const query: Record<string, string> = { from: d.from, to: d.to }
   if (d.courseId) query.courseId = d.courseId
   if (overdueOnly.value) query.overdue = '1'
+  if (paidOnly.value) query.paid = '1'
   if (statusCourse.value) query.statusCourse = statusCourse.value
   void router.push({ path: '/panel/dues', query })
 }
@@ -201,17 +209,9 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
   <div class="dues-page">
     <header class="head">
       <h1>{{ t.dues.page.title }}</h1>
-      <button type="button" class="btn secondary" :aria-expanded="exportOpen" aria-controls="dues-all-export" data-test="export-toggle" @click="exportOpen = !exportOpen">
-        {{ t.dues.export.open }}
-      </button>
     </header>
-    <p class="lead intro">{{ t.dues.intro }}</p>
 
     <NoticeBar :notice="notice" />
-
-    <div id="dues-all-export">
-      <ExportForm v-if="exportOpen && pid" :texts="texts" :run="runExport" @notice="onExportNotice" />
-    </div>
 
     <form class="range field-row" role="search" novalidate data-test="totals-form" @submit.prevent="apply">
       <FormField :label="t.dues.page.range" :error="rangeError" v-slot="f">
@@ -287,20 +287,25 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
       </div>
     </section>
 
+    <div class="excel-row">
+      <button type="button" class="btn excel" :aria-expanded="exportOpen" aria-controls="dues-all-export" data-test="export-toggle" @click="exportOpen = !exportOpen">
+        <AppIcon name="download" />{{ t.dues.export.open }}
+      </button>
+    </div>
+    <div id="dues-all-export">
+      <ExportForm v-if="exportOpen && pid" :texts="texts" :run="runExport" @notice="onExportNotice" />
+    </div>
+
     <section aria-labelledby="dues-status" class="block">
       <h2 id="dues-status">{{ t.dues.page.status.title }}</h2>
-      <p class="muted lead-status">{{ t.dues.page.status.intro }}</p>
-      <div class="status-filters field-row">
-        <div class="chips">
-          <label class="chip"><input type="checkbox" :checked="overdueOnly" data-test="only-overdue" @change="onOverdue" /><span>{{ t.dues.page.status.onlyOverdue }}</span></label>
-        </div>
+      <FilterBar :items="statusFilters" :label="t.dues.page.status.filterLabel" class="status-filters">
         <FormField :label="t.dues.page.course" width="short" v-slot="f">
           <select :id="f.id" :value="statusCourse" data-test="status-course" @change="onStatusCourse">
             <option value="">{{ t.dues.page.allCourses }}</option>
             <option v-for="c in courses" :key="c.id" :value="c.id">{{ c.name }}</option>
           </select>
         </FormField>
-      </div>
+      </FilterBar>
       <SkeletonRows v-if="statusState === 'loading'" :rows="3" />
       <ErrorState v-else-if="statusState === 'error'" :message="statusError" @retry="loadStatus" />
       <p v-else-if="statusRows.length === 0" class="muted" data-test="status-empty">{{ overdueOnly ? t.dues.page.status.emptyOverdue : t.dues.page.status.empty }}</p>
@@ -330,8 +335,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
             </tbody>
           </table>
         </div>
-        <p v-if="hasNoRule" class="muted note-status" data-test="status-norule">{{ t.dues.page.status.noRule }}</p>
-        <PagerNav :total-pages="statusPages" />
+                <PagerNav :total-pages="statusPages" />
       </template>
     </section>
 
@@ -351,9 +355,9 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 </template>
 
 <style scoped>
-.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3) var(--s4); margin-bottom: var(--s2); }
+.head { margin-bottom: var(--s5); }
 .head h1 { margin: 0; }
-.intro { margin: 0 0 var(--s5); }
+.excel-row { margin: 0 0 var(--s5); }
 .block { margin-bottom: var(--s6); }
 .range { margin-bottom: var(--s5); }
 .range-actions { margin-bottom: 0; }
@@ -364,13 +368,13 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 .totals .muted { margin: 0; padding: var(--s2) var(--s3); }
 table.rows th[scope='row'] { text-align: start; color: inherit; font-size: inherit; font-weight: 400; padding: var(--s3); }
 .num { text-align: end; white-space: nowrap; }
-.lead-status { margin: 0 0 var(--s3); }
-.status-filters { align-items: flex-end; margin-bottom: var(--s4); }
+.status-filters { margin-bottom: var(--s4); }
+.status-filters :deep(.form-field) { margin: 0 0 0 auto; }
 .status-filters :deep(.form-field) { margin-bottom: 0; }
-.note-status { margin: var(--s2) 0 var(--s3); }
 table.rows tbody td, table.rows th[scope='row'] { white-space: nowrap; }
 .courses { list-style: none; margin: 0; padding: 0; }
-.courses li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s1) var(--s4); padding: var(--s3); border-radius: var(--radius); }
-.courses li:hover { background: var(--sunk); }
+.courses { display: grid; gap: var(--s2); }
+.courses li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s1) var(--s4); padding: var(--s3) var(--s4); border-radius: var(--radius); background: var(--primary-soft); }
+.courses li:hover { background: var(--primary-soft-hover); }
 .course-name { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
 </style>

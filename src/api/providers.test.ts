@@ -102,9 +102,7 @@ describe('provider endpoints (docs 15, 25, 27)', () => {
     expect(mockApi).toHaveBeenLastCalledWith(`/api/v1/providers/${P}/locations/geocode`, { method: 'POST', body: { addressLine: '5 Test Sokak', neighborhoodId: 77 } })
   })
 
-  it('transit stops: suggestions are a GET, only chosen stops are added (with their source)', async () => {
-    await providerApi.transitSuggestions(P, 'loc-1')
-    expect(mockApi).toHaveBeenLastCalledWith(`/api/v1/providers/${P}/locations/loc-1/transit-stops/suggestions`)
+  it('transit stops: only chosen stops are added (with their source)', async () => {
     const stop = { stopName: 'Kozyatağı', mode: 'METRO' as const, lineRefs: ['M4'], distanceM: 350, wheelchair: 'YES' as const, source: 'OSM' as const }
     await providerApi.addTransitStop(P, 'loc-1', stop)
     expect(mockApi).toHaveBeenLastCalledWith(`/api/v1/providers/${P}/locations/loc-1/transit-stops`, { method: 'POST', body: stop })

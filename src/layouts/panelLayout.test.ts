@@ -1,0 +1,49 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import { currentProvider } from '@/panel/currentProvider'
+import { setLang, t } from '@/i18n'
+import PanelLayout from './PanelLayout.vue'
+
+vi.mock('@/panel/applicationCount', () => ({ applicationCount: { state: { unseen: 0 }, refresh: vi.fn() } }))
+vi.mock('@/api/providers', () => ({ providerApi: new Proxy({}, { get: () => vi.fn(async () => []) }) }))
+
+setLang('tr')
+
+async function mountAt(path: string) {
+  currentProvider.state.providers = [{ id: 'p1', name: 'Demo', myRole: 'OWNER' }]
+  currentProvider.state.selectedId = 'p1'
+  currentProvider.state.status = 'ready'
+  const page = { template: '<div />' }
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/panel/:rest(.*)*', component: page }] })
+  await router.push(path)
+  await router.isReady()
+  const w = mount(PanelLayout, { global: { plugins: [router], stubs: { SiteHeader: true } }, slots: { default: '<p>x</p>' } })
+  await flushPromises()
+  return w
+}
+
+beforeEach(() => vi.clearAllMocks())
+
+describe('the panel side menu', () => {
+  it('lists Genel bakış, Kurum, Kurslar, Öğrenciler, ... in that order, and ends with Bildirimler', async () => {
+    const w = await mountAt('/panel')
+    const top = w.findAll('.menu > ul > li > a').map((a) => a.text())
+    expect(top.slice(0, 4)).toEqual([t.panel.overview, t.panel.providerSection, t.panel.courses, t.panel.students])
+    expect(top[top.length - 1]).toBe(t.notifications.title)
+  })
+
+  it('links Bildirimler to the panel copy of the notifications page', async () => {
+    const w = await mountAt('/panel/notifications')
+    const link = w.findAll('.menu a').find((a) => a.text() === t.notifications.title)!
+    expect(link.attributes('href')).toBe('/panel/notifications')
+    expect(link.attributes('aria-current')).toBe('page')
+  })
+
+  it('shows the Kurum pages right under the Kurum item while one is open', async () => {
+    const w = await mountAt('/panel/provider/team')
+    const kurum = w.findAll('.menu > ul > li')[1]!
+    expect(kurum.find('ul.sub').exists()).toBe(true)
+    expect(kurum.findAll('ul.sub a').map((a) => a.text())).toContain(t.panel.team)
+  })
+})

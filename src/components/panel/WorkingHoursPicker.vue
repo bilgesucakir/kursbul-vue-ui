@@ -118,10 +118,12 @@ function tick(i: number, on: boolean): void {
         <span>{{ t.provider.hours.holidays }}</span>
       </label>
 
-      <div v-if="summary.length" class="preview">
+      <template v-if="summary.length">
         <p class="preview-label">{{ t.provider.hours.preview }}</p>
-        <p v-for="line in summary" :key="line">{{ line }}</p>
-      </div>
+        <div class="preview">
+          <p v-for="line in summary" :key="line">{{ line }}</p>
+        </div>
+      </template>
 
       <button v-if="!saved" type="button" class="btn quiet" :disabled="disabled" @click="hours.enabled = false">{{ t.provider.hours.cancel }}</button>
     </template>
@@ -146,6 +148,6 @@ function tick(i: number, on: boolean): void {
 .holidays input { margin-top: 0; }
 .preview { background: var(--sunk); border-radius: var(--radius-card); padding: var(--s3) var(--s4); margin: 0 0 var(--s3); }
 .preview p { margin: 0; }
-.preview .preview-label { font-weight: var(--fw-label); margin-bottom: var(--s1); }
+.preview-label { font-weight: var(--fw-label); margin: 0 0 var(--s1); }
 .field-error { color: var(--error); font-weight: 600; font-size: var(--fs-small); margin: var(--s2) 0 var(--s3); }
 </style>

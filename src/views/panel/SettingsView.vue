@@ -10,9 +10,8 @@ import { ApiError } from '@/api/client'
 import { providerApi } from '@/api/providers'
 import NoticeBar from '@/components/panel/NoticeBar.vue'
 import PageHeader from '@/components/panel/PageHeader.vue'
-import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
+import ReauthDialog from '@/components/account/ReauthDialog.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
-import FormField from '@/components/ui/FormField.vue'
 import { setFlash } from '@/auth/flash'
 import { session } from '@/auth/session'
 import { RESEND_COOLDOWN_SECONDS } from '@/constants'
@@ -25,15 +24,11 @@ import { useProviderId } from '@/panel/useProviderId'
 
 const router = useRouter()
 const pid = useProviderId()
-const { notice, show, clear, focusFirstError } = useNotice()
+const { notice, show, clear, focusTitle } = useNotice()
 const cooldown = useCooldown()
 
 const isOwner = computed(() => canDeleteProvider(currentProvider.role.value))
 const hasPassword = ref<boolean | null>(null)
-const password = ref('')
-const code = ref('')
-const codeSent = ref(false)
-const fieldError = ref<string | null>(null)
 const dialogOpen = ref(false)
 const busy = ref(false)
 const locationCount = ref<number | null>(null)
@@ -67,55 +62,55 @@ const goes = computed<string[]>(() => {
 })
 const dialogText = computed(() => `${t.provider.settings.goes} ${goes.value.join('; ')}.`)
 
-async function sendCode(): Promise<void> {
-  if (!pid.value) return
-  clear()
-  busy.value = true
+/** Mails the code (an account without a password); true when it went out. */
+async function sendCode(): Promise<boolean> {
+  if (!pid.value) return false
   try {
     await providerApi.sendDeletionCode(pid.value)
-    codeSent.value = true
     cooldown.start(RESEND_COOLDOWN_SECONDS)
     show('info', t.provider.settings.codeSent)
+    return true
   } catch (e) {
     show('error', errorMessage(e))
     if (e instanceof ApiError && e.code === 'CODE_COOLDOWN') cooldown.start(e.retryAfter ?? RESEND_COOLDOWN_SECONDS)
-  } finally {
-    busy.value = false
+    return false
   }
 }
 
+/** "Kurumu sil": the dialog asks for the password; an account without a password gets its code mailed first. */
 async function openDialog(): Promise<void> {
   clear()
-  if (hasPassword.value) fieldError.value = password.value ? null : t.provider.settings.passwordRequired
-  else fieldError.value = /^[0-9]{6}$/.test(code.value.trim()) ? null : t.validation.sixDigitCode
-  if (fieldError.value) {
-    await focusFirstError()
+  if (hasPassword.value) {
+    dialogOpen.value = true
     return
   }
-  dialogOpen.value = true
+  busy.value = true
+  const sent = await sendCode()
+  busy.value = false
+  if (sent) dialogOpen.value = true
 }
 
-async function confirm(): Promise<void> {
+async function resend(): Promise<void> {
+  busy.value = true
+  await sendCode()
+  busy.value = false
+}
+
+async function confirm(value: string): Promise<void> {
   const id = pid.value
   if (!id) return
   busy.value = true
   try {
-    await providerApi.remove(id, hasPassword.value ? { password: password.value } : { code: code.value.trim() })
-    password.value = ''
-    code.value = ''
+    await providerApi.remove(id, hasPassword.value ? { password: value } : { code: value })
     dialogOpen.value = false
     setFlash('providerDeleted')
     await currentProvider.load() // now empty: the panel offers to create a new kurum
     await router.replace('/panel/new')
   } catch (e) {
+    // A wrong password or code, OWNER_ONLY, a network error: the API's refusal in our words, at the top of the page
     dialogOpen.value = false
-    // A wrong password or code belongs next to its field; anything else (OWNER_ONLY, a network error) goes to the top
-    if (e instanceof ApiError && ['REAUTHENTICATION_FAILED', 'INVALID_OR_EXPIRED_CODE', 'REAUTHENTICATION_REQUIRED'].includes(e.code)) {
-      fieldError.value = errorMessage(e)
-      await focusFirstError()
-    } else {
-      show('error', errorMessage(e))
-    }
+    show('error', errorMessage(e))
+    await focusTitle()
   } finally {
     busy.value = false
   }
@@ -136,43 +131,26 @@ async function confirm(): Promise<void> {
           <li v-for="g in goes" :key="g">{{ g }}</li>
         </ul>
 
-        <form v-if="hasPassword" novalidate @submit.prevent="openDialog">
-          <FormField :label="t.account.password.current" :hint="t.provider.settings.passwordHint" :error="fieldError" width="short" v-slot="f">
-            <input :id="f.id" v-model="password" type="password" autocomplete="current-password" maxlength="128" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-          </FormField>
-          <button class="btn danger" type="submit" :disabled="busy">{{ t.provider.settings.open }}</button>
-        </form>
-
-        <div v-else-if="hasPassword === false && !codeSent">
-          <p>{{ t.provider.settings.codeIntro }}</p>
-          <button class="btn secondary" type="button" :disabled="busy" @click="sendCode">{{ t.provider.settings.sendCode }}</button>
-        </div>
-
-        <form v-else-if="hasPassword === false" novalidate @submit.prevent="openDialog">
-          <FormField :label="t.common.code" :error="fieldError" width="short" v-slot="f">
-            <input :id="f.id" v-model="code" class="code-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
-          </FormField>
-          <div class="btn-row">
-            <button class="btn danger" type="submit" :disabled="busy">{{ t.provider.settings.open }}</button>
-            <button class="btn secondary" type="button" :disabled="busy || cooldown.seconds.value > 0" @click="sendCode">
-              {{ cooldown.seconds.value > 0 ? t.provider.settings.resendIn(cooldown.seconds.value) : t.provider.settings.resend }}
-            </button>
-          </div>
-        </form>
-
-        <p class="muted">{{ t.provider.settings.pauseNote }}</p>
+        <button class="btn danger" type="button" :disabled="busy || hasPassword === null" data-test="delete-open" @click="openDialog">{{ t.provider.settings.open }}</button>
       </div>
     </section>
 
-    <ConfirmDialog
+    <ReauthDialog
       :open="dialogOpen"
+      :kind="hasPassword ? 'password' : 'code'"
       :title="t.provider.settings.dialogTitle(currentProvider.current.value?.name ?? '')"
       :text="dialogText"
       :confirm-label="t.provider.settings.confirm"
       :busy="busy"
+      tone="danger"
+      :undoable="false"
       @confirm="confirm"
       @cancel="dialogOpen = false"
-    />
+    >
+      <button v-if="!hasPassword" type="button" class="btn quiet" :disabled="busy || cooldown.seconds.value > 0" data-test="resend-delete" @click="resend">
+        {{ cooldown.seconds.value > 0 ? t.provider.settings.resendIn(cooldown.seconds.value) : t.provider.settings.resend }}
+      </button>
+    </ReauthDialog>
   </template>
 </template>
 

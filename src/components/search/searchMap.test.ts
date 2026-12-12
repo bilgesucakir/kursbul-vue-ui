@@ -63,7 +63,7 @@ beforeEach(() => {
 })
 
 describe('the map view when the map cannot start', () => {
-  it('shows no map, a calm note, the link to the list, the attribution and the hidden-venue line; asks the API for nothing', async () => {
+  it('shows no map, a calm note, the link to the list and the hidden-venue line; asks the API for nothing', async () => {
     const { w } = await mountMap({ filters: { types: ['ART'] } })
     w.getComponent({ name: 'PinMap' }).vm.$emit('failed')
     await flushPromises()
@@ -71,7 +71,7 @@ describe('the map view when the map cannot start', () => {
     expect(w.get('[data-test="map-fallback"]').text()).toContain(t.search.mapFailed)
     const toList = w.get('[data-test="map-to-list"]')
     expect(toList.attributes('href')).toBe('/courses?types=ART')
-    expect(w.get('[data-test="attribution"]').text()).toBe('© OpenStreetMap contributors')
+    expect(w.find('[data-test="attribution"]').exists()).toBe(false)
     expect(searchApi.map).not.toHaveBeenCalled()
   })
 
