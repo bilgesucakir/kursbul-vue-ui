@@ -8,7 +8,11 @@ export interface FunnelStep {
   count: number
   /** Bar length, 0 to 100, against the biggest step. */
   width: number
-  /** This step as a share of the step before it (null for the first, or when the step before is 0). Can pass 1: the steps are counted separately. */
+  /**
+   * This step as a share of the step before it. Null for the first step, when the step before is 0, and when this step is
+   * bigger than the one before: the steps are counted separately (an old link, a count from before the period), so a
+   * share above 100% would mean nothing and is not shown.
+   */
   rate: number | null
 }
 
@@ -22,7 +26,7 @@ export function funnelSteps(n: FunnelNumbers): FunnelStep[] {
       key,
       count,
       width: max > 0 ? Math.min(100, Math.round((count / max) * 100)) : 0,
-      rate: before && before > 0 ? count / before : null,
+      rate: before && before > 0 && count <= before ? count / before : null,
     }
   })
 }

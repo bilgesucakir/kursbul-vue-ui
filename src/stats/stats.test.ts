@@ -47,6 +47,12 @@ describe('funnel', () => {
     expect(funnelIsEmpty(z)).toBe(true)
     expect(funnelIsEmpty(n)).toBe(false)
   })
+  it('shows no share when a step is bigger than the one before (counted separately)', () => {
+    const odd = { impressions: 10, pageViews: 5, contactTaps: 0, applyStarts: 1, applications: 2 }
+    const s = funnelSteps(odd)
+    expect(s[2]!.rate).toBe(0.2)
+    expect(s[3]!.rate).toBeNull()
+  })
   it('formats a share in Turkish', () => {
     expect(formatPercent(0.125)).toBe('%12,5')
   })

@@ -651,13 +651,13 @@ describe('the course page', () => {
     expect(href).toBe('/login?redirect=/courses/c1/apply')
   })
 
-  it('Başvur: a user goes to the application page, and the tap is counted anonymously', async () => {
+  it('Başvur: a user goes to the application page; the start is counted by the form, not by this tap', async () => {
     signIn('USER')
     const { w } = await mountCourse()
     const apply = w.get('[data-test="apply"]')
     expect(apply.attributes('href')).toBe('/courses/c1/apply')
     await apply.trigger('click')
-    expect(searchApi.applyStart).toHaveBeenCalledWith('c1')
+    expect(searchApi.applyStart).not.toHaveBeenCalled()
   })
 
   it('a provider manager sees no Başvur and no heart', async () => {
