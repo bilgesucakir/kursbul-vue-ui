@@ -7,7 +7,7 @@ Files in this repo that make it work:
 | File | Purpose |
 |---|---|
 | `wrangler.jsonc` | Worker name `kursbul-vue-ui`, assets from `./dist`, `not_found_handling: single-page-application` (so `/login` works on reload; the legal pages under `/yasal/...` and `/en/legal/...` are opened directly from the footer and from emails, so they depend on it too). No script, no `main`. |
-| `public/_headers` | Copied into `dist/` by Vite. Content-Security-Policy, security headers, cache rules. |
+| `public/_headers` | Copied into `dist/` by Vite. Content-Security-Policy, security headers, cache rules; also the JSON type of `/.well-known/assetlinks.json` and the no-referrer rule of `/auth/apple/android` (see [auth.md](auth.md)). |
 | `vite.config.ts` | `modulePreload.polyfill = false` so `index.html` has no inline script (the CSP allows none). |
 
 Wrangler is **not** in `package.json`; Cloudflare's build runs `npx wrangler deploy` itself.

@@ -1209,6 +1209,13 @@ export const en: Strings = {
     title: 'Coming soon',
     text: 'We are working on this page. It will be here when it is ready.',
   },
+  // /auth/apple/android: where Apple sign-in for the Android app lands when the app did not open
+  appleAndroid: {
+    title: 'Return to the Kursbul app',
+    text: 'Open this page in the Kursbul app to finish signing in with Apple. If the app is not installed, install it first.',
+    cancelled: 'Sign in with Apple was cancelled.',
+    failed: 'Sign in with Apple could not be completed. Try again from the app.',
+  },
   notFound: {
     title: 'Page not found',
   },
