@@ -70,6 +70,12 @@ export function notificationText(n: AppNotification, manager: boolean): string {
     return s.userJoin[status] ?? s.other
   }
   switch (n.type) {
+    case 'DUES_REMINDER': {
+      const course = p.courseName ?? ''
+      if (p.kind === 'LAST') return typeof p.dueDay === 'number' ? s.duesLast(course, p.dueDay) : s.other
+      if (p.kind === 'FIRST' && typeof p.startDay === 'number' && typeof p.endDay === 'number') return s.duesFirst(course, p.startDay, p.endDay)
+      return s.other
+    }
     case 'NEW_ANNOUNCEMENT':
       return s.newAnnouncement
     case 'NEW_EVENT':
@@ -101,6 +107,8 @@ export function notificationLink(n: AppNotification, manager: boolean): string |
     return '/my-courses'
   }
   switch (n.type) {
+    case 'DUES_REMINDER':
+      return !manager && p.courseId ? `/my-courses/${enc(p.courseId)}` : null
     case 'NEW_ANNOUNCEMENT':
       return !manager && p.courseId ? `/my-courses/${enc(p.courseId)}` : null
     case 'NEW_EVENT':

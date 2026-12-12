@@ -29,6 +29,7 @@ const switches = computed<{ type: NotificationType; label: string }[]>(() =>
         { type: 'APPLICATION_STATUS', label: t.notifications.prefs.userApplicationStatus },
         { type: 'TRYOUT_INVITE', label: t.notifications.prefs.userTryoutInvite },
         { type: 'NEW_MESSAGE', label: t.notifications.prefs.newMessage },
+        { type: 'DUES_REMINDER', label: t.notifications.prefs.userDuesReminder },
       ],
 )
 

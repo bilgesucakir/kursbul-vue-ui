@@ -193,6 +193,31 @@ describe('the sentence and the link of a notice', () => {
     expect(notificationText(n('NEW_COURSE_MATCH', { courseId: 'c' }), false)).toContain('yeni kurs')
   })
 
+  it('words a dues reminder with the course and the days, in Turkish and in English', () => {
+    const dues = (kind: string) => n('DUES_REMINDER', { kind, courseId: 'c1', courseName: 'Voleybol', providerName: 'Demo', periodStart: '2026-12-01', startDay: 1, endDay: 5, dueDay: 5 })
+    expect(notificationText(dues('FIRST'), false)).toBe('Voleybol için bu ayın aidatı her ayın 1. ile 5. günü arasında ödenir.')
+    expect(notificationText(dues('LAST'), false)).toBe('Voleybol için bu ayın aidatının son ödeme günü bugün (5).')
+    expect(notificationLink(dues('FIRST'), false)).toBe('/my-courses/c1')
+    setLang('en')
+    expect(notificationText(dues('FIRST'), false)).toBe('The monthly fee for Voleybol is due between the 1st and 5th.')
+    const late = n('DUES_REMINDER', { kind: 'FIRST', courseName: 'Chess', startDay: 2, endDay: 23 })
+    expect(notificationText(late, false)).toBe('The monthly fee for Chess is due between the 2nd and 23rd.')
+    expect(notificationText(n('DUES_REMINDER', { kind: 'FIRST', courseName: 'Chess', startDay: 11, endDay: 31 }), false)).toContain('11th and 31st.')
+    expect(notificationText(dues('LAST'), false)).toBe("Today is the last day to pay this month's fee for Voleybol.")
+    setLang('tr')
+  })
+
+  it('shows a dues reminder in the list with its sentence and a link to the course in Kurslarım', async () => {
+    vi.mocked(notificationApi.list).mockResolvedValue(
+      paged([note({ type: 'DUES_REMINDER', payload: { kind: 'LAST', courseId: 'c1', courseName: 'Voleybol', providerName: 'Demo', startDay: 1, endDay: 5, dueDay: 5 } })]) as never,
+    )
+    const { w } = await mountAt('/notifications')
+    const row = w.find('[data-test=row]')
+    expect(row.find('[data-test=sentence]').text()).toBe('Voleybol için bu ayın aidatının son ödeme günü bugün (5).')
+    expect(row.find('a').attributes('href')).toBe('/my-courses/c1')
+    expect(row.find('[data-test=course]').exists()).toBe(false)
+  })
+
   it('links where the notice belongs, and nowhere when there is nothing to open', () => {
     expect(notificationLink(n('NEW_ANNOUNCEMENT', { courseId: 'c1' }), false)).toBe('/my-courses/c1')
     expect(notificationLink(n('NEW_EVENT', { courseId: 'c1' }), false)).toBe('/my-courses/c1?view=events')

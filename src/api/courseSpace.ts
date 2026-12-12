@@ -90,6 +90,7 @@ export type NotificationType =
   | 'NEW_ANNOUNCEMENT'
   | 'NEW_EVENT'
   | 'NEW_COURSE_MATCH'
+  | 'DUES_REMINDER'
 
 /** Ids and a status only: no names, titles or texts (doc 20). Keys depend on the type. */
 export interface NotificationPayload {
@@ -104,6 +105,15 @@ export interface NotificationPayload {
   kind?: string
   /** An application or join status, or HEALTH_CONSENT_WITHDRAWN / COURSE_UNAVAILABLE. */
   status?: string
+  /** DUES_REMINDER only: "FIRST" (the period starts) or "LAST" (its last day) is in `kind`; the rest names the course and the days. */
+  courseName?: string
+  providerName?: string
+  /** First day of the month of the reminder (ISO date). */
+  periodStart?: string
+  startDay?: number
+  endDay?: number
+  /** The end day clamped to this month. */
+  dueDay?: number
 }
 
 export interface AppNotification {

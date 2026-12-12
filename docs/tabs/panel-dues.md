@@ -59,6 +59,16 @@ Kaydı olmayanlar                                [Hepsini seç]
 - **After a write:** a message at the top ("Ad Soyad için kayıt eklendi."), the list is read again. A refusal is said inside the open form; 409 `DUES_ALREADY_RECORDED` also reloads the list (somebody was faster).
 - **Excel'e aktar:** the shared form (`ExportForm.vue`, also used by Yoklama): from (default the first of this month), optional to (default today, at most 366 days), the KVKK tick, **İndir**. File name from the API (`kursbul-<course>-aidat-<from>-<to>.xlsx`); the request goes with the Authorization header and is saved from a temporary object URL.
 
+### 2a. Payment reminder (Ödeme hatırlatması)
+
+A small section above the period picker, only for a paid course with the MONTHLY billing period (not yearly, per-term, per-session, one-time or free). The value comes from `reminder` on the dues list (`GET .../dues`); changes go to `PUT` / `DELETE .../courses/{courseId}/dues/reminder` (`src/components/panel/dues/DuesReminder.vue`).
+
+- Off: "Kapalı" and a small **Aç**; it opens two selects (1 to 31, default 1 and 5) with **Kaydet** and **Vazgeç**.
+- On: "Her ayın [gün] – [gün] arası" with **Kaydet** and a quiet **Kapat** (DELETE).
+- One help line: students get a reminder on the first day of the range and, with no payment recorded, on its last day. A day past the month end means its last day (the API clamps).
+- A start day after the end day is blocked in the browser (no request). `DUES_REMINDER_MONTHLY_ONLY`, `VALIDATION_FAILED` and `PLAN_FEATURE_NOT_INCLUDED` are said in our own words.
+- Without the `DUES` entitlement (or for a read-only person) the section only says what is set; no buttons.
+
 ## 3. One record `/dues/:duesId`
 
 Details: Öğrenci (link), Kurs, Dönem in words ("Tek seferlik" for ONE_TIME), Tutar (with "Farklı tutar girildi. Kayıt sırasındaki ücret 1.200 TL idi."), Ödeme tarihi, Not, Durum, Kaydeden and when, Son düzenleyen (only when edited), and for a cancelled record İptal nedeni, İptal eden and when. A deleted account shows "silinmiş hesap". The back link returns to the list at the record's period.

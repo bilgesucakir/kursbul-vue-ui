@@ -15,6 +15,8 @@ import type {
   DuesMultiPeriodRequest,
   DuesRecord,
   DuesRecordRequest,
+  DuesReminder,
+  DuesReminderRequest,
   DuesStatusRow,
   DuesTotals,
   Paged,
@@ -110,6 +112,13 @@ export const duesApi = {
   /** The reason is required. The record stays visible as cancelled and its period can be recorded again. */
   cancel: (providerId: string, courseId: string, duesId: string, body: DuesCancelRequest) =>
     api<DuesRecord>(`${one(providerId, courseId, duesId)}/cancel`, { method: 'POST', body }),
+  /** The payment reminder of a monthly course (OWNER and STAFF). 400 DUES_REMINDER_MONTHLY_ONLY for a free or not monthly course. */
+  reminder: (providerId: string, courseId: string) => api<DuesReminder>(`${base(providerId, courseId)}/reminder`),
+  /** Turns the reminder on or changes the days (1 to 31, start not after end; a day past the month end means its last day). 400 DUES_REMINDER_MONTHLY_ONLY / VALIDATION_FAILED, 403 PLAN_FEATURE_NOT_INCLUDED. */
+  saveReminder: (providerId: string, courseId: string, body: DuesReminderRequest) =>
+    api<DuesReminder>(`${base(providerId, courseId)}/reminder`, { method: 'PUT', body }),
+  /** 204: turns the reminder off. */
+  removeReminder: (providerId: string, courseId: string) => api<void>(`${base(providerId, courseId)}/reminder`, { method: 'DELETE' }),
   /** The records of one student across the courses of the kurum, cancelled ones too, newest period first. */
   history: (providerId: string, studentId: string, params: DuesHistoryParams = {}) =>
     api<Paged<DuesRecord>>(

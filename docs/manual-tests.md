@@ -485,6 +485,22 @@ Browser-checked read-only by Claude 2026-12-10. Admin actions were not clicked o
 | 16.4 * | Admin: suspend and restore a test account; delete a test item | A question first; the result shows at the top; nothing happens to other records |
 | 16.5 * | Admin: transit stops and **Listeye ekle** (promote a "Diğer" branch name) | Saved; the new branch appears in the kurum branch picker |
 
+## 16a. Aidat hatırlatması (payment reminder)
+
+Needs the API branch `feat/aidat-reminders`. Not browser-checked yet.
+
+| # | Test | Expected |
+|---|---|---|
+| 16a.1 | Course Aidat tab of a monthly, paid course | Quiet **Ödeme hatırlatması** section: "Kapalı" and **Aç**, with the one help line |
+| 16a.2 | **Aç**, pick 3 and 10, **Kaydet** | "Hatırlatma kaydedildi."; "Her ayın [3] – [10] arası" with **Kapat**; reload keeps it |
+| 16a.3 | Pick a start day after the end day, **Kaydet** | A message under the selects; nothing is sent |
+| 16a.4 | **Kapat** | "Hatırlatma kapatıldı."; back to "Kapalı" |
+| 16a.5 | Aidat tab of a yearly, per-term, per-session, one-time or free course | No reminder section |
+| 16a.6 | A kurum on a plan without Aidat | The plan note; the section only says what is set, no buttons |
+| 16a.7 | A student of the course on the first day of the range (and, unpaid, on its last day) | Bildirimler shows the FIRST / LAST sentence; it opens the course in Kurslarım |
+| 16a.8 | Ayarlar → Bildirimler as a user | **Aidat hatırlatmaları** switch (default on); a manager does not see it |
+| 16a.9 | English, phone (375 px) | English wording ("1st and 5th"); the selects wrap without overflow |
+
 ## 17. Üyelik (membership)
 
 Not browser-checked by Claude as a kurum.

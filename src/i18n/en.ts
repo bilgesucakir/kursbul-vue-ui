@@ -1,6 +1,13 @@
 import type { Strings } from './types'
 
 /** English UI strings. Same shape as tr.ts (checked by the Strings type). Turkish stays the first language. */
+/** 1 -> "1st", 2 -> "2nd", 3 -> "3rd", 11 -> "11th", 22 -> "22nd". */
+const ordinal = (n: number): string => {
+  const teen = n % 100 >= 11 && n % 100 <= 13
+  const suffix = teen ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th'
+  return `${n}${suffix}`
+}
+
 export const en: Strings = {
   appName: 'Kursbul',
   adminCatalog: {
@@ -2398,6 +2405,25 @@ export const en: Strings = {
       noRecords: 'There are no dues records for this course.',
       link: 'Schedule and price tab',
     },
+    reminder: {
+      title: 'Payment reminder',
+      off: 'Off',
+      turnOn: 'Turn on',
+      turnOff: 'Turn off',
+      save: 'Save',
+      saving: 'Saving…',
+      cancel: 'Cancel',
+      everyMonth: 'Every month, from day',
+      to: 'to day',
+      after: 'inclusive',
+      startDay: 'First day',
+      endDay: 'Last day',
+      help: 'Students get a reminder on the first day of the range and, if no payment is recorded, on its last day.',
+      order: 'The first day cannot be after the last day.',
+      saved: 'Reminder saved.',
+      removed: 'Reminder turned off.',
+      summary: (from: number, to: number) => `Every month from day ${from} to day ${to}`,
+    },
     period: {
       label: 'Period',
       previous: 'Previous',
@@ -3524,6 +3550,8 @@ export const en: Strings = {
     courseUnavailable: 'A course you applied to is no longer available',
     healthWithdrawn: 'An applicant withdrew their health information consent',
     newApplication: 'New application',
+    duesFirst: (course: string, from: number, to: number) => `The monthly fee for ${course} is due between the ${ordinal(from)} and ${ordinal(to)}.`,
+    duesLast: (course: string, _day: number) => `Today is the last day to pay this month's fee for ${course}.`,
     other: 'New notification',
     userApp: {
       SUBMITTED: 'Your application was received',
@@ -3561,6 +3589,7 @@ export const en: Strings = {
       managerNewApplication: 'New application',
       managerApplicationStatus: 'Application status updates',
       newMessage: 'New message',
+      userDuesReminder: 'Fee reminders',
       save: 'Save',
       saving: 'Saving…',
       saved: 'Your notification settings are saved.',
@@ -4031,6 +4060,7 @@ export const en: Strings = {
       ATTENDANCE_NOT_FOUND: 'Attendance not found. It may have been deleted.',
       ATTENDANCE_ALREADY_EXISTS: 'This course already has attendance at this time. Choose another time.',
       DUES_COURSE_FREE: 'A free course keeps no dues.',
+      DUES_REMINDER_MONTHLY_ONLY: 'The payment reminder is only for paid monthly courses.',
       DUES_PERIOD_REQUIRED: 'Choose the period.',
       DUES_PERIOD_INVALID: 'This period cannot be chosen. It cannot be before 2000 or more than two years from today, and a one-time course has no periods.',
       DUES_PAID_ON_INVALID: 'The paid-on day is not valid. It cannot be before 2000 or after today.',

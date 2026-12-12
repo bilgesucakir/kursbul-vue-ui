@@ -9,9 +9,10 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '@/api/client'
 import { duesApi } from '@/api/dues'
-import type { BillingPeriod, DuesBulkResult, DuesCourseView, DuesNotRecorded } from '@/api/types'
+import type { BillingPeriod, DuesBulkResult, DuesCourseView, DuesNotRecorded, DuesReminder } from '@/api/types'
 import DuesMultiForm from '@/components/panel/dues/DuesMultiForm.vue'
 import DuesPeriodPicker from '@/components/panel/dues/DuesPeriodPicker.vue'
+import DuesReminderSection from '@/components/panel/dues/DuesReminder.vue'
 import DuesPlanNotice from '@/components/panel/dues/DuesPlanNotice.vue'
 import DuesQuickForm from '@/components/panel/dues/DuesQuickForm.vue'
 import ExportForm from '@/components/panel/ExportForm.vue'
@@ -68,6 +69,8 @@ const period = computed<string | null>(() => {
   return normalizePeriod(b, queryPeriod.value) ?? data.value?.reference ?? defaultPeriod(b, today)
 })
 const label = ref('')
+/** The payment reminder exists for a paid MONTHLY course only. */
+const showReminder = computed(() => !isFree.value && billing.value === 'MONTHLY' && data.value?.courseFree !== true)
 
 const data = ref<DuesCourseView | null>(null)
 const state = ref<'loading' | 'ready' | 'error'>('loading')
@@ -105,6 +108,10 @@ watch(queryPeriod, () => {
 
 function goPeriod(p: string): void {
   void router.push({ path: base.value, query: { period: p } })
+}
+
+function onReminder(r: DuesReminder): void {
+  if (data.value) data.value = { ...data.value, reminder: r }
 }
 
 // ---- what is shown ----
@@ -285,6 +292,16 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
       <p>{{ t.dues.free.oldRecords }}</p>
       <RouterLink :to="`/panel/courses/${encodeURIComponent(course.id)}/schedule`" class="btn secondary small">{{ t.dues.free.link }}</RouterLink>
     </section>
+
+    <DuesReminderSection
+      v-if="showReminder && state === 'ready' && pid && courseId"
+      :provider-id="pid"
+      :course-id="courseId"
+      :reminder="data?.reminder ?? null"
+      :can-write="canWrite"
+      @changed="onReminder"
+      @notice="show"
+    />
 
     <template v-if="billing || readOnlyFree">
       <DuesPeriodPicker v-if="billing && !readOnlyFree" :billing="billing" :period="period" :label="label" :today="today" @update:period="goPeriod" @update:label="label = $event" />

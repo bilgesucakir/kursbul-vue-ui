@@ -1006,6 +1006,21 @@ export interface DuesCourseView {
   /** Cancelled records are not counted. */
   recordedCount: number
   recordedTotal: number
+  /** The payment reminder of a monthly course (the same shape as the reminder endpoint). */
+  reminder: DuesReminder
+}
+
+/** The monthly payment period of a course: reminders go out on its first day and, for the unpaid, on its last day. */
+export interface DuesReminder {
+  enabled: boolean
+  /** 1 to 31; null while the reminder is off. */
+  startDay: number | null
+  endDay: number | null
+}
+
+export interface DuesReminderRequest {
+  startDay: number
+  endDay: number
 }
 
 export interface DuesRecordRequest {
