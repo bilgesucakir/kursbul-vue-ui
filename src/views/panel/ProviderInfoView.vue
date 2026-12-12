@@ -9,6 +9,7 @@ import NoticeBar from '@/components/panel/NoticeBar.vue'
 import PageHeader from '@/components/panel/PageHeader.vue'
 import ServiceAreasSection from '@/components/panel/ServiceAreasSection.vue'
 import WorkingHoursPicker from '@/components/panel/WorkingHoursPicker.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import FormField from '@/components/ui/FormField.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
@@ -33,6 +34,9 @@ import {
 } from '@/panel/providerForm'
 import type { ProviderErrors } from '@/panel/providerForm'
 import { useProviderId } from '@/panel/useProviderId'
+
+/** The form shows these; "other" stays in the form data (read from the API, sent back as it was) but has no field. */
+const SHOWN_SOCIAL_KEYS = SOCIAL_KEYS.filter((k) => k !== 'other')
 
 const pid = useProviderId()
 const { notice, show, clear, focusTitle, focusFirstError } = useNotice()
@@ -158,9 +162,9 @@ async function onChildNotice(kind: 'success' | 'error', text: string): Promise<v
 
 <template>
   <PageHeader :title="t.pages.panelProvider">
-    <button v-if="status === 'ready'" type="submit" form="provider-form" class="btn" :disabled="busy">
-      {{ busy ? t.provider.saving : t.provider.save }}
-    </button>
+    <a v-if="status === 'ready' && provider" :href="publicPath" target="_blank" rel="noopener" class="public-link" data-test="public-page">
+      {{ t.provider.info.publicPage }}<AppIcon name="external" />
+    </a>
   </PageHeader>
 
   <NoticeBar :notice="notice" @reload="load().then(() => clear())" />
@@ -168,10 +172,6 @@ async function onChildNotice(kind: 'success' | 'error', text: string): Promise<v
   <SkeletonRows v-if="status === 'loading'" :rows="4" />
   <ErrorState v-else-if="status === 'error'" :message="loadError" @retry="load" />
   <template v-else-if="provider">
-    <p class="public-link">
-      <a :href="publicPath" target="_blank" rel="noopener">{{ t.provider.info.publicPage }}</a>
-    </p>
-
     <div v-if="!provider.completeness.complete" class="alert info" role="note">
       <p>{{ t.provider.info.incomplete }}</p>
       <ul v-if="missingText.length"><li v-for="m in missingText" :key="m">{{ m }}</li></ul>
@@ -179,8 +179,7 @@ async function onChildNotice(kind: 'success' | 'error', text: string): Promise<v
     </div>
 
     <form id="provider-form" ref="formEl" class="provider-form" novalidate @submit.prevent="submit">
-      <section aria-labelledby="sec-basics">
-        <h2 id="sec-basics">{{ t.provider.info.basics }}</h2>
+      <section :aria-label="t.provider.info.basics">
         <div class="surface">
           <FormField :label="t.provider.info.type" width="short" v-slot="f">
             <select :id="f.id" v-model="form.providerType">
@@ -204,6 +203,7 @@ async function onChildNotice(kind: 'success' | 'error', text: string): Promise<v
             <FormField :label="t.provider.info.ageMin" :error="errors.ageMin" optional width="num" v-slot="f">
               <input :id="f.id" v-model="form.ageMin" type="text" inputmode="numeric" maxlength="3" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
             </FormField>
+            <span class="age-dash" aria-hidden="true">–</span>
             <FormField :label="t.provider.info.ageMax" :error="errors.ageMax" optional width="num" v-slot="f">
               <input :id="f.id" v-model="form.ageMax" type="text" inputmode="numeric" maxlength="3" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
             </FormField>
@@ -217,7 +217,6 @@ async function onChildNotice(kind: 'success' | 'error', text: string): Promise<v
       <section aria-labelledby="sec-images">
         <h2 id="sec-images">{{ t.provider.info.images }}</h2>
         <div class="surface">
-          <p class="muted">{{ t.provider.info.imageNote }}</p>
           <h3 class="img-title">{{ t.provider.info.logo }}</h3>
           <ImageUpload
             :what="t.provider.info.logo"
@@ -246,7 +245,7 @@ async function onChildNotice(kind: 'success' | 'error', text: string): Promise<v
       <section aria-labelledby="sec-contact">
         <h2 id="sec-contact">{{ t.provider.info.contact }}</h2>
         <div class="surface">
-          <p class="alert info">{{ t.provider.info.contactPublic }}</p>
+          <p class="alert info with-icon"><AppIcon name="info" /><span>{{ t.provider.info.contactPublic }}</span></p>
           <FormField :label="t.provider.info.phone" :error="errors.phone" width="short" v-slot="f">
             <input :id="f.id" v-model="form.phone" type="tel" autocomplete="off" :maxlength="LIMITS.phone" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
           </FormField>
@@ -257,7 +256,7 @@ async function onChildNotice(kind: 'success' | 'error', text: string): Promise<v
             <input :id="f.id" v-model="form.website" type="text" inputmode="url" autocomplete="off" :maxlength="LIMITS.url" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
           </FormField>
           <h3 class="img-title">{{ t.provider.info.social }}</h3>
-          <FormField v-for="k in SOCIAL_KEYS" :key="k" :label="t.provider.info.socialKeys[k] ?? k" :error="errors[`social.${k}`]" optional v-slot="f">
+          <FormField v-for="k in SHOWN_SOCIAL_KEYS" :key="k" :label="t.provider.info.socialKeys[k] ?? k" :error="errors[`social.${k}`]" optional v-slot="f">
             <input :id="f.id" v-model="form.social[k]" type="text" inputmode="url" autocomplete="off" :maxlength="LIMITS.url" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
           </FormField>
         </div>
@@ -360,8 +359,14 @@ async function onChildNotice(kind: 'success' | 'error', text: string): Promise<v
 .provider-form { max-width: var(--w-form); }
 .provider-form section { margin-bottom: var(--s5); }
 .provider-form section > h2 { margin-bottom: var(--s4); }
-.public-link { margin: 0 0 var(--s4); }
-.ages { margin-bottom: var(--s4); }
+.public-link { display: inline-flex; align-items: center; gap: var(--s1); white-space: nowrap; }
+.ages { margin-bottom: var(--s4); align-items: flex-end; flex-wrap: nowrap; gap: var(--s2); }
+/* The dash sits at the height of the boxes, between them */
+.age-dash { flex: none; min-height: var(--target); display: inline-flex; align-items: center; color: var(--muted); }
+.ages > .form-field { min-width: 0; }
+.alert.with-icon { display: flex; align-items: flex-start; gap: var(--s2); }
+.alert.with-icon > span { min-width: 0; }
+.alert.with-icon > :deep(.icon) { margin-top: 0.2em; }
 .img-title { font-size: var(--fs-base); margin: var(--s4) 0 var(--s2); }
 .person, .types { border: 0; background: var(--sunk); border-radius: var(--radius-card); padding: var(--s3) var(--s4); margin: 0 0 var(--s4); min-width: 0; }
 .person legend, .types legend { font-weight: var(--fw-label); padding-inline: var(--s1); float: none; }

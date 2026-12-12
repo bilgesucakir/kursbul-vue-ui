@@ -3,6 +3,7 @@
 import { computed } from 'vue'
 import DiscountSection from '@/components/panel/course/DiscountSection.vue'
 import ScheduleEditor from '@/components/panel/course/ScheduleEditor.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import DateRangeField from '@/components/ui/DateRangeField.vue'
 import type { DateRange } from '@/components/ui/DateRangeField.vue'
 import FormField from '@/components/ui/FormField.vue'
@@ -162,7 +163,7 @@ function setEquipment(v: Tri): void {
               <button type="button" class="btn quiet small" @click="removeFee(i)">{{ t.courses.removeFee(i + 1) }}</button>
             </div>
             <button type="button" class="btn secondary" :disabled="form.otherFees.length >= LIMITS.otherFees" @click="form.otherFees.push(emptyFee())">
-              {{ t.courses.addFee }}
+              <AppIcon name="plus" />{{ t.courses.addFee }}
             </button>
           </template>
           <p v-if="errors.otherFees" class="field-error" role="alert">{{ errors.otherFees }}</p>

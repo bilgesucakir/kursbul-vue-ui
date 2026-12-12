@@ -8,6 +8,7 @@
  */
 import { computed, reactive, ref, useId } from 'vue'
 import { ApiError } from '@/api/client'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import DateRangeField from '@/components/ui/DateRangeField.vue'
 import type { DateRange } from '@/components/ui/DateRangeField.vue'
 import FormField from '@/components/ui/FormField.vue'
@@ -105,8 +106,8 @@ async function download(): Promise<void> {
           </div>
           <p v-if="errors.ack" :id="`${id}-kvkk-error`" class="err">{{ errors.ack }}</p>
         </div>
-        <button type="submit" class="btn secondary" :disabled="busy">
-          <svg class="dl" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11M7 11l5 5 5-5M5 20h14" /></svg>
+        <button type="submit" class="btn excel" :disabled="busy">
+          <AppIcon name="download" />
           {{ busy ? texts.downloading : texts.download }}
         </button>
       </form>
@@ -123,5 +124,4 @@ async function download(): Promise<void> {
 .notice .check input { margin-top: 0; }
 .notice .check label { font-weight: var(--fw-label); }
 .err { margin: var(--s2) 0 0; color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); }
-.dl { width: var(--icon); height: var(--icon); fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 </style>

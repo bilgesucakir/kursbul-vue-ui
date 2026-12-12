@@ -146,10 +146,11 @@ describe('/panel/courses', () => {
     expect(w.text()).not.toContain('Yayında 3')
   })
 
-  it('sends the sort from the address to the API', async () => {
+  it('has no sort select and asks the API for the newest update first', async () => {
     vi.mocked(courseApi.list).mockResolvedValue({ items: [], page: 0, size: 20, totalElements: 1, totalPages: 1 })
-    await mountList('/panel/courses?sort=NAME_ASC&status=DRAFT')
-    expect(courseApi.list).toHaveBeenCalledWith('p1', expect.objectContaining({ sort: 'NAME_ASC', status: 'DRAFT' }))
+    const w = await mountList('/panel/courses?status=DRAFT')
+    expect(courseApi.list).toHaveBeenCalledWith('p1', expect.objectContaining({ sort: 'NEWEST', status: 'DRAFT' }))
+    expect(w.find('select').exists()).toBe(false)
   })
 
   it('with no courses it says why and offers "Kurs ekle"', async () => {

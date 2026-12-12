@@ -19,15 +19,17 @@ Routes: `/panel/students`, `/panel/students/new`, `/panel/students/:id`. The cou
 Öğrenciler                                             [Öğrenci ekle]
 Ad veya soyad [____________]  Kurs [Tüm kurslar v]  Kaynak [Tüm kaynaklar v]
 [Ara] Filtreleri temizle
-Tümü  Aktif  Pasif                               Sırala [Ada göre A–Z v]
-Öğrenci          Yaş  Kurslar                     Kaynak          Uygulamada
-Ayşe Yılmaz      12   Kız Voleybol Okulu          Elle eklendi    Hayır
-Can Demir        9    Kursu yok                   Kodla katıldı   Evet
+Tümü  Aktif  Pasif
+Öğrenci          Yaş  Kurslar                     Kaynak                    Uygulamada  Durum
+Ayşe Yılmaz      12   Kız Voleybol Okulu          Kurum tarafından eklendi  Hayır       Aktif
+Can Demir        9    Kursu yok                   Kodla katıldı             Evet        Pasif
+
+[Yoklamayı Excel'e aktar]   (under the table)
 ```
 
 - `GET /providers/{id}/students?courseId=&status=&source=&q=&sort=&page=&size=20`. Everything is kept in the address: `?q=&course=&status=&source=&sort=&page=`. Defaults are left out.
 - **Search** (name; the API folds Turkish letters) and the course and source selects are applied with **Ara** or Enter, so no request is sent for every key; changing a filter goes back to page 1. **Durum** (Tümü, Aktif, Pasif) is a row of links like Kurslar, without counts (the API has no counts endpoint). **Sırala:** Ada göre A–Z (default), Ada göre Z–A, En son eklenen.
-- **Kaynak:** Başvuru (`APPLICATION`), Elle eklendi (`MANUAL`), Kodla katıldı (`JOIN_CODE`).
+- **Kaynak:** Başvuru (`APPLICATION`), Kurum tarafından eklendi (`MANUAL`), Kodla katıldı (`JOIN_CODE`).
 - **Tab numbers (2026-12-10):** Tümü, Aktif and Pasif show their counts from one `GET /students/counts?courseId=&source=&appliedViaApp=&q=` request that follows the search, the course and the source but not the status; a failed request leaves the numbers out.
 - **Yoklamayı Excel'e aktar (2026-12-10):** a secondary button in the page header opens the export form for all courses (`GET /providers/{id}/attendance/export`), with an optional course, the date range and the KVKK tick; the same download helper and messages as the course export. Open on every plan.
 - **Columns:** name (link; a passive student also shows "Pasif"), Yaş (the API's `age`, from the birth date), Kurslar (open enrolments), Kaynak, Uygulamada (Evet / Hayır = `linkedToAccount`; the account itself is never shown).
@@ -109,3 +111,5 @@ Yoklama           Kız Voleybol Okulu   [Yoklama]   (one link per course)
 ## 7. Tests
 
 `src/panel/studentForm.test.ts` (age, the form, courses chosen, filters, personal price, join code date, accept form), `src/api/students.test.ts`, `src/views/panel/studentViews.test.ts` (list, add, student page, Üyeler tab, plan gate), `src/i18n/errorCodes.test.ts` (codes in both languages). Manual steps: [manual-tests.md](../manual-tests.md) section 7.
+
+**Review fixes (2026-12-11):** the inline **Sırala** select is gone (the list is always by name, A–Z; the API still takes `sort`, the page no longer sends anything else). **Pasif** is its own column, **Durum** (Aktif / Pasif). `MANUAL` reads "Kurum tarafından eklendi". The search row's **Ara** button lines up with the bottom of the fields. **Öğrenci ekle** is a small button with a + icon; **Yoklamayı Excel'e aktar** is a green Excel button with the download icon, under the table.

@@ -53,12 +53,16 @@ describe('membership page', () => {
     expect(heads[2]!.text()).not.toContain('Planınız')
   })
 
-  it('says all is open before launch (enforce false) and notes the free period gets everything', async () => {
+  it('shows the plan as a card with the name and the end date, and no pre-launch banner or free-period note', async () => {
     vi.mocked(providerApi.membership).mockResolvedValue(membership({ state: 'FREE_PERIOD', planCode: 'FREE_PERIOD', enforce: false, freePeriodEndsAt: '2026-12-20T09:00:00Z', expiresAt: null, source: 'FREE_PERIOD', autoRenew: null }) as never)
     const w = await mountPage()
-    expect(w.find('[data-test=pre-launch]').text()).toBe(t.membership.preLaunch)
-    expect(w.text()).toContain('Ücretsiz dönem')
-    expect(w.find('[data-test=free-note]').exists()).toBe(true)
+    expect(w.find('[data-test=pre-launch]').exists()).toBe(false)
+    expect(w.find('[data-test=free-note]').exists()).toBe(false)
+    expect(w.find('[data-test=plan-name]').text()).toBe('Ücretsiz dönem')
+    expect(w.find('[data-test=plan-end]').text()).toContain('tarihinde bitiyor')
+    expect(w.text()).not.toContain('lansmandan sonra')
+    expect(w.find('[data-test=compare]').classes()).toContain('table-lined')
+    expect(w.get('[data-test=compare] thead th.pro-col').text()).toBe(t.provider.membership.planNames.PRO)
     expect(w.find('[data-test=compare] thead .own').exists()).toBe(false)
   })
 

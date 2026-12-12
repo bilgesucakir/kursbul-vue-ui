@@ -282,3 +282,43 @@ describe('the logo and the side menu', () => {
     expect(currentProvider.state.providers[0]!.logo).toBeNull()
   })
 })
+
+describe('Kurum bilgileri: what the review took out or moved', () => {
+  it('has one Kaydet (at the bottom); the public page link is on the title row', async () => {
+    const w = await mountView(provider())
+    expect(w.findAll('button').filter((b) => b.text() === t.provider.save)).toHaveLength(1)
+    expect(w.find('header.page-head button').exists()).toBe(false)
+    const link = w.get('header.page-head [data-test="public-page"]')
+    expect(link.text()).toBe(t.provider.info.publicPage)
+    expect(link.attributes('href')).toBe('/providers/p1')
+    expect(link.attributes('target')).toBe('_blank')
+  })
+
+  it('has no Kurum sub-title, no image note, no "Diğer bağlantı" field and no camera note', async () => {
+    const w = await mountView(provider())
+    expect(w.find('#sec-basics').exists()).toBe(false)
+    expect(w.text()).not.toContain('Görseller seçer seçmez')
+    expect(w.text()).not.toContain('Diğer bağlantı')
+    expect(w.text()).not.toContain('kamera')
+    expect(w.text()).toContain(t.provider.info.contactPublic)
+    expect(t.provider.info.contactPublic).toContain('En az biri zorunludur.')
+  })
+
+  it('keeps an existing "other" social link as it was when saving', async () => {
+    const w = await mountView(provider({ socialLinks: { other: 'https://ornek.com/biz' } }))
+    await save(w)
+    expect(sent().socialLinks).toEqual({ other: 'https://ornek.com/biz' })
+  })
+
+  it('puts a dash between the two age boxes', async () => {
+    const w = await mountView(provider())
+    expect(w.get('.ages .age-dash').text()).toBe('–')
+  })
+
+  it('shows the hours preview heading outside its box', async () => {
+    const w = await mountView(provider({ workingHours: WEEKDAYS_8_17 }))
+    const label = w.get('.preview-label')
+    expect(label.text()).toBe(t.provider.hours.preview)
+    expect(label.element.closest('.preview')).toBeNull()
+  })
+})

@@ -87,11 +87,12 @@ defineExpose({
 .box-wrap { position: relative; }
 /* room on the right for the send icon */
 .composer textarea { width: 100%; min-height: calc(var(--target) + var(--s5)); max-height: 10rem; resize: none; padding-right: calc(var(--target) + var(--s2)); }
+/* Just the paper-plane icon in green, no box of its own, inside the text box on the right */
 .send {
-  position: absolute; right: var(--s2); bottom: var(--s2); width: var(--target); height: var(--target); padding: 0;
-  display: inline-grid; place-items: center; border-radius: var(--radius); background: var(--primary); color: var(--on-primary);
+  position: absolute; right: var(--s1); bottom: var(--s1); width: var(--target); height: var(--target); padding: 0;
+  display: inline-grid; place-items: center; border-radius: var(--radius); background: transparent; color: var(--success);
 }
-.send:hover:not(:disabled) { background: var(--primary-hover); }
+.send:hover:not(:disabled) { background: var(--success-soft); }
 .send:disabled { opacity: 0.55; cursor: default; }
 .note { margin: 0; font-size: var(--fs-small); }
 .note.error { color: var(--error); font-weight: var(--fw-label); }

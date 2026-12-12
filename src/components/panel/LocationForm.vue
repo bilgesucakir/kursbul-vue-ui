@@ -25,6 +25,7 @@ import {
   validateLocation,
 } from '@/panel/locationForm'
 import type { LocationErrors } from '@/panel/locationForm'
+import type { StopsAroundResult } from '@/components/map/nearbyStops'
 
 // The map code is a separate chunk, loaded only when a location form opens.
 const MapPicker = defineAsyncComponent({
@@ -45,11 +46,17 @@ const errors = ref<LocationErrors>({})
 const busy = ref(false)
 const { focusFirstError } = useNotice()
 const uid = useId()
+const formId = `${uid}-form`
 
 // The saved location (after the first save the form stays open, so stops can be suggested for the saved pin)
 const savedLocation = ref<ProviderLocation | null>(props.location)
 const district = ref<District | null>(null)
 const centre = computed(() => (district.value?.centroid ? { lat: district.value.centroid.lat, lng: district.value.centroid.lon } : null))
+
+// The map's own stopsAround (the stop suggestions read the map tiles); the map component loads lazily and may have failed.
+const mapPicker = ref<{ stopsAround: (radiusM?: number) => Promise<StopsAroundResult> } | null>(null)
+const findStops = (radiusM?: number): Promise<StopsAroundResult> =>
+  mapPicker.value?.stopsAround ? mapPicker.value.stopsAround(radiusM) : Promise.resolve({ ok: false, reason: hasPin(form) ? 'map' : 'no-pin' })
 
 const pin = computed({
   get: () => (hasPin(form) ? { lat: form.latitude as number, lng: form.longitude as number } : null),
@@ -82,7 +89,7 @@ async function findOnMap(): Promise<void> {
     const first = r.candidates[0]
     if (first) {
       pin.value = { lat: first.lat, lng: first.lng }
-      geoMessage.value = r.candidates.length > 1 ? t.provider.locations.foundMore(r.candidates.length) : t.provider.locations.found
+      geoMessage.value = r.candidates.length > 1 ? t.provider.locations.foundMore(r.candidates.length) : null
     } else {
       geoMessage.value = t.provider.locations.notFound
     }
@@ -138,7 +145,7 @@ const title = computed(() => (props.location ? t.provider.locations.editTitle : 
   <section class="location-form" aria-labelledby="loc-form-title">
     <h2 id="loc-form-title">{{ title }}</h2>
     <div class="surface">
-      <form ref="formEl" novalidate @submit.prevent="submit">
+      <form :id="formId" ref="formEl" novalidate @submit.prevent="submit">
         <FormField :label="t.provider.locations.name" :error="errors.label" optional v-slot="f">
           <input :id="f.id" v-model="form.label" type="text" :maxlength="LOCATION_LIMITS.label" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
         </FormField>
@@ -174,7 +181,7 @@ const title = computed(() => (props.location ? t.provider.locations.editTitle : 
 
         <section class="map-area" aria-labelledby="map-title">
           <h3 id="map-title">{{ t.provider.locations.mapTitle }}</h3>
-          <MapPicker v-model="pin" :center="centre" />
+          <MapPicker ref="mapPicker" v-model="pin" :center="centre" />
           <p v-if="errors.pin" class="field-error" role="alert">{{ errors.pin }}</p>
         </section>
 
@@ -222,11 +229,6 @@ const title = computed(() => (props.location ? t.provider.locations.editTitle : 
           <input v-model="form.primary" type="checkbox" />
           <span>{{ t.provider.locations.primaryLabel }}</span>
         </label>
-
-        <div class="btn-row actions">
-          <button class="btn" type="submit" :disabled="busy">{{ busy ? t.provider.saving : t.provider.save }}</button>
-          <button class="btn quiet" type="button" :disabled="busy" @click="emit('cancel')">{{ t.provider.cancel }}</button>
-        </div>
       </form>
 
       <TransitStopsEditor
@@ -234,12 +236,18 @@ const title = computed(() => (props.location ? t.provider.locations.editTitle : 
         :key="savedLocation.id + String(savedLocation.hasCoordinates)"
         :provider-id="providerId"
         :location="savedLocation"
+        :find-stops="findStops"
         @notify="(kind, text) => emit('notify', kind, text)"
       />
       <section v-else class="transit-later">
         <h3>{{ t.provider.locations.transit }}</h3>
         <p class="muted">{{ t.provider.locations.transitNeedsSave }}</p>
       </section>
+
+      <!-- Below the transit stops, the last thing on the page; it belongs to the form above through its id -->
+      <div class="btn-row actions">
+        <button class="btn" type="submit" :form="formId" :disabled="busy" data-test="save-location">{{ busy ? t.provider.saving : t.provider.save }}</button>
+      </div>
     </div>
   </section>
 </template>

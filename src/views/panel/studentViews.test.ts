@@ -134,6 +134,17 @@ describe('/panel/students (the list)', () => {
     expect(w.find('table.rows').exists()).toBe(true)
   })
 
+  it('has a Durum column: Aktif, and Pasif in its own cell instead of next to the name; no sort select', async () => {
+    vi.mocked(studentApi.list).mockResolvedValue(pageOf([row(), row({ id: 's2', firstName: 'Can', lastName: 'Demir', status: 'PASSIVE' })]) as never)
+    const { w } = await mountAt('/panel/students', '/panel/students', StudentsView)
+    expect(w.findAll('thead th').map((h) => h.text())).toContain(t.students.list.cols.status)
+    const cells = w.findAll('tbody [data-test=status]')
+    expect(cells.map((c) => c.text())).toEqual([t.status.active, t.status.passive])
+    expect(w.find('td.name').text()).toBe('Ayşe Yılmaz')
+    expect(w.find('#stu-sort').exists()).toBe(false)
+    expect(w.find('[data-test=export-toggle]').classes()).toContain('excel')
+  })
+
   it('shows the numbers of the status tabs from one counts request that follows the search but not the status', async () => {
     vi.mocked(studentApi.list).mockResolvedValue(pageOf([row()]) as never)
     const { w } = await mountAt('/panel/students?q=ay&course=c1&source=JOIN_CODE&status=PASSIVE', '/panel/students', StudentsView)
@@ -168,12 +179,12 @@ describe('/panel/students (the list)', () => {
     expect(w.text()).toContain('kursbul-yoklama.xlsx')
   })
 
-  it('sends the search, course, status, source and sort from the address to the API', async () => {
+  it('sends the search, course, status, and source from the address to the API', async () => {
     vi.mocked(studentApi.list).mockResolvedValue(pageOf([row()]) as never)
-    await mountAt('/panel/students?q=ay&course=c1&status=PASSIVE&source=JOIN_CODE&sort=NEWEST&page=2', '/panel/students', StudentsView)
+    await mountAt('/panel/students?q=ay&course=c1&status=PASSIVE&source=JOIN_CODE&page=2', '/panel/students', StudentsView)
     expect(studentApi.list).toHaveBeenCalledWith(
       'p1',
-      expect.objectContaining({ q: 'ay', courseId: 'c1', status: 'PASSIVE', source: 'JOIN_CODE', sort: 'NEWEST', page: 1 }),
+      expect.objectContaining({ q: 'ay', courseId: 'c1', status: 'PASSIVE', source: 'JOIN_CODE', sort: 'NAME_ASC', page: 1 }),
     )
   })
 

@@ -1,45 +1,65 @@
 <script setup lang="ts">
 /**
- * "Yakındaki toplu taşıma": the saved stops of a SAVED location, and stop suggestions around its saved pin (doc 15).
+ * "Yakındaki toplu taşıma": the saved stops of a SAVED location, and stop suggestions around the pin on the map.
+ * The suggestions come from the map tiles the location map already loaded (findStops = MapPicker's stopsAround; no request, no line numbers).
  * Nothing is saved automatically: only the stops the person ticks are sent, one by one, with source OSM.
  * These calls are separate from the location form's "Kaydet".
  */
 import { computed, ref } from 'vue'
 import { providerApi } from '@/api/providers'
-import type { ProviderLocation, TransitStop, TransitSuggestion } from '@/api/types'
+import type { ProviderLocation, TransitStop } from '@/api/types'
+import { stopKey } from '@/components/map/nearbyStops'
+import type { NearbyStop, StopsAroundResult } from '@/components/map/nearbyStops'
 import { errorMessage, t } from '@/i18n'
 
-const props = defineProps<{ providerId: string; location: ProviderLocation }>()
+const RADIUS_M = 800
+
+const props = defineProps<{
+  providerId: string
+  location: ProviderLocation
+  /** The map's stopsAround; null when there is no map component to ask. */
+  findStops?: ((radiusM?: number) => Promise<StopsAroundResult>) | null
+}>()
 const emit = defineEmits<{ notify: [kind: 'success' | 'error', text: string]; changed: [stops: TransitStop[]] }>()
 
 const stops = ref<TransitStop[]>([...props.location.transitStops])
-const suggestions = ref<TransitSuggestion[] | null>(null)
-const radius = ref(0)
+const suggestions = ref<NearbyStop[] | null>(null)
+const suggestNote = ref('')
 const ticked = ref<Set<string>>(new Set())
 const busy = ref<'suggest' | 'keep' | 'remove' | null>(null)
-const canSuggest = computed(() => props.location.hasCoordinates)
+const refOf = (s: NearbyStop): string => stopKey(s.name, s.mode)
+const isSaved = (s: NearbyStop): boolean => stops.value.some((x) => stopKey(x.stopName, x.mode) === refOf(s))
 
 // A computed, so the texts follow a language switch (the template unwraps it).
 const L = computed(() => t.provider.locations)
 const modeName = (m: string): string => t.provider.locations.modes[m] ?? m
 
-function describe(s: { mode: string; distanceM: number | null; lineRefs: string[]; wheelchair: string }): string {
+function describe(s: { mode: string; distanceM: number | null; lineRefs?: string[]; wheelchair?: string }): string {
   const parts = [modeName(s.mode)]
   if (s.distanceM !== null) parts.push(t.provider.locations.transitMeters(s.distanceM))
-  if (s.lineRefs.length) parts.push(t.provider.locations.transitLines(s.lineRefs.join(', ')))
-  parts.push(t.provider.locations.transitWheelchair[s.wheelchair] ?? '')
+  if (s.lineRefs?.length) parts.push(t.provider.locations.transitLines(s.lineRefs.join(', ')))
+  parts.push(t.provider.locations.transitWheelchair[s.wheelchair ?? 'UNKNOWN'] ?? '')
   return parts.filter(Boolean).join(', ')
 }
 
 async function suggest(): Promise<void> {
+  suggestNote.value = ''
+  suggestions.value = null
+  if (!props.findStops) {
+    suggestNote.value = L.value.transitMapFailed
+    return
+  }
   busy.value = 'suggest'
   try {
-    const r = await providerApi.transitSuggestions(props.providerId, props.location.id)
-    suggestions.value = r.suggestions
-    radius.value = r.radiusM
-    ticked.value = new Set()
-  } catch (e) {
-    emit('notify', 'error', errorMessage(e))
+    const r = await props.findStops(RADIUS_M)
+    if (r.ok) {
+      suggestions.value = r.stops
+      ticked.value = new Set()
+    } else {
+      suggestNote.value = r.reason === 'no-pin' ? L.value.transitNeedsPin : L.value.transitMapFailed
+    }
+  } catch {
+    suggestNote.value = L.value.transitMapFailed
   } finally {
     busy.value = null
   }
@@ -53,7 +73,7 @@ function toggle(ref_: string, on: boolean): void {
 }
 
 async function keep(): Promise<void> {
-  const chosen = (suggestions.value ?? []).filter((s) => ticked.value.has(s.osmRef) && !s.alreadyAdded)
+  const chosen = (suggestions.value ?? []).filter((s) => ticked.value.has(refOf(s)) && !isSaved(s))
   if (!chosen.length) return
   busy.value = 'keep'
   try {
@@ -61,13 +81,12 @@ async function keep(): Promise<void> {
       const saved = await providerApi.addTransitStop(props.providerId, props.location.id, {
         stopName: s.name,
         mode: s.mode,
-        lineRefs: s.lineRefs,
+        lineRefs: [],
         distanceM: s.distanceM,
-        wheelchair: s.wheelchair,
+        wheelchair: 'UNKNOWN',
         source: 'OSM',
       })
       stops.value = [...stops.value, saved]
-      s.alreadyAdded = true
     }
     ticked.value = new Set()
     emit('changed', stops.value)
@@ -115,27 +134,27 @@ async function removeStop(stop: TransitStop): Promise<void> {
         </li>
       </ul>
 
-      <p v-if="!canSuggest" class="muted">{{ L.transitNeedsSave }}</p>
-      <template v-else>
+      <div class="suggest">
         <button type="button" class="btn secondary small" :disabled="busy !== null" @click="suggest">
           {{ busy === 'suggest' ? L.transitSuggesting : L.transitSuggest }}
         </button>
+        <p v-if="suggestNote" class="muted note" role="status" data-test="suggest-note">{{ suggestNote }}</p>
         <div v-if="suggestions" class="suggestions">
           <template v-if="suggestions.length">
-            <h4 class="sub">{{ L.transitSuggestions(radius) }}</h4>
+            <h4 class="sub">{{ L.transitSuggestions(RADIUS_M) }}</h4>
             <ul class="rows">
-              <li v-for="s in suggestions" :key="s.osmRef" class="row">
+              <li v-for="s in suggestions" :key="refOf(s)" class="row">
                 <label class="check grow">
                   <input
                     type="checkbox"
-                    :checked="s.alreadyAdded || ticked.has(s.osmRef)"
-                    :disabled="s.alreadyAdded || busy !== null"
+                    :checked="isSaved(s) || ticked.has(refOf(s))"
+                    :disabled="isSaved(s) || busy !== null"
                     :aria-label="L.transitPick(s.name)"
-                    @change="toggle(s.osmRef, ($event.target as HTMLInputElement).checked)"
+                    @change="toggle(refOf(s), ($event.target as HTMLInputElement).checked)"
                   />
                   <span>
                     <strong>{{ s.name }}</strong>
-                    <span class="muted line">{{ describe(s) }}<template v-if="s.alreadyAdded">, {{ L.transitAlready }}</template></span>
+                    <span class="muted line">{{ describe(s) }}<template v-if="isSaved(s)">, {{ L.transitAlready }}</template></span>
                   </span>
                 </label>
               </li>
@@ -143,11 +162,11 @@ async function removeStop(stop: TransitStop): Promise<void> {
             <button type="button" class="btn small" :disabled="busy !== null || ticked.size === 0" @click="keep">
               {{ busy === 'keep' ? L.transitKeeping : L.transitKeep }}
             </button>
-            <p class="muted">{{ t.provider.attribution }}</p>
           </template>
           <p v-else class="muted">{{ L.transitNoSuggestions }}</p>
+          <p class="muted credit" data-test="osm-credit">{{ L.transitCredit }}</p>
         </div>
-      </template>
+      </div>
     </div>
   </section>
 </template>
@@ -162,4 +181,6 @@ async function removeStop(stop: TransitStop): Promise<void> {
 .row .check { margin-bottom: 0; }
 .grow { flex: 1; min-width: 0; }
 .line { display: block; font-size: var(--fs-small); }
+.note { margin: var(--s2) 0 0; }
+.credit { margin: 0; font-size: var(--fs-small); }
 </style>

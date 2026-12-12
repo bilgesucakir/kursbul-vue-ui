@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** The weekly schedule: one row per lesson (day, start, end), 1 to 21 rows (API doc 16). */
+import AppIcon from '@/components/ui/AppIcon.vue'
 import FormField from '@/components/ui/FormField.vue'
 import TimeField from '@/components/ui/TimeField.vue'
 import { t } from '@/i18n'
@@ -41,7 +42,7 @@ function remove(i: number): void {
       {{ t.courses.removeSlot(i + 1) }}
     </button>
   </fieldset>
-  <button type="button" class="btn secondary" :disabled="form.slots.length >= LIMITS.slots" @click="add">{{ t.courses.addSlot }}</button>
+  <button type="button" class="btn secondary" :disabled="form.slots.length >= LIMITS.slots" @click="add"><AppIcon name="plus" />{{ t.courses.addSlot }}</button>
 </template>
 
 <style scoped>

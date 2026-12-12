@@ -33,6 +33,10 @@
   --warning: #8a5a00;       /* warning text */
   --warning-soft: rgb(214 150 20 / 0.14);
   --neutral-soft: rgb(75 82 96 / 0.10); /* grey status pill (sent, waiting, in review) */
+  --excel: #1d6f42;         /* Excel buttons: a calm green, not the success green */
+  --excel-text: #175c36;    /* text on the tinted Excel button */
+  --excel-soft: rgb(29 111 66 / 0.12);
+  --excel-soft-hover: rgb(29 111 66 / 0.2);
   --focus: var(--primary);
 
   /* Type: Figtree, 15px base (the owner's review of 2026-12-10: everything was too big at 16px) */
@@ -123,6 +127,10 @@
     --warning: #f5b84a;
     --warning-soft: rgb(245 184 74 / 0.12);
     --neutral-soft: rgb(173 178 188 / 0.12);
+    --excel: #4fbf86;
+    --excel-text: #6fd6a0;
+    --excel-soft: rgb(79 191 134 / 0.14);
+    --excel-soft-hover: rgb(79 191 134 / 0.23);
     --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.45);
   }
 }

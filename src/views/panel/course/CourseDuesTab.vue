@@ -16,6 +16,7 @@ import DuesPlanNotice from '@/components/panel/dues/DuesPlanNotice.vue'
 import DuesQuickForm from '@/components/panel/dues/DuesQuickForm.vue'
 import ExportForm from '@/components/panel/ExportForm.vue'
 import NoticeBar from '@/components/panel/NoticeBar.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import DateField from '@/components/ui/DateField.vue'
@@ -273,17 +274,10 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
   <div v-if="course && pid" class="dues">
     <div class="head">
       <h2>{{ t.dues.title }}</h2>
-      <button type="button" class="btn secondary" :aria-expanded="exportOpen" aria-controls="dues-export-box" data-test="export-toggle" @click="exportOpen = !exportOpen">
-        {{ t.dues.export.open }}
-      </button>
     </div>
 
     <NoticeBar :notice="notice" />
     <DuesPlanNotice v-if="showPlanNotice" />
-
-    <div id="dues-export-box">
-      <ExportForm v-if="exportOpen" :texts="t.dues.export" :run="runExport" @notice="onExportNotice" />
-    </div>
 
     <section v-if="readOnlyFree" class="alert info free" aria-labelledby="dues-free" data-test="free">
       <h3 id="dues-free">{{ t.dues.free.title }}</h3>
@@ -405,6 +399,15 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
         </div>
       </template>
     </template>
+
+    <div class="excel-row">
+      <button type="button" class="btn excel" :aria-expanded="exportOpen" aria-controls="dues-export-box" data-test="export-toggle" @click="exportOpen = !exportOpen">
+        <AppIcon name="download" />{{ t.dues.export.open }}
+      </button>
+    </div>
+    <div id="dues-export-box">
+      <ExportForm v-if="exportOpen" :texts="t.dues.export" :run="runExport" @notice="onExportNotice" />
+    </div>
   </div>
 </template>
 
@@ -423,7 +426,9 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 .subhead h3 { margin: 0; }
 .rows { list-style: none; margin: var(--s2) 0 0; padding: 0; display: grid; gap: var(--s1); }
 .rows li { padding: var(--s3) var(--s4); border-radius: var(--radius); }
+.rows li + li { border-top: 1px solid var(--line); }
 .rows li:hover { background: var(--sunk); }
+.excel-row { margin: var(--s4) 0; }
 .rows li.cancelled .name, .rows li.cancelled .amount { color: var(--muted); }
 .line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s4); }
 .name { font-size: var(--fs-item); font-weight: var(--fw-label); overflow-wrap: anywhere; min-width: 0; }

@@ -182,7 +182,7 @@ const cell = (c: { count: number | null; suppressed: boolean }): string => (isHi
         <div v-else-if="applications.data.value" class="surface panel">
           <p class="total" data-test="apps-total">{{ t.stats.applications.total(applications.data.value.total.applications) }}</p>
           <template v-if="funnel.state.value === 'ready' && points.length">
-            <BarChart :points="points" :label="chartLabel" :first-label="formatDay(points[0]!.start)" :last-label="formatDay(points[points.length - 1]!.start)" />
+            <BarChart :points="points" :label="chartLabel" :monthly="granularityFor(period) === 'MONTH'" />
             <div class="table-frame">
               <table class="rows" data-test="weeks">
                 <caption class="visually-hidden">{{ t.stats.applications.weekCaption }}</caption>

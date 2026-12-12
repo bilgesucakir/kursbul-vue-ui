@@ -98,11 +98,10 @@ const providerName = computed(() => currentProvider.current.value?.name ?? '')
 <template>
   <div class="home">
     <PageHeader :title="t.panelHome.title" :lead="providerName" />
-    <p v-if="pid" class="page-link">
-      <RouterLink :to="{ name: 'provider', params: { id: pid } }" target="_blank" rel="noopener" data-test="public-page">{{ t.panelHome.viewPage }}</RouterLink>
-    </p>
-
-    <p v-if="nothing" class="nothing" role="status" data-test="nothing">{{ t.panelHome.nothing }}</p>
+    <div v-if="nothing" class="nothing" role="status" data-test="nothing">
+      <p class="nothing-title">{{ t.panelHome.nothing }}</p>
+      <p class="muted" data-test="nothing-hint">{{ t.panelHome.nothingHint }}</p>
+    </div>
 
     <section v-for="g in visible" :key="g.key" class="group" :aria-labelledby="`home-${g.key}`" :data-test="`group-${g.key}`">
       <h2 :id="`home-${g.key}`">{{ t.panelHome.groups[g.key] }}</h2>
@@ -126,6 +125,6 @@ const providerName = computed(() => currentProvider.current.value?.name ?? '')
 .lines li:hover { background: var(--sunk); }
 .fact { min-width: 0; overflow-wrap: anywhere; }
 .action { font-weight: var(--fw-label); white-space: nowrap; }
-.nothing { color: var(--muted); }
-.page-link { margin: calc(-1 * var(--s3)) 0 var(--s5); }
+.nothing-title { margin: 0 0 var(--s1); font-weight: var(--fw-label); }
+.nothing p { margin-top: 0; }
 </style>

@@ -135,16 +135,16 @@ describe('the courses chosen with a new student', () => {
 
 describe('the list in the address', () => {
   it('reads filters and falls back to defaults for anything unknown', () => {
-    const f = parseStudentFilters({ q: ' Ayşe ', course: 'c1', status: 'PASSIVE', source: 'JOIN_CODE', sort: 'NEWEST', page: '3' })
-    expect(f).toEqual({ q: 'Ayşe', course: 'c1', status: 'PASSIVE', source: 'JOIN_CODE', sort: 'NEWEST', page: 3 })
-    const d = parseStudentFilters({ status: 'x', source: ['y'], sort: 'z', page: '-2' })
-    expect(d).toEqual({ q: '', course: '', status: null, source: null, sort: 'NAME_ASC', page: 1 })
+    const f = parseStudentFilters({ q: ' Ayşe ', course: 'c1', status: 'PASSIVE', source: 'JOIN_CODE', page: '3' })
+    expect(f).toEqual({ q: 'Ayşe', course: 'c1', status: 'PASSIVE', source: 'JOIN_CODE', page: 3 })
+    const d = parseStudentFilters({ status: 'x', source: ['y'], page: '-2' })
+    expect(d).toEqual({ q: '', course: '', status: null, source: null, page: 1 })
     expect(hasStudentFilters(d)).toBe(false)
     expect(hasStudentFilters(f)).toBe(true)
   })
   it('keeps the address short: defaults and empty values are left out', () => {
     expect(studentFilterQuery(parseStudentFilters({}))).toEqual({})
-    expect(studentFilterQuery(parseStudentFilters({ q: 'a', sort: 'NAME_DESC', page: '2' }))).toEqual({ q: 'a', sort: 'NAME_DESC', page: '2' })
+    expect(studentFilterQuery(parseStudentFilters({ q: 'a', page: '2' }))).toEqual({ q: 'a', page: '2' })
   })
   it('turns the filters into API parameters (page is 0-based)', () => {
     const p = toListParams(parseStudentFilters({ course: 'c1', status: 'ACTIVE', page: '2' }))

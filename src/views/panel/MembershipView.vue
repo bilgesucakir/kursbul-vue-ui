@@ -84,7 +84,6 @@ const ownCode = computed(() => {
   const m = membership.value
   return m && (m.state === 'ACTIVE' || m.state === 'GRACE') ? m.planCode : ''
 })
-const isFree = computed(() => membership.value?.state === 'FREE_PERIOD')
 function valueText(v: PlanValue): string {
   const w = t.membership.values
   if (v === true) return t.membership.yes
@@ -102,28 +101,19 @@ const isOwner = computed(() => canManageTeam(currentProvider.role.value))
   <SkeletonRows v-if="status === 'loading'" :rows="3" />
   <ErrorState v-else-if="status === 'error'" :message="loadError" @retry="load" />
   <template v-else-if="membership">
-    <p v-if="!membership.enforce" class="alert info" data-test="pre-launch">{{ t.membership.preLaunch }}</p>
-
-    <div class="surface plan">
-    <dl class="facts">
-      <div>
-        <dt>{{ t.provider.membership.plan }}</dt>
-        <dd>{{ planName }}</dd>
-      </div>
-      <div v-if="showState">
-        <dt>{{ t.provider.membership.state }}</dt>
-        <dd>{{ stateName }}</dd>
-      </div>
-    </dl>
-    <p v-if="endLine">{{ endLine }}</p>
-    <p v-if="renewLine">{{ renewLine }}</p>
-    <p v-if="sourceLine">{{ sourceLine }}</p>
-    <p v-if="membership.purchasedByYou">{{ t.provider.membership.purchasedByYou }}</p>
-    </div>
+    <section class="plan-card" :aria-label="t.provider.membership.plan" data-test="plan-card">
+      <p class="plan-label">{{ t.provider.membership.plan }}</p>
+      <p class="plan-name" data-test="plan-name">{{ planName }}</p>
+      <p v-if="showState" class="plan-state"><span class="pill info">{{ stateName }}</span></p>
+      <p v-if="endLine" class="plan-end" data-test="plan-end">{{ endLine }}</p>
+      <p v-if="renewLine" class="plan-more">{{ renewLine }}</p>
+      <p v-if="sourceLine" class="plan-more">{{ sourceLine }}</p>
+      <p v-if="membership.purchasedByYou" class="plan-more">{{ t.provider.membership.purchasedByYou }}</p>
+    </section>
 
     <section v-if="limits.length" class="sec" aria-labelledby="allows-title">
       <h2 id="allows-title">{{ t.provider.membership.allows }}</h2>
-      <ul class="rows surface">
+      <ul class="limit-rows surface">
         <li v-for="l in limits" :key="l.e.key" class="row">
           <span>{{ l.label }}</span>
           <span class="muted">{{ usageText(l.e) }}</span>
@@ -133,22 +123,21 @@ const isOwner = computed(() => canManageTeam(currentProvider.role.value))
 
     <section class="sec" aria-labelledby="compare-title">
       <h2 id="compare-title">{{ t.membership.compareTitle }}</h2>
-      <p v-if="isFree" class="muted" data-test="free-note">{{ t.membership.freeNote }}</p>
       <div class="table-frame compare">
-        <table class="rows" data-test="compare">
+        <table class="rows table-lined" data-test="compare">
           <caption class="visually-hidden">{{ t.membership.compareLabel }}</caption>
           <thead>
             <tr>
               <th scope="col">{{ t.membership.feature }}</th>
-              <th scope="col" :class="{ own: ownCode === 'STARTER' }">{{ t.provider.membership.planNames.STARTER }}<span v-if="ownCode === 'STARTER'" class="mine"> · {{ t.membership.yourPlan }}</span></th>
-              <th scope="col" :class="{ own: ownCode === 'PRO' }">{{ t.provider.membership.planNames.PRO }}<span v-if="ownCode === 'PRO'" class="mine"> · {{ t.membership.yourPlan }}</span></th>
+              <th scope="col" :class="['starter-col', { own: ownCode === 'STARTER' }]">{{ t.provider.membership.planNames.STARTER }}<span v-if="ownCode === 'STARTER'" class="mine"> · {{ t.membership.yourPlan }}</span></th>
+              <th scope="col" :class="['pro-col', { own: ownCode === 'PRO' }]">{{ t.provider.membership.planNames.PRO }}<span v-if="ownCode === 'PRO'" class="mine"> · {{ t.membership.yourPlan }}</span></th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="f in PLAN_FEATURES" :key="f.key" data-test="compare-row">
               <th scope="row" class="feat">{{ t.membership.features[f.key] }}</th>
-              <td :class="{ off: f.starter === false }">{{ valueText(f.starter) }}</td>
-              <td :class="{ off: f.pro === false }">{{ valueText(f.pro) }}</td>
+              <td :class="['starter-col', { off: f.starter === false }]">{{ valueText(f.starter) }}</td>
+              <td :class="['pro-col', { off: f.pro === false }]">{{ valueText(f.pro) }}</td>
             </tr>
           </tbody>
         </table>
@@ -164,17 +153,25 @@ const isOwner = computed(() => canManageTeam(currentProvider.role.value))
 </template>
 
 <style scoped>
-.plan { max-width: var(--w-form); }
-.plan p { margin: var(--s2) 0 0; }
-.facts { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s7); margin: 0; }
-.facts dt { color: var(--muted); font-size: var(--fs-small); }
-.facts dd { margin: 0; font-size: 1.5rem; font-weight: var(--fw-strong); }
+/* The plan: a tinted card, the name large, the end date as its own clear line (no gradient, no shadow) */
+.plan-card { max-width: var(--w-form); background: var(--primary-soft); border-radius: var(--radius-card); padding: var(--s5) var(--s5) var(--s4); }
+.plan-card p { margin: 0; }
+.plan-label { color: var(--primary-text); font-size: var(--fs-small); font-weight: var(--fw-label); }
+.plan-name { margin-top: var(--s1); font-size: var(--fs-display); font-weight: var(--fw-title); line-height: 1.2; }
+.plan-state { margin-top: var(--s2); }
+.plan-end { margin-top: var(--s3); font-size: var(--fs-section); font-weight: var(--fw-label); }
+.plan-more { margin-top: var(--s2); color: var(--muted); }
 .sec { margin-top: var(--s5); }
 .compare { max-width: var(--w-text); }
-.feat { font-weight: normal; text-align: left; }
+.compare th.feat { font-weight: normal; font-size: inherit; color: var(--ink); white-space: normal; }
 .off { color: var(--muted); }
+/* Profesyonel is the plan to look at: tinted, the name bold; Başlangıç stays plain and quiet */
+.starter-col { color: var(--muted); }
+.compare th.pro-col { color: var(--primary-text); font-weight: var(--fw-strong); }
+.compare .pro-col { background: var(--primary-soft); }
+.compare td.pro-col.off { color: var(--muted); }
 .own, .mine { color: var(--primary-text); }
-.rows { list-style: none; margin: 0 0 var(--s4); padding: var(--s2); max-width: var(--w-form); }
+.limit-rows { list-style: none; margin: 0 0 var(--s4); padding: var(--s2); max-width: var(--w-form); }
 .row { display: flex; justify-content: space-between; gap: var(--s4); padding: var(--s3); border-radius: var(--radius); }
 .row:hover { background: var(--sunk); }
 </style>

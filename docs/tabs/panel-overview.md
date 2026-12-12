@@ -24,10 +24,10 @@ Moda havuzu için tam adres yok, haritada görünmüyor   Düzelt
 Üyelik: Ücretsiz dönem, 31 Ocak'ta bitiyor             Üyeliğe git
 ```
 
-- Three groups, each shown only when it has a line. When nothing waits: "Bekleyen bir şey yok."
+- Three groups, each shown only when it has a line. When nothing waits: "Bekleyen bir şey yok." and a line saying what would show here (new application, unread message, draft course, location without a pin, ending membership).
 - Each line: the fact in words on the left, one link on the right. No big numbers, no cards, no charts.
 - "5 yeni başvuru" = applications **no one in the kurum has opened yet**; "3 okunmamış mesaj" = threads with unread messages. Opening one clears it for the whole kurum (provider.md section 2).
-- The kurum's own page link sits under the title: "Kurum sayfanızı görün" (the public provider page, new tab).
+- The link to the kurum's public page is not here; it is on the title row of Kurum bilgileri.
 
 ## 2. Sources (API) and what is built
 
@@ -39,7 +39,7 @@ Built in UI step 10 (`src/views/panel/OverviewView.vue`, lines in `src/panel/ove
 - **Kurslar:** `GET /providers/{id}/courses?size=100`. Drafts, then published courses with `acceptingApplications=false`. Up to three of each get a line with the course name (links to the course); more are counted in one line linking to Kurslar. Archived courses are left out.
 - **Konumlar:** `GET /providers/{id}/locations`, those with `hasCoordinates=false` ("haritada görünmüyor, konum işaretlenmemiş"), same three-line rule, link to Konumlar.
 - **Üyelik:** `GET /providers/{id}/membership` (doc 27). **Nothing is said while `enforce` is false.** When it is true: the free period or a plan without auto-renew that ends within 30 days, a grace period, or no membership.
-- **Public page link:** "Kurum sayfanızı görün" under the title, opens `/providers/{id}` in a new tab. The kurum's name is the line under the title.
+- The kurum's name is the line under the title.
 
 Empty: "Bekleyen bir şey yok." (all sources answered, no line, no failure).
 

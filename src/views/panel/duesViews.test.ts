@@ -730,12 +730,14 @@ describe('the Aidat page', () => {
       ['Eda Çelik', 'Satranç', t.dues.page.status.none, '–'],
     ])
     expect(rows[0]!.find('a').attributes('href')).toBe('/panel/students/s1')
-    expect(w.find('[data-test=status-norule]').text()).toBe(t.dues.page.status.noRule)
+    expect(w.find('[data-test=status-norule]').exists()).toBe(false)
   })
 
   it('filters the paid-until view to the overdue ones and to one course, kept in the address', async () => {
     const { w, router } = await openPage('/panel/dues?from=2026-11-01&to=2026-11-30')
-    await w.find('[data-test=only-overdue]').setValue(true)
+    const chips = w.findAll('.filters a').map((a) => a.text())
+    expect(chips).toEqual([t.dues.page.status.filterAll, t.dues.page.status.filterPaid, t.dues.page.status.filterOverdue])
+    await w.findAll('.filters a')[2]!.trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ from: '2026-11-01', to: '2026-11-30', overdue: '1' })
     expect(duesApi.status).toHaveBeenLastCalledWith('p1', { courseId: undefined, overdueOnly: true, page: 0, size: 20 })
@@ -745,6 +747,21 @@ describe('the Aidat page', () => {
     expect(duesApi.status).toHaveBeenLastCalledWith('p1', { courseId: 'c1', overdueOnly: true, page: 0, size: 20 })
     // the totals were not asked again for a status filter
     expect(vi.mocked(duesApi.totals).mock.calls).toHaveLength(1)
+  })
+
+  it('"Zamanında ödenenler" shows the rows that are not overdue, kept in the address', async () => {
+    const { w, router } = await openPage()
+    await w.findAll('.filters a')[1]!.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ paid: '1' })
+    expect(duesApi.status).toHaveBeenLastCalledWith('p1', { courseId: undefined, overdueOnly: false, page: 0, size: 20 })
+    const names = w.findAll('[data-test=status-row]').map((r) => r.find('th').text())
+    expect(names).toEqual(['Can Kaya', 'Eda Çelik'])
+    expect(w.findAll('.filters a')[1]!.attributes('aria-current')).toBe('page')
+    await w.findAll('.filters a')[0]!.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({})
+    expect(w.findAll('[data-test=status-row]')).toHaveLength(3)
   })
 
   it('says in words when nobody is overdue', async () => {

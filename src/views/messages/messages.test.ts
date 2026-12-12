@@ -143,7 +143,7 @@ describe('the list', () => {
     expect(w.find('[data-test=name]').text()).toBe('Elif Kaya')
     expect(w.find('[data-test=preview]').text()).toBe('Siz: Tamam')
     expect((w.find('[data-test=sort]').element as HTMLSelectElement).value).toBe('NAME_ASC')
-    expect(w.findAll('[data-test=sort] option').map((o) => o.text())).toEqual(['En yeni', 'En eski', 'Ada göre (A–Z)', 'Ada göre (Z–A)'])
+    expect(w.findAll('[data-test=sort] option').map((o) => o.text())).toEqual(['En yeni', 'En eski', 'İsme göre (A–Z)', 'İsme göre (Z–A)'])
     expect(w.find('[data-test=conversation] a').attributes('href')).toBe('/panel/messages/cv1?sort=NAME_ASC')
 
     await w.find('[data-test=sort]').setValue('OLDEST')

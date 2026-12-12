@@ -29,8 +29,9 @@ interface MenuItem {
   count?: number
 }
 
-const items = computed<MenuItem[]>(() => [
-  { to: '/panel', label: t.panel.overview, exact: true },
+/** Genel bakış, then the Kurum section (its own item in the template), then the rest. */
+const firstItems = computed<MenuItem[]>(() => [{ to: '/panel', label: t.panel.overview, exact: true }])
+const restItems = computed<MenuItem[]>(() => [
   { to: '/panel/courses', label: t.panel.courses },
   { to: '/panel/students', label: t.panel.students },
   { to: '/panel/dues', label: t.panel.dues },
@@ -38,6 +39,7 @@ const items = computed<MenuItem[]>(() => [
   { to: '/panel/applications', label: t.panel.applications, count: applicationCount.state.unseen || undefined },
   { to: '/panel/messages', label: t.panel.messages },
   { to: '/panel/stats', label: t.panel.stats },
+  { to: '/panel/notifications', label: t.notifications.title },
 ])
 
 /** The Kurum section: the provider itself. Its pages show under it while one of them is open. */
@@ -122,7 +124,7 @@ function onSelect(e: Event): void {
 
         <nav ref="menuEl" :aria-label="t.panel.menuLabel" class="menu">
           <ul>
-            <li v-for="item in items" :key="item.to">
+            <li v-for="item in firstItems" :key="item.to">
               <NavLink :to="item.to" :exact="item.exact">
                 <span>{{ item.label }}</span>
                 <span class="count">{{ item.count ?? '' }}</span>
@@ -133,12 +135,18 @@ function onSelect(e: Event): void {
               <NavLink to="/panel/provider" :current="false">
                 <span>{{ t.panel.providerSection }}</span>
               </NavLink>
+              <!-- The Kurum pages: under the Kurum link (on a narrow screen right after it in the same row) -->
+              <ul v-if="inProviderSection" class="sub" :aria-label="t.panel.providerSection">
+                <li v-for="item in providerItems" :key="item.to">
+                  <NavLink :to="item.to" :exact="item.exact">{{ item.label }}</NavLink>
+                </li>
+              </ul>
             </li>
-          </ul>
-          <!-- The Kurum pages: under the Kurum link on a wide screen, a row of their own on a narrow one -->
-          <ul v-if="inProviderSection" class="sub" :aria-label="t.panel.providerSection">
-            <li v-for="item in providerItems" :key="item.to">
-              <NavLink :to="item.to" :exact="item.exact">{{ item.label }}</NavLink>
+            <li v-for="item in restItems" :key="item.to">
+              <NavLink :to="item.to" :exact="item.exact">
+                <span>{{ item.label }}</span>
+                <span class="count">{{ item.count ?? '' }}</span>
+              </NavLink>
             </li>
           </ul>
         </nav>
@@ -207,7 +215,9 @@ function onSelect(e: Event): void {
   .menu :deep(a) { white-space: nowrap; }
   /* The ring sits inside the tab: the scrolling row would clip one outside it */
   .menu :deep(a:focus-visible) { outline-offset: -3px; }
-  .sub { margin-top: var(--s1); padding-inline-start: 0; }
+  /* The Kurum item gives way, so its link and its pages are items of the one scrolling row */
+  .section-open { display: contents; }
+  .menu .sub { overflow: visible; margin-top: 0; padding-inline-start: 0; }
   .sub :deep(a) { min-height: var(--target); }
   .content { padding-inline: var(--s4); }
 }

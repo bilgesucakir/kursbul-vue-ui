@@ -19,7 +19,6 @@ import type {
   ServiceArea,
   TransitStop,
   TransitStopRequest,
-  TransitSuggestions,
 } from './types'
 
 const enc = encodeURIComponent
@@ -89,8 +88,6 @@ export const providerApi = {
   geocode: (providerId: string, addressLine: string, neighborhoodId: number) =>
     api<GeocodeResult>(`${base(providerId)}/locations/geocode`, { method: 'POST', body: { addressLine, neighborhoodId } }),
   /** 409 COORDINATES_REQUIRED for a venue without a pin. Nothing is saved. */
-  transitSuggestions: (providerId: string, locationId: string) =>
-    api<TransitSuggestions>(`${base(providerId)}/locations/${enc(locationId)}/transit-stops/suggestions`),
   addTransitStop: (providerId: string, locationId: string, body: TransitStopRequest) =>
     api<TransitStop>(`${base(providerId)}/locations/${enc(locationId)}/transit-stops`, { method: 'POST', body }),
   deleteTransitStop: (providerId: string, locationId: string, stopId: string) =>

@@ -308,22 +308,6 @@ export interface TransitStopRequest {
   source: 'MANUAL' | 'OSM'
 }
 
-export interface TransitSuggestion {
-  name: string
-  mode: TransitMode
-  distanceM: number
-  lineRefs: string[]
-  wheelchair: Wheelchair
-  osmRef: string
-  alreadyAdded: boolean
-}
-
-export interface TransitSuggestions {
-  radiusM: number
-  suggestions: TransitSuggestion[]
-  attribution: string
-}
-
 /** Doc 15 `LocationResponse`. */
 export interface ProviderLocation {
   id: string

@@ -11,6 +11,7 @@ import type { Announcement, CourseEvent } from '@/api/courseSpace'
 import AnnouncementForm from '@/components/panel/space/AnnouncementForm.vue'
 import EventForm from '@/components/panel/space/EventForm.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import PageMessage from '@/components/ui/PageMessage.vue'
@@ -325,7 +326,7 @@ const readText = (r: number | undefined, a: number | undefined): string => {
         <EventForm :initial="eInitial" :editing="false" :busy="formBusy" :error="formError" @save="saveEvent" @cancel="closeForm" />
       </div>
       <p v-else-if="canWriteEvents" class="actions">
-        <button type="button" class="btn" data-test="new-event" @click="newEvent">{{ t.panelSpace.event.add }}</button>
+        <button type="button" class="btn small" data-test="new-event" @click="newEvent"><AppIcon name="plus" />{{ t.panelSpace.event.add }}</button>
       </p>
 
       <SkeletonRows v-if="state === 'loading'" :rows="3" />

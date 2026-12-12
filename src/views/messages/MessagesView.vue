@@ -141,7 +141,7 @@ function reported(): void {
       <div class="pane-thread">
         <div v-if="activeId !== null" class="back">
           <BackLink v-if="cameFrom" :to="cameFrom" :label="t.chat.backTo" />
-          <BackLink v-else :to="listLink" :label="t.chat.backToList" />
+          <BackLink v-else class="to-list" :to="listLink" :label="t.chat.backToList" />
         </div>
         <p v-if="activeId === null" class="muted pick" data-test="pick">{{ t.chat.pickOne }}</p>
         <SkeletonRows v-else-if="status === 'loading' || status === 'idle'" :rows="4" />
@@ -208,6 +208,9 @@ function reported(): void {
 .panes:not(.has-thread) .pane-thread { display: none; }
 
 @media (min-width: 900px) {
+  /* the list is beside the thread, so a link back to it is not needed */
+  .back :deep(.to-list) { display: none; }
+  .back:not(:has(> :not(.to-list))) { display: none; }
   .panes { grid-template-columns: var(--w-filters) minmax(0, 1fr); align-items: stretch; height: calc(100dvh - 14rem); min-height: 24rem; }
   .panes .pane-list { display: block; }
   .pane-list { height: 100%; overflow-y: auto; }

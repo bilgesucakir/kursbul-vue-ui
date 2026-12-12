@@ -16,6 +16,8 @@ import type { EquipmentImportCheck, EquipmentImportResult } from '@/api/types'
 import EquipmentPlanNotice from '@/components/panel/equipment/EquipmentPlanNotice.vue'
 import ImportPreview from '@/components/panel/equipment/ImportPreview.vue'
 import NoticeBar from '@/components/panel/NoticeBar.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
+import FilePicker from '@/components/ui/FilePicker.vue'
 import FormField from '@/components/ui/FormField.vue'
 import { useNotice } from '@/composables/useNotice'
 import { errorMessage, lang, t } from '@/i18n'
@@ -213,11 +215,11 @@ const doneText = computed(() => (result.value ? importResultText(result.value) :
     <section aria-labelledby="imp-template" class="block">
       <h2 id="imp-template">{{ t.equipment.import.templateTitle }}</h2>
       <div class="btn-row">
-        <button type="button" class="btn secondary" :disabled="templateBusy !== null" data-test="template-xlsx" @click="downloadTemplate('xlsx')">
-          {{ templateBusy === 'xlsx' ? t.equipment.import.templateBusy : t.equipment.import.templateXlsx }}
+        <button type="button" class="btn excel" :disabled="templateBusy !== null" data-test="template-xlsx" @click="downloadTemplate('xlsx')">
+          <AppIcon name="download" />{{ templateBusy === 'xlsx' ? t.equipment.import.templateBusy : t.equipment.import.templateXlsx }}
         </button>
-        <button type="button" class="btn secondary" :disabled="templateBusy !== null" data-test="template-csv" @click="downloadTemplate('csv')">
-          {{ templateBusy === 'csv' ? t.equipment.import.templateBusy : t.equipment.import.templateCsv }}
+        <button type="button" class="btn excel" :disabled="templateBusy !== null" data-test="template-csv" @click="downloadTemplate('csv')">
+          <AppIcon name="download" />{{ templateBusy === 'csv' ? t.equipment.import.templateBusy : t.equipment.import.templateCsv }}
         </button>
       </div>
       <p class="muted manual">
@@ -230,18 +232,18 @@ const doneText = computed(() => (result.value ? importResultText(result.value) :
       <h2 id="imp-file">{{ t.equipment.import.fileTitle }}</h2>
       <form class="form surface" novalidate @submit.prevent="runCheck">
         <FormField :label="t.equipment.import.fileLabel" :hint="t.equipment.import.fileHint" :error="fileError" v-slot="f">
-          <input
+          <FilePicker
             :id="f.id"
             :key="inputKey"
-            type="file"
             accept=".xlsx,.csv"
+            :file-name="file?.name"
             :aria-describedby="f.describedby"
             :aria-invalid="f.invalid"
             data-test="file"
             @change="onFile"
           />
         </FormField>
-        <button type="submit" class="btn" :disabled="checking" data-test="check">{{ checking ? t.equipment.import.checking : t.equipment.import.check }}</button>
+        <button type="submit" class="btn excel" :disabled="checking" data-test="check"><AppIcon name="upload" />{{ checking ? t.equipment.import.checking : t.equipment.import.check }}</button>
       </form>
     </section>
   </template>

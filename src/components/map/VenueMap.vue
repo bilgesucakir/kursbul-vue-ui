@@ -85,7 +85,6 @@ onBeforeUnmount(() => {
   <section v-if="showMap" class="venue-map" aria-labelledby="venue-map-title" data-test="venue-map">
     <h2 id="venue-map-title">{{ title }}</h2>
     <div ref="container" class="map" role="group" :aria-label="title" data-test="map" />
-    <p class="muted attribution" data-test="attribution">{{ t.provider.attribution }}</p>
   </section>
 </template>
 
@@ -93,5 +92,4 @@ onBeforeUnmount(() => {
 .venue-map { margin-bottom: var(--s4); }
 .venue-map h2 { margin-bottom: var(--s3); }
 .map { width: 100%; height: 16rem; border-radius: var(--radius-card); background: var(--sunk); overflow: hidden; }
-.attribution { margin: var(--s1) 0 0; }
 </style>

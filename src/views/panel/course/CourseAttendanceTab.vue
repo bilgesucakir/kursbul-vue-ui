@@ -13,6 +13,7 @@ import type { AttendanceCounts, AttendanceSummary, StudentSummary } from '@/api/
 import AttendanceExport from '@/components/panel/attendance/AttendanceExport.vue'
 import AttendancePlanNotice from '@/components/panel/attendance/AttendancePlanNotice.vue'
 import NoticeBar from '@/components/panel/NoticeBar.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import DateRangeField from '@/components/ui/DateRangeField.vue'
@@ -175,18 +176,11 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
       <h2>{{ t.attendance.tab }}</h2>
       <div class="btn-row">
         <RouterLink v-if="canTake" :to="`${base}/new`" class="btn" data-test="take">{{ t.attendance.take }}</RouterLink>
-        <button type="button" class="btn secondary" :aria-expanded="exportOpen" aria-controls="att-export-box" data-test="export-toggle" @click="exportOpen = !exportOpen">
-          {{ t.attendance.export.open }}
-        </button>
       </div>
     </div>
 
     <NoticeBar :notice="notice" />
     <AttendancePlanNotice v-if="showPlanNotice" />
-
-    <div id="att-export-box">
-      <AttendanceExport v-if="exportOpen" :provider-id="pid" :course-id="course.id" :from="from" :to="to" @notice="onExportNotice" />
-    </div>
 
     <form class="range" role="search" novalidate @submit.prevent="apply">
       <FormField :label="t.attendance.list.range" :error="rangeError" v-slot="f">
@@ -235,6 +229,15 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
       </ul>
       <PagerNav :total-pages="totalPages" />
     </template>
+
+    <div class="excel-row">
+      <button type="button" class="btn excel" :aria-expanded="exportOpen" aria-controls="att-export-box" data-test="export-toggle" @click="exportOpen = !exportOpen">
+        <AppIcon name="download" />{{ t.attendance.export.open }}
+      </button>
+    </div>
+    <div id="att-export-box">
+      <AttendanceExport v-if="exportOpen" :provider-id="pid" :course-id="course.id" :from="from" :to="to" @notice="onExportNotice" />
+    </div>
   </div>
 </template>
 
@@ -250,7 +253,9 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
 .summary dd { margin: 0; font-weight: var(--fw-label); font-variant-numeric: tabular-nums; }
 .sessions { list-style: none; margin: 0 0 var(--s4); padding: var(--s2); display: grid; gap: var(--s1); background: var(--surface); border-radius: var(--radius-card); }
 .sessions li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s5); padding: var(--s3) var(--s4); border-radius: var(--radius); }
+.sessions li + li { border-top: 1px solid var(--line); }
 .sessions li:hover { background: var(--sunk); }
+.excel-row { margin: var(--s4) 0; }
 .when { flex: 1 1 14rem; font-size: var(--fs-item); font-weight: var(--fw-label); min-width: 0; }
 .counts { display: flex; flex-wrap: wrap; gap: 0 var(--s4); margin: 0; font-weight: var(--fw-label); }
 .who { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 0 var(--s4); margin: 0; color: var(--muted); font-size: var(--fs-small); }

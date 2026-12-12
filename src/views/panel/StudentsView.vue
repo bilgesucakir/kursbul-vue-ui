@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Öğrenciler (docs/tabs/panel-students.md): the people of the kurum with search, filters (course, status, source) and a sort,
- * all kept in the address (?q=&course=&status=&source=&sort=&page=). Reads are open on every plan; "Öğrenci ekle" needs
+ * Öğrenciler (docs/tabs/panel-students.md): the people of the kurum with search and filters (course, status, source), by name,
+ * all kept in the address (?q=&course=&status=&source=&page=). Reads are open on every plan; "Öğrenci ekle" needs
  * the plan feature STUDENT_MANAGEMENT.
  */
 import { computed, onMounted, ref, watch } from 'vue'
@@ -16,6 +16,7 @@ import NoticeBar from '@/components/panel/NoticeBar.vue'
 import PageHeader from '@/components/panel/PageHeader.vue'
 import AttendanceExportAll from '@/components/panel/attendance/AttendanceExportAll.vue'
 import StudentPlanNotice from '@/components/panel/student/StudentPlanNotice.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import PagerNav from '@/components/ui/PagerNav.vue'
@@ -27,7 +28,6 @@ import { errorMessage, t } from '@/i18n'
 import {
   hasStudentFilters,
   parseStudentFilters,
-  STUDENT_SORTS,
   STUDENT_SOURCES,
   studentFilterQuery,
   toListParams,
@@ -142,13 +142,8 @@ function apply(): void {
   go({ ...filters.value, q: draft.value.q.trim(), course: draft.value.course, source: (STUDENT_SOURCES.find((s) => s === draft.value.source) ?? null) })
 }
 function clear(): void {
-  go({ q: '', course: '', status: null, source: null, sort: filters.value.sort, page: 1 })
+  go({ q: '', course: '', status: null, source: null, page: 1 })
 }
-function onSort(e: Event): void {
-  const sort = STUDENT_SORTS.find((s) => s === (e.target as HTMLSelectElement).value) ?? 'NAME_ASC'
-  go({ ...filters.value, sort })
-}
-
 const statusLink = (status: StudentFilters['status']) => ({ path: '/panel/students', query: studentFilterQuery({ ...filters.value, status, page: 1 }) })
 const statusItems = computed<FilterItem[]>(() => [
   { to: statusLink(null), label: t.students.list.statuses.ALL!, count: counts.value ? counts.value.total : null, current: filters.value.status === null },
@@ -162,16 +157,10 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
 
 <template>
   <PageHeader :title="t.pages.panelStudents">
-    <button type="button" class="btn secondary" :aria-expanded="exportOpen" aria-controls="att-export-all" data-test="export-toggle" @click="exportOpen = !exportOpen">
-      {{ t.attendance.exportAll.open }}
-    </button>
-    <RouterLink v-if="canAdd" to="/panel/students/new" class="btn">{{ t.students.add }}</RouterLink>
+    <RouterLink v-if="canAdd" to="/panel/students/new" class="btn small"><AppIcon name="plus" />{{ t.students.add }}</RouterLink>
   </PageHeader>
 
   <NoticeBar :notice="notice" />
-  <div id="att-export-all">
-    <AttendanceExportAll v-if="exportOpen && pid" :provider-id="pid" :courses="courses" @notice="onExportNotice" />
-  </div>
   <StudentPlanNotice v-if="showPlanNotice" />
   <p v-if="pendingJoins > 0" class="alert info" role="note" data-test="pending-joins">{{ t.students.pendingJoins(pendingJoins) }}</p>
 
@@ -200,19 +189,12 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
     </div>
   </form>
 
-  <FilterBar :items="statusItems" :label="t.students.list.filterLabel">
-    <div class="sort">
-      <label for="stu-sort">{{ t.students.list.sortLabel }}</label>
-      <select id="stu-sort" :value="filters.sort" @change="onSort">
-        <option v-for="s in STUDENT_SORTS" :key="s" :value="s">{{ t.students.list.sorts[s] }}</option>
-      </select>
-    </div>
-  </FilterBar>
+  <FilterBar :items="statusItems" :label="t.students.list.filterLabel" />
 
   <SkeletonRows v-if="state === 'loading'" :rows="4" />
   <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
   <EmptyState v-else-if="empty && !filtered" :title="t.students.list.emptyTitle" :text="t.students.list.emptyText">
-    <RouterLink v-if="canAdd" to="/panel/students/new" class="btn">{{ t.students.add }}</RouterLink>
+    <RouterLink v-if="canAdd" to="/panel/students/new" class="btn small"><AppIcon name="plus" />{{ t.students.add }}</RouterLink>
   </EmptyState>
   <EmptyState v-else-if="empty" :title="t.students.list.emptyFilterTitle" :text="t.students.list.emptyFilterText">
     <button type="button" class="btn secondary" @click="clear">{{ t.students.list.clear }}</button>
@@ -228,37 +210,44 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
             <th scope="col">{{ t.students.list.cols.courses }}</th>
             <th scope="col">{{ t.students.list.cols.source }}</th>
             <th scope="col">{{ t.students.list.cols.inApp }}</th>
+            <th scope="col">{{ t.students.list.cols.status }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="s in items" :key="s.id">
             <td class="name">
               <RouterLink :to="`/panel/students/${encodeURIComponent(s.id)}`" class="link">{{ s.firstName }} {{ s.lastName }}</RouterLink>
-              <StatusText v-if="s.status === 'PASSIVE'" kind="passive" class="passive" />
             </td>
             <td>{{ s.age }}</td>
             <td class="courses">{{ courseNames(s) || t.students.list.noCourses }}</td>
             <td>{{ t.students.list.sources[s.source] }}</td>
             <td>{{ s.linkedToAccount ? t.students.list.yes : t.students.list.no }}</td>
+            <td data-test="status"><StatusText :kind="s.status === 'PASSIVE' ? 'passive' : 'active'" /></td>
           </tr>
         </tbody>
       </table>
     </div>
     <PagerNav :total-pages="totalPages" />
   </template>
+
+  <div class="excel-row">
+    <button type="button" class="btn excel" :aria-expanded="exportOpen" aria-controls="att-export-all" data-test="export-toggle" @click="exportOpen = !exportOpen">
+      <AppIcon name="download" />{{ t.attendance.exportAll.open }}
+    </button>
+  </div>
+  <div id="att-export-all">
+    <AttendanceExportAll v-if="exportOpen && pid" :provider-id="pid" :courses="courses" @notice="onExportNotice" />
+  </div>
 </template>
 
 <style scoped>
-.search { margin-bottom: var(--s4); }
+.search { margin-bottom: var(--s4); align-items: flex-end; }
+.excel-row { margin: var(--s4) 0; }
 .search .f label { display: block; font-weight: var(--fw-label); margin-bottom: var(--s1); }
 .search .f input, .search .f select { width: var(--w-field-short); max-width: 100%; }
 .search .f-q input { width: var(--w-field-range); }
 .search .actions { min-height: var(--target); }
-.sort { display: flex; align-items: center; gap: var(--s2); margin-inline-start: auto; }
-.sort label { color: var(--muted); font-size: var(--fs-small); font-weight: var(--fw-label); }
-.sort select { width: auto; min-height: var(--chip-h); padding-block: var(--s1); }
 .rows td { white-space: nowrap; vertical-align: middle; }
 .rows td.courses { white-space: normal; min-width: 12rem; color: var(--muted); }
 .link { font-size: var(--fs-item); font-weight: var(--fw-label); }
-.passive { margin-inline-start: var(--s2); }
 </style>

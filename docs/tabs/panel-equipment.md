@@ -107,3 +107,5 @@ Every code of doc 34 section 8 has Turkish and English text in `t.errors.byCode`
 - Reminders or messages for overdue loans.
 - Editing a loan (only Geri al).
 - Importing returns or loans from a file.
+
+**Review fixes (2026-12-11):** the list: the search is on the right of the row without a visible label (placeholder "Malzeme adı girin", `aria-label` "Malzeme ara"), the **Geciken iadeler** pill on the same row, left. **Malzeme ekle** (small, + icon) and **Excel'den yükle** (small, green, upload icon). The import page: **Şablonu indir** buttons are green with the download icon; the file input is the shared `FilePicker` (button **Dosya seç** with the upload icon and the file name or "Dosya seçilmedi"); the check button reads **Yükle** (it still runs the check and preview first); the confirm buttons read **Evet** / **Hayır**.

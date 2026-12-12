@@ -122,12 +122,12 @@ describe('/panel/equipment (the list)', () => {
     expect(row.find('a').attributes('href')).toBe('/panel/equipment/i1')
   })
 
-  it('has Malzeme ekle as the one primary button and Excel’den yükle as a secondary link', async () => {
+  it('has Malzeme ekle as the one primary button and Excel’den yükle as a green Excel link', async () => {
     const { w } = await mountAt('/panel/equipment', '/panel/equipment', EquipmentView)
     expect(w.find('[data-test=add]').text()).toBe('Malzeme ekle')
     expect(w.find('[data-test=add]').classes()).not.toContain('secondary')
     expect(w.find('[data-test=upload]').attributes('href')).toBe('/panel/equipment/import')
-    expect(w.find('[data-test=upload]').classes()).toContain('secondary')
+    expect(w.find('[data-test=upload]').classes()).toContain('excel')
   })
 
   it('offers Ver only while some is in storage, and Geri al only while some is out', async () => {
