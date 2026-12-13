@@ -5,6 +5,7 @@ import { ApiError } from '@/api/client'
 import { applicationApi } from '@/api/applications'
 import { courseJoinUserApi } from '@/api/courseJoins'
 import { spaceMemberApi } from '@/api/courseSpace'
+import { searchApi } from '@/api/search'
 import { takeFlash } from '@/auth/flash'
 import { session } from '@/auth/session'
 import { setLang, t } from '@/i18n'
@@ -17,6 +18,7 @@ vi.mock('@/api/auth', () => ({
   accountApi: { get: vi.fn() },
 }))
 vi.mock('@/api/courseJoins', () => ({ courseJoinUserApi: { list: vi.fn(), withdraw: vi.fn() } }))
+vi.mock('@/api/search', () => ({ searchApi: { course: vi.fn() } }))
 vi.mock('@/api/applications', () => ({ applicationApi: { leave: vi.fn() } }))
 vi.mock('@/api/courseSpace', () => ({
   spaceMemberApi: {
@@ -85,7 +87,9 @@ describe('Kurslarım', () => {
     expect(spaceMemberApi.myCourses).toHaveBeenCalledWith('acc-1', { page: 0, size: 100 })
     const cards = w.findAll('[data-test=course]')
     expect(cards).toHaveLength(1)
-    expect(cards[0]!.find('[data-test=course-link]').attributes('href')).toBe('/my-courses/c1')
+    expect(cards[0]!.find('[data-test=course-link]').attributes('href')).toBe('/courses/c1')
+    expect(cards[0]!.find('[data-test=space-link]').attributes('href')).toBe('/my-courses/c1')
+    expect(cards[0]!.find('[data-test=space-link]').text()).toBe('Kurs alanına git')
     expect(cards[0]!.text()).toContain('Demo Kulüp')
     expect(w.find('[data-test=for-whom]').exists()).toBe(false)
     expect(w.find('[data-test=upcoming]').exists()).toBe(false)
@@ -168,6 +172,26 @@ describe('Kurs alanı', () => {
     vi.mocked(spaceMemberApi.myCourses).mockResolvedValue(paged([course(), course({ applicationId: 'other', courseId: 'c2', courseName: 'Resim' })]) as never)
     vi.mocked(spaceMemberApi.announcements).mockResolvedValue(paged([announcement('a1', { pinned: true }), announcement('a2')]) as never)
     vi.mocked(spaceMemberApi.events).mockResolvedValue(paged([event('e1')]) as never)
+    vi.mocked(searchApi.course).mockResolvedValue({ id: 'c1', provider: { id: 'p1', name: 'Demo Kulüp' } } as never)
+  })
+
+  it('has the title as the link to the public course, the kurum name as a link, and the buttons in the header row', async () => {
+    const { w } = await mountAt('/my-courses/c1', MyCourseSpaceView)
+    await flushPromises()
+    expect(w.find('h1 [data-test=course-link]').attributes('href')).toBe('/courses/c1')
+    expect(w.find('[data-test=provider-link]').attributes('href')).toBe('/providers/p1')
+    expect(w.text()).not.toContain('Kurs sayfası')
+    const actions = w.get('header .head-actions')
+    expect(actions.find('[data-test=message-entry]').exists()).toBe(true)
+    expect(actions.find('[data-test=leave]').exists()).toBe(true)
+  })
+
+  it('shows Yaklaşan / Geçmiş as filter chips, not as a second segmented control', async () => {
+    const { w } = await mountAt('/my-courses/c1?view=events', MyCourseSpaceView)
+    expect(w.findAll('.seg')).toHaveLength(1)
+    const chips = w.findAll('[data-test=when] a')
+    expect(chips.map((c) => c.text())).toEqual(['Yaklaşan', 'Geçmiş'])
+    expect(chips[0]!.attributes('aria-current')).toBe('page')
   })
 
   it('shows the header and the announcements, pinned with a pill, the body with its line breaks kept', async () => {
@@ -181,8 +205,8 @@ describe('Kurs alanı', () => {
     expect(items[1]!.find('[data-test=pinned]').exists()).toBe(false)
     expect(items[0]!.find('.body').text()).toBe('Satır bir\nSatır iki')
     expect(w.find('[data-test=leave]').text()).toBe('Kurstan ayrıl')
-    // a read-only space: no reply or message button
-    expect(w.text()).not.toContain('Mesaj gönder')
+    // a read-only space: no reply box (Mesaj gönder is a button in the header row, not a form here)
+    expect(w.find('textarea').exists()).toBe(false)
   })
 
   it('shows the not-found state when the course is not among the accepted ones', async () => {

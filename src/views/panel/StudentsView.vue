@@ -245,12 +245,17 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
 </template>
 
 <style scoped>
-.search { margin-bottom: var(--s4); align-items: flex-end; }
+/* Four fields share the row and "Ara" follows Durum, bottom-aligned; two columns on a narrow screen */
+.search { display: grid; grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 1fr)) auto; gap: var(--s3) var(--s4); margin-bottom: var(--s4); align-items: end; }
+.search .f { min-width: 0; }
 .excel-row { margin: var(--s4) 0; }
 .search .f label { display: block; font-weight: var(--fw-label); margin-bottom: var(--s1); }
-.search .f input, .search .f select { width: var(--w-field-short); max-width: 100%; }
-.search .f-q input { width: var(--w-field-range); }
-.search .actions { min-height: var(--target); }
+.search .f input, .search .f select { width: 100%; max-width: 100%; }
+.search .actions { min-height: var(--target); flex-wrap: nowrap; }
+@media (max-width: 899px) {
+  .search { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .search .actions { grid-column: 1 / -1; }
+}
 .rows td { white-space: nowrap; vertical-align: middle; }
 .rows td.courses { white-space: normal; min-width: 12rem; color: var(--muted); }
 .link { font-size: var(--fs-item); font-weight: var(--fw-label); }

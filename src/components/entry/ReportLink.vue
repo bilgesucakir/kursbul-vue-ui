@@ -1,11 +1,12 @@
 <script setup lang="ts">
 /**
- * "Şikayet et": a quiet small button on the top row of a public page (a course or a kurum), at the right end of the row it is put in. Only for a signed-in account with a
+ * "Şikayet et": an icon-only flag button (the words are its tooltip and its accessible name) in the action row of a public page (a course or a kurum), as tall as the buttons beside it. Only for a signed-in account with a
  * verified email (signed out: nothing). Opens the shared ReportDialog; after a saved report it says `sent` (the page shows the notice).
  */
 import { ref } from 'vue'
 import type { ReportTarget } from '@/api/chat'
 import ReportDialog from '@/components/chat/ReportDialog.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { session } from '@/auth/session'
 import { t } from '@/i18n'
 
@@ -17,11 +18,13 @@ const open = ref(false)
 
 <template>
   <div v-if="session.isAuthenticated.value && session.isVerified.value" class="report-end">
-    <button type="button" class="btn quiet small" data-test="report-open" @click="open = true">{{ t.report.action }}</button>
+    <button type="button" class="report-btn" :title="t.report.action" :aria-label="t.report.action" data-test="report-open" @click="open = true"><AppIcon name="flag" /></button>
     <ReportDialog :open="open" :target-type="targetType" :target-id="targetId" @close="open = false" @done="emit('sent')" />
   </div>
 </template>
 
 <style scoped>
-.report-end { margin-inline-start: auto; }
+.report-end { display: inline-flex; align-items: center; }
+.report-btn { display: inline-grid; place-items: center; width: var(--target); height: var(--target); padding: 0; border: 0; border-radius: var(--radius); background: var(--surface); color: var(--muted); cursor: pointer; }
+.report-btn:hover, .report-btn:focus-visible { background: var(--field); color: var(--ink); }
 </style>

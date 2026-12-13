@@ -114,11 +114,13 @@ const hasProfile = computed(() => !!p.value && (ages.value !== '' || !!p.value.a
           <!-- the name and "Mesaj gönder" share one line (the button at its right end); on a narrow screen the button wraps under the name -->
           <div class="title-row">
             <h1>{{ p.name }}</h1>
-            <MessageEntry :provider-id="p.id" icon class="msg" />
+            <div class="title-actions">
+              <MessageEntry :provider-id="p.id" icon class="msg" />
+              <ReportLink target-type="PROVIDER" :target-id="p.id" @sent="reported" />
+            </div>
           </div>
           <p class="muted kind">{{ t.provider.types[p.providerType] }}</p>
         </div>
-        <ReportLink target-type="PROVIDER" :target-id="p.id" @sent="reported" />
       </header>
 
       <!-- Wide screens: the information and the course list in the main column on the left (same edges), contact and working hours at the top right; narrow screens: one column with them first, under the title -->
@@ -223,7 +225,9 @@ const hasProfile = computed(() => !!p.value && (ages.value !== '' || !!p.value.a
 .who { flex: 1 1 16rem; min-width: 0; }
 .title-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); }
 .title-row h1 { margin: 0; min-width: 0; }
+.title-actions { flex: none; display: flex; align-items: center; gap: var(--s3); } /* Mesaj gönder and the flag: one row, one height */
 .msg { flex: none; }
+.title-actions :deep(.btn) { height: var(--target); min-height: var(--target); box-sizing: border-box; padding-block: 0; line-height: 1; }
 .logo { display: block; width: var(--w-thumb); height: auto; border-radius: var(--radius); background: var(--sunk); }
 .kind { margin: 0; }
 .block { margin-bottom: var(--s4); }

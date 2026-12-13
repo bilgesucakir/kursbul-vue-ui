@@ -81,7 +81,7 @@ describe('the Kurs alanı tab: announcements', () => {
     expect(w.find('[data-test=announcement-a1] .text').text()).toContain('Satır bir')
   })
 
-  it('has the title and "Duyuru ekle" on one line above one card that holds the list; the Yaklaşan / Geçmiş filter is the first row of the events card', async () => {
+  it('has the title and "Duyuru ekle" on one line above one card that holds the list; the Yaklaşan / Geçmiş chips sit under the events heading, above the card, and there is only one segmented control', async () => {
     const { w } = await mountTab()
     const row = w.get('.title-row')
     expect(row.get('h3').text()).toBe('Duyurular')
@@ -92,7 +92,9 @@ describe('the Kurs alanı tab: announcements', () => {
     const card = w.get('[data-test=space-card]')
     expect(w.get('.title-row h3').text()).toBe('Etkinlikler')
     expect(w.get('.title-row').find('[data-test=new-event]').exists()).toBe(true)
-    expect(card.find('[data-test=upcoming]').exists()).toBe(true)
+    expect(card.find('[data-test=upcoming]').exists()).toBe(false)
+    expect(w.get('[data-test=upcoming]').classes()).toContain('chip')
+    expect(w.findAll('.seg')).toHaveLength(1)
     expect(card.find('[data-test=new-event]').exists()).toBe(false)
   })
 

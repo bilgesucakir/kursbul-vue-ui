@@ -102,7 +102,7 @@ const to = (c: string, s: string) => `/panel/courses/${encodeURIComponent(c)}/at
             <option v-for="c in courses" :key="c.id" :value="c.id">{{ c.name }}</option>
           </select>
         </FormField>
-        <FormField :label="t.attendance.list.range" :error="rangeError" v-slot="f">
+        <FormField width="range" :label="t.attendance.list.range" :error="rangeError" v-slot="f">
           <DateRangeField v-model="draft" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" />
         </FormField>
         <div class="btn-row actions">

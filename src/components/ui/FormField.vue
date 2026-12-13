@@ -8,7 +8,7 @@
 import { computed, useId } from 'vue'
 import { t } from '@/i18n'
 
-export type FieldWidth = 'num' | 'money' | 'time' | 'date' | 'short' | 'normal' | 'full'
+export type FieldWidth = 'num' | 'money' | 'time' | 'date' | 'range' | 'short' | 'normal' | 'full'
 
 const props = defineProps<{
   label: string
@@ -50,6 +50,8 @@ const invalid = computed<'true' | undefined>(() => (props.error ? 'true' : undef
 .form-field.w-money { --fw: var(--w-field-money); }
 .form-field.w-time { --fw: var(--w-field-time); }
 .form-field.w-date { --fw: var(--w-field-date); }
+/* a date range button: the field keeps the full width of the button, so "Tarih aralığı seçin" is never cut when the field sits in a row of filters */
+.form-field.w-range { --fw: var(--w-field-range); min-width: min(100%, var(--w-field-range)); }
 .form-field.w-short { --fw: var(--w-field-short); }
 .form-field.w-full { --fw: 100%; }
 /* The slotted control: not wider than its column, and as wide as the chosen size */

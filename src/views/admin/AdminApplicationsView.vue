@@ -107,7 +107,7 @@ function pillTone(s: string): string {
         <option v-for="s in TYPES" :key="s" :value="s">{{ t.courses.types[s] }}</option>
       </select>
     </div>
-    <FormField :label="t.adminCatalog.applications.period" v-slot="f">
+    <FormField width="range" :label="t.adminCatalog.applications.period" v-slot="f">
       <DateRangeField v-model="range" :id="f.id" :invalid="!!f.invalid" />
     </FormField>
   </form>

@@ -184,7 +184,7 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
 
     <div class="surface att-card" data-test="att-card">
     <form class="att-range" role="search" novalidate @submit.prevent="apply">
-      <FormField :label="t.attendance.list.range" :error="rangeError" v-slot="f">
+      <FormField width="range" :label="t.attendance.list.range" :error="rangeError" v-slot="f">
         <DateRangeField v-model="draft" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" />
       </FormField>
       <FormField v-if="students.length || student" :label="t.attendance.list.student" optional width="short" v-slot="f">

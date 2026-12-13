@@ -216,13 +216,15 @@ function sendRemove(): void {
     <header class="top">
       <h1>{{ name }}</h1>
       <p class="line">
-        <span class="muted">{{ t.appView.course }}</span>
         <RouterLink v-if="app.courseId" :to="`/panel/courses/${encodeURIComponent(app.courseId)}/applications`" class="tap" data-test="course-link">{{ app.courseName }}</RouterLink>
         <span v-else>{{ app.courseName }}</span>
       </p>
-      <p class="line status"><StatusText :kind="statusKind(app.status)" data-test="status" /></p>
-      <p v-if="app.conversationId" class="line status"><RouterLink :to="`/panel/messages/${encodeURIComponent(app.conversationId)}`" class="btn secondary small" data-test="thread-link">{{ t.chatEntry.openThread }}</RouterLink></p>
-      <p v-else-if="canMessage && pid" class="line status"><button type="button" class="btn secondary small" data-test="message-open" @click="composing = true">{{ t.chatEntry.message }}</button></p>
+      <!-- the status at the left, the conversation button at the right of the same row -->
+      <div class="status-row">
+        <p class="line status"><StatusText :kind="statusKind(app.status)" data-test="status" /></p>
+        <RouterLink v-if="app.conversationId" :to="`/panel/messages/${encodeURIComponent(app.conversationId)}`" class="btn secondary small" data-test="thread-link">{{ t.chatEntry.openThread }}</RouterLink>
+        <button v-else-if="canMessage && pid" type="button" class="btn secondary small" data-test="message-open" @click="composing = true">{{ t.chatEntry.message }}</button>
+      </div>
     </header>
 
     <NoticeBar :notice="notice" />
@@ -239,7 +241,7 @@ function sendRemove(): void {
         <div class="surface right">
           <p v-if="!anyAction" class="muted" data-test="no-actions">{{ t.panelApps.noActions }}</p>
           <div v-else class="buttons">
-            <button v-if="actions?.accept" type="button" class="btn" :disabled="busy" data-test="accept" @click="accept">{{ t.panelApps.accept }}</button>
+            <button v-if="actions?.accept" type="button" class="btn go" :disabled="busy" data-test="accept" @click="accept">{{ t.panelApps.accept }}</button>
             <button v-if="actions?.tryout" type="button" :class="['btn', { secondary: actions?.accept }]" :disabled="busy" data-test="tryout-open" @click="toggle('tryout')">{{ t.panelApps.tryoutOpen }}</button>
             <button v-if="actions?.review" type="button" class="btn secondary" :disabled="busy" data-test="review" @click="review">{{ t.panelApps.review }}</button>
             <button v-if="actions?.reject" type="button" class="btn danger" :disabled="busy" data-test="reject-open" @click="toggle('reject')">{{ t.panelApps.rejectOpen }}</button>
@@ -325,7 +327,8 @@ function sendRemove(): void {
 .detail h1 { overflow-wrap: anywhere; }
 .top { margin-bottom: var(--s4); }
 .line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s2); margin: 0 0 var(--s1); overflow-wrap: anywhere; }
-.line.status { margin-top: var(--s2); }
+.line.status { margin: 0; }
+.status-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); margin-top: var(--s2); }
 .cols { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: var(--s6); align-items: start; margin-top: 0; }
 .right { padding: var(--s4); }
 .right h2 { font-size: var(--fs-item); }

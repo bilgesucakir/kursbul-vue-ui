@@ -284,7 +284,7 @@ async function logout(): Promise<void> {
   .header-inner { gap: 0 var(--s1); }
   .brand { margin-inline-end: auto; }
   .site-menu, .site-menu.open, .actions { display: contents; }
-  .main-nav { order: 1; margin-inline-end: var(--s3); }
+  .main-nav { order: 1; } /* one gap (--s1) between every item: links, bell, Hesap */
   .bell { order: 2; margin-inline-start: 0; }
   .account, .actions > a { order: 3; }
   .main-nav ul { display: flex; gap: var(--s1); }

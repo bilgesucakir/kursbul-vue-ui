@@ -43,6 +43,17 @@ const groups = computed(() =>
   })).filter((g) => g.items.length > 0),
 )
 
+/** Each group first shows this many chips; "+ Daha fazla" opens the rest (a ticked chip is always shown, a search shows every match). */
+const FIRST_SHOWN = 10
+const opened = ref<Set<CourseType>>(new Set())
+function shown<T extends { id: number }>(type: CourseType, items: T[]): T[] {
+  if (query.value.trim() !== '' || opened.value.has(type) || items.length <= FIRST_SHOWN) return items
+  return items.filter((b, i) => i < FIRST_SHOWN || selected.value.includes(b.id))
+}
+function open(type: CourseType): void {
+  opened.value = new Set([...opened.value, type])
+}
+
 async function load(): Promise<void> {
   const id = session.state.accountId
   if (!id || !isUser) return
@@ -125,10 +136,11 @@ onMounted(load)
             <fieldset v-for="g in groups" :key="g.type" class="group" :data-test="`group-${g.type}`">
               <legend>{{ t.courses.types[g.type] }}</legend>
               <div class="chips">
-                <label v-for="b in g.items" :key="b.id" class="chip">
+                <label v-for="b in shown(g.type, g.items)" :key="b.id" class="chip">
                   <input type="checkbox" :checked="selected.includes(b.id)" :value="b.id" @change="onToggle(b.id, $event)" />
                   <span>{{ branchName(b, lang) }}</span>
                 </label>
+                <button v-if="shown(g.type, g.items).length < g.items.length" type="button" class="chip" data-test="more" @click="open(g.type)">{{ t.account.interests.more }}</button>
               </div>
             </fieldset>
 

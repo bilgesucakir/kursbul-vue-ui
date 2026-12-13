@@ -137,12 +137,31 @@ describe('AccountInterestsView', () => {
     const w = mountView()
     await flushPromises()
     expect(w.get('[data-test="count"]').text()).toBe('20 / 20 seçildi')
+    await w.get('[data-test="more"]').trigger('click')
     const last = w.findAll('input[type="checkbox"]').find((b) => !(b.element as HTMLInputElement).checked)!
     await last.setValue(true)
     expect(w.get('[data-test="count"]').text()).toBe('20 / 20 seçildi')
     expect(w.get('[data-test="limit"]').text()).toBe(t.account.interests.limit(20))
     expect((last.element as HTMLInputElement).checked).toBe(false)
     expect(accountApi.setBranchInterests).not.toHaveBeenCalled()
+  })
+
+  it('shows the first 10 chips of a group, keeps ticked ones visible, opens the rest with "+ Daha fazla" and shows every match when searching', async () => {
+    stubReference(MANY)
+    vi.mocked(accountApi.branchInterests).mockResolvedValue([interest(MANY[8]!)])
+    const w = mountView()
+    await flushPromises()
+    // 10 first chips plus the ticked one that sorts last ("Branş 9")
+    expect(w.findAll('[data-test="group-SPORTS"] input[type="checkbox"]')).toHaveLength(11)
+    expect(w.get('[data-test="more"]').text()).toBe(t.account.interests.more)
+    await w.get('input[type="search"]').setValue('Branş')
+    expect(w.findAll('[data-test="group-SPORTS"] input[type="checkbox"]')).toHaveLength(21)
+    expect(w.find('[data-test="more"]').exists()).toBe(false)
+    await w.get('input[type="search"]').setValue('')
+    expect(w.findAll('[data-test="group-SPORTS"] input[type="checkbox"]')).toHaveLength(11)
+    await w.get('[data-test="more"]').trigger('click')
+    expect(w.findAll('[data-test="group-SPORTS"] input[type="checkbox"]')).toHaveLength(21)
+    expect(w.find('[data-test="more"]').exists()).toBe(false)
   })
 
   it('narrows the list with a search that lower-cases the Turkish way', async () => {

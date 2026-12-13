@@ -257,8 +257,9 @@ const readText = (r: number | undefined, a: number | undefined): string => {
 
 <template>
   <div v-if="course && pid" class="space">
-    <div class="head">
-      <h2>{{ t.panelSpace.title }}</h2>
+    <h2 class="head">{{ t.panelSpace.title }}</h2>
+    <!-- the Duyurular / Etkinlikler switch has its own row under the title, above the section heading -->
+    <div class="views">
       <div class="seg" role="group" :aria-label="t.panelSpace.viewLabel">
         <button type="button" :aria-pressed="view === 'announcements'" data-test="view-announcements" @click="showAnnouncements">{{ t.panelSpace.announcements }}</button>
         <button type="button" :aria-pressed="view === 'events'" data-test="view-events" @click="showEvents">{{ t.panelSpace.events }}</button>
@@ -322,13 +323,12 @@ const readText = (r: number | undefined, a: number | undefined): string => {
         <h3 id="space-title">{{ t.panelSpace.events }}</h3>
         <button v-if="canWriteEvents && !(formOpen?.id === null && formOpen.kind === 'event')" type="button" class="btn" data-test="new-event" @click="newEvent"><AppIcon name="plus" />{{ t.panelSpace.event.add }}</button>
       </div>
-      <div class="surface space-card" data-test="space-card">
-      <div class="bar">
-        <div class="seg" role="group" :aria-label="t.panelSpace.event.timeLabel">
-          <button type="button" :aria-pressed="!past" data-test="upcoming" @click="showUpcoming">{{ t.panelSpace.event.upcoming }}</button>
-          <button type="button" :aria-pressed="past" data-test="past" @click="showPast">{{ t.panelSpace.event.past }}</button>
-        </div>
+      <!-- Yaklaşan / Geçmiş: filter chips on their own row under the heading, never a second segmented control -->
+      <div class="chips bar" role="group" :aria-label="t.panelSpace.event.timeLabel">
+        <button type="button" class="chip" :aria-pressed="!past" data-test="upcoming" @click="showUpcoming">{{ t.panelSpace.event.upcoming }}</button>
+        <button type="button" class="chip" :aria-pressed="past" data-test="past" @click="showPast">{{ t.panelSpace.event.past }}</button>
       </div>
+      <div class="surface space-card" data-test="space-card">
 
       <div v-if="canWriteEvents && formOpen?.id === null && formOpen.kind === 'event'" class="block">
         <EventForm :initial="eInitial" :editing="false" :busy="formBusy" :error="formError" @save="saveEvent" @cancel="closeForm" />
@@ -391,14 +391,14 @@ const readText = (r: number | undefined, a: number | undefined): string => {
 </template>
 
 <style scoped>
-.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); margin-bottom: var(--s4); }
-.head h2 { margin: 0; }
+.head { margin: 0 0 var(--s3); }
+.views { margin-bottom: var(--s4); }
 /* The title on the left and the add button on the right, one line above the card (DESIGN.md 4: a title with its action sits above the box) */
 .title-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); margin-bottom: var(--s2); }
 .title-row h3 { margin: 0; font-size: var(--fs-section); }
 .space-card { margin-bottom: var(--s4); }
-/* The filter (Yaklaşan / Geçmiş) is the first row inside the card, like the filters of Yoklama and Öğrenciler */
-.bar { margin-bottom: var(--s4); }
+/* The filter chips (Yaklaşan / Geçmiş) sit under the section heading, above the card */
+.bar { margin-bottom: var(--s3); }
 .actions { margin: 0 0 var(--s4); }
 .items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s3); }
 /* Items and the new form are quiet blocks inside the card */
