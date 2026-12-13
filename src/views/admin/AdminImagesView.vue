@@ -22,7 +22,7 @@ import { usePageTitle } from '@/composables/usePageTitle'
 import { formatDateTime } from '@/format'
 import { t } from '@/i18n'
 
-const KINDS: readonly ImageKind[] = ['PROVIDER_LOGO', 'PROVIDER_COVER', 'COURSE_PHOTO', 'LOCATION_PHOTO']
+const KINDS: readonly ImageKind[] = ['PROVIDER_LOGO', 'COURSE_PHOTO', 'LOCATION_PHOTO']
 
 const route = useRoute()
 const router = useRouter()

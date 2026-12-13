@@ -124,7 +124,7 @@ katılacaksanız size gönderilen davet kodunu girin.
 
 ## 7. Phone app (for the mobile team)
 
-Tab bar: **Özet, Kurslar, Başvurular, Mesajlar, Kurum**. The Kurum tab is a list of its pages (Bilgiler, Konumlar, Ekip, Üyelik, Ayarlar) plus **İstatistikler**, so the bar keeps five tabs. Profilim is reached from the avatar on the Özet screen. Kurs ara is reached from the search icon on the Özet screen.
+Tab bar (owner decision 2026-12-13, iOS and Android; replaces Özet, Kurslar, Başvurular, Mesajlar, Kurum): **Kurs ara**, **Kurum paneli**, **Bildirimler**, **Profil**. **Kurum paneli** opens on Özet (what is waiting) with the list of the panel pages in the menu order of section 4: Kurslar, Öğrenciler, Aidat, Malzeme, Başvurular, Mesajlar, İstatistikler and **Kurum** (Bilgiler, Konumlar, Ekip, Üyelik, Ayarlar). Mesajlar has no tab of its own; the Kurum paneli tab shows a badge for what is waiting. **Bildirimler** is the same inbox as the bell on the web; **Profil** is the person's own account.
 
 ## 8. Maps (decided 2026-12-06)
 

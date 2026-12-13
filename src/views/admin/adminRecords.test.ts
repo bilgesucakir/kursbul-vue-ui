@@ -99,7 +99,7 @@ const provider = (over = {}) => ({
   id: 'p1', version: 4, active: true, monthlySummaryEmail: true, providerType: 'CLUB', name: 'Demo Kulüp', description: 'Eski açıklama', phone: '+905320000001', email: null,
   website: null, socialLinks: {}, workingHours: null, workingHoursText: null, ageMin: null, ageMax: null, activitiesText: null, activeAthleteCount: null,
   worksWithDisabilities: null, disabilityApproach: null, disabilityTypes: [], disabilityOtherText: null, staffExperienceText: null, disabilityNotes: null,
-  keyPeople: [], planCode: 'STARTER', logo: null, cover: null, myRole: null, completeness: { complete: true, missing: [] }, createdAt: '2026-11-01T10:00:00Z', updatedAt: '2026-11-02T10:00:00Z', ...over,
+  keyPeople: [], planCode: 'STARTER', logo: null, myRole: null, completeness: { complete: true, missing: [] }, createdAt: '2026-11-01T10:00:00Z', updatedAt: '2026-11-02T10:00:00Z', ...over,
 })
 const courseItem = (over = {}) => ({
   id: 'c1', name: 'Kız Voleybol Okulu', providerId: 'p1', providerName: 'Demo Kulüp', type: 'SPORTS', status: 'PUBLISHED', onAdminHold: false,

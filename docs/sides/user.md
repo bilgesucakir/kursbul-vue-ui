@@ -35,7 +35,7 @@ The course page (`/courses/:id`) and the provider page are not tabs; they are de
 
 ## 3. Phone app (for the mobile team)
 
-Tab bar: **Keşfet** (search), **Kurslarım**, **Başvurularım**, **Mesajlar**, **Profilim**. Kaydettiklerim and Kampanyalar (planned) are inside Profilim.
+Tab bar (owner decision 2026-12-13, iOS and Android): **Ara** (search), **Kurslarım**, **Başvurularım**, **Mesajlar**, **Profil**. Kaydettiklerim and Kampanyalar are inside Profil. There is no Bildirimler tab: the inbox opens from a bell with the unread count in the navigation bar of Ara and Kurslarım.
 
 ## 4. Maps and promotions
 

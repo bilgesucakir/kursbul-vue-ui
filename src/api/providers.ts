@@ -49,11 +49,9 @@ export const providerApi = {
   /** Owner, with re-authentication. 204. */
   remove: (providerId: string, body: DeleteProviderRequest) => api(base(providerId), { method: 'DELETE', body }),
 
-  // Logo and cover (doc 25): multipart field `file`, replaces the old one. 10 MB, JPEG or PNG.
+  // Logo (doc 25): multipart field `file`, replaces the old one. 10 MB, JPEG or PNG. There is no cover photo (removed 2026-12-13).
   uploadLogo: (providerId: string, file: File) => api<ImageResponse>(`${base(providerId)}/logo`, { method: 'PUT', body: oneFile(file) }),
   deleteLogo: (providerId: string) => api(`${base(providerId)}/logo`, { method: 'DELETE' }),
-  uploadCover: (providerId: string, file: File) => api<ImageResponse>(`${base(providerId)}/cover`, { method: 'PUT', body: oneFile(file) }),
-  deleteCover: (providerId: string) => api(`${base(providerId)}/cover`, { method: 'DELETE' }),
 
   serviceAreas: (providerId: string) => api<ServiceArea[]>(`${base(providerId)}/service-areas`),
   /** Replaces the whole list (at most 50, an empty list clears it). */

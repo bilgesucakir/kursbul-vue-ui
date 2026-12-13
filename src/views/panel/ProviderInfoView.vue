@@ -51,7 +51,7 @@ const loadError = ref<string | null>(null)
 const form = reactive(emptyProviderForm())
 const errors = ref<ProviderErrors>({})
 const busy = ref(false)
-const imageBusy = ref<'logo' | 'cover' | null>(null)
+const imageBusy = ref(false)
 const formEl = ref<HTMLFormElement | null>(null)
 
 function fill(p: Provider): void {
@@ -113,39 +113,38 @@ async function submit(): Promise<void> {
   }
 }
 
-async function upload(kind: 'logo' | 'cover', file: File): Promise<void> {
+async function uploadLogo(file: File): Promise<void> {
   const p = provider.value
   if (!p) return
   clear()
-  imageBusy.value = kind
+  imageBusy.value = true
   try {
-    const image: ImageResponse = kind === 'logo' ? await providerApi.uploadLogo(p.id, file) : await providerApi.uploadCover(p.id, file)
-    p[kind] = image
-    if (kind === 'logo') currentProvider.setLogo(p.id, image)
-    show('success', t.provider.info.imageSaved(kind === 'logo' ? t.provider.info.logo : t.provider.info.cover))
+    const image: ImageResponse = await providerApi.uploadLogo(p.id, file)
+    p.logo = image
+    currentProvider.setLogo(p.id, image)
+    show('success', t.provider.info.imageSaved(t.provider.info.logo))
   } catch (e) {
     show('error', errorMessage(e))
   } finally {
-    imageBusy.value = null
+    imageBusy.value = false
   }
   await focusTitle()
 }
 
-async function removeImage(kind: 'logo' | 'cover'): Promise<void> {
+async function removeLogo(): Promise<void> {
   const p = provider.value
   if (!p) return
   clear()
-  imageBusy.value = kind
+  imageBusy.value = true
   try {
-    if (kind === 'logo') await providerApi.deleteLogo(p.id)
-    else await providerApi.deleteCover(p.id)
-    p[kind] = null
-    if (kind === 'logo') currentProvider.setLogo(p.id, null)
-    show('success', t.provider.info.imageRemoved(kind === 'logo' ? t.provider.info.logo : t.provider.info.cover))
+    await providerApi.deleteLogo(p.id)
+    p.logo = null
+    currentProvider.setLogo(p.id, null)
+    show('success', t.provider.info.imageRemoved(t.provider.info.logo))
   } catch (e) {
     show('error', errorMessage(e))
   } finally {
-    imageBusy.value = null
+    imageBusy.value = false
   }
   await focusTitle()
 }
@@ -222,21 +221,9 @@ async function onChildNotice(kind: 'success' | 'error', text: string): Promise<v
             :what="t.provider.info.logo"
             :image="provider.logo"
             :alt="t.provider.info.imageAlt(t.provider.info.logo, provider.name)"
-            :busy="imageBusy === 'logo'"
-            size="small"
-            @pick="upload('logo', $event)"
-            @remove="removeImage('logo')"
-            @invalid="onChildNotice('error', $event)"
-          />
-          <h3 class="img-title">{{ t.provider.info.cover }}</h3>
-          <ImageUpload
-            :what="t.provider.info.cover"
-            :image="provider.cover"
-            :alt="t.provider.info.imageAlt(t.provider.info.cover, provider.name)"
-            :busy="imageBusy === 'cover'"
-            size="medium"
-            @pick="upload('cover', $event)"
-            @remove="removeImage('cover')"
+            :busy="imageBusy"
+            @pick="uploadLogo"
+            @remove="removeLogo"
             @invalid="onChildNotice('error', $event)"
           />
         </div>

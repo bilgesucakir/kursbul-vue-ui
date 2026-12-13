@@ -35,7 +35,7 @@ function provider(over: Partial<Provider> = {}): Provider {
     description: null, phone: null, email: 'info@ornek.com', website: null, socialLinks: {}, workingHours: null,
     workingHoursText: null, ageMin: null, ageMax: null, activitiesText: null, activeAthleteCount: null,
     worksWithDisabilities: null, disabilityApproach: null, disabilityTypes: [], disabilityOtherText: null,
-    staffExperienceText: null, disabilityNotes: null, keyPeople: [], planCode: 'DEFAULT', logo: null, cover: null, myRole: 'OWNER',
+    staffExperienceText: null, disabilityNotes: null, keyPeople: [], planCode: 'DEFAULT', logo: null, myRole: 'OWNER',
     completeness: { complete: true, missing: [] }, createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z', ...over,
   }
 }

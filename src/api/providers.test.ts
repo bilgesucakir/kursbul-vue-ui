@@ -45,7 +45,7 @@ describe('provider endpoints (docs 15, 25, 27)', () => {
     expect(mockApi).toHaveBeenLastCalledWith(`/api/v1/providers/${P}`, { method: 'DELETE', body: { code: '123456' } })
   })
 
-  it('uploads the logo and the cover as multipart with one part named file', async () => {
+  it('uploads the logo as multipart with one part named file', async () => {
     const file = new File(['x'], 'logo.png', { type: 'image/png' })
     await providerApi.uploadLogo(P, file)
     const [path, opts] = mockApi.mock.calls.at(-1)!
@@ -53,12 +53,10 @@ describe('provider endpoints (docs 15, 25, 27)', () => {
     expect(opts?.method).toBe('PUT')
     expect(opts?.body).toBeInstanceOf(FormData)
     expect((opts?.body as FormData).get('file')).toBeInstanceOf(File)
-    await providerApi.uploadCover(P, file)
-    expect(mockApi.mock.calls.at(-1)![0]).toBe(`/api/v1/providers/${P}/cover`)
     await providerApi.deleteLogo(P)
     expect(mockApi).toHaveBeenLastCalledWith(`/api/v1/providers/${P}/logo`, { method: 'DELETE' })
-    await providerApi.deleteCover(P)
-    expect(mockApi).toHaveBeenLastCalledWith(`/api/v1/providers/${P}/cover`, { method: 'DELETE' })
+    expect(providerApi).not.toHaveProperty('uploadCover')
+    expect(providerApi).not.toHaveProperty('deleteCover')
   })
 
   it('replaces the service areas as a whole list of district ids', async () => {

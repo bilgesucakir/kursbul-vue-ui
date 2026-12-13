@@ -1,6 +1,6 @@
 # Tab: Kurs ara (course search)
 
-**Used by:** [user side](../sides/user.md) (header, first item; phone tab "Keşfet") and [provider side](../sides/provider.md) (header, so a kurum can look at other courses like anyone). Open without signing in. **UI step 6, built and browser-checked 2026-12-08.**
+**Used by:** [user side](../sides/user.md) (header, first item; phone tab "Ara", on the Kurum side "Kurs ara") and [provider side](../sides/provider.md) (header, so a kurum can look at other courses like anyone). Open without signing in. **UI step 6, built and browser-checked 2026-12-08.**
 
 Route `/courses`; the course page `/courses/:id`; the provider page `/providers/:id`. API: doc 18 (search), doc 04 (rules), doc 14 (reference lists for the filters).
 
