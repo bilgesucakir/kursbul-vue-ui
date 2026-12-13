@@ -206,7 +206,7 @@ function photoSrc(p: PublicCourse['photos'][number], i: number): string {
             <button v-if="canApply && c.acceptingApplications && mode === 'login'" type="button" class="btn" aria-haspopup="dialog" data-test="apply" @click="applyPrompt = true">{{ t.course.apply }}</button>
             <RouterLink v-else-if="canApply && c.acceptingApplications" :to="applyPath" class="btn" data-test="apply">{{ t.course.apply }}</RouterLink>
             <SignInPrompt :open="applyPrompt" action="apply" :return-to="applyPath" @close="applyPrompt = false" />
-            <MessageEntry :provider-id="c.provider.id" :course-id="c.id" />
+            <MessageEntry :provider-id="c.provider.id" :course-id="c.id" icon />
             <ReportLink target-type="COURSE" :target-id="c.id" @sent="reported" />
           </div>
         </div>
@@ -391,9 +391,9 @@ function photoSrc(p: PublicCourse['photos'][number], i: number): string {
 .name h1 { margin: 0; min-width: 0; }
 .by { margin: var(--s1) 0 0; }
 .provider { display: inline-flex; align-items: center; min-height: var(--target); font-weight: 700; }
-.actions { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); } /* Şikayet et sits at the right end of this row */
+.actions { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); } /* Başvur, Mesaj gönder and the flag: one row, one height */
 /* Başvur and Mesaj gönder are one height (the normal button height): the soft one is .small elsewhere */
-.actions :deep(.btn.small) { min-height: var(--target); padding: var(--s2) 16px; font-size: inherit; }
+.actions :deep(.btn) { height: var(--target); min-height: var(--target); box-sizing: border-box; padding: 0 16px; font-size: inherit; line-height: 1; }
 .sessions { margin: 0 0 var(--s2); }
 .closed { margin: var(--s3) 0 0; }
 .gallery-block { margin-bottom: var(--s4); }

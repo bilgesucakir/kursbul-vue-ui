@@ -4,10 +4,13 @@
  * Tümü / Okunmamış in the address (?unread=1&page=). One component for /notifications (users, public frame) and
  * /panel/notifications (provider managers, panel frame): the words and links follow the account type. A notification holds ids
  * and a status only, so the sentence comes from the type and the status; the course name is added best effort from a list
- * the account can already read (Kurslarım for users, the kurum's courses for managers). Opening a row marks it read first.
+ * the account can already read (Kurslarım and Başvurularım for users, the kurum's courses for managers); a new message has only a
+ * conversation id, so its course comes from the account's conversation list (one request each, never one per notification). Opening a row marks it read first.
  */
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { applicationApi } from '@/api/applications'
+import { providerChatApi, userChatApi } from '@/api/chat'
 import { courseApi } from '@/api/courses'
 import { notificationApi, spaceMemberApi } from '@/api/courseSpace'
 import type { AppNotification } from '@/api/courseSpace'
@@ -65,34 +68,55 @@ watch(() => route.fullPath, () => void load(), { immediate: true })
 
 // ---- course names, best effort: no name means the line is left out ----
 const courseNames = ref<Record<string, string>>({})
+/** conversation id -> the course the conversation is about (conversations without a course are left out). */
+const conversationCourses = ref<Record<string, string>>({})
 
 async function loadCourseNames(): Promise<void> {
   const accountId = session.state.accountId
   if (!accountId) return
   try {
     await session.ensureAccount()
-    const names: Record<string, string> = {}
-    if (session.isProviderManager.value) {
-      if (currentProvider.state.status === 'idle') await currentProvider.load()
-      const providerId = currentProvider.state.selectedId
-      if (!providerId) return
-      const res = await courseApi.list(providerId, { page: 0, size: 100 })
-      for (const c of res.items) names[c.id] = c.name
-    } else {
-      const res = await spaceMemberApi.myCourses(accountId, { page: 0, size: 100 })
-      for (const c of res.items) names[c.courseId] = c.courseName
-    }
-    courseNames.value = names
   } catch {
-    // names are a bonus
+    return
   }
+  const size = { page: 0, size: 100 }
+  const names: Record<string, string> = {}
+  const conversations: Record<string, string> = {}
+  const addConversations = (items: { id: string; courseName: string | null }[]) => {
+    for (const c of items) if (c.courseName) conversations[c.id] = c.courseName
+  }
+  const jobs: Promise<void>[] = []
+  if (session.isProviderManager.value) {
+    try {
+      if (currentProvider.state.status === 'idle') await currentProvider.load()
+    } catch {
+      // names are a bonus
+    }
+    const providerId = currentProvider.state.selectedId
+    if (!providerId) return
+    jobs.push(courseApi.list(providerId, size).then((res) => { for (const c of res.items) names[c.id] = c.name }))
+    jobs.push(providerChatApi.list(providerId, 'NEWEST', 0, 100).then((res) => addConversations(res.items)))
+  } else {
+    jobs.push(spaceMemberApi.myCourses(accountId, size).then((res) => { for (const c of res.items) names[c.courseId] = c.courseName }))
+    // applications to courses the user is not (yet) in: a rejected, tryout or submitted application still has its course name
+    jobs.push(applicationApi.list(accountId, size).then((res) => { for (const a of res.items) if (a.courseId && !names[a.courseId]) names[a.courseId] = a.courseName }))
+    jobs.push(userChatApi.list(accountId, 0, 100).then((res) => addConversations(res.items)))
+  }
+  // each list is best effort on its own: a failed one only leaves its lines out
+  await Promise.allSettled(jobs)
+  courseNames.value = names
+  conversationCourses.value = conversations
 }
 void loadCourseNames()
 
 const text = (n: AppNotification): string => notificationText(n, manager.value)
 const link = (n: AppNotification): string | null => notificationLink(n, manager.value)
 // A dues reminder names its course in the sentence, so there is no extra course line (and, as for other types, no sender line).
-const courseName = (n: AppNotification): string => (n.type === 'DUES_REMINDER' ? '' : n.payload.courseId ? (courseNames.value[n.payload.courseId] ?? '') : '')
+const courseName = (n: AppNotification): string => {
+  if (n.type === 'DUES_REMINDER') return ''
+  if (n.type === 'NEW_MESSAGE') return n.payload.conversationId ? (conversationCourses.value[n.payload.conversationId] ?? '') : ''
+  return n.payload.courseId ? (courseNames.value[n.payload.courseId] ?? '') : ''
+}
 const href = (n: AppNotification): string | undefined => {
   const l = link(n)
   return l ? router.resolve(l).href : undefined

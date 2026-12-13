@@ -10,6 +10,7 @@ import { courseJoinUserApi } from '@/api/courseJoins'
 import type { MyCourseJoin } from '@/api/courseJoins'
 import { spaceMemberApi } from '@/api/courseSpace'
 import type { CourseEvent, MyCourse } from '@/api/courseSpace'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
@@ -116,67 +117,77 @@ async function withdraw(): Promise<void> {
 </script>
 
 <template>
-  <div class="head">
-    <h1>{{ t.pages.myCourses }}</h1>
-    <RouterLink to="/my-courses/join" class="btn secondary" data-test="join">{{ t.myCourses.joinButton }}</RouterLink>
+  <div class="page">
+    <div class="head">
+      <h1>{{ t.pages.myCourses }}</h1>
+      <RouterLink to="/my-courses/join" class="btn secondary" data-test="join">{{ t.myCourses.joinButton }}</RouterLink>
+    </div>
+    <PageMessage kind="success" :message="flash" />
+    <PageMessage :kind="notice?.kind ?? 'info'" :message="notice?.text ?? null" />
+
+    <SkeletonRows v-if="state === 'loading'" :rows="4" />
+    <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
+    <template v-else>
+      <section v-if="events.length" class="upcoming" aria-labelledby="upcoming-title" data-test="upcoming">
+        <h2 id="upcoming-title">{{ t.myCourses.upcomingTitle }}</h2>
+        <ul class="rows" :aria-label="t.myCourses.upcomingLabel">
+          <li v-for="e in events" :key="e.id" class="row surface" data-test="event">
+            <p class="line muted">{{ e.courseName }}</p>
+            <p class="title">{{ e.title }}</p>
+            <p class="line">{{ formatEventRange(e.startsAt, e.endsAt) }}</p>
+            <p v-if="e.place" class="line muted">{{ t.myCourses.place(e.place) }}</p>
+          </li>
+        </ul>
+      </section>
+
+      <section v-if="pending.length" class="upcoming" aria-labelledby="pending-title" data-test="pending">
+        <h2 id="pending-title">{{ t.myCourses.pendingTitle }}</h2>
+        <ul class="rows" :aria-label="t.myCourses.pendingLabel">
+          <li v-for="j in pending" :key="j.id" class="row surface" data-test="pending-row">
+            <p class="title">{{ j.courseName }}</p>
+            <p class="line muted">{{ j.providerName }}</p>
+            <p class="line" data-test="pending-name">{{ t.myCourses.forOther(joinName(j)) }}</p>
+            <p class="line actions">
+              <span class="pill warn" data-test="pending-pill"><span class="dot" aria-hidden="true" />{{ t.myCourses.pendingPill }}</span>
+              <button type="button" class="btn quiet small" data-test="withdraw" @click="toWithdraw = j">{{ t.myCourses.withdraw }}</button>
+            </p>
+          </li>
+        </ul>
+      </section>
+
+      <div v-if="empty" class="surface empty-box">
+        <EmptyState :title="t.myCourses.emptyTitle" data-test="empty">
+          <RouterLink to="/courses" class="btn">{{ t.myCourses.emptyAction }}</RouterLink>
+        </EmptyState>
+      </div>
+      <ul v-else class="rows" :aria-label="t.myCourses.listLabel">
+        <li v-for="c in courses" :key="rowKey(c)" class="row course-row surface" data-test="course">
+          <div class="info">
+            <RouterLink :to="`/courses/${encodeURIComponent(c.courseId)}`" class="title" data-test="course-link">{{ c.courseName }}</RouterLink>
+            <p class="line muted">{{ c.providerName }}</p>
+            <p v-if="forWhom(c)" class="line" data-test="for-whom">{{ forWhom(c) }}</p>
+          </div>
+          <RouterLink :to="`/my-courses/${encodeURIComponent(c.courseId)}`" class="space-link" data-test="space-link">{{ t.myCourses.goToSpace }}<AppIcon name="chevron-right" /></RouterLink>
+        </li>
+      </ul>
+      <ConfirmDialog
+        :open="toWithdraw !== null"
+        :title="t.myCourses.withdrawTitle"
+        :text="toWithdraw ? t.myCourses.withdrawText(toWithdraw.courseName, joinName(toWithdraw)) : ''"
+        :confirm-label="t.myCourses.withdrawConfirm"
+        :busy="busy"
+        undoable
+        @confirm="withdraw"
+        @cancel="toWithdraw = null"
+      />
+    </template>
   </div>
-  <PageMessage kind="success" :message="flash" />
-  <PageMessage :kind="notice?.kind ?? 'info'" :message="notice?.text ?? null" />
-
-  <SkeletonRows v-if="state === 'loading'" :rows="4" />
-  <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
-  <template v-else>
-    <section v-if="events.length" class="upcoming" aria-labelledby="upcoming-title" data-test="upcoming">
-      <h2 id="upcoming-title">{{ t.myCourses.upcomingTitle }}</h2>
-      <ul class="rows" :aria-label="t.myCourses.upcomingLabel">
-        <li v-for="e in events" :key="e.id" class="row surface" data-test="event">
-          <p class="line muted">{{ e.courseName }}</p>
-          <p class="title">{{ e.title }}</p>
-          <p class="line">{{ formatEventRange(e.startsAt, e.endsAt) }}</p>
-          <p v-if="e.place" class="line muted">{{ t.myCourses.place(e.place) }}</p>
-        </li>
-      </ul>
-    </section>
-
-    <section v-if="pending.length" class="upcoming" aria-labelledby="pending-title" data-test="pending">
-      <h2 id="pending-title">{{ t.myCourses.pendingTitle }}</h2>
-      <ul class="rows" :aria-label="t.myCourses.pendingLabel">
-        <li v-for="j in pending" :key="j.id" class="row surface" data-test="pending-row">
-          <p class="title">{{ j.courseName }}</p>
-          <p class="line muted">{{ j.providerName }}</p>
-          <p class="line" data-test="pending-name">{{ t.myCourses.forOther(joinName(j)) }}</p>
-          <p class="line actions">
-            <span class="pill warn" data-test="pending-pill"><span class="dot" aria-hidden="true" />{{ t.myCourses.pendingPill }}</span>
-            <button type="button" class="btn quiet small" data-test="withdraw" @click="toWithdraw = j">{{ t.myCourses.withdraw }}</button>
-          </p>
-        </li>
-      </ul>
-    </section>
-
-    <EmptyState v-if="empty" :title="t.myCourses.emptyTitle" data-test="empty">
-      <RouterLink to="/courses" class="btn">{{ t.myCourses.emptyAction }}</RouterLink>
-    </EmptyState>
-    <ul v-else class="rows" :aria-label="t.myCourses.listLabel">
-      <li v-for="c in courses" :key="rowKey(c)" class="row surface" data-test="course">
-        <RouterLink :to="`/my-courses/${encodeURIComponent(c.courseId)}`" class="title" data-test="course-link">{{ c.courseName }}</RouterLink>
-        <p class="line muted">{{ c.providerName }}</p>
-        <p v-if="forWhom(c)" class="line" data-test="for-whom">{{ forWhom(c) }}</p>
-      </li>
-    </ul>
-    <ConfirmDialog
-      :open="toWithdraw !== null"
-      :title="t.myCourses.withdrawTitle"
-      :text="toWithdraw ? t.myCourses.withdrawText(toWithdraw.courseName, joinName(toWithdraw)) : ''"
-      :confirm-label="t.myCourses.withdrawConfirm"
-      :busy="busy"
-      undoable
-      @confirm="withdraw"
-      @cancel="toWithdraw = null"
-    />
-  </template>
 </template>
 
 <style scoped>
+/* The header and the content share one width, so the button sits near the content's right edge */
+.page { max-width: var(--w-panel); }
+.empty-box { padding: var(--s3) var(--s5); }
 .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); margin-bottom: var(--s3); }
 .head h1 { margin: 0; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); margin-top: var(--s2); }
@@ -187,5 +198,9 @@ async function withdraw(): Promise<void> {
 .row { padding: var(--s4) var(--s5); }
 .title { display: inline-flex; align-items: center; min-height: var(--target); margin: 0; font-size: var(--fs-item); font-weight: var(--fw-label); overflow-wrap: anywhere; }
 .upcoming .title { min-height: 0; }
+/* info at the left, "Kurs alanına git →" at the right, both centred vertically */
+.course-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); }
+.course-row .info { flex: 1 1 14rem; min-width: 0; }
+.space-link { display: inline-flex; align-items: center; gap: var(--s1); min-height: var(--target); font-weight: var(--fw-label); white-space: nowrap; }
 .line { margin: 0; overflow-wrap: anywhere; }
 </style>

@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { ApiError } from '@/api/client'
+import { applicationApi } from '@/api/applications'
+import { providerChatApi, userChatApi } from '@/api/chat'
 import { courseApi } from '@/api/courses'
 import { notificationApi, spaceMemberApi } from '@/api/courseSpace'
 import type { AppNotification } from '@/api/courseSpace'
@@ -18,6 +20,8 @@ vi.mock('@/api/auth', () => ({
   accountApi: { get: vi.fn() },
 }))
 vi.mock('@/api/providers', () => ({ providerApi: { forAccount: vi.fn() } }))
+vi.mock('@/api/applications', () => ({ applicationApi: { list: vi.fn() } }))
+vi.mock('@/api/chat', () => ({ userChatApi: { list: vi.fn() }, providerChatApi: { list: vi.fn() } }))
 vi.mock('@/api/courses', () => ({ courseApi: { list: vi.fn() } }))
 vi.mock('@/api/courseSpace', () => ({
   notificationApi: { list: vi.fn(), unreadCount: vi.fn(), markRead: vi.fn(), markAllRead: vi.fn() },
@@ -42,6 +46,9 @@ beforeEach(() => {
   vi.mocked(notificationApi.markAllRead).mockResolvedValue({ updated: 2 })
   vi.mocked(spaceMemberApi.myCourses).mockResolvedValue(paged([{ courseId: 'c1', courseName: 'Voleybol' }]) as never)
   vi.mocked(courseApi.list).mockResolvedValue(paged([{ id: 'c1', name: 'Basketbol' }]) as never)
+  vi.mocked(applicationApi.list).mockResolvedValue(paged([]) as never)
+  vi.mocked(userChatApi.list).mockResolvedValue(paged([]) as never)
+  vi.mocked(providerChatApi.list).mockResolvedValue(paged([]) as never)
 })
 
 async function mountAt(path: string) {
@@ -140,6 +147,51 @@ describe('Bildirimler (user)', () => {
     vi.mocked(notificationApi.list).mockRejectedValue(new ApiError(0, 'NETWORK', ''))
     const { w } = await mountAt('/notifications')
     expect(w.find('[role=alert]').exists()).toBe(true)
+  })
+})
+
+describe('Bildirimler: the course line on every notice where the course is known', () => {
+  it('names applications to courses the user is not in, and new messages through their conversation', async () => {
+    vi.mocked(applicationApi.list).mockResolvedValue(paged([{ id: 'ap9', courseId: 'c9', courseName: 'Yüzme' }]) as never)
+    vi.mocked(userChatApi.list).mockResolvedValue(
+      paged([{ id: 'cv1', courseName: 'Satranç' }, { id: 'cv2', courseName: null }]) as never,
+    )
+    vi.mocked(notificationApi.list).mockResolvedValue(
+      paged([
+        note({ id: 'n1', type: 'APPLICATION_STATUS', payload: { applicationId: 'ap9', courseId: 'c9', status: 'REJECTED' } }),
+        note({ id: 'n2', type: 'NEW_MESSAGE', payload: { conversationId: 'cv1' } }),
+        note({ id: 'n3', type: 'NEW_MESSAGE', payload: { conversationId: 'cv2' } }),
+        note({ id: 'n4', type: 'APPLICATION_STATUS', payload: { applicationId: 'ap1', courseId: 'c1', status: 'ACCEPTED' } }),
+      ]) as never,
+    )
+    const { w } = await mountAt('/notifications')
+    expect(applicationApi.list).toHaveBeenCalledWith('acc-1', { page: 0, size: 100 })
+    expect(userChatApi.list).toHaveBeenCalledWith('acc-1', 0, 100)
+    const rows = w.findAll('[data-test=row]')
+    expect(rows[0]!.find('[data-test=course]').text()).toBe('Kurs: Yüzme')
+    expect(rows[1]!.find('[data-test=course]').text()).toBe('Kurs: Satranç')
+    expect(rows[2]!.find('[data-test=course]').exists()).toBe(false)
+    expect(rows[3]!.find('[data-test=course]').text()).toBe('Kurs: Voleybol')
+  })
+
+  it('still shows the other names when one list fails', async () => {
+    vi.mocked(applicationApi.list).mockRejectedValue(new ApiError(500, 'INTERNAL_ERROR', ''))
+    vi.mocked(notificationApi.list).mockResolvedValue(
+      paged([note({ type: 'APPLICATION_STATUS', payload: { applicationId: 'ap1', courseId: 'c1', status: 'ACCEPTED' } })]) as never,
+    )
+    const { w } = await mountAt('/notifications')
+    expect(w.find('[data-test=course]').text()).toBe('Kurs: Voleybol')
+  })
+
+  it('names a manager\'s new message through the kurum\'s conversation list', async () => {
+    session.state.accountType = 'PROVIDER_MANAGER'
+    currentProvider.state.status = 'ready'
+    currentProvider.state.selectedId = 'p1'
+    vi.mocked(providerChatApi.list).mockResolvedValue(paged([{ id: 'cv1', courseName: 'Basketbol' }]) as never)
+    vi.mocked(notificationApi.list).mockResolvedValue(paged([note({ type: 'NEW_MESSAGE', payload: { conversationId: 'cv1' } })]) as never)
+    const { w } = await mountAt('/panel/notifications')
+    expect(providerChatApi.list).toHaveBeenCalledWith('p1', 'NEWEST', 0, 100)
+    expect(w.find('[data-test=course]').text()).toBe('Kurs: Basketbol')
   })
 })
 

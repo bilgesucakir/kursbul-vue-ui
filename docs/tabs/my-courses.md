@@ -6,6 +6,7 @@ Routes: `/my-courses`, `/my-courses/join` (join with a code), one course's space
 
 ## 1. Kurslarım (built)
 
+- The list (web round 2): each course is a card with the info at the left (the course name links to the **public course page**, then "Demo · <kurum>", "<kişi> için") and **Kurs alanına git ›** at the right, vertically centred, going to `/my-courses/:courseId`. The header and the content share one width (`--w-panel`); the empty state sits on a `.surface`.
 - Top: **Yaklaşan etkinlikler**, the first 5 of the combined upcoming events (course, title, date and time in Istanbul time, place). Hidden when there are none.
 - **Davet kodu ile katıl** button (see section 3).
 - **Onay bekleyen katılımlar:** the account's PENDING joins (`GET course-joins?status=PENDING`): course, provider, "X için", an "Onay bekleniyor" pill and **Geri çek** (asks first, `POST .../withdraw`). Rejected, withdrawn and expired joins are not listed.
@@ -15,7 +16,7 @@ Routes: `/my-courses`, `/my-courses/join` (join with a code), one course's space
 
 ## 2. A course's space (Kurs alanı, built, read only)
 
-Header: course name, provider, "Kurs sayfası". A `.seg` **Duyurular / Etkinlikler** kept in the address (`?view=events`); events have **Yaklaşan / Geçmiş** (`past=1`).
+Header row (web round 2, 2026-12-13): the course name is the link to the public course page, the kurum name links to the public kurum page (its id is read once from the public course; plain text if that fails); there is no separate "Kurs sayfası" link. At the right of the same row: **Mesaj gönder** (paper plane first) and **Kurstan ayrıl** (they wrap under the title on a narrow screen). A `.seg` **Duyurular / Etkinlikler** kept in the address (`?view=events`) is the only segmented control; in the events view **Yaklaşan / Geçmiş** (`past=1`) are filter chips (the Başvurularım chip style) on their own row under it.
 
 - Announcements: pinned first (API order), "Sabitlendi" pill, title, body as plain text (line breaks kept, never markup), date.
 - Events: title, date and time range (Istanbul time), place, description, link (only http and https, new tab, `rel="noopener noreferrer"`).

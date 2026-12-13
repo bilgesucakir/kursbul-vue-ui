@@ -211,7 +211,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
     <NoticeBar :notice="notice" />
 
     <form class="dues-range field-row" role="search" novalidate data-test="totals-form" @submit.prevent="apply">
-      <FormField :label="t.dues.page.range" :error="rangeError" v-slot="f">
+      <FormField width="range" :label="t.dues.page.range" :error="rangeError" v-slot="f">
         <DateRangeField v-model="draft.range" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" data-test="range" />
       </FormField>
       <FormField :label="t.dues.page.course" width="short" v-slot="f">

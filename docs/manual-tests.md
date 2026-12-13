@@ -337,6 +337,7 @@ Sign in as a normal user (not a kurum account). The list needs the reference bra
 | # | Test | Expected |
 |---|---|---|
 | 11.1 | Open **Profilim** | The tabs read Profil, **İlgi alanları**, Güvenlik, Giriş yöntemleri, Verilerim |
+| 11.2a | A group has more than 10 branches | Only the first 10 chips show, then a **+ Daha fazla** chip that opens the rest of that group; a ticked chip stays visible; typing in the search shows every match |
 | 11.2 | Open **İlgi alanları** | A short intro that says Kursbul will tell you about new courses and that nothing is sent yet; skeleton rows while loading; then one group per course type (Spor, Sanat, Müzik, El işi ve hobi, Eğitim), each with checkboxes; "0 / 20 seçildi"; **Kaydet** is off and a line says there is nothing to save |
 | 11.3 | Tick two branches | The count follows ("2 / 20 seçildi"); **Kaydet** turns on |
 | 11.4 | Untick one again so the choice is as saved | **Kaydet** is off again (nothing is sent) |

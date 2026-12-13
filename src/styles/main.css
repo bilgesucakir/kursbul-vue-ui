@@ -172,6 +172,8 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--primary); widt
 .btn.secondary:hover:not(:disabled) { background: var(--primary-soft-hover); color: var(--primary-text); }
 .btn.contact { background: var(--success-soft); color: var(--success); } /* "Mesaj gönder": the contact button, soft green (a named exception, DESIGN.md 5) */
 .btn.contact:hover:not(:disabled) { background: var(--success-soft); color: var(--success); filter: brightness(1.15); }
+.btn.go { background: var(--success); color: var(--on-primary); } /* "Kabul et": green; white on the light green, dark on the dark-theme green */
+.btn.go:hover:not(:disabled) { background: var(--success); color: var(--on-primary); filter: brightness(1.1); }
 .btn.excel { background: var(--excel-soft); color: var(--excel-text); } /* every Excel button: import, export, template */
 .btn.excel:hover:not(:disabled) { background: var(--excel-soft-hover); color: var(--excel-text); }
 .btn.danger { background: var(--error-soft); color: var(--error); }

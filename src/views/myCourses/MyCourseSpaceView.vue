@@ -3,17 +3,20 @@
  * Kurs alanı (docs/tabs/my-courses.md section 2, API doc 20), read only: the course's announcements (pinned first) and events
  * (upcoming or past), with the view in the address (?view=events&past=1). Lists never mark anything, so after a page of items is
  * shown each item is marked read once (fire and forget, never twice for the same id in this page view). At the bottom the
- * member can leave the course (asks which person when two children are in it).
+ * member can leave the course (asks which person when two children are in it); that button and "Mesaj gönder" sit at the right of the title row.
+ * The title links to the public course page, the kurum name to the public kurum page (its id is read once from the public course; no link when that fails).
  */
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { applicationApi } from '@/api/applications'
+import { searchApi } from '@/api/search'
 import { spaceMemberApi } from '@/api/courseSpace'
 import type { Announcement, CourseEvent, MyCourse } from '@/api/courseSpace'
 import MessageEntry from '@/components/entry/MessageEntry.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
+import FilterBar from '@/components/panel/FilterBar.vue'
 import NavLink from '@/components/ui/NavLink.vue'
 import PageMessage from '@/components/ui/PageMessage.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
@@ -185,7 +188,28 @@ async function leave(): Promise<void> {
   }
 }
 
+/** The kurum's id for the link on its name: only the public course page knows it. Best effort. */
+const providerId = ref<string | null>(null)
+watch(
+  () => [head.value, courseId.value] as const,
+  async ([h, id]) => {
+    providerId.value = null
+    if (h !== 'ready') return
+    try {
+      const c = await searchApi.course(id)
+      if (courseId.value === id) providerId.value = c.provider.id
+    } catch {
+      // the name stays plain text
+    }
+  },
+  { immediate: true },
+)
+
 const courseName = computed(() => rows.value[0]?.courseName ?? '')
+const whenItems = computed(() => [
+  { to: to('events'), label: t.myCourses.upcoming, count: null, current: !past.value },
+  { to: to('events', true), label: t.myCourses.past, count: null, current: past.value },
+])
 const rowLabel = (r: MyCourse): string => personName(r.applicantFirstName, r.applicantLastName)
 </script>
 
@@ -198,12 +222,17 @@ const rowLabel = (r: MyCourse): string => personName(r.applicantFirstName, r.app
 
   <article v-else class="space">
     <header class="head">
-      <h1>{{ courseName }}</h1>
-      <p class="line meta">
-        <span>{{ rows[0]?.providerName }}</span>
-        <RouterLink :to="`/courses/${encodeURIComponent(courseId)}`" class="tap" data-test="course-link">{{ t.myCourses.coursePage }}</RouterLink>
-      </p>
-      <p class="line entry"><MessageEntry :course-id="courseId" /></p>
+      <div class="who">
+        <h1><RouterLink :to="`/courses/${encodeURIComponent(courseId)}`" class="title-link" data-test="course-link">{{ courseName }}</RouterLink></h1>
+        <p class="line meta">
+          <RouterLink v-if="providerId" :to="`/providers/${encodeURIComponent(providerId)}`" class="tap" data-test="provider-link">{{ rows[0]?.providerName }}</RouterLink>
+          <span v-else>{{ rows[0]?.providerName }}</span>
+        </p>
+      </div>
+      <div class="head-actions">
+        <MessageEntry :course-id="courseId" icon />
+        <button v-if="leavable.length" type="button" class="btn danger small" :disabled="busy" data-test="leave" @click="openLeave">{{ t.myApps.leave }}</button>
+      </div>
     </header>
 
     <PageMessage :kind="notice?.kind ?? 'info'" :message="notice?.text ?? null" />
@@ -213,11 +242,9 @@ const rowLabel = (r: MyCourse): string => personName(r.applicantFirstName, r.app
         <NavLink :to="to('announcements')" :current="view === 'announcements'">{{ t.myCourses.announcements }}</NavLink>
         <NavLink :to="to('events')" :current="view === 'events'">{{ t.myCourses.events }}</NavLink>
       </div>
-      <div v-if="view === 'events'" class="seg" role="group" :aria-label="t.myCourses.whenLabel">
-        <NavLink :to="to('events')" :current="!past">{{ t.myCourses.upcoming }}</NavLink>
-        <NavLink :to="to('events', true)" :current="past">{{ t.myCourses.past }}</NavLink>
-      </div>
     </nav>
+    <!-- Yaklaşan / Geçmiş: filter chips (as on Başvurularım) under the switch, inside the events section; never a second segmented control -->
+    <FilterBar v-if="view === 'events'" :items="whenItems" :label="t.myCourses.whenLabel" data-test="when" />
 
     <SkeletonRows v-if="list === 'loading'" :rows="3" />
     <ErrorState v-else-if="list === 'error'" :message="listError" @retry="loadList(false)" />
@@ -247,10 +274,6 @@ const rowLabel = (r: MyCourse): string => personName(r.applicantFirstName, r.app
       </p>
     </template>
 
-    <p v-if="leavable.length" class="leave">
-      <button type="button" class="btn danger" :disabled="busy" data-test="leave" @click="openLeave">{{ t.myApps.leave }}</button>
-    </p>
-
     <p v-if="hasEnrolment" class="muted contact" data-test="leave-contact">{{ t.myCourses.leaveContact }}</p>
 
     <ConfirmDialog
@@ -274,8 +297,13 @@ const rowLabel = (r: MyCourse): string => personName(r.applicantFirstName, r.app
 </template>
 
 <style scoped>
-.head { margin-bottom: var(--s4); }
-.entry { margin: var(--s3) 0 0; }
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); margin-bottom: var(--s4); }
+.who { flex: 1 1 18rem; min-width: 0; }
+.who h1 { margin: 0; overflow-wrap: anywhere; }
+.title-link { color: inherit; text-decoration: none; }
+.title-link:hover { color: var(--primary-text); text-decoration: underline; }
+.head-actions { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
+.head-actions :deep(.btn) { height: var(--target); min-height: var(--target); box-sizing: border-box; padding: 0 16px; font-size: inherit; line-height: 1; }
 .meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); margin: 0; }
 .tap { display: inline-flex; align-items: center; min-height: var(--target); }
 .switches { display: flex; flex-wrap: wrap; gap: var(--s3); margin-bottom: var(--s4); }
@@ -288,7 +316,6 @@ const rowLabel = (r: MyCourse): string => personName(r.applicantFirstName, r.app
 .body { white-space: pre-line; overflow-wrap: anywhere; }
 .when { font-weight: var(--fw-label); }
 .more { margin: 0 0 var(--s4); }
-.leave { margin: var(--s6) 0 0; }
 .contact { margin: var(--s4) 0 0; }
 .who { border: 0; margin: 0 0 var(--s3); padding: 0; min-width: 0; }
 .who legend { padding: 0; margin-bottom: var(--s2); font-weight: var(--fw-label); }

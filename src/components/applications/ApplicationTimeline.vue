@@ -29,6 +29,7 @@ const entries = computed(() =>
 </template>
 
 <style scoped>
+section { margin-top: var(--s4); } /* the same gap as between the other sections of the page */
 section h2 { font-size: var(--fs-item); margin: 0 0 var(--s3); }
 .steps { list-style: none; margin: 0; padding: 0; }
 .steps li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s3); padding: var(--s1) 0; }

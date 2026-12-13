@@ -143,7 +143,7 @@ function targetLabel(e: AdminActivityEntry): string {
           <option v-for="k in targetTypes" :key="k" :value="k">{{ t.admin.activity.targetTypes[k] }}</option>
         </select>
       </FormField>
-      <FormField :label="t.admin.activity.dates" :error="periodError" v-slot="f">
+      <FormField width="range" :label="t.admin.activity.dates" :error="periodError" v-slot="f">
         <DateRangeField v-model="form.range" :id="f.id" :invalid="!!f.invalid" :placeholder="t.admin.activity.datesPlaceholder" />
       </FormField>
     </div>
