@@ -288,9 +288,8 @@ async function changePlan(): Promise<void> {
       <div class="surface">
         <p v-if="!profile" class="muted">{{ L.profileFailed }}</p>
         <template v-else>
-          <div v-if="profile.logo || profile.cover" class="pics">
-            <img v-if="profile.logo" :src="profile.logo.urls.small" :alt="t.provider.info.logo" class="logo" decoding="async" />
-            <img v-if="profile.cover" :src="profile.cover.urls.medium" :alt="t.provider.info.cover" class="cover" decoding="async" />
+          <div v-if="profile.logo" class="pics">
+            <img :src="profile.logo.urls.small" :alt="t.provider.info.logo" class="logo" decoding="async" />
           </div>
           <dl class="facts">
             <div v-for="[k, v] in profileFacts" :key="k"><dt>{{ k }}</dt><dd class="text">{{ v }}</dd></div>
@@ -453,7 +452,6 @@ h2 { margin-top: var(--s6); }
 .links { display: flex; flex-wrap: wrap; gap: var(--s4); margin: var(--s3) 0 0; }
 .pics { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s3); margin-bottom: var(--s3); }
 .logo { width: var(--w-thumb); height: auto; border-radius: var(--radius); }
-.cover { max-width: 100%; width: 24rem; height: auto; border-radius: var(--radius); }
 .thumbs { list-style: none; margin: 0 0 var(--s3); padding: 0; display: flex; flex-wrap: wrap; gap: var(--s3); }
 .thumbs li { display: grid; gap: var(--s1); justify-items: start; }
 .thumbs img { width: var(--w-thumb); height: auto; border-radius: var(--radius); }

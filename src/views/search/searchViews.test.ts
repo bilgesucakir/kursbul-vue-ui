@@ -65,7 +65,7 @@ const provider = (over: Partial<PublicProvider> = {}): PublicProvider => ({
   id: 'p1', name: 'Kadıköy Voleybol Kulübü', providerType: 'CLUB', description: 'Kulüp hakkında\nikinci satır', contact: { phone: '+90 216 555 00 00', email: 'kulup@example.test' },
   website: 'https://kulup.example.test', socialLinks: { instagram: 'https://instagram.example.test/kulup', other: 'javascript:alert(1)' }, workingHours: null, workingHoursText: null,
   ageMin: null, ageMax: null, activitiesText: null, activeAthleteCount: null, worksWithDisabilities: null, disabilityApproach: null, disabilityTypes: [],
-  staffExperienceText: null, disabilityNotes: null, disabilityOtherText: null, logo: { id: 'l1', width: 200, height: 200, urls: { small: 's', medium: 'https://img.example.test/l1/m.jpg', large: 'l' } }, cover: null,
+  staffExperienceText: null, disabilityNotes: null, disabilityOtherText: null, logo: { id: 'l1', width: 200, height: 200, urls: { small: 's', medium: 'https://img.example.test/l1/m.jpg', large: 'l' } },
   venues: [], serviceAreas: [], publishedCourseCount: 1, courses: [card()], ...over,
 })
 

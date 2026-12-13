@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * One picture (logo or cover): the current picture, "Ekle / Değiştir" and "Kaldır".
+ * The provider logo (the only provider picture; the cover photo was removed 2026-12-13): the current picture, "Ekle / Değiştir" and "Kaldır".
  * It only picks and checks the file; the page does the upload (doc 25) so it can show the result at the top.
  */
 import { computed, ref } from 'vue'
@@ -9,18 +9,16 @@ import { checkImageFile } from '@/panel/imageCheck'
 import { t } from '@/i18n'
 
 const props = defineProps<{
-  /** "Logo" or "Kapak fotoğrafı": used in the button names. */
+  /** "Logo": used in the button names. */
   what: string
   image: ImageResponse | null
   alt: string
   busy: boolean
-  /** Which size to show: the logo is small, the cover is wide. */
-  size: 'small' | 'medium'
 }>()
 const emit = defineEmits<{ pick: [file: File]; remove: []; invalid: [message: string] }>()
 
 const input = ref<HTMLInputElement | null>(null)
-const src = computed(() => (props.image ? props.image.urls[props.size] : null))
+const src = computed(() => (props.image ? props.image.urls.small : null))
 
 function onChange(e: Event): void {
   const el = e.target as HTMLInputElement
@@ -35,7 +33,7 @@ function onChange(e: Event): void {
 
 <template>
   <div class="upload">
-    <div :class="['preview', size]">
+    <div class="preview">
       <img v-if="src" :src="src" :alt="alt" :width="image?.width" :height="image?.height" />
       <span v-else class="muted">{{ t.provider.info.imageNone }}</span>
     </div>
@@ -53,10 +51,7 @@ function onChange(e: Event): void {
 
 <style scoped>
 .upload { margin-bottom: var(--s4); }
-.preview { display: flex; align-items: center; justify-content: center; margin-bottom: var(--s3); background: var(--field); border-radius: var(--radius-card); overflow: hidden; }
-.preview.small { width: var(--w-thumb); aspect-ratio: 1; }
-.preview.medium { max-width: var(--w-form); aspect-ratio: 16 / 6; }
+.preview { display: flex; align-items: center; justify-content: center; width: var(--w-thumb); aspect-ratio: 1; margin-bottom: var(--s3); background: var(--field); border-radius: var(--radius-card); overflow: hidden; }
 .preview img { width: 100%; height: 100%; object-fit: contain; }
-.preview.medium img { object-fit: cover; }
 .action-row { align-items: center; }
 </style>

@@ -116,7 +116,7 @@ Counts only, no names:
 - **Actions:** none that change the decision: accepting or declining is the provider's job. A wrong or abusive application is handled through Şikayetler.
 
 ### 3.7 Görseller
-- **List:** `GET /admin/images?kind=&providerId=&page=`, newest first. Each thumbnail shows its kind (logo, cover, course, venue) and its provider.
+- **List:** `GET /admin/images?kind=&providerId=&page=`, newest first. Each thumbnail shows its kind (logo, course, venue; there is no cover photo since 2026-12-13) and its provider.
 - **Action:** **Görseli sil** (delete picture, red, confirmation): `DELETE /admin/images/{id}` with a note. This call exists; the files are queued for deletion from R2.
 
 ### 3.8 Üyelikler

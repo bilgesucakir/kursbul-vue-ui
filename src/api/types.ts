@@ -219,7 +219,6 @@ export interface Provider {
   keyPeople: KeyPerson[]
   planCode: string
   logo: ImageResponse | null
-  cover: ImageResponse | null
   myRole: ProviderRole | null
   completeness: { complete: boolean; missing: string[] }
   createdAt: string
@@ -1497,7 +1496,6 @@ export interface PublicProvider {
   disabilityNotes: string | null
   disabilityOtherText: string | null
   logo: ImageResponse | null
-  cover: ImageResponse | null
   venues: PublicVenue[]
   serviceAreas: PublicPlace[]
   publishedCourseCount: number

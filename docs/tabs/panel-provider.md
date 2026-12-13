@@ -14,7 +14,7 @@ Shown when the manager has no kurum (provider.md section 6). A short form: kurum
 
 `GET` / `PUT /providers/{id}` (full replace with `version`). One column, sections with an h2:
 - **Kurum:** type, name, about, founded, active athlete count (clubs).
-- **Görseller:** logo and cover (doc 25 upload flow), each with "Değiştir" and "Kaldır".
+- **Görseller:** the logo only (doc 25 upload flow), with "Değiştir" and "Kaldır". There is **no cover photo** (kapak fotoğrafı): removed 2026-12-13 by owner decision, since it was never shown anywhere; the API no longer has the cover routes or the `cover` field.
 - **İletişim:** phone, email, website, social links (Instagram, Facebook, X, YouTube, TikTok, LinkedIn, other). The form says that **phone and email are shown publicly** on the kurum and course pages (doc 15).
 - **Kilit kişiler** (clubs and schools): up to 20 people with title and contact.
 - **Engelli bireylerle çalışma:** yes / no, approach, types.

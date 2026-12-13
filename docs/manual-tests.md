@@ -53,7 +53,7 @@ Sign in with a **kurum account that owns a kurum** (kurum1, kurum2 or kurum3).
 | 3.2 | Open `/panel/new` by hand | You are sent back to `/panel` (only kurum accounts without a kurum see it) |
 | 3.3 | **Bilgiler:** change "Hakkında" and the phone, save, reload | "Kurum bilgileriniz kaydedildi."; values stay |
 | 3.4 | **Bilgiler:** empty both phone and email, save | Refused with a message asking for at least one |
-| 3.5 | **Bilgiler:** upload a logo and a cover (JPEG / PNG under 10 MB); try a 15 MB file and a PDF | Good files show at once; the others get a clear message |
+| 3.5 | **Bilgiler:** upload a logo (JPEG / PNG under 10 MB; there is no cover photo); try a 15 MB file and a PDF | Good files show at once; the others get a clear message |
 | 3.6 | **Bilgiler:** add, edit and remove a key person | Saved after "Kaydet" |
 | 3.7 | **Konumlar:** add a location with İl / İlçe / Mahalle and an address; use "Haritada bul" | Coordinates appear (the map itself comes later); save works |
 | 3.8 | **Konumlar:** answer the accessibility questions; leave one unanswered | Saving asks for the missing answer |

@@ -93,7 +93,7 @@ The Apple sign-in button keeps Apple's own black / white.
 | Web account menu | Profilim, Kaydettiklerim, Yönetim paneli (admins only), Çıkış yap | Profilim, Yönetim paneli (admins only), Çıkış yap |
 | Web wordmark | kursbul | kursbul + **Kurumlar / için** on two lines (one lockup); goes to the main page |
 | Web panel | – | the same site header on top; the panel menu on the left below it |
-| Mobile tab bar | Keşfet (search), Kurslarım, Başvurularım, Mesajlar, Profilim | Özet, Kurslar, Başvurular, Mesajlar, Kurum |
+| Mobile tab bar (2026-12-13) | Ara (search), Kurslarım, Başvurularım, Mesajlar, Profil; Bildirimler from a bell | Kurs ara, Kurum paneli, Bildirimler, Profil |
 
 **The provider panel (Kurum paneli)** (decided 2026-12-06). Everything the provider adds, edits or deletes is inside the panel. Outside it there are only **Kurs ara** (look at other courses like anyone) and **Profilim** (the person's own account, not the provider's); on the web they stay in the site header, which is the same on every page, panel included.
 
@@ -114,7 +114,7 @@ The Apple sign-in button keeps Apple's own black / white.
 | ↳ Üyelik | `/panel/provider/membership` | Başlangıç or Profesyonel plan |
 | ↳ Ayarlar | `/panel/provider/settings` | deactivate or delete the provider |
 
-On the phone the Kurum tab opens a list of its pages, with İstatistikler added to that list so the bar keeps five tabs. Staff edit Bilgiler and Konumlar; Ekip shows them a short note, Üyelik is read-only for everyone and Ayarlar is hidden from them. The old addresses (`/panel/locations` and so on) redirect to the new ones.
+On the phone the Kurum paneli tab opens on Genel bakış with the list of all panel pages in this menu order (Kurum with its five pages included); see [docs/sides/provider.md](docs/sides/provider.md) section 7. Staff edit Bilgiler and Konumlar; Ekip shows them a short note, Üyelik is read-only for everyone and Ayarlar is hidden from them. The old addresses (`/panel/locations` and so on) redirect to the new ones.
 
 User-side pages (`meta.userOnly`) send a manager to the panel. Each side has its own page with every tab and the panel's design plan: [docs/sides/user.md](docs/sides/user.md), [docs/sides/provider.md](docs/sides/provider.md); each tab has its own page in [docs/tabs/](docs/tabs/). Admins get a third side, `/admin` ([docs/admin-panel.md](docs/admin-panel.md)).
 

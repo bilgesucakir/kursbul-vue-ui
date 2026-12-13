@@ -188,7 +188,7 @@ describe('providerToForm', () => {
       activitiesText: 'Yüzme', activeAthleteCount: 120, worksWithDisabilities: true, disabilityApproach: 'BOTH',
       disabilityTypes: ['VISUAL', 'OTHER'], disabilityOtherText: 'X', staffExperienceText: 'Deneyim', disabilityNotes: 'Not',
       keyPeople: [{ id: 'k1', name: 'Ayşe', title: 'Müdür', phone: '0532', email: 'k@b.co' }],
-      planCode: 'DEFAULT', logo: null, cover: null, myRole: 'OWNER', completeness: { complete: true, missing: [] },
+      planCode: 'DEFAULT', logo: null, myRole: 'OWNER', completeness: { complete: true, missing: [] },
       createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z',
     }
     const r = formToRequest(providerToForm(p), { version: p.version, role: 'OWNER' })
