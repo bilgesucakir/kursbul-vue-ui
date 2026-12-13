@@ -2,7 +2,7 @@
 /**
  * The heart (docs/tabs/saved.md). A real button with the state in words and in aria-pressed ("Kaydet" / "Kaydedildi").
  *  - verified USER: saves and removes (PUT / DELETE), updates the shared list of saved ids;
- *  - signed out: a link to sign-in that brings the person back to this page;
+ *  - signed out: a button that opens the sign-in prompt (Giriş yap brings the person back to this page, Vazgeç stays);
  *  - unverified USER: a link to the verification page;
  *  - provider manager (or while the account type is unknown): nothing.
  * A failure (limit, too many requests, network) is not shown here: it goes up as `failed` text for the page's message at the top.
@@ -10,7 +10,7 @@
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import AppIcon from '@/components/ui/AppIcon.vue'
-import { loginLocation } from '@/auth/returnPath'
+import SignInPrompt from '@/components/entry/SignInPrompt.vue'
 import { errorMessage, t } from '@/i18n'
 import { heartMode, savedCourses } from '@/search/saved'
 
@@ -21,7 +21,7 @@ const emit = defineEmits<{ failed: [text: string]; changed: [saved: boolean] }>(
 const route = useRoute()
 const busy = ref(false)
 const saved = computed(() => savedCourses.isSaved(props.courseId))
-const login = computed(() => loginLocation(route.fullPath))
+const promptOpen = ref(false)
 
 async function toggle(): Promise<void> {
   if (busy.value) return
@@ -54,17 +54,21 @@ async function toggle(): Promise<void> {
     <span :class="{ 'visually-hidden': compact }">{{ saved ? t.saved.saved : t.saved.save }}</span>
     <span class="visually-hidden">: {{ courseName }}</span>
   </button>
-  <RouterLink
-    v-else-if="heartMode === 'login'"
-    :to="login"
-    :class="['btn', compact ? 'quiet' : 'secondary', 'small', 'heart', { round: compact }]"
-    :title="t.saved.signInToSave"
-    data-test="heart-login"
-  >
-    <AppIcon name="heart" />
-    <span :class="{ 'visually-hidden': compact }">{{ t.saved.save }}</span>
-    <span class="visually-hidden">: {{ courseName }}. {{ t.saved.signInToSave }}</span>
-  </RouterLink>
+  <template v-else-if="heartMode === 'login'">
+    <button
+      type="button"
+      :class="['btn', compact ? 'quiet' : 'secondary', 'small', 'heart', { round: compact }]"
+      :title="t.saved.signInToSave"
+      aria-haspopup="dialog"
+      data-test="heart-login"
+      @click="promptOpen = true"
+    >
+      <AppIcon name="heart" />
+      <span :class="{ 'visually-hidden': compact }">{{ t.saved.save }}</span>
+      <span class="visually-hidden">: {{ courseName }}. {{ t.saved.signInToSave }}</span>
+    </button>
+    <SignInPrompt :open="promptOpen" action="save" :return-to="route.fullPath" @close="promptOpen = false" />
+  </template>
   <RouterLink
     v-else-if="heartMode === 'verify'"
     to="/verify-email"

@@ -35,6 +35,14 @@ vi.mock('@/components/map/loadMap', () => ({
 
 setLang('tr')
 
+// jsdom has no modal dialogs: the sign-in prompt only needs the open attribute
+HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+  this.setAttribute('open', '')
+}
+HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+  this.removeAttribute('open')
+}
+
 const card = (over: Partial<CourseCard> = {}): CourseCard => ({
   id: 'c1', name: 'Kız Voleybol Okulu', type: 'SPORTS', lessonFormat: 'GROUP',
   provider: { id: 'p1', name: 'Kadıköy Voleybol Kulübü', type: 'CLUB' },
@@ -502,11 +510,21 @@ describe('Kurs ara: results and states', () => {
 })
 
 describe('the heart on result rows', () => {
-  it('signed out: a link to sign-in that returns to the search', async () => {
-    const { w } = await mountSearch('/courses?types=ART')
-    const heart = w.get('[data-test="heart-login"]')
-    const href = decodeURIComponent(heart.attributes('href')!)
-    expect(href).toBe('/login?redirect=/courses?types=ART')
+  it('signed out: the heart asks to sign in; Vazgeç stays, Giriş yap returns to the search afterwards', async () => {
+    const { w, router } = await mountSearch('/courses?types=ART')
+    await w.get('[data-test="heart-login"]').trigger('click')
+    const prompt = w.get('dialog[open]')
+    expect(prompt.text()).toContain(t.signInPrompt.title)
+    expect(prompt.text()).toContain(t.signInPrompt.save)
+    await prompt.findAll('button').find((b) => b.text() === t.dialog.cancel)!.trigger('click')
+    await flushPromises()
+    expect(w.find('dialog[open]').exists()).toBe(false)
+    expect(router.currentRoute.value.fullPath).toBe('/courses?types=ART')
+    await w.get('[data-test="heart-login"]').trigger('click')
+    await w.get('dialog[open] [data-test=confirm]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/login')
+    expect(router.currentRoute.value.query.redirect).toBe('/courses?types=ART')
   })
 
   it('provider manager: no heart', async () => {
@@ -668,10 +686,16 @@ describe('the course page', () => {
     expect(w.get('[data-test="until"]').text()).toBe("10 Şubat'a kadar")
   })
 
-  it('Başvur: signed out it leads to sign-in and back to the application page', async () => {
-    const { w } = await mountCourse()
-    const href = decodeURIComponent(w.get('[data-test="apply"]').attributes('href')!)
-    expect(href).toBe('/login?redirect=/courses/c1/apply')
+  it('Başvur: signed out it asks to sign in, then goes on to the application page', async () => {
+    const { w, router } = await mountCourse()
+    await w.get('[data-test="apply"]').trigger('click')
+    const prompt = w.get('dialog[open]')
+    expect(prompt.text()).toContain(t.signInPrompt.apply)
+    expect(router.currentRoute.value.path).toBe('/courses/c1')
+    await prompt.get('[data-test=confirm]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/login')
+    expect(router.currentRoute.value.query.redirect).toBe('/courses/c1/apply')
   })
 
   it('Başvur: a user goes to the application page; the start is counted by the form, not by this tap', async () => {

@@ -1383,6 +1383,14 @@ export const en: Strings = {
       CONVERSATION_NOT_FOUND: 'This conversation was not found.',
     } as Record<string, string>,
   },
+  /** The guest sign-in prompt: Save, Send message or Apply pressed while signed out. */
+  signInPrompt: {
+    title: 'Sign in',
+    save: 'You need to sign in to save this course.',
+    message: 'You need to sign in to send a message.',
+    apply: 'You need to sign in to apply for this course.',
+    signIn: 'Sign in',
+  },
   dialog: {
     cancel: 'Cancel',
     delete: 'Delete',

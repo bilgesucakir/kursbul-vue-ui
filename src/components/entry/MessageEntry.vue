@@ -3,7 +3,7 @@
  * "Mesaj gönder" on a course page, a kurum page, an application and a course space (API doc 21): opens a new message to the
  * kurum at /messages/new?providerId=…&courseId=… (ids only, never text).
  *  - verified USER: a link to the new message;
- *  - signed out: a link to sign-in that brings the person back to the new message;
+ *  - signed out: a button that opens the sign-in prompt (Giriş yap goes to sign-in and then on to the new message);
  *  - unverified USER: a link to the verification page;
  *  - provider manager (or while the account type is unknown): nothing.
  * Where the page has no kurum id (an application, a course space) only the course id is given: the kurum is read once from
@@ -11,8 +11,8 @@
  */
 import { computed, ref, watch } from 'vue'
 import { searchApi } from '@/api/search'
-import { loginLocation } from '@/auth/returnPath'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import SignInPrompt from '@/components/entry/SignInPrompt.vue'
 import { useSaveSide } from '@/composables/useSaveSide'
 import { t } from '@/i18n'
 
@@ -46,12 +46,17 @@ const path = computed(() => {
   return `/messages/new?${q.toString()}`
 })
 const show = computed(() => !!provider.value && ['save', 'verify', 'login'].includes(mode.value))
-const to = computed(() => (mode.value === 'login' ? loginLocation(path.value) : mode.value === 'verify' ? '/verify-email' : path.value))
+const to = computed(() => (mode.value === 'verify' ? '/verify-email' : path.value))
+const promptOpen = ref(false)
 const hint = computed(() => (mode.value === 'login' ? t.chatEntry.signInToMessage : mode.value === 'verify' ? t.chatEntry.verifyToMessage : undefined))
 </script>
 
 <template>
-  <RouterLink v-if="show" :to="to" :class="['btn', 'contact', 'small', { 'with-icon': icon }]" :title="hint" data-test="message-entry"><AppIcon v-if="icon" name="send" />{{ t.chatEntry.message }}</RouterLink>
+  <template v-if="show && mode === 'login'">
+    <button type="button" :class="['btn', 'contact', 'small', { 'with-icon': icon }]" :title="hint" aria-haspopup="dialog" data-test="message-entry" @click="promptOpen = true"><AppIcon v-if="icon" name="send" />{{ t.chatEntry.message }}</button>
+    <SignInPrompt :open="promptOpen" action="message" :return-to="path" @close="promptOpen = false" />
+  </template>
+  <RouterLink v-else-if="show" :to="to" :class="['btn', 'contact', 'small', { 'with-icon': icon }]" :title="hint" data-test="message-entry"><AppIcon v-if="icon" name="send" />{{ t.chatEntry.message }}</RouterLink>
 </template>
 
 <style scoped>
