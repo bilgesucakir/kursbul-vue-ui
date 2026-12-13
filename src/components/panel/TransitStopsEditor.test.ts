@@ -78,3 +78,26 @@ describe('TransitStopsEditor suggestions from the map', () => {
     expect(w.text()).toContain(t.provider.locations.transitNoSuggestions)
   })
 })
+
+describe('TransitStopsEditor paging of the suggestions', () => {
+  it('shows 5 at a time with page buttons and keeps the ticks when the page changes', async () => {
+    const stops = Array.from({ length: 7 }, (_, i) => ({ name: 'Durak ' + (i + 1), mode: 'BUS', distanceM: 100 + i }))
+    const w = mountEditor(vi.fn().mockResolvedValue({ ok: true, stops }))
+    await w.find('button.secondary').trigger('click')
+    await flushPromises()
+    expect(w.findAll('input[type="checkbox"]')).toHaveLength(5)
+    await w.findAll('input[type="checkbox"]')[0].setValue(true)
+    await w.get('[data-test="pager-next"]').trigger('click')
+    expect(w.findAll('input[type="checkbox"]')).toHaveLength(2)
+    expect(w.text()).toContain('Durak 6')
+    await w.get('[data-test="pager-prev"]').trigger('click')
+    expect((w.findAll('input[type="checkbox"]')[0].element as HTMLInputElement).checked).toBe(true)
+  })
+
+  it('shows no pager for five stops or fewer', async () => {
+    const w = mountEditor(vi.fn().mockResolvedValue({ ok: true, stops: [{ name: 'A', mode: 'BUS', distanceM: 1 }] }))
+    await w.find('button.secondary').trigger('click')
+    await flushPromises()
+    expect(w.find('nav.pager').exists()).toBe(false)
+  })
+})

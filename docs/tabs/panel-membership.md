@@ -12,3 +12,5 @@ Shows:
 Links here: the four plan notices (Yoklama, Aidat, Malzeme, Öğrenciler: "Üyelik sayfası") and the Genel bakış membership line (only while enforce is on and something needs attention).
 
 Strings: top-level `membership` in `src/i18n` (the older plan words stay in `provider.membership`). Tests: `src/views/panel/membershipView.test.ts`.
+
+**Review fixes (2026-12-12):** the plan card and "Planınızın izin verdikleri" are as wide as the Plan detayları table (`--w-text`); the tinted Profesyonel column is one straight block (only its two outer ends are rounded). The Kurum pages in the left menu sit on a slightly greyer block.

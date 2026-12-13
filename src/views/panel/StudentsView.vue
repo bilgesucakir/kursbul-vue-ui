@@ -10,8 +10,6 @@ import { courseApi } from '@/api/courses'
 import { courseJoinApi } from '@/api/courseJoins'
 import { studentApi } from '@/api/students'
 import type { CourseSummary, StudentCounts, StudentSummary } from '@/api/types'
-import FilterBar from '@/components/panel/FilterBar.vue'
-import type { FilterItem } from '@/components/panel/FilterBar.vue'
 import NoticeBar from '@/components/panel/NoticeBar.vue'
 import PageHeader from '@/components/panel/PageHeader.vue'
 import AttendanceExportAll from '@/components/panel/attendance/AttendanceExportAll.vue'
@@ -126,11 +124,11 @@ watch(pid, () => {
 
 // ---- the search and filter form: applied with the Ara button or Enter, so a request is not sent for every key ----
 
-const draft = ref({ q: '', course: '', source: '' as string })
+const draft = ref({ q: '', course: '', source: '' as string, status: '' as string })
 watch(
   filters,
   (f) => {
-    draft.value = { q: f.q, course: f.course, source: f.source ?? '' }
+    draft.value = { q: f.q, course: f.course, source: f.source ?? '', status: f.status ?? '' }
   },
   { immediate: true },
 )
@@ -139,17 +137,17 @@ function go(next: StudentFilters): void {
   void router.push({ path: '/panel/students', query: studentFilterQuery({ ...next, page: 1 }) })
 }
 function apply(): void {
-  go({ ...filters.value, q: draft.value.q.trim(), course: draft.value.course, source: (STUDENT_SOURCES.find((s) => s === draft.value.source) ?? null) })
+  go({ ...filters.value, q: draft.value.q.trim(), course: draft.value.course, source: (STUDENT_SOURCES.find((s) => s === draft.value.source) ?? null), status: draft.value.status === 'ACTIVE' || draft.value.status === 'PASSIVE' ? draft.value.status : null })
 }
 function clear(): void {
   go({ q: '', course: '', status: null, source: null, page: 1 })
 }
-const statusLink = (status: StudentFilters['status']) => ({ path: '/panel/students', query: studentFilterQuery({ ...filters.value, status, page: 1 }) })
-const statusItems = computed<FilterItem[]>(() => [
-  { to: statusLink(null), label: t.students.list.statuses.ALL!, count: counts.value ? counts.value.total : null, current: filters.value.status === null },
-  { to: statusLink('ACTIVE'), label: t.students.list.statuses.ACTIVE!, count: counts.value ? counts.value.byStatus.ACTIVE : null, current: filters.value.status === 'ACTIVE' },
-  { to: statusLink('PASSIVE'), label: t.students.list.statuses.PASSIVE!, count: counts.value ? counts.value.byStatus.PASSIVE : null, current: filters.value.status === 'PASSIVE' },
-])
+/** "Aktif (5)": the numbers come from the counts request and are left out when it fails. */
+const statusOption = (key: 'ALL' | 'ACTIVE' | 'PASSIVE'): string => {
+  const label = t.students.list.statuses[key]!
+  const n = counts.value ? (key === 'ALL' ? counts.value.total : counts.value.byStatus[key]) : null
+  return n === null ? label : `${label} (${n})`
+}
 
 const courseNames = (s: StudentSummary): string => s.openCourses.map((c) => c.name).join(', ')
 const empty = computed(() => items.value.length === 0 && state.value === 'ready')
@@ -183,13 +181,19 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
         <option v-for="s in STUDENT_SOURCES" :key="s" :value="s">{{ t.students.list.sources[s] }}</option>
       </select>
     </div>
+    <div class="f">
+      <label for="stu-status">{{ t.students.list.statusLabel }}</label>
+      <select id="stu-status" v-model="draft.status" data-test="status-filter">
+        <option value="">{{ statusOption('ALL') }}</option>
+        <option value="ACTIVE">{{ statusOption('ACTIVE') }}</option>
+        <option value="PASSIVE">{{ statusOption('PASSIVE') }}</option>
+      </select>
+    </div>
     <div class="btn-row actions">
       <button type="submit" class="btn secondary">{{ t.students.list.search }}</button>
       <button v-if="filtered" type="button" class="btn quiet" @click="clear">{{ t.students.list.clear }}</button>
     </div>
   </form>
-
-  <FilterBar :items="statusItems" :label="t.students.list.filterLabel" />
 
   <SkeletonRows v-if="state === 'loading'" :rows="4" />
   <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />

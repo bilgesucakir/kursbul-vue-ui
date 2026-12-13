@@ -81,6 +81,21 @@ describe('the Kurs alanı tab: announcements', () => {
     expect(w.find('[data-test=announcement-a1] .text').text()).toContain('Satır bir')
   })
 
+  it('has the title and "Duyuru ekle" on one line above one card that holds the list; the Yaklaşan / Geçmiş filter is the first row of the events card', async () => {
+    const { w } = await mountTab()
+    const row = w.get('.title-row')
+    expect(row.get('h3').text()).toBe('Duyurular')
+    expect(row.get('[data-test=new-announcement]').text()).toBe('Duyuru ekle')
+    expect(w.get('[data-test=space-card]').find('[data-test=empty], [data-test=announcement-a1]').exists()).toBe(true)
+    await w.get('[data-test=view-events]').trigger('click')
+    await flushPromises()
+    const card = w.get('[data-test=space-card]')
+    expect(w.get('.title-row h3').text()).toBe('Etkinlikler')
+    expect(w.get('.title-row').find('[data-test=new-event]').exists()).toBe(true)
+    expect(card.find('[data-test=upcoming]').exists()).toBe(true)
+    expect(card.find('[data-test=new-event]').exists()).toBe(false)
+  })
+
   it('sends title, body and pinned when a new announcement is written', async () => {
     vi.mocked(spaceStaffApi.createAnnouncement).mockResolvedValue(ann() as never)
     const { w } = await mountTab()

@@ -38,12 +38,12 @@ function onSort(e: Event): void {
 
 <template>
   <section class="list" :aria-label="t.chat.listLabel">
-    <label v-if="isProvider" class="sort">
-      <span>{{ t.chat.sortLabel }}</span>
-      <select :value="sort" data-test="sort" @change="onSort">
+    <!-- no visible "Sırala": the select says it by its options; the name stays for screen readers -->
+    <div v-if="isProvider" class="sort">
+      <select :value="sort" :aria-label="t.chat.sortLabel" data-test="sort" @change="onSort">
         <option v-for="s in SORTS" :key="s" :value="s">{{ t.chat.sort[s] }}</option>
       </select>
-    </label>
+    </div>
 
     <SkeletonRows v-if="status === 'loading'" :rows="5" />
     <ErrorState v-else-if="status === 'error'" :message="error" @retry="emit('retry')" />
@@ -77,7 +77,6 @@ function onSort(e: Event): void {
 <style scoped>
 .list { min-width: 0; }
 .sort { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s3); }
-.sort span { font-weight: var(--fw-label); }
 .rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s1); }
 .row {
   display: grid; gap: var(--s1); min-height: var(--target); padding: var(--s3) var(--s4);

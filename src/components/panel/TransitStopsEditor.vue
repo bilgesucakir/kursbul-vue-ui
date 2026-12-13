@@ -7,12 +7,16 @@
  */
 import { computed, ref } from 'vue'
 import { providerApi } from '@/api/providers'
+import PagerNav from '@/components/ui/PagerNav.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
+import { transitIcon } from '@/components/map/transitIcon'
 import type { ProviderLocation, TransitStop } from '@/api/types'
 import { stopKey } from '@/components/map/nearbyStops'
 import type { NearbyStop, StopsAroundResult } from '@/components/map/nearbyStops'
 import { errorMessage, t } from '@/i18n'
 
 const RADIUS_M = 800
+const STOPS_PER_PAGE = 5
 
 const props = defineProps<{
   providerId: string
@@ -26,6 +30,10 @@ const stops = ref<TransitStop[]>([...props.location.transitStops])
 const suggestions = ref<NearbyStop[] | null>(null)
 const suggestNote = ref('')
 const ticked = ref<Set<string>>(new Set())
+/** The page of the suggestion list (1-based); the ticks live outside the list, so they stay when the page changes. */
+const stopPage = ref(1)
+const stopPages = computed(() => Math.ceil((suggestions.value?.length ?? 0) / STOPS_PER_PAGE))
+const pageStops = computed(() => (suggestions.value ?? []).slice((stopPage.value - 1) * STOPS_PER_PAGE, stopPage.value * STOPS_PER_PAGE))
 const busy = ref<'suggest' | 'keep' | 'remove' | null>(null)
 const refOf = (s: NearbyStop): string => stopKey(s.name, s.mode)
 const isSaved = (s: NearbyStop): boolean => stops.value.some((x) => stopKey(x.stopName, x.mode) === refOf(s))
@@ -34,9 +42,9 @@ const isSaved = (s: NearbyStop): boolean => stops.value.some((x) => stopKey(x.st
 const L = computed(() => t.provider.locations)
 const modeName = (m: string): string => t.provider.locations.modes[m] ?? m
 
+/** The small line under a stop's name: lines and wheelchair access (the mode is the icon, the distance is on the right). */
 function describe(s: { mode: string; distanceM: number | null; lineRefs?: string[]; wheelchair?: string }): string {
-  const parts = [modeName(s.mode)]
-  if (s.distanceM !== null) parts.push(t.provider.locations.transitMeters(s.distanceM))
+  const parts: string[] = []
   if (s.lineRefs?.length) parts.push(t.provider.locations.transitLines(s.lineRefs.join(', ')))
   parts.push(t.provider.locations.transitWheelchair[s.wheelchair ?? 'UNKNOWN'] ?? '')
   return parts.filter(Boolean).join(', ')
@@ -45,6 +53,7 @@ function describe(s: { mode: string; distanceM: number | null; lineRefs?: string
 async function suggest(): Promise<void> {
   suggestNote.value = ''
   suggestions.value = null
+  stopPage.value = 1
   if (!props.findStops) {
     suggestNote.value = L.value.transitMapFailed
     return
@@ -124,10 +133,12 @@ async function removeStop(stop: TransitStop): Promise<void> {
       <p v-if="!stops.length" class="muted">{{ L.transitNone }}</p>
       <ul v-else class="rows">
         <li v-for="s in stops" :key="s.id" class="row">
+          <AppIcon :name="transitIcon(s.mode)" :label="modeName(s.mode)" class="mode-icon" />
           <span class="grow">
             <strong>{{ s.stopName }}</strong>
             <span class="muted line">{{ describe(s) }}</span>
           </span>
+          <span v-if="s.distanceM !== null" class="muted dist">{{ L.transitMeters(s.distanceM) }}</span>
           <button type="button" class="btn quiet small" :disabled="busy !== null" :aria-label="L.transitRemove(s.stopName)" @click="removeStop(s)">
             {{ t.provider.remove }}
           </button>
@@ -143,7 +154,7 @@ async function removeStop(stop: TransitStop): Promise<void> {
           <template v-if="suggestions.length">
             <h4 class="sub">{{ L.transitSuggestions(RADIUS_M) }}</h4>
             <ul class="rows">
-              <li v-for="s in suggestions" :key="refOf(s)" class="row">
+              <li v-for="s in pageStops" :key="refOf(s)" class="row">
                 <label class="check grow">
                   <input
                     type="checkbox"
@@ -152,13 +163,16 @@ async function removeStop(stop: TransitStop): Promise<void> {
                     :aria-label="L.transitPick(s.name)"
                     @change="toggle(refOf(s), ($event.target as HTMLInputElement).checked)"
                   />
-                  <span>
+                  <AppIcon :name="transitIcon(s.mode)" :label="modeName(s.mode)" class="mode-icon" />
+                  <span class="grow">
                     <strong>{{ s.name }}</strong>
-                    <span class="muted line">{{ describe(s) }}<template v-if="isSaved(s)">, {{ L.transitAlready }}</template></span>
+                    <span class="muted line">{{ describe(s) }}<template v-if="isSaved(s)"><template v-if="describe(s)">, </template>{{ L.transitAlready }}</template></span>
                   </span>
+                  <span v-if="s.distanceM !== null" class="muted dist">{{ L.transitMeters(s.distanceM) }}</span>
                 </label>
               </li>
             </ul>
+            <PagerNav v-if="stopPages > 1" v-model:page="stopPage" :total-pages="stopPages" class="stop-pager" />
             <button type="button" class="btn small" :disabled="busy !== null || ticked.size === 0" @click="keep">
               {{ busy === 'keep' ? L.transitKeeping : L.transitKeep }}
             </button>
@@ -181,6 +195,10 @@ async function removeStop(stop: TransitStop): Promise<void> {
 .row .check { margin-bottom: 0; }
 .grow { flex: 1; min-width: 0; }
 .line { display: block; font-size: var(--fs-small); }
+.mode-icon { flex: none; }
+.dist { flex: none; white-space: nowrap; margin-inline-start: auto; }
 .note { margin: var(--s2) 0 0; }
-.credit { margin: 0; font-size: var(--fs-small); }
+.credit { margin: var(--s4) 0 0; font-size: var(--fs-small); }
+.suggestions .rows { margin-bottom: var(--s1); }
+.stop-pager { padding: var(--s1) 0 var(--s3); }
 </style>

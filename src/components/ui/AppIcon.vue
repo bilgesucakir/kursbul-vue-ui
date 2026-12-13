@@ -32,8 +32,19 @@ export type IconName =
   | 'upload'
   | 'download'
   | 'info'
+  | 'transit-metro'
+  | 'transit-tram'
+  | 'transit-bus'
+  | 'transit-train'
+  | 'transit-ferry'
+  | 'transit-other'
 
 const props = defineProps<{ name: IconName; label?: string }>()
+
+/** A circle and a rounded rectangle as path data, so every icon stays a list of paths. */
+const circle = (cx: number, cy: number, r: number): string => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`
+const rect = (x: number, y: number, w: number, h: number, r: number): string =>
+  `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${-(w - 2 * r)}a${r} ${r} 0 0 1 ${-r} ${-r}v${-(h - 2 * r)}a${r} ${r} 0 0 1 ${r} ${-r}z`
 
 const PATHS: Record<IconName, string[]> = {
   search: ['M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14z', 'M20 20l-4.2-4.2'],
@@ -62,6 +73,13 @@ const PATHS: Record<IconName, string[]> = {
   upload: ['M12 16V4', 'M7 9l5-5 5 5', 'M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3'],
   download: ['M12 4v12', 'M7 11l5 5 5-5', 'M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3'],
   info: ['M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z', 'M12 11v6', 'M12 7.5v.5'],
+  // Transit stops (approved by the owner 2026-12-12)
+  'transit-metro': [circle(12, 12, 9), 'M8 16V8.5l4 5 4-5V16'],
+  'transit-tram': ['M9 3h6M12 3v4', rect(6, 7, 12, 11, 2.5), 'M6 12h12', circle(9, 15, 0.6), circle(15, 15, 0.6), 'M8 18l-1.5 3M16 18l1.5 3'],
+  'transit-bus': ['M3 17V8a2 2 0 0 1 2-2h13.5a2 2 0 0 1 1.9 1.4L21 10v7z', 'M3 11h18M8 6v5M13 6v5', 'M3 17h1.5M9.5 17h5M19.5 17H21', circle(7, 17.5, 2), circle(17, 17.5, 2)],
+  'transit-train': ['M7 17V8a5 5 0 0 1 10 0v9z', 'M7 11h10', circle(12, 14.5, 0.6), 'M9 17l-3 4M15 17l3 4M7.5 19.5h9'],
+  'transit-ferry': ['M10 5h2v4', rect(7, 9, 9, 5, 1), 'M3 14h18l-2.5 4h-13z', 'M3 21c1.5 0 1.5-1 3-1s1.5 1 3 1 1.5-1 3-1 1.5 1 3 1 1.5-1 3-1 1.5 1 3 1'],
+  'transit-other': ['M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z', circle(12, 10, 2.3)],
 }
 
 const paths = computed(() => PATHS[props.name])

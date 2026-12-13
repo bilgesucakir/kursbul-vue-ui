@@ -1,31 +1,30 @@
 <script setup lang="ts">
-/** Narrow card frame for login, register and the other sign-in pages. */
+/**
+ * Frame of the sign-in pages (login, register, forgot password, social sign-up): a big two-colour wordmark and one
+ * sentence on what Kursbul is, then the card. The footer holds the language switch (these pages have no header).
+ */
 import LanguageSwitch from '@/components/LanguageSwitch.vue'
 import { t } from '@/i18n'
 </script>
 
 <template>
-  <header class="site-header">
-    <RouterLink to="/" class="brand" :aria-label="t.brand">{{ t.brand.slice(0, -3) }}<span class="brand-accent">{{ t.brand.slice(-3) }}</span></RouterLink>
-    <LanguageSwitch />
-  </header>
   <main id="main" tabindex="-1" class="site-main">
+    <div class="intro">
+      <RouterLink to="/" class="brand wordmark" :aria-label="t.brand" data-test="auth-wordmark">{{ t.brand.slice(0, -3) }}<span class="brand-accent">{{ t.brand.slice(-3) }}</span></RouterLink>
+      <p class="purpose" data-test="auth-purpose">{{ t.authPurpose }}</p>
+    </div>
     <slot />
   </main>
+  <footer class="auth-footer">
+    <LanguageSwitch />
+  </footer>
 </template>
 
 <style scoped>
-.site-header {
-  /* width: the page is a flex column (main.css), where auto margins would shrink the header to its content */
-  width: 100%;
-  max-width: var(--w-site);
-  margin: 0 auto;
-  padding: var(--s3) var(--s4);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.brand { text-decoration: none; min-height: var(--target); display: inline-flex; align-items: center; }
-.brand:hover { text-decoration: none; color: var(--ink); }
-.site-main { padding: var(--s6) var(--s4) var(--s7); }
+.site-main { padding: var(--s6) var(--s4) var(--s5); }
+.intro { max-width: var(--w-auth); margin: 0 auto var(--s5); text-align: center; }
+.wordmark { display: inline-block; font-size: calc(var(--fs-display) * 1.6); line-height: 1.1; text-decoration: none; }
+.wordmark:hover { text-decoration: none; color: var(--ink); }
+.purpose { margin: var(--s2) 0 0; color: var(--muted); text-wrap: balance; }
+.auth-footer { display: flex; justify-content: center; padding: var(--s3) var(--s4) var(--s5); }
 </style>

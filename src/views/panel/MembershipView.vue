@@ -154,7 +154,7 @@ const isOwner = computed(() => canManageTeam(currentProvider.role.value))
 
 <style scoped>
 /* The plan: a tinted card, the name large, the end date as its own clear line (no gradient, no shadow) */
-.plan-card { max-width: var(--w-form); background: var(--primary-soft); border-radius: var(--radius-card); padding: var(--s5) var(--s5) var(--s4); }
+.plan-card { max-width: var(--w-text); background: var(--primary-soft); border-radius: var(--radius-card); padding: var(--s5) var(--s5) var(--s4); }
 .plan-card p { margin: 0; }
 .plan-label { color: var(--primary-text); font-size: var(--fs-small); font-weight: var(--fw-label); }
 .plan-name { margin-top: var(--s1); font-size: var(--fs-display); font-weight: var(--fw-title); line-height: 1.2; }
@@ -169,9 +169,14 @@ const isOwner = computed(() => canManageTeam(currentProvider.role.value))
 .starter-col { color: var(--muted); }
 .compare th.pro-col { color: var(--primary-text); font-weight: var(--fw-strong); }
 .compare .pro-col { background: var(--primary-soft); }
+/* The tinted column is one straight block: the shared table rule rounds the first and last cell of every row, so undo it here and round only the two ends of the column */
+.compare :is(th, td):is(:first-child, :last-child) { border-radius: 0; }
+.compare thead th.pro-col:last-child { border-start-end-radius: var(--radius); }
+.compare tbody tr:last-child td.pro-col:last-child { border-end-end-radius: var(--radius); }
+.compare tbody tr:hover td.pro-col { background: var(--primary-soft); }
 .compare td.pro-col.off { color: var(--muted); }
 .own, .mine { color: var(--primary-text); }
-.limit-rows { list-style: none; margin: 0 0 var(--s4); padding: var(--s2); max-width: var(--w-form); }
+.limit-rows { list-style: none; margin: 0 0 var(--s4); padding: var(--s2); max-width: var(--w-text); }
 .row { display: flex; justify-content: space-between; gap: var(--s4); padding: var(--s3); border-radius: var(--radius); }
 .row:hover { background: var(--sunk); }
 </style>

@@ -270,20 +270,22 @@ const readText = (r: number | undefined, a: number | undefined): string => {
     <PageMessage v-else-if="view === 'events' && planBlocked && isStaff" kind="info" sticky :message="t.panelSpace.planNote" data-test="plan-note" />
 
     <!-- announcements -->
-    <section v-if="view === 'announcements'" :aria-label="t.panelSpace.announcements">
-      <div v-if="canWriteAnnouncements && formOpen?.id === null && formOpen.kind === 'announcement'" class="surface block">
+    <section v-if="view === 'announcements'" aria-labelledby="space-title">
+      <div class="title-row">
+        <h3 id="space-title">{{ t.panelSpace.announcements }}</h3>
+        <button v-if="canWriteAnnouncements && !(formOpen?.id === null && formOpen.kind === 'announcement')" type="button" class="btn" data-test="new-announcement" @click="newAnnouncement"><AppIcon name="plus" />{{ t.panelSpace.announcement.write }}</button>
+      </div>
+      <div class="surface space-card" data-test="space-card">
+      <div v-if="canWriteAnnouncements && formOpen?.id === null && formOpen.kind === 'announcement'" class="block">
         <AnnouncementForm :initial="aInitial" :editing="false" :busy="formBusy" :error="formError" @save="saveAnnouncement" @cancel="closeForm" />
       </div>
-      <p v-else-if="canWriteAnnouncements" class="actions">
-        <button type="button" class="btn" data-test="new-announcement" @click="newAnnouncement">{{ t.panelSpace.announcement.write }}</button>
-      </p>
 
       <SkeletonRows v-if="state === 'loading'" :rows="3" />
       <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load()" />
       <template v-else>
         <EmptyState v-if="announcements.length === 0" :level="3" :title="t.panelSpace.announcement.emptyTitle" :text="t.panelSpace.announcement.emptyText" data-test="empty" />
         <ul v-else class="items" :aria-label="t.panelSpace.announcements">
-          <li v-for="a in announcements" :key="a.id" class="surface item" :data-test="`announcement-${a.id}`">
+          <li v-for="a in announcements" :key="a.id" class="item" :data-test="`announcement-${a.id}`">
             <AnnouncementForm
               v-if="formOpen?.kind === 'announcement' && formOpen.id === a.id"
               :initial="aInitial"
@@ -311,10 +313,16 @@ const readText = (r: number | undefined, a: number | undefined): string => {
           </li>
         </ul>
       </template>
+      </div>
     </section>
 
     <!-- events -->
-    <section v-else :aria-label="t.panelSpace.events">
+    <section v-else aria-labelledby="space-title">
+      <div class="title-row">
+        <h3 id="space-title">{{ t.panelSpace.events }}</h3>
+        <button v-if="canWriteEvents && !(formOpen?.id === null && formOpen.kind === 'event')" type="button" class="btn" data-test="new-event" @click="newEvent"><AppIcon name="plus" />{{ t.panelSpace.event.add }}</button>
+      </div>
+      <div class="surface space-card" data-test="space-card">
       <div class="bar">
         <div class="seg" role="group" :aria-label="t.panelSpace.event.timeLabel">
           <button type="button" :aria-pressed="!past" data-test="upcoming" @click="showUpcoming">{{ t.panelSpace.event.upcoming }}</button>
@@ -322,12 +330,9 @@ const readText = (r: number | undefined, a: number | undefined): string => {
         </div>
       </div>
 
-      <div v-if="canWriteEvents && formOpen?.id === null && formOpen.kind === 'event'" class="surface block">
+      <div v-if="canWriteEvents && formOpen?.id === null && formOpen.kind === 'event'" class="block">
         <EventForm :initial="eInitial" :editing="false" :busy="formBusy" :error="formError" @save="saveEvent" @cancel="closeForm" />
       </div>
-      <p v-else-if="canWriteEvents" class="actions">
-        <button type="button" class="btn small" data-test="new-event" @click="newEvent"><AppIcon name="plus" />{{ t.panelSpace.event.add }}</button>
-      </p>
 
       <SkeletonRows v-if="state === 'loading'" :rows="3" />
       <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load()" />
@@ -340,7 +345,7 @@ const readText = (r: number | undefined, a: number | undefined): string => {
           data-test="empty"
         />
         <ul v-else class="items" :aria-label="t.panelSpace.events">
-          <li v-for="ev in events" :key="ev.id" class="surface item" :data-test="`event-${ev.id}`">
+          <li v-for="ev in events" :key="ev.id" class="item" :data-test="`event-${ev.id}`">
             <EventForm
               v-if="formOpen?.kind === 'event' && formOpen.id === ev.id"
               :initial="eInitial"
@@ -367,6 +372,7 @@ const readText = (r: number | undefined, a: number | undefined): string => {
           </li>
         </ul>
       </template>
+      </div>
     </section>
 
     <p v-if="state === 'ready' && hasMore" class="actions">
@@ -387,10 +393,18 @@ const readText = (r: number | undefined, a: number | undefined): string => {
 <style scoped>
 .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); margin-bottom: var(--s4); }
 .head h2 { margin: 0; }
+/* The title on the left and the add button on the right, one line above the card (DESIGN.md 4: a title with its action sits above the box) */
+.title-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); margin-bottom: var(--s2); }
+.title-row h3 { margin: 0; font-size: var(--fs-section); }
+.space-card { margin-bottom: var(--s4); }
+/* The filter (Yaklaşan / Geçmiş) is the first row inside the card, like the filters of Yoklama and Öğrenciler */
 .bar { margin-bottom: var(--s4); }
 .actions { margin: 0 0 var(--s4); }
-.items { list-style: none; margin: 0 0 var(--s4); padding: 0; display: flex; flex-direction: column; gap: var(--s3); }
-.block { margin-bottom: var(--s4); }
+.items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s3); }
+/* Items and the new form are quiet blocks inside the card */
+.item, .block { background: var(--sunk); border-radius: var(--radius-card); padding: var(--s4); }
+.block { margin-bottom: var(--s3); }
+.space-card :deep(.empty) { padding: var(--s2) 0; }
 .item h3 { margin: 0; font-size: var(--fs-item); }
 .line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
 .meta { margin: var(--s1) 0 0; display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); }
