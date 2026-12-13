@@ -10,7 +10,7 @@ import { unread } from '@/composables/useUnreadNotifications'
 import { currentProvider } from '@/panel/currentProvider'
 import ReportDialog from '@/components/chat/ReportDialog.vue'
 import MessageComposer from '@/components/chat/MessageComposer.vue'
-import { setLang } from '@/i18n'
+import { setLang, t } from '@/i18n'
 import MessagesView from './MessagesView.vue'
 import NewMessageView from './NewMessageView.vue'
 
@@ -143,6 +143,10 @@ describe('the list', () => {
     expect(w.find('[data-test=name]').text()).toBe('Elif Kaya')
     expect(w.find('[data-test=preview]').text()).toBe('Siz: Tamam')
     expect((w.find('[data-test=sort]').element as HTMLSelectElement).value).toBe('NAME_ASC')
+    // no visible "Sırala": the select keeps its name for screen readers only
+    expect(w.get('[data-test=sort]').attributes('aria-label')).toBe(t.chat.sortLabel)
+    expect(w.find('.sort span').exists()).toBe(false)
+    expect(w.find('label.sort').exists()).toBe(false)
     expect(w.findAll('[data-test=sort] option').map((o) => o.text())).toEqual(['En yeni', 'En eski', 'İsme göre (A–Z)', 'İsme göre (Z–A)'])
     expect(w.find('[data-test=conversation] a').attributes('href')).toBe('/panel/messages/cv1?sort=NAME_ASC')
 
@@ -446,6 +450,13 @@ describe('the thread page', () => {
     expect(send.attributes('aria-label')).toBe('Gönder')
     expect(send.text()).toBe('')
     expect(send.element.closest('.box-wrap')?.querySelector('textarea')).not.toBeNull()
+    w.unmount()
+  })
+
+  it('the text box is one growing row (equal padding above and below) and the send icon is a bare button', async () => {
+    const { w } = await mountAt('/messages/cv1')
+    expect(w.get('[data-test=composer-box]').attributes('rows')).toBe('1')
+    expect(w.get('[data-test=composer-send]').classes()).toEqual(['send'])
     w.unmount()
   })
 

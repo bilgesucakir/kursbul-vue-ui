@@ -303,7 +303,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
       @notice="show"
     />
 
-    <template v-if="billing || readOnlyFree">
+    <div v-if="billing || readOnlyFree" class="surface dues-card" data-test="dues-card">
       <DuesPeriodPicker v-if="billing && !readOnlyFree" :billing="billing" :period="period" :label="label" :today="today" @update:period="goPeriod" @update:label="label = $event" />
 
       <SkeletonRows v-if="state === 'loading'" :rows="4" />
@@ -415,7 +415,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
           <button type="button" class="btn" :disabled="bulkBusy" data-test="bulk-save" @click="recordSelected">{{ bulkBusy ? t.dues.bulk.recording : t.dues.bulk.record }}</button>
         </div>
       </template>
-    </template>
+    </div>
 
     <div class="excel-row">
       <button type="button" class="btn excel" :aria-expanded="exportOpen" aria-controls="dues-export-box" data-test="export-toggle" @click="exportOpen = !exportOpen">
@@ -432,6 +432,10 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3) var(--s4); margin-bottom: var(--s4); }
 .head h2 { margin: 0; }
 .free { margin-bottom: var(--s4); }
+/* The period picker, the summary and the lists sit in one card; boxes inside it lose their own background so the card reads as one */
+.dues-card { margin-bottom: var(--s4); }
+.dues-card :deep(.surface) { background: none; padding: 0; }
+.dues-card .block { margin-bottom: var(--s4); }
 .free h3 { margin: 0 0 var(--s1); font-size: var(--fs-item); }
 .free p { margin: 0 0 var(--s2); }
 .summary { margin: 0 0 var(--s3); font-size: var(--fs-item); font-weight: var(--fw-label); }

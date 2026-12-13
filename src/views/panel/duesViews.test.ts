@@ -525,16 +525,23 @@ describe('the Aidat tab of a course', () => {
 describe('the payment reminder of the Aidat tab', () => {
   const on = { enabled: true, startDay: 1, endDay: 5 }
 
-  it('shows "Kapalı" with "Aç" on a monthly course and opens the days with 1 - 5', async () => {
+  it('shows a switch (off) on a monthly course, no "Kapalı" text, and opens the days with 1 - 5 when it is turned on', async () => {
     const { w } = await mountTab(BASE, CourseDuesTab)
     expect(w.find('[data-test=reminder]').text()).toContain('Ödeme hatırlatması')
-    expect(w.find('[data-test=reminder-state]').text()).toContain('Kapalı')
+    const sw = w.get('[data-test=reminder-switch]')
+    expect(sw.attributes('role')).toBe('switch')
+    expect(sw.attributes('aria-checked')).toBe('false')
+    expect(sw.attributes('aria-labelledby')).toBe('dues-reminder-title')
+    expect(w.find('[data-test=reminder-state]').exists()).toBe(false)
+    expect(w.text()).not.toContain('Kapalı')
+    expect(duesApi.saveReminder).not.toHaveBeenCalled()
     expect(w.text()).toContain('Aralığın ilk günü ve ödeme kaydı yoksa son günü öğrencilere hatırlatma gönderilir.')
-    await w.find('[data-test=reminder-on]').trigger('click')
+    await w.find('[data-test=reminder-switch]').trigger('click')
     expect((w.find('[data-test=reminder-start]').element as HTMLSelectElement).value).toBe('1')
     expect((w.find('[data-test=reminder-end]').element as HTMLSelectElement).value).toBe('5')
     expect(w.findAll('[data-test=reminder-start] option')).toHaveLength(31)
-    expect(w.find('[data-test=reminder-off]').exists()).toBe(false)
+    expect(w.get('[data-test=reminder-switch]').attributes('aria-checked')).toBe('true')
+    expect(duesApi.saveReminder).not.toHaveBeenCalled() // nothing is saved until Kaydet
   })
 
   it('is hidden for a yearly, a per-term, a one-time and a free course', async () => {
@@ -549,36 +556,38 @@ describe('the payment reminder of the Aidat tab', () => {
     expect(free.w.find('[data-test=reminder]').exists()).toBe(false)
   })
 
-  it('saves with a PUT of the two days and then shows them with "Kapat"', async () => {
+  it('saves with a PUT of the two days and then shows them with the switch on', async () => {
     vi.mocked(duesApi.saveReminder).mockResolvedValue({ enabled: true, startDay: 3, endDay: 10 })
     const { w } = await mountTab(BASE, CourseDuesTab)
-    await w.find('[data-test=reminder-on]').trigger('click')
+    await w.find('[data-test=reminder-switch]').trigger('click')
     await w.find('[data-test=reminder-start]').setValue('3')
     await w.find('[data-test=reminder-end]').setValue('10')
     await w.find('[data-test=reminder-save]').trigger('click')
     await flushPromises()
     expect(duesApi.saveReminder).toHaveBeenCalledWith('p1', 'c1', { startDay: 3, endDay: 10 })
     expect((w.find('[data-test=reminder-start]').element as HTMLSelectElement).value).toBe('3')
-    expect(w.find('[data-test=reminder-off]').text()).toBe('Kapat')
+    expect(w.get('[data-test=reminder-switch]').attributes('aria-checked')).toBe('true')
     expect(w.text()).toContain('Hatırlatma kaydedildi.')
   })
 
-  it('shows the saved days of a reminder that is on, and "Kapat" calls DELETE', async () => {
+  it('shows the saved days of a reminder that is on, and turning the switch off calls DELETE', async () => {
     vi.mocked(duesApi.course).mockResolvedValue(view({ reminder: { enabled: true, startDay: 2, endDay: 9 } }) as never)
     vi.mocked(duesApi.removeReminder).mockResolvedValue(undefined)
     const { w } = await mountTab(BASE, CourseDuesTab)
     expect((w.find('[data-test=reminder-start]').element as HTMLSelectElement).value).toBe('2')
     expect((w.find('[data-test=reminder-end]').element as HTMLSelectElement).value).toBe('9')
-    await w.find('[data-test=reminder-off]').trigger('click')
+    expect(w.get('[data-test=reminder-switch]').attributes('aria-checked')).toBe('true')
+    await w.find('[data-test=reminder-switch]').trigger('click')
     await flushPromises()
     expect(duesApi.removeReminder).toHaveBeenCalledWith('p1', 'c1')
-    expect(w.find('[data-test=reminder-state]').text()).toContain('Kapalı')
-    expect(w.find('[data-test=reminder-on]').exists()).toBe(true)
+    expect(w.get('[data-test=reminder-switch]').attributes('aria-checked')).toBe('false')
+    expect(w.find('[data-test=reminder-start]').exists()).toBe(false)
+    expect(w.text()).toContain('Hatırlatma kapatıldı.')
   })
 
   it('blocks a start day after the end day on the client', async () => {
     const { w } = await mountTab(BASE, CourseDuesTab)
-    await w.find('[data-test=reminder-on]').trigger('click')
+    await w.find('[data-test=reminder-switch]').trigger('click')
     await w.find('[data-test=reminder-start]').setValue('20')
     await w.find('[data-test=reminder-end]').setValue('10')
     await w.find('[data-test=reminder-save]').trigger('click')
@@ -590,7 +599,7 @@ describe('the payment reminder of the Aidat tab', () => {
   it('says the error of the API in our own words', async () => {
     vi.mocked(duesApi.saveReminder).mockRejectedValue(new ApiError(400, 'DUES_REMINDER_MONTHLY_ONLY', 'server text'))
     const { w } = await mountTab(BASE, CourseDuesTab)
-    await w.find('[data-test=reminder-on]').trigger('click')
+    await w.find('[data-test=reminder-switch]').trigger('click')
     await w.find('[data-test=reminder-save]').trigger('click')
     await flushPromises()
     expect(w.find('[data-test=reminder-error]').text()).toBe(t.errors.byCode.DUES_REMINDER_MONTHLY_ONLY)
@@ -601,14 +610,13 @@ describe('the payment reminder of the Aidat tab', () => {
     expect(w.find('[data-test=reminder-error]').text()).toContain('Profesyonel')
   })
 
-  it('on a plan without Aidat it only says what is set, with no buttons', async () => {
+  it('on a plan without Aidat it only says what is set, with a disabled switch', async () => {
     plan(false)
     vi.mocked(duesApi.course).mockResolvedValue(view({ reminder: on }) as never)
     const { w } = await mountTab(BASE, CourseDuesTab)
     expect(w.find('[data-test=reminder-state]').text()).toContain('Her ayın 1. ile 5. günü arası')
-    expect(w.find('[data-test=reminder-on]').exists()).toBe(false)
+    expect(w.get('[data-test=reminder-switch]').attributes('disabled')).toBeDefined()
     expect(w.find('[data-test=reminder-save]').exists()).toBe(false)
-    expect(w.find('[data-test=reminder-off]').exists()).toBe(false)
   })
 })
 
@@ -826,9 +834,12 @@ describe('the Aidat page', () => {
 
   it('filters the paid-until view to the overdue ones and to one course, kept in the address', async () => {
     const { w, router } = await openPage('/panel/dues?from=2026-11-01&to=2026-11-30')
-    const chips = w.findAll('.filters a').map((a) => a.text())
-    expect(chips).toEqual([t.dues.page.status.filterAll, t.dues.page.status.filterPaid, t.dues.page.status.filterOverdue])
-    await w.findAll('.filters a')[2]!.trigger('click')
+    const options = w.findAll('[data-test=status-filter] option').map((a) => a.text())
+    expect(options).toEqual([t.dues.page.status.filterAll, t.dues.page.status.filterPaid, t.dues.page.status.filterOverdue])
+    // the status select and the Kurs select are on one row
+    expect(w.get('.status-filters').findAll('select').map((x) => x.attributes('data-test'))).toEqual(['status-filter', 'status-course'])
+    expect(w.find('nav.filters').exists()).toBe(false)
+    await w.get('[data-test=status-filter]').setValue('overdue')
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ from: '2026-11-01', to: '2026-11-30', overdue: '1' })
     expect(duesApi.status).toHaveBeenLastCalledWith('p1', { courseId: undefined, overdueOnly: true, page: 0, size: 20 })
@@ -842,14 +853,14 @@ describe('the Aidat page', () => {
 
   it('"Zamanında ödenenler" shows the rows that are not overdue, kept in the address', async () => {
     const { w, router } = await openPage()
-    await w.findAll('.filters a')[1]!.trigger('click')
+    await w.get('[data-test=status-filter]').setValue('paid')
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ paid: '1' })
     expect(duesApi.status).toHaveBeenLastCalledWith('p1', { courseId: undefined, overdueOnly: false, page: 0, size: 20 })
     const names = w.findAll('[data-test=status-row]').map((r) => r.find('th').text())
     expect(names).toEqual(['Can Kaya', 'Eda Çelik'])
-    expect(w.findAll('.filters a')[1]!.attributes('aria-current')).toBe('page')
-    await w.findAll('.filters a')[0]!.trigger('click')
+    expect((w.get('[data-test=status-filter]').element as HTMLSelectElement).value).toBe('paid')
+    await w.get('[data-test=status-filter]').setValue('all')
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({})
     expect(w.findAll('[data-test=status-row]')).toHaveLength(3)

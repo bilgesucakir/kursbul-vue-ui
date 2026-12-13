@@ -99,7 +99,7 @@ const tryoutChoices = computed<Choice[]>(() => [
   { value: 'yes', label: t.search.tryoutYes },
   { value: 'no', label: t.search.tryoutNo },
 ])
-const periodChoices = computed<Choice[]>(() => PERIOD_TYPES.map((v) => ({ value: v, label: t.courses.periods[v] ?? v })))
+const periodChoices = computed<Choice[]>(() => PERIOD_TYPES.map((v) => ({ value: v, label: t.courses.periodShort[v] ?? v })))
 const providerChoices = computed<Choice[]>(() => PROVIDER_TYPES.map((v) => ({ value: v, label: t.provider.types[v] ?? v })))
 const equipmentChoices = computed<Choice[]>(() => EQUIPMENT_FILTERS.map((v) => ({ value: v, label: t.search.equipmentOptions[v] ?? v })))
 const disabilityChoices = computed<Choice[]>(() => DISABILITY_TYPES.map((v) => ({ value: v, label: t.provider.info.disabilityTypeLabels[v] ?? v })))

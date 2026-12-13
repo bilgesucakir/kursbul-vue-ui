@@ -151,14 +151,18 @@ function toggleDisability(type: DisabilityType, on: boolean): void {
             <p v-else-if="errors.grades" class="field-error" role="alert">{{ errors.grades }}</p>
           </template>
           <template v-else-if="form.type">
-            <div class="field-row">
-              <FormField :label="t.courses.ageMin" width="num" :error="errors.age" v-slot="f">
+            <fieldset class="age-range">
+              <legend>{{ t.courses.ageRange }}</legend>
+              <div class="age-range-row">
+              <FormField :label="t.courses.ageMin" :error="errors.age" v-slot="f">
                 <input :id="f.id" v-model="form.ageMin" type="text" inputmode="numeric" maxlength="3" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
               </FormField>
-              <FormField :label="t.courses.ageMax" width="num" optional v-slot="f">
+              <span class="age-dash" aria-hidden="true">–</span>
+              <FormField :label="t.courses.ageMax" optional v-slot="f">
                 <input :id="f.id" v-model="form.ageMax" type="text" inputmode="numeric" maxlength="3" :aria-invalid="errors.age ? 'true' : undefined" />
               </FormField>
-            </div>
+              </div>
+            </fieldset>
           </template>
 
           <FormField :label="t.courses.level" width="short" optional v-slot="f">

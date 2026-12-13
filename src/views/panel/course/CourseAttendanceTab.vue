@@ -182,7 +182,8 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
     <NoticeBar :notice="notice" />
     <AttendancePlanNotice v-if="showPlanNotice" />
 
-    <form class="range" role="search" novalidate @submit.prevent="apply">
+    <div class="surface att-card" data-test="att-card">
+    <form class="att-range" role="search" novalidate @submit.prevent="apply">
       <FormField :label="t.attendance.list.range" :error="rangeError" v-slot="f">
         <DateRangeField v-model="draft" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" />
       </FormField>
@@ -227,8 +228,9 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
           </p>
         </li>
       </ul>
-      <PagerNav :total-pages="totalPages" />
     </template>
+    </div>
+    <PagerNav v-if="state === 'ready' && !empty" :total-pages="totalPages" />
 
     <div class="excel-row">
       <button type="button" class="btn excel" :aria-expanded="exportOpen" aria-controls="att-export-box" data-test="export-toggle" @click="exportOpen = !exportOpen">
@@ -242,16 +244,19 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
 </template>
 
 <style scoped>
-.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3) var(--s4); margin-bottom: var(--s4); }
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5); margin-bottom: var(--s4); }
 .head h2 { margin: 0; }
-.range { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s3) var(--s4); margin-bottom: var(--s4); }
-.range :deep(.form-field) { margin-bottom: 0; }
-.range-actions { min-height: var(--target); }
+.att-range { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s3) var(--s4); margin-bottom: var(--s4); }
+.att-card { margin-bottom: var(--s4); }
+/* att-range, not range: DateRangeField's root is also .range and would pick up this margin. Doubled class: beats FormField's own margin, so the Filtrele button lines up with the bottom of the date box */
+.att-range :deep(.form-field.form-field) { margin-bottom: 0; }
+.range-actions { margin: 0; }
+.att-card :deep(.empty) { padding: var(--s4) 0 0; }
 .summary { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); margin: 0 0 var(--s3); }
 .summary div { display: flex; align-items: baseline; gap: var(--s2); }
 .summary dt { color: var(--muted); }
 .summary dd { margin: 0; font-weight: var(--fw-label); font-variant-numeric: tabular-nums; }
-.sessions { list-style: none; margin: 0 0 var(--s4); padding: var(--s2); display: grid; gap: var(--s1); background: var(--surface); border-radius: var(--radius-card); }
+.sessions { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s1); }
 .sessions li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s5); padding: var(--s3) var(--s4); border-radius: var(--radius); }
 .sessions li + li { border-top: 1px solid var(--line); }
 .sessions li:hover { background: var(--sunk); }

@@ -5,6 +5,9 @@ import FormField from './FormField.vue'
 import StatusText from './StatusText.vue'
 import EmptyState from './EmptyState.vue'
 import PageMessage from './PageMessage.vue'
+import SwitchField from './SwitchField.vue'
+import AppIcon from './AppIcon.vue'
+import { transitIcon } from '@/components/map/transitIcon'
 import { setLang, t } from '@/i18n'
 
 setLang('tr')
@@ -143,5 +146,44 @@ describe('EmptyState', () => {
     expect(w.text()).toContain('Henüz konum eklemediniz')
     expect(w.text()).toContain('En az bir adres gerekiyor.')
     expect(w.find('a').text()).toBe('Konum ekle')
+  })
+})
+
+describe('SwitchField', () => {
+  it('is a switch button that says its state and asks the parent to toggle', async () => {
+    const w = mount(SwitchField, { props: { checked: false, label: 'Hatırlatma' } })
+    expect(w.attributes('role')).toBe('switch')
+    expect(w.attributes('aria-checked')).toBe('false')
+    expect(w.attributes('aria-label')).toBe('Hatırlatma')
+    await w.trigger('click')
+    expect(w.emitted('toggle')).toHaveLength(1)
+    await w.setProps({ checked: true })
+    expect(w.attributes('aria-checked')).toBe('true')
+  })
+
+  it('does nothing when disabled and prefers the visible title as its name', async () => {
+    const w = mount(SwitchField, { props: { checked: true, disabled: true, labelledby: 'x' } })
+    expect(w.attributes('aria-labelledby')).toBe('x')
+    expect(w.attributes('aria-label')).toBeUndefined()
+    await w.trigger('click')
+    expect(w.emitted('toggle')).toBeUndefined()
+  })
+})
+
+describe('transit stop icons', () => {
+  it('draws one icon per mode, named by the mode word', () => {
+    const modes = ['METRO', 'TRAM', 'BUS', 'TRAIN', 'FERRY', 'OTHER']
+    const seen = new Set<string>()
+    for (const m of modes) {
+      const name = transitIcon(m)
+      expect(name).toBe(`transit-${m.toLowerCase()}`)
+      const w = mount(AppIcon, { props: { name, label: t.course.transitMode[m] } })
+      expect(w.attributes('role')).toBe('img')
+      expect(w.attributes('aria-label')).toBe(t.course.transitMode[m])
+      expect(w.findAll('path').length).toBeGreaterThan(0)
+      seen.add(w.html())
+    }
+    expect(seen.size).toBe(6)
+    expect(transitIcon('SOMETHING_ELSE')).toBe('transit-other')
   })
 })

@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { formatDay, formatLira } from '@/format'
 import { t } from '@/i18n'
-import { clearPanelFilters, withTypes, withValue } from '@/search/filters'
+import { withTypes, withValue } from '@/search/filters'
 import type { SearchFilters } from '@/search/filters'
 
 const props = defineProps<{ filters: SearchFilters }>()
@@ -50,7 +50,7 @@ const tags = computed<Tag[]>(() => {
   flag('acceptingApplications', t.search.accepting)
   each('deliveryModes', (v) => t.search.delivery[v] ?? v)
   each('lessonFormat', (v) => t.courses.formats[v] ?? v)
-  each('periodTypes', (v) => t.courses.periods[v] ?? v)
+  each('periodTypes', (v) => t.courses.periodShort[v] ?? v)
   if (f.dateFrom || f.dateTo) {
     const label = `${f.dateFrom ? formatDay(f.dateFrom) : ''} – ${f.dateTo ? formatDay(f.dateTo) : ''}`
     add('dates', label, () => withValue(withValue(f, 'dateFrom', null), 'dateTo', null))
@@ -71,9 +71,6 @@ const tags = computed<Tag[]>(() => {
     <li v-for="tag in tags" :key="tag.key" class="tag">
       <span>{{ tag.label }}</span>
       <button type="button" class="x" :aria-label="t.search.removeFilter(tag.label)" @click="emit('change', tag.remove())"><AppIcon name="close" /></button>
-    </li>
-    <li v-if="tags.length > 1">
-      <button type="button" class="btn quiet small" data-test="clear-all-tags" @click="emit('change', clearPanelFilters(filters))">{{ t.search.clearAllFilters }}</button>
     </li>
   </ul>
 </template>

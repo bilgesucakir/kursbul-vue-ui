@@ -192,6 +192,6 @@ const coords = computed(() =>
 .fallback { padding: var(--s3) var(--s4); background: var(--sunk); border-radius: var(--radius-card); }
 .fallback p { margin: 0; }
 .coords { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
-.map-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--s1) var(--s3); margin-bottom: var(--s2); }
+.map-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s1) var(--s3); margin-bottom: var(--s2); }
 @media (max-width: 599px) { .map { height: 16rem; } }
 </style>

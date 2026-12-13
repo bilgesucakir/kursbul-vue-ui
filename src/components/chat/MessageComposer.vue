@@ -2,10 +2,10 @@
 /**
  * The box under a thread: Enter sends, Shift+Enter is a new line, the send button does the same. The text is trimmed
  * (1 to 2000 characters), the characters left show near the limit, and the box is off while a message is on its way.
- * The send button is a paper-plane icon inside the text box, bottom right (aria-label "Gönder"); Enter and Shift+Enter work as before.
+ * The send button is a bare paper-plane icon (no border, no background), centred on the right of the text box (aria-label "Gönder"); Enter and Shift+Enter work as before.
  * The parent sends (`send`) and calls `clear()` when it went through.
  */
-import { computed, ref, useId } from 'vue'
+import { computed, nextTick, onMounted, ref, useId } from 'vue'
 import { MESSAGE_MAX } from '@/api/chat'
 import { charsLeft, checkBody, isSendKey } from '@/chat/helpers'
 import AppIcon from '@/components/ui/AppIcon.vue'
@@ -39,14 +39,25 @@ function onKeydown(e: KeyboardEvent): void {
   submit()
 }
 
+/** One row that grows with the text (up to the CSS max-height): the padding above and below is equal, so a single line is centred. */
+function fit(): void {
+  const el = box.value
+  if (!el) return
+  el.style.height = 'auto'
+  if (el.scrollHeight > 0) el.style.height = `${el.scrollHeight}px`
+}
+
 function onInput(): void {
   if (error.value) error.value = null
+  fit()
 }
+onMounted(fit)
 
 defineExpose({
   clear(): void {
     text.value = ''
     error.value = null
+    void nextTick(fit)
   },
   focus(): void {
     box.value?.focus()
@@ -62,7 +73,7 @@ defineExpose({
         :id="`${labelId}-box`"
         ref="box"
         v-model="text"
-        rows="2"
+        rows="1"
         :placeholder="t.chat.composer.placeholder"
         :disabled="busy"
         :aria-invalid="error ? 'true' : undefined"
@@ -85,14 +96,16 @@ defineExpose({
 <style scoped>
 .composer { display: grid; gap: var(--s2); }
 .box-wrap { position: relative; }
-/* room on the right for the send icon */
-.composer textarea { width: 100%; min-height: calc(var(--target) + var(--s5)); max-height: 10rem; resize: none; padding-right: calc(var(--target) + var(--s2)); }
+/* room on the right for the send icon; display: block so no inline line gap makes .box-wrap taller than the box (the icon centres on .box-wrap) */
+.composer textarea { display: block; width: 100%; min-height: calc(var(--target) + var(--s3)); max-height: 10rem; resize: none; overflow-y: auto; line-height: var(--lh); padding-block: var(--s3); padding-right: calc(var(--target) + var(--s2)); }
 /* Just the paper-plane icon in green, no box of its own, inside the text box on the right */
 .send {
-  position: absolute; right: var(--s1); bottom: var(--s1); width: var(--target); height: var(--target); padding: 0;
-  display: inline-grid; place-items: center; border-radius: var(--radius); background: transparent; color: var(--success);
+  position: absolute; right: var(--s1); top: 50%; transform: translateY(-50%); width: var(--target); height: var(--target); padding: 0;
+  display: inline-grid; place-items: center; border: 0; box-shadow: none; border-radius: var(--radius); background: none; color: var(--success); cursor: pointer;
 }
-.send:hover:not(:disabled) { background: var(--success-soft); }
+.send:hover:not(:disabled) { background: none; filter: brightness(1.2); }
+/* no box for the mouse, but the keyboard focus ring stays (the global :focus-visible rule) */
+.send:focus-visible { outline: 2px solid var(--focus); outline-offset: 0; }
 .send:disabled { opacity: 0.55; cursor: default; }
 .note { margin: 0; font-size: var(--fs-small); }
 .note.error { color: var(--error); font-weight: var(--fw-label); }

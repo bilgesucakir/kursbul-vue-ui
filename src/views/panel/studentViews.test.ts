@@ -145,20 +145,24 @@ describe('/panel/students (the list)', () => {
     expect(w.find('[data-test=export-toggle]').classes()).toContain('excel')
   })
 
-  it('shows the numbers of the status tabs from one counts request that follows the search but not the status', async () => {
+  it('shows the numbers in the Durum select from one counts request that follows the search but not the status', async () => {
     vi.mocked(studentApi.list).mockResolvedValue(pageOf([row()]) as never)
     const { w } = await mountAt('/panel/students?q=ay&course=c1&source=JOIN_CODE&status=PASSIVE', '/panel/students', StudentsView)
-    const tabs = w.findAll('nav.filters a').map((a) => a.text())
-    expect(tabs).toEqual([`${t.students.list.statuses.ALL} 7`, `${t.students.list.statuses.ACTIVE} 5`, `${t.students.list.statuses.PASSIVE} 2`])
+    const tabs = w.findAll('[data-test=status-filter] option').map((a) => a.text())
+    expect(tabs).toEqual([`${t.students.list.statuses.ALL} (7)`, `${t.students.list.statuses.ACTIVE} (5)`, `${t.students.list.statuses.PASSIVE} (2)`])
+    expect((w.get('[data-test=status-filter]').element as HTMLSelectElement).value).toBe('PASSIVE')
+    expect(w.find('nav.filters').exists()).toBe(false)
+    const order = w.findAll('form.search select, form.search button[type=submit]').map((e) => e.attributes('id') ?? 'ara')
+    expect(order).toEqual(['stu-course', 'stu-source', 'stu-status', 'ara'])
     expect(studentApi.counts).toHaveBeenCalledTimes(1)
     expect(studentApi.counts).toHaveBeenCalledWith('p1', { courseId: 'c1', source: 'JOIN_CODE', q: 'ay' })
   })
 
-  it('leaves the tab numbers out when the counts request fails', async () => {
+  it('leaves the numbers out of the Durum select when the counts request fails', async () => {
     vi.mocked(studentApi.list).mockResolvedValue(pageOf([row()]) as never)
     vi.mocked(studentApi.counts).mockRejectedValue(new Error('x'))
     const { w } = await mountAt('/panel/students', '/panel/students', StudentsView)
-    expect(w.findAll('nav.filters a').map((a) => a.text())).toEqual([t.students.list.statuses.ALL, t.students.list.statuses.ACTIVE, t.students.list.statuses.PASSIVE])
+    expect(w.findAll('[data-test=status-filter] option').map((a) => a.text())).toEqual([t.students.list.statuses.ALL, t.students.list.statuses.ACTIVE, t.students.list.statuses.PASSIVE])
   })
 
   it('offers the Yoklama Excel file of all courses, with an optional course, and sends the KVKK tick', async () => {

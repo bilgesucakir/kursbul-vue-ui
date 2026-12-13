@@ -51,7 +51,7 @@ const hint = computed(() => (mode.value === 'login' ? t.chatEntry.signInToMessag
 </script>
 
 <template>
-  <RouterLink v-if="show" :to="to" :class="['btn', 'secondary', 'small', { 'with-icon': icon }]" :title="hint" data-test="message-entry"><AppIcon v-if="icon" name="send" />{{ t.chatEntry.message }}</RouterLink>
+  <RouterLink v-if="show" :to="to" :class="['btn', 'contact', 'small', { 'with-icon': icon }]" :title="hint" data-test="message-entry"><AppIcon v-if="icon" name="send" />{{ t.chatEntry.message }}</RouterLink>
 </template>
 
 <style scoped>

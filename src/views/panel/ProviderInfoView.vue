@@ -198,15 +198,18 @@ async function onChildNotice(kind: 'success' | 'error', text: string): Promise<v
           <FormField :label="t.provider.info.activities" :error="errors.activitiesText" optional v-slot="f">
             <textarea :id="f.id" v-model="form.activitiesText" rows="2" :maxlength="LIMITS.activities" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
           </FormField>
-          <div class="field-row ages">
-            <FormField :label="t.provider.info.ageMin" :error="errors.ageMin" optional width="num" v-slot="f">
+          <fieldset class="age-range">
+            <legend>{{ t.provider.info.ageRange }}</legend>
+            <div class="age-range-row">
+            <FormField :label="t.provider.info.ageMin" :error="errors.ageMin" v-slot="f">
               <input :id="f.id" v-model="form.ageMin" type="text" inputmode="numeric" maxlength="3" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
             </FormField>
             <span class="age-dash" aria-hidden="true">–</span>
-            <FormField :label="t.provider.info.ageMax" :error="errors.ageMax" optional width="num" v-slot="f">
+            <FormField :label="t.provider.info.ageMax" :error="errors.ageMax" v-slot="f">
               <input :id="f.id" v-model="form.ageMax" type="text" inputmode="numeric" maxlength="3" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
             </FormField>
-          </div>
+            </div>
+          </fieldset>
           <FormField v-if="form.providerType === 'CLUB'" :label="t.provider.info.athletes" :error="errors.activeAthleteCount" optional width="short" v-slot="f">
             <input :id="f.id" v-model="form.activeAthleteCount" type="text" inputmode="numeric" maxlength="7" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
           </FormField>
@@ -214,7 +217,7 @@ async function onChildNotice(kind: 'success' | 'error', text: string): Promise<v
       </section>
 
       <section aria-labelledby="sec-images">
-        <h2 id="sec-images">{{ t.provider.info.images }}</h2>
+        <h2 id="sec-images">{{ t.provider.info.imagesTitle }}</h2>
         <div class="surface">
           <h3 class="img-title">{{ t.provider.info.logo }}</h3>
           <ImageUpload
@@ -347,10 +350,6 @@ async function onChildNotice(kind: 'success' | 'error', text: string): Promise<v
 .provider-form section { margin-bottom: var(--s5); }
 .provider-form section > h2 { margin-bottom: var(--s4); }
 .public-link { display: inline-flex; align-items: center; gap: var(--s1); white-space: nowrap; }
-.ages { margin-bottom: var(--s4); align-items: flex-end; flex-wrap: nowrap; gap: var(--s2); }
-/* The dash sits at the height of the boxes, between them */
-.age-dash { flex: none; min-height: var(--target); display: inline-flex; align-items: center; color: var(--muted); }
-.ages > .form-field { min-width: 0; }
 .alert.with-icon { display: flex; align-items: flex-start; gap: var(--s2); }
 .alert.with-icon > span { min-width: 0; }
 .alert.with-icon > :deep(.icon) { margin-top: 0.2em; }

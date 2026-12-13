@@ -103,7 +103,7 @@ export function courseSections(c: Course, locations: readonly ProviderLocation[]
       key: 'period',
       title: t.courses.section.period,
       rows: [
-        [f.periodType!, t.courses.periods[c.periodType] ?? c.periodType],
+        [f.periodType!, t.courses.periodShort[c.periodType] ?? c.periodType],
         [f.startDate!, date(c.startDate)],
         [f.endDate!, date(c.endDate)],
         [f.slots!, slots],

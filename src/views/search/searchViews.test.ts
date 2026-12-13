@@ -354,9 +354,9 @@ describe('Kurs ara: filters live in the address', () => {
     expect(router.currentRoute.value.query).toEqual({ types: 'ART' })
   })
 
-  it('clears every filter with one button but keeps the text and the place', async () => {
+  it('clears every filter with the one Temizle button but keeps the text and the place', async () => {
     const { w, router } = await mountSearch('/courses?q=voleybol&cityId=34&types=ART&age=9')
-    await w.get('[data-test="clear-all-tags"]').trigger('click')
+    await w.get('[data-test="clear-filters"]').trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ q: 'voleybol', cityId: '34' })
     expect(w.find('[data-test="active-filters"]').exists()).toBe(false)
@@ -496,7 +496,7 @@ describe('Kurs ara: results and states', () => {
   it('pages with the pager, the page in the address', async () => {
     vi.mocked(searchApi.courses).mockResolvedValue(page([card()], { totalElements: 45, totalPages: 3 }))
     const { w } = await mountSearch('/courses?page=2')
-    expect(w.get('nav.pager').text()).toContain(t.pager.next)
+    expect(w.get('nav.pager a[rel="next"]').attributes('aria-label')).toBe(t.pager.next)
     expect(w.get('nav.pager a[rel="next"]').attributes('href')).toContain('page=3')
   })
 })
@@ -599,7 +599,7 @@ describe('the course page', () => {
     const { w } = await mountCourse()
     const row = w.get('.actions')
     expect(row.find('[data-test="apply"]').exists()).toBe(true)
-    expect(row.find('[data-test="heart"]').exists()).toBe(true)
+    expect(w.get('header .name').find('[data-test="heart"]').exists()).toBe(true)
     expect(row.find('[data-test="message-entry"]').exists()).toBe(true)
     expect(row.find('[data-test="report-open"]').exists()).toBe(true)
     expect(w.findAll('article > .actions, header .actions')).toHaveLength(1)
@@ -617,6 +617,29 @@ describe('the course page', () => {
     const { w } = await mountCourse()
     expect(w.text()).toContain('Sağlık raporu gerekir. Kurum ile iletişime geçiniz.')
     expect(w.text()).not.toContain('Kursbul raporu istemez')
+  })
+
+  it('Yakındaki toplu taşıma sits directly under the map in the side column, with the mode icon (named by the mode), the name and the distance', async () => {
+    vi.mocked(searchApi.course).mockResolvedValue(course({
+      exactVenue: { label: 'Ana salon', addressLine: 'Moda Cd. 5', latitude: 40.98, longitude: 29.03 },
+      transitStops: [
+        { stopName: 'Moda', mode: 'BUS', lineRefs: ['14'], distanceM: 120, wheelchair: 'YES' },
+        { stopName: 'Kadıköy', mode: 'FERRY', lineRefs: [], distanceM: 400, wheelchair: 'UNKNOWN' },
+      ] as never,
+    }))
+    const { w } = await mountCourse()
+    const side = w.get('aside.side')
+    const html = side.html()
+    expect(html.indexOf('data-test="transit"')).toBeGreaterThan(html.indexOf('class="map'))
+    expect(w.get('.main').find('[data-test="transit"]').exists()).toBe(false)
+    expect(w.get('.main').text()).not.toContain('Yakındaki toplu taşıma')
+    const rows = side.findAll('[data-test="stop"]')
+    expect(rows).toHaveLength(2)
+    expect(rows[0]!.get('svg').attributes('aria-label')).toBe('Otobüs')
+    expect(rows[1]!.get('svg').attributes('aria-label')).toBe('Vapur')
+    expect(rows[0]!.get('.stop-name').text()).toBe('Moda')
+    expect(rows[0]!.get('.stop-dist').text()).toBe('120 m')
+    expect(rows[0]!.find('strong').exists()).toBe(false)
   })
 
   it('the venue map: only for a venue course that shows its exact address, below the contact card', async () => {
@@ -733,6 +756,46 @@ describe('the provider page', () => {
     expect(message.find('svg[aria-hidden="true"]').exists()).toBe(true)
     expect(head.find('[data-test="report-open"]').exists()).toBe(true)
     expect(w.findAll('[data-test="report-open"]')).toHaveLength(1)
+  })
+
+  it('Mesaj gönder is on the name\'s own line (the title row) and is the soft green contact button', async () => {
+    signIn('USER', true)
+    const { w } = await mountProvider()
+    const row = w.get('header.head .title-row')
+    expect(row.find('h1').exists()).toBe(true)
+    const message = row.get('[data-test="message-entry"]')
+    expect(message.classes()).toContain('contact')
+    expect(message.classes()).not.toContain('secondary')
+  })
+
+  it('course page: the heart (icon only, named Kaydet) sits right after the name; Başvur and Mesaj gönder are on the right of the same row', async () => {
+    signIn('USER', true)
+    const { w } = await mountCourse()
+    const row = w.get('header.head .title-row')
+    const name = row.get('.name')
+    expect(name.find('h1').exists()).toBe(true)
+    const heart = name.get('[data-test="heart"]')
+    expect(heart.attributes('aria-pressed')).toBe('false')
+    expect(heart.text()).toContain(t.saved.save) // the word stays for screen readers
+    expect(heart.get('span').classes()).toContain('visually-hidden')
+    const actions = row.get('.actions')
+    expect(actions.find('[data-test="apply"]').exists()).toBe(true)
+    expect(actions.find('[data-test="heart"]').exists()).toBe(false)
+    expect(actions.find('[data-test="message-entry"]').classes()).toContain('contact')
+  })
+
+  it('shows the Dönem as a plain word, never the form\'s example', async () => {
+    vi.mocked(searchApi.course).mockResolvedValue(course({ periodType: 'SEASONAL' } as never))
+    const { w } = await mountCourse()
+    expect(w.text()).toContain('Sezonluk')
+    expect(w.text()).not.toContain('örneğin')
+  })
+
+  it('the Kurslar list is in the main column, with the same edges as the Konumlar card', async () => {
+    const { w } = await mountProvider()
+    const main = w.get('.layout .main')
+    expect(main.find('section[aria-labelledby="courses-title"]').exists()).toBe(true)
+    expect(w.findAll('section[aria-labelledby="courses-title"]')).toHaveLength(1)
   })
 
   it('Çalışma saatleri is in the left column; the map takes the right column under the contact card', async () => {
