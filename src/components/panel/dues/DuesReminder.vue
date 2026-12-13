@@ -1,13 +1,15 @@
 <script setup lang="ts">
 /**
  * "Ödeme hatırlatması" of a MONTHLY, paid course (API doc 33): the payment period of the month ("her ayın 1 – 5 arası").
- * On the first day students with no record for the month get a reminder, on the last day the still-unpaid ones. Off: a line and
- * "Aç". On: the two day selects with Kaydet and "Kapat". The value comes from the dues list (`reminder`); a change is sent here and
- * the parent hears about it through `changed`. Without write access (no plan feature) it only says what is set.
+ * On the first day students with no record for the month get a reminder, on the last day the still-unpaid ones.
+ * A switch above the card, right aligned: turning it on shows the two day selects with Kaydet (nothing is saved until Kaydet);
+ * turning it off removes the reminder at once. The value comes from the dues list (`reminder`); a change is sent here and the
+ * parent hears about it through `changed`. Without write access (no plan feature) the switch is disabled and only says what is set.
  */
 import { computed, ref, watch } from 'vue'
 import { duesApi } from '@/api/dues'
 import type { DuesReminder } from '@/api/types'
+import SwitchField from '@/components/ui/SwitchField.vue'
 import { errorMessage, t } from '@/i18n'
 
 const props = defineProps<{ providerId: string; courseId: string; reminder: DuesReminder | null; canWrite: boolean }>()
@@ -32,6 +34,7 @@ watch(
   },
 )
 /** The days form is shown while the reminder is on or while it is being switched on. */
+const switchOn = computed(() => enabled.value || editing.value)
 const showForm = computed(() => props.canWrite && (enabled.value || editing.value))
 
 function turnOn(): void {
@@ -43,6 +46,13 @@ function turnOn(): void {
 function cancel(): void {
   error.value = ''
   editing.value = false
+}
+/** The switch: off to on opens the days (no request); on and saved to off removes the reminder; on but not saved yet to off just closes the days. */
+function onToggle(): void {
+  if (switchOn.value) {
+    if (enabled.value) void turnOff()
+    else cancel()
+  } else turnOn()
 }
 
 async function save(): Promise<void> {
@@ -84,15 +94,14 @@ async function turnOff(): Promise<void> {
 
 <template>
   <section class="reminder" aria-labelledby="dues-reminder-title" data-test="reminder">
-    <h3 id="dues-reminder-title">{{ t.dues.reminder.title }}</h3>
+    <div class="title-row">
+      <h3 id="dues-reminder-title">{{ t.dues.reminder.title }}</h3>
+      <SwitchField :checked="switchOn" :disabled="!canWrite || busy" labelledby="dues-reminder-title" data-test="reminder-switch" @toggle="onToggle" />
+    </div>
 
-    <p v-if="!showForm" class="state" data-test="reminder-state">
-      <template v-if="enabled && reminder?.startDay != null && reminder?.endDay != null">{{ t.dues.reminder.summary(reminder.startDay, reminder.endDay) }}</template>
-      <template v-else>{{ t.dues.reminder.off }}</template>
-      <button v-if="canWrite && !enabled" type="button" class="btn secondary small" data-test="reminder-on" @click="turnOn">{{ t.dues.reminder.turnOn }}</button>
-    </p>
+    <p v-if="!showForm && enabled && reminder?.startDay != null && reminder?.endDay != null" class="state" data-test="reminder-state">{{ t.dues.reminder.summary(reminder.startDay, reminder.endDay) }}</p>
 
-    <form v-else class="days" novalidate @submit.prevent="save">
+    <form v-if="showForm" class="days" novalidate @submit.prevent="save">
       <span>{{ t.dues.reminder.everyMonth }}</span>
       <select v-model.number="start" :aria-label="t.dues.reminder.startDay" data-test="reminder-start">
         <option v-for="d in DAYS" :key="d" :value="d">{{ d }}</option>
@@ -103,8 +112,6 @@ async function turnOff(): Promise<void> {
       </select>
       <span>{{ t.dues.reminder.after }}</span>
       <button type="submit" class="btn small" :disabled="busy" data-test="reminder-save">{{ busy ? t.dues.reminder.saving : t.dues.reminder.save }}</button>
-      <button v-if="enabled" type="button" class="btn quiet small" :disabled="busy" data-test="reminder-off" @click="turnOff">{{ t.dues.reminder.turnOff }}</button>
-      <button v-else type="button" class="btn quiet small" :disabled="busy" data-test="reminder-cancel" @click="cancel">{{ t.dues.reminder.cancel }}</button>
     </form>
 
     <p v-if="error" class="err" role="alert" data-test="reminder-error">{{ error }}</p>
@@ -114,7 +121,8 @@ async function turnOff(): Promise<void> {
 
 <style scoped>
 .reminder { margin-bottom: var(--s4); }
-.reminder h3 { margin: 0 0 var(--s1); font-size: var(--fs-item); }
+.title-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
+.reminder h3 { margin: 0; font-size: var(--fs-item); }
 .state, .days { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin: 0 0 var(--s1); }
 .days select { width: auto; min-width: 0; }
 .err { margin: 0 0 var(--s1); color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); }

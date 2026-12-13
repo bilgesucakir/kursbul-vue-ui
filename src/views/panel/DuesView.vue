@@ -14,8 +14,6 @@ import { useRoute, useRouter } from 'vue-router'
 import { courseApi } from '@/api/courses'
 import { duesApi } from '@/api/dues'
 import type { CourseSummary, DuesStatusRow, DuesTotals } from '@/api/types'
-import FilterBar from '@/components/panel/FilterBar.vue'
-import type { FilterItem } from '@/components/panel/FilterBar.vue'
 import ExportForm from '@/components/panel/ExportForm.vue'
 import NoticeBar from '@/components/panel/NoticeBar.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
@@ -137,11 +135,10 @@ function statusLink(next: { filter?: 'all' | 'paid' | 'overdue'; course?: string
   if (course) query.statusCourse = course
   return { path: '/panel/dues', query }
 }
-const statusFilters = computed<FilterItem[]>(() => [
-  { to: statusLink({ filter: 'all' }), label: t.dues.page.status.filterAll, count: null, current: !overdueOnly.value && !paidOnly.value },
-  { to: statusLink({ filter: 'paid' }), label: t.dues.page.status.filterPaid, count: null, current: paidOnly.value },
-  { to: statusLink({ filter: 'overdue' }), label: t.dues.page.status.filterOverdue, count: null, current: overdueOnly.value },
-])
+const statusFilter = computed<'all' | 'paid' | 'overdue'>(() => (overdueOnly.value ? 'overdue' : paidOnly.value ? 'paid' : 'all'))
+function onStatusFilter(e: Event): void {
+  void router.push(statusLink({ filter: (e.target as HTMLSelectElement).value as 'all' | 'paid' | 'overdue' }))
+}
 function onStatusCourse(e: Event): void {
   void router.push(statusLink({ course: (e.target as HTMLSelectElement).value }))
 }
@@ -213,7 +210,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 
     <NoticeBar :notice="notice" />
 
-    <form class="range field-row" role="search" novalidate data-test="totals-form" @submit.prevent="apply">
+    <form class="dues-range field-row" role="search" novalidate data-test="totals-form" @submit.prevent="apply">
       <FormField :label="t.dues.page.range" :error="rangeError" v-slot="f">
         <DateRangeField v-model="draft.range" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" data-test="range" />
       </FormField>
@@ -298,14 +295,21 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 
     <section aria-labelledby="dues-status" class="block">
       <h2 id="dues-status">{{ t.dues.page.status.title }}</h2>
-      <FilterBar :items="statusFilters" :label="t.dues.page.status.filterLabel" class="status-filters">
+      <div class="field-row status-filters">
+        <FormField :label="t.dues.page.status.filterLabel" width="short" v-slot="f">
+          <select :id="f.id" :value="statusFilter" data-test="status-filter" @change="onStatusFilter">
+            <option value="all">{{ t.dues.page.status.filterAll }}</option>
+            <option value="paid">{{ t.dues.page.status.filterPaid }}</option>
+            <option value="overdue">{{ t.dues.page.status.filterOverdue }}</option>
+          </select>
+        </FormField>
         <FormField :label="t.dues.page.course" width="short" v-slot="f">
           <select :id="f.id" :value="statusCourse" data-test="status-course" @change="onStatusCourse">
             <option value="">{{ t.dues.page.allCourses }}</option>
             <option v-for="c in courses" :key="c.id" :value="c.id">{{ c.name }}</option>
           </select>
         </FormField>
-      </FilterBar>
+      </div>
       <SkeletonRows v-if="statusState === 'loading'" :rows="3" />
       <ErrorState v-else-if="statusState === 'error'" :message="statusError" @retry="loadStatus" />
       <p v-else-if="statusRows.length === 0" class="muted" data-test="status-empty">{{ overdueOnly ? t.dues.page.status.emptyOverdue : t.dues.page.status.empty }}</p>
@@ -359,7 +363,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 .head h1 { margin: 0; }
 .excel-row { margin: 0 0 var(--s5); }
 .block { margin-bottom: var(--s6); }
-.range { margin-bottom: var(--s5); }
+.dues-range { margin-bottom: var(--s5); align-items: flex-end; } /* the Göster button lines up with the bottom of the boxes, not the label row; not .range: DateRangeField's root is also .range */
 .range-actions { margin-bottom: 0; }
 .totals { padding: var(--s4); }
 .stats { display: flex; flex-wrap: wrap; gap: var(--s4) var(--s6); margin: 0; padding: var(--s2) var(--s3) var(--s4); }
@@ -368,9 +372,9 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 .totals .muted { margin: 0; padding: var(--s2) var(--s3); }
 table.rows th[scope='row'] { text-align: start; color: inherit; font-size: inherit; font-weight: 400; padding: var(--s3); }
 .num { text-align: end; white-space: nowrap; }
+/* The heading sits close to its filters: a small gap under the title, no extra margin on the row */
+#dues-status { margin-bottom: var(--s2); }
 .status-filters { margin-bottom: var(--s4); }
-.status-filters :deep(.form-field) { margin: 0 0 0 auto; }
-.status-filters :deep(.form-field) { margin-bottom: 0; }
 table.rows tbody td, table.rows th[scope='row'] { white-space: nowrap; }
 .courses { list-style: none; margin: 0; padding: 0; }
 .courses { display: grid; gap: var(--s2); }

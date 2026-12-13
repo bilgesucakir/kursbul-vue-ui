@@ -173,6 +173,16 @@ describe('the Yoklama list', () => {
     expect(w.find(`nav[aria-label="${t.pager.label}"]`).exists()).toBe(true)
   })
 
+  it('keeps the filter and the list in one card, with Yoklama al by the title and Excel\'e aktar outside the card', async () => {
+    spyList([summary()])
+    const { w } = await mountTab(BASE, CourseAttendanceTab)
+    const card = w.get('[data-test=att-card]')
+    expect(card.find('form.att-range').exists()).toBe(true)
+    expect(card.find('[data-test=session-a1]').exists()).toBe(true)
+    expect(card.find('[data-test=export-toggle]').exists()).toBe(false)
+    expect(w.get('.head').find('[data-test=take]').exists()).toBe(true)
+  })
+
   it('applies a date range to the address, refuses one that runs backwards', async () => {
     spyList([summary()])
     const { w, router } = await mountTab(BASE, CourseAttendanceTab)

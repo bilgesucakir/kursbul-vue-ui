@@ -194,8 +194,10 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3) var(--s4); margin-bottom: var(--s4); }
 .overdue { margin: 0; }
 .overdue .pill:hover { text-decoration: none; }
-.search { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-inline-start: auto; }
-.search input { width: min(100%, var(--w-field)); }
+/* The box and Ara (and Temizle) stay on one line: the box shrinks, the buttons never wrap */
+.search { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--s2); margin-inline-start: auto; min-width: 0; max-width: 100%; }
+.search input { flex: 0 1 var(--w-field); min-width: 0; }
+.search .btn { flex: none; }
 .table-frame { margin-bottom: var(--s3); }
 .rows td { white-space: nowrap; }
 .rows th.num { text-align: end; }

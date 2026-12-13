@@ -1,14 +1,23 @@
 <script setup lang="ts">
-/** Önceki 1 2 3 Sonraki. The current page is the `page` query parameter (page 1 has no parameter). */
+/**
+ * < 1 2 3 >. Always shown when there is at least one page: one page reads "< 1 >" with both arrows disabled.
+ * Two modes: by default the current page is the `page` query parameter (page 1 has no parameter, links);
+ * with the `page` prop set (1-based) it is local: buttons and `update:page`, no router (lists inside a page).
+ */
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { usePage } from '@/composables/usePage'
 import { t } from '@/i18n'
+import AppIcon from '@/components/ui/AppIcon.vue'
 
-const props = defineProps<{ totalPages: number }>()
+const props = defineProps<{ totalPages: number; page?: number }>()
+const emit = defineEmits<{ 'update:page': [page: number] }>()
 
 const route = useRoute()
-const page = usePage()
+const queryPage = usePage()
+
+const local = computed(() => props.page !== undefined)
+const current = computed(() => (props.page !== undefined ? props.page : queryPage.value))
 
 function to(n: number) {
   const query = { ...route.query }
@@ -20,7 +29,7 @@ function to(n: number) {
 /** 1 … 4 5 6 … 20: the first, the last and the neighbours of the current page. */
 const items = computed<(number | null)[]>(() => {
   const total = props.totalPages
-  const shown = new Set<number>([1, total, page.value - 1, page.value, page.value + 1])
+  const shown = new Set<number>([1, total, current.value - 1, current.value, current.value + 1])
   const list: (number | null)[] = []
   let last = 0
   for (const n of [...shown].filter((x) => x >= 1 && x <= total).sort((a, b) => a - b)) {
@@ -33,26 +42,48 @@ const items = computed<(number | null)[]>(() => {
 </script>
 
 <template>
-  <nav v-if="totalPages > 1" :aria-label="t.pager.label" class="pager">
-    <RouterLink v-if="page > 1" :to="to(page - 1)" rel="prev">{{ t.pager.prev }}</RouterLink>
-    <span v-else class="off" aria-disabled="true">{{ t.pager.prev }}</span>
-    <template v-for="(n, i) in items" :key="n ?? `gap-${i}`">
-      <span v-if="n === null" class="gap" aria-hidden="true">…</span>
-      <RouterLink
-        v-else
-        :to="to(n)"
-        :aria-current="n === page ? 'page' : undefined"
-        :aria-label="t.pager.page(n)"
-      >{{ n }}</RouterLink>
+  <nav v-if="totalPages >= 1" :aria-label="t.pager.label" class="pager">
+    <template v-if="local">
+      <button v-if="current > 1" type="button" :aria-label="t.pager.prev" data-test="pager-prev" @click="emit('update:page', current - 1)">
+        <AppIcon name="chevron-left" />
+      </button>
+      <span v-else class="off" aria-disabled="true" :aria-label="t.pager.prev"><AppIcon name="chevron-left" /></span>
+      <template v-for="(n, i) in items" :key="n ?? `gap-${i}`">
+        <span v-if="n === null" class="gap" aria-hidden="true">…</span>
+        <button
+          v-else
+          type="button"
+          :aria-current="n === current ? 'page' : undefined"
+          :aria-label="t.pager.page(n)"
+          @click="emit('update:page', n)"
+        >{{ n }}</button>
+      </template>
+      <button v-if="current < totalPages" type="button" :aria-label="t.pager.next" data-test="pager-next" @click="emit('update:page', current + 1)">
+        <AppIcon name="chevron-right" />
+      </button>
+      <span v-else class="off" aria-disabled="true" :aria-label="t.pager.next"><AppIcon name="chevron-right" /></span>
     </template>
-    <RouterLink v-if="page < totalPages" :to="to(page + 1)" rel="next">{{ t.pager.next }}</RouterLink>
-    <span v-else class="off" aria-disabled="true">{{ t.pager.next }}</span>
+    <template v-else>
+      <RouterLink v-if="current > 1" :to="to(current - 1)" rel="prev" :aria-label="t.pager.prev"><AppIcon name="chevron-left" /></RouterLink>
+      <span v-else class="off" aria-disabled="true" :aria-label="t.pager.prev"><AppIcon name="chevron-left" /></span>
+      <template v-for="(n, i) in items" :key="n ?? `gap-${i}`">
+        <span v-if="n === null" class="gap" aria-hidden="true">…</span>
+        <RouterLink
+          v-else
+          :to="to(n)"
+          :aria-current="n === current ? 'page' : undefined"
+          :aria-label="t.pager.page(n)"
+        >{{ n }}</RouterLink>
+      </template>
+      <RouterLink v-if="current < totalPages" :to="to(current + 1)" rel="next" :aria-label="t.pager.next"><AppIcon name="chevron-right" /></RouterLink>
+      <span v-else class="off" aria-disabled="true" :aria-label="t.pager.next"><AppIcon name="chevron-right" /></span>
+    </template>
   </nav>
 </template>
 
 <style scoped>
 .pager { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1); padding: var(--s5) 0; }
-.pager a, .pager .off, .pager .gap {
+.pager a, .pager button, .pager .off, .pager .gap {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -60,9 +91,11 @@ const items = computed<(number | null)[]>(() => {
   min-height: var(--target);
   padding-inline: var(--s3);
   border-radius: var(--radius);
+  border: 0;
+  font: inherit;
 }
-.pager a { text-decoration: none; color: var(--ink); background: var(--surface); font-weight: var(--fw-label); }
-.pager a:hover { background: var(--primary-soft); color: var(--primary-text); text-decoration: none; }
-.pager a[aria-current='page'] { background: var(--primary); color: var(--on-primary); font-weight: 700; }
+.pager a, .pager button { text-decoration: none; color: var(--ink); background: var(--surface); font-weight: var(--fw-label); cursor: pointer; }
+.pager a:hover, .pager button:hover { background: var(--primary-soft); color: var(--primary-text); text-decoration: none; }
+.pager [aria-current='page'] { background: var(--primary); color: var(--on-primary); font-weight: 700; }
 .pager .off, .pager .gap { color: var(--faint); }
 </style>

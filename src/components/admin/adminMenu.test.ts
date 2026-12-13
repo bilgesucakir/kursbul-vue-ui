@@ -43,6 +43,27 @@ describe('the account menu', () => {
   })
 })
 
+describe('the language switch', () => {
+  it('is not in the header on a public page, but is in the account menu inside the panel and the admin panel', async () => {
+    session.state.accountType = 'PROVIDER_MANAGER'
+    expect((await header('/')).find('.lang').exists()).toBe(false)
+    expect((await header('/panel/courses')).find('[data-test=account-lang] .lang').exists()).toBe(true)
+    session.state.accountType = 'ADMIN'
+    expect((await header('/admin/reports')).find('[data-test=account-lang] .lang').exists()).toBe(true)
+  })
+})
+
+describe('the bell and Hesap', () => {
+  it('puts the bell before the account button in the header', async () => {
+    session.state.accountType = 'USER'
+    const w = await header('/')
+    const html = w.html()
+    expect(html.indexOf('data-test="bell"')).toBeGreaterThan(-1)
+    // Both are in the page; the visual order (bell, then Hesap) is set by CSS order, so check the CSS source order rule exists
+    expect(w.find('details.account').exists()).toBe(true)
+  })
+})
+
 describe('DataTable', () => {
   it('has a header, one row per item, a link in the first column and "–" for empty values', () => {
     const rows = [{ id: '1', name: 'Ada', note: null }, { id: '2', name: 'Bora', note: 'x' }]

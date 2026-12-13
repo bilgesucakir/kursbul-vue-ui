@@ -11,7 +11,9 @@ import { searchApi } from '@/api/search'
 import type { ContactTapKind, PublicCourse } from '@/api/types'
 import MessageEntry from '@/components/entry/MessageEntry.vue'
 import ReportLink from '@/components/entry/ReportLink.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import VenueMap from '@/components/map/VenueMap.vue'
+import { transitIcon } from '@/components/map/transitIcon'
 import PriceText from '@/components/search/PriceText.vue'
 import SaveButton from '@/components/search/SaveButton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -94,7 +96,7 @@ const kindFacts = computed(() => {
   const instructors = [x.instructorCount !== null ? t.course.instructorCount(x.instructorCount) : '', x.instructorNames ?? ''].filter(Boolean).join(': ')
   add(t.course.instructors, instructors)
   add(t.course.capacity, x.capacity !== null ? t.course.capacityValue(x.capacity) : '')
-  add(t.course.period, t.courses.periods[x.periodType])
+  add(t.course.period, t.courses.periodShort[x.periodType])
   if (x.startDate && x.endDate) add(t.course.dates, t.course.datesRange(formatDay(x.startDate), formatDay(x.endDate)))
   else if (x.startDate) add(t.course.dates, formatDay(x.startDate))
   return rows
@@ -172,7 +174,8 @@ const venuePoints = computed<VenuePoint[]>(() => {
   return [{ lat: v.latitude, lng: v.longitude, label: v.label }]
 })
 const hasMap = computed(() => venuePoints.value.length > 0)
-const hasSide = computed(() => hasContact.value || hasMap.value)
+const hasTransit = computed(() => (c.value?.transitStops.length ?? 0) > 0)
+const hasSide = computed(() => hasContact.value || hasMap.value || hasTransit.value)
 const emailHref = computed(() => `mailto:${encodeURI(c.value?.providerContact?.email ?? '')}`)
 
 function photoSrc(p: PublicCourse['photos'][number], i: number): string {
@@ -192,16 +195,21 @@ function photoSrc(p: PublicCourse['photos'][number], i: number): string {
 
     <article v-else-if="c">
       <header class="head">
-        <h1>{{ c.name }}</h1>
+        <!-- the name on the left, the actions at the right end of the same row; on a narrow screen they wrap under the name -->
+        <div class="title-row">
+          <div class="name">
+            <h1>{{ c.name }}</h1>
+            <SaveButton compact :course-id="c.id" :course-name="c.name" @failed="show('error', $event)" @changed="clear" />
+          </div>
+          <div class="actions">
+            <RouterLink v-if="canApply && c.acceptingApplications" :to="applyTo" class="btn" data-test="apply">{{ t.course.apply }}</RouterLink>
+            <MessageEntry :provider-id="c.provider.id" :course-id="c.id" />
+            <ReportLink target-type="COURSE" :target-id="c.id" @sent="reported" />
+          </div>
+        </div>
         <p class="by">
           <RouterLink :to="`/providers/${c.provider.id}`" class="provider" data-test="provider-link"><span class="visually-hidden">{{ t.course.provider }}: </span>{{ c.provider.name }}</RouterLink>
         </p>
-        <div class="actions">
-          <RouterLink v-if="canApply && c.acceptingApplications" :to="applyTo" class="btn" data-test="apply">{{ t.course.apply }}</RouterLink>
-          <SaveButton :course-id="c.id" :course-name="c.name" @failed="show('error', $event)" @changed="clear" />
-          <MessageEntry :provider-id="c.provider.id" :course-id="c.id" />
-          <ReportLink target-type="COURSE" :target-id="c.id" @sent="reported" />
-        </div>
         <p v-if="!c.acceptingApplications" class="closed" data-test="not-accepting"><span class="pill"><span class="dot" aria-hidden="true" /><span>{{ t.course.notAccepting }}</span></span></p>
       </header>
 
@@ -224,6 +232,23 @@ function photoSrc(p: PublicCourse['photos'][number], i: number): string {
             </div>
           </section>
           <VenueMap v-if="hasMap" :points="venuePoints" :title="t.course.mapTitle" />
+          <!-- the stops sit directly under the map, in the same column (on a narrow screen straight after it) -->
+          <section v-if="hasTransit" class="block transit" aria-labelledby="transit-title" data-test="transit">
+            <h2 id="transit-title">{{ t.course.transit }}</h2>
+            <div class="box">
+              <ul class="plain">
+                <li v-for="s in c.transitStops" :key="`${s.mode}-${s.stopName}`" class="stop" data-test="stop">
+                  <span class="stop-main">
+                    <AppIcon :name="transitIcon(s.mode)" :label="t.course.transitMode[s.mode]" class="stop-icon" />
+                    <span class="text stop-name">{{ s.stopName }}</span>
+                    <span v-if="s.distanceM !== null" class="muted stop-dist">{{ t.course.transitDistance(s.distanceM) }}</span>
+                  </span>
+                  <span v-if="s.lineRefs.length" class="muted stop-note">{{ t.course.transitLines(s.lineRefs.join(', ')) }}</span>
+                  <span v-if="t.course.transitWheelchair[s.wheelchair]" class="muted stop-note">{{ t.course.transitWheelchair[s.wheelchair] }}</span>
+                </li>
+              </ul>
+            </div>
+          </section>
         </aside>
         <div class="main">
           <!-- TODO: courses have no photos or logos of their own (owner, 2026-12-10); kurums get a logo and photos later. This block only shows photos the API still sends. -->
@@ -310,17 +335,6 @@ function photoSrc(p: PublicCourse['photos'][number], i: number): string {
               <p v-if="placeLines.length" class="text" data-test="area">{{ placeLines.join(', ') }}</p>
               <p v-if="c.locationMode === 'VENUE' && !c.exactVenue" class="muted" data-test="only-district">{{ t.course.placeOnlyDistrict }}</p>
 
-              <template v-if="c.transitStops.length">
-                <h3>{{ t.course.transit }}</h3>
-                <ul class="plain">
-                  <li v-for="s in c.transitStops" :key="`${s.mode}-${s.stopName}`" class="stop">
-                    <span class="text"><strong>{{ t.course.transitMode[s.mode] }}</strong> {{ s.stopName }}</span>
-                    <span v-if="s.distanceM !== null">{{ t.course.transitDistance(s.distanceM) }}</span>
-                    <span v-if="s.lineRefs.length">{{ t.course.transitLines(s.lineRefs.join(', ')) }}</span>
-                    <span v-if="t.course.transitWheelchair[s.wheelchair]">{{ t.course.transitWheelchair[s.wheelchair] }}</span>
-                  </li>
-                </ul>
-              </template>
 
               <template v-if="c.venuePhotos.length">
                 <h3>{{ t.course.venuePhotos }}</h3>
@@ -369,9 +383,14 @@ function photoSrc(p: PublicCourse['photos'][number], i: number): string {
 <style scoped>
 .course { padding-bottom: var(--s6); }
 .head { margin-bottom: var(--s5); }
-.by { margin: 0 0 var(--s3); }
+.title-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); }
+.name { flex: 1 1 18rem; min-width: 0; display: flex; align-items: center; gap: var(--s1); } /* the heart sits right after the name */
+.name h1 { margin: 0; min-width: 0; }
+.by { margin: var(--s1) 0 0; }
 .provider { display: inline-flex; align-items: center; min-height: var(--target); font-weight: 700; }
-.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); } /* Şikayet et sits at the right end of this row */
+.actions { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); } /* Şikayet et sits at the right end of this row */
+/* Başvur and Mesaj gönder are one height (the normal button height): the soft one is .small elsewhere */
+.actions :deep(.btn.small) { min-height: var(--target); padding: var(--s2) 16px; font-size: inherit; }
 .sessions { margin: 0 0 var(--s2); }
 .closed { margin: var(--s3) 0 0; }
 .gallery-block { margin-bottom: var(--s4); }
@@ -398,7 +417,13 @@ function photoSrc(p: PublicCourse['photos'][number], i: number): string {
 .lessons strong { min-width: 7rem; }
 .bigprice { margin-bottom: var(--s2); text-align: start; }
 .bigprice :deep(.line) { justify-content: flex-start; }
-.stop { display: flex; flex-wrap: wrap; gap: 0 var(--s4); padding: var(--s1) 0; }
+.transit { margin-top: var(--s4); }
+.stop { display: grid; gap: 0; padding: var(--s1) 0; }
+.stop-main { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
+.stop-icon { flex: none; }
+.stop-name { flex: 1; min-width: 0; }
+.stop-dist { flex: none; white-space: nowrap; text-align: end; }
+.stop-note { padding-inline-start: calc(var(--icon) + var(--s2)); font-size: var(--fs-small); }
 .access { display: flex; gap: var(--s4); padding: var(--s1) 0; }
 .tap { display: inline-flex; align-items: center; min-height: var(--target); }
 .gallery { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s3); }

@@ -113,3 +113,5 @@ Yoklama           Kız Voleybol Okulu   [Yoklama]   (one link per course)
 `src/panel/studentForm.test.ts` (age, the form, courses chosen, filters, personal price, join code date, accept form), `src/api/students.test.ts`, `src/views/panel/studentViews.test.ts` (list, add, student page, Üyeler tab, plan gate), `src/i18n/errorCodes.test.ts` (codes in both languages). Manual steps: [manual-tests.md](../manual-tests.md) section 7.
 
 **Review fixes (2026-12-11):** the inline **Sırala** select is gone (the list is always by name, A–Z; the API still takes `sort`, the page no longer sends anything else). **Pasif** is its own column, **Durum** (Aktif / Pasif). `MANUAL` reads "Kurum tarafından eklendi". The search row's **Ara** button lines up with the bottom of the fields. **Öğrenci ekle** is a small button with a + icon; **Yoklamayı Excel'e aktar** is a green Excel button with the download icon, under the table.
+
+**Review fixes (2026-12-12):** **Durum** is a select (Tümü, Aktif, Pasif with the counts in the option text, "Aktif (5)") between Kaynak and the Ara button, applied with Ara (the chip row is gone). The export button reads **Excel'e aktar**.

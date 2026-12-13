@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * The one site header, on public pages and in the provider panel: wordmark, Kurs ara, the side's links,
- * language and the account menu. A provider manager sees "Kurum paneli" and the "Kurumlar / için" lockup.
+ * the bell and the account menu. The language switch is in the footer of the public pages; where a page has no footer
+ * (the provider panel and the admin panel) it sits in the account menu. A provider manager sees "Kurum paneli" and the "Kurumlar / için" lockup.
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -125,7 +126,6 @@ async function logout(): Promise<void> {
         </ul>
       </nav>
       <div class="actions">
-        <LanguageSwitch />
         <details v-if="loggedIn" ref="accountMenu" class="account">
           <summary>
             <span class="avatar" aria-hidden="true">
@@ -138,6 +138,7 @@ async function logout(): Promise<void> {
             <li><NavLink to="/account">{{ t.nav.myAccount }}</NavLink></li>
             <li v-if="!isManager"><NavLink to="/saved">{{ t.nav.saved }}</NavLink></li>
             <li v-if="isAdmin"><NavLink to="/admin" :current="inAdmin" data-test="admin-entry">{{ t.admin.entry }}</NavLink></li>
+            <li v-if="inPanel || inAdmin" class="lang-row" data-test="account-lang"><LanguageSwitch /></li>
             <li><button type="button" @click="logout">{{ t.nav.logout }}</button></li>
           </ul>
         </details>
@@ -275,16 +276,19 @@ async function logout(): Promise<void> {
   font-weight: 700;
 }
 .account-list { margin-top: var(--s1); }
+.lang-row { padding: var(--s1) var(--s3); }
 
 @media (min-width: 900px) {
   .menu-toggle { display: none; }
-  /* After the menu (links, language, account): the far right of the header */
-  .bell { order: 3; margin-inline-start: 0; }
-  /* Wordmark on the left; the links sit together on the right, next to language and account */
-  .site-menu { display: flex; flex: 1; align-items: center; justify-content: flex-end; gap: var(--s4); flex-basis: auto; padding-bottom: 0; }
+  /* The menu and its actions dissolve into the header row, so the bell (outside the folded menu on phones) can sit between the links and the account: links, bell, Hesap */
+  .header-inner { gap: 0 var(--s1); }
+  .brand { margin-inline-end: auto; }
+  .site-menu, .site-menu.open, .actions { display: contents; }
+  .main-nav { order: 1; margin-inline-end: var(--s3); }
+  .bell { order: 2; margin-inline-start: 0; }
+  .account, .actions > a { order: 3; }
   .main-nav ul { display: flex; gap: var(--s1); }
   .main-nav :deep(a) { width: auto; }
-  .actions { padding-top: 0; position: relative; }
   .account { position: relative; }
   .account-list {
     position: absolute;

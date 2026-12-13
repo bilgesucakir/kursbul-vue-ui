@@ -132,6 +132,15 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--primary); widt
 /* doubled class: beats FormField's own scoped margin, so a button at the end of the row lines up with the fields */
 .field-row > .field.field, .field-row > .form-field.form-field { margin-bottom: 0; }
 
+/* An age range: one group title over two fields of the same width, the dash exactly between them (1fr columns are equal) */
+.age-range { border: 0; margin: 0 0 var(--s4); padding: 0; min-width: 0; }
+.age-range > legend { padding: 0; font-weight: 600; margin-bottom: var(--s1); }
+.age-range-row { display: inline-grid; grid-template-columns: 1fr auto 1fr; column-gap: var(--s2); align-items: start; max-width: 100%; }
+.age-range-row > .form-field { --fw: 100%; margin-bottom: 0; min-width: 0; }
+/* Pushed down past the label line (one line + --s1, as in FormField) so the dash centres on the inputs */
+.age-range-row > .age-dash { height: var(--target); margin-top: calc(1lh + var(--s1)); display: inline-flex; align-items: center; color: var(--muted); }
+.age-range-row .form-field-label { white-space: nowrap; }
+
 .check { display: flex; gap: var(--s2); align-items: flex-start; margin-bottom: var(--s3); }
 .check input { margin-top: 3px; flex: none; }
 /* A column of on/off statements in a form ("Ücretsiz deneme dersi var"): tick box + text, not chips */
@@ -161,6 +170,8 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--primary); widt
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn.secondary { background: var(--primary-soft); color: var(--primary-text); }
 .btn.secondary:hover:not(:disabled) { background: var(--primary-soft-hover); color: var(--primary-text); }
+.btn.contact { background: var(--success-soft); color: var(--success); } /* "Mesaj gönder": the contact button, soft green (a named exception, DESIGN.md 5) */
+.btn.contact:hover:not(:disabled) { background: var(--success-soft); color: var(--success); filter: brightness(1.15); }
 .btn.excel { background: var(--excel-soft); color: var(--excel-text); } /* every Excel button: import, export, template */
 .btn.excel:hover:not(:disabled) { background: var(--excel-soft-hover); color: var(--excel-text); }
 .btn.danger { background: var(--error-soft); color: var(--error); }

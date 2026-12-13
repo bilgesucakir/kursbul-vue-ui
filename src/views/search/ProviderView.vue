@@ -110,15 +110,18 @@ const hasProfile = computed(() => !!p.value && (ages.value !== '' || !!p.value.a
     <article v-else-if="p">
       <header class="head">
         <img v-if="p.logo && !logoFailed" @error="logoFailed = true" :src="p.logo.urls.medium" :alt="t.providerPage.logoAlt(p.name)" :width="p.logo.width" :height="p.logo.height" class="logo" decoding="async" />
-        <div>
-          <h1>{{ p.name }}</h1>
+        <div class="who">
+          <!-- the name and "Mesaj gönder" share one line (the button at its right end); on a narrow screen the button wraps under the name -->
+          <div class="title-row">
+            <h1>{{ p.name }}</h1>
+            <MessageEntry :provider-id="p.id" icon class="msg" />
+          </div>
           <p class="muted kind">{{ t.provider.types[p.providerType] }}</p>
         </div>
-        <MessageEntry :provider-id="p.id" icon class="msg" />
         <ReportLink target-type="PROVIDER" :target-id="p.id" @sent="reported" />
       </header>
 
-      <!-- Wide screens: the information on the left, contact and working hours at the top right; narrow screens: one column with them first, under the title -->
+      <!-- Wide screens: the information and the course list in the main column on the left (same edges), contact and working hours at the top right; narrow screens: one column with them first, under the title -->
       <div class="layout" :class="{ 'has-side': hasSide }">
         <aside v-if="hasSide" class="side">
           <section v-if="hasContact || website || social.length" class="block" aria-labelledby="contact-title">
@@ -199,17 +202,17 @@ const hasProfile = computed(() => !!p.value && (ages.value !== '' || !!p.value.a
               </template>
             </div>
           </section>
+
+          <section class="courses" aria-labelledby="courses-title">
+            <h2 id="courses-title">{{ t.providerPage.courses }}</h2>
+            <p v-if="p.courses.length === 0" data-test="no-courses">{{ t.providerPage.noCourses }}</p>
+            <ul v-else class="list">
+              <CourseRow v-for="c in p.courses" :key="c.id" :card="c" :level="3" @failed="show('error', $event)" @changed="clear" />
+            </ul>
+            <p v-if="p.publishedCourseCount > p.courses.length" class="muted">{{ t.providerPage.firstOnly(p.courses.length) }}</p>
+          </section>
         </div>
       </div>
-
-      <section class="courses" aria-labelledby="courses-title">
-        <h2 id="courses-title">{{ t.providerPage.courses }}</h2>
-        <p v-if="p.courses.length === 0" data-test="no-courses">{{ t.providerPage.noCourses }}</p>
-        <ul v-else class="list">
-          <CourseRow v-for="c in p.courses" :key="c.id" :card="c" :level="3" @failed="show('error', $event)" @changed="clear" />
-        </ul>
-        <p v-if="p.publishedCourseCount > p.courses.length" class="muted">{{ t.providerPage.firstOnly(p.courses.length) }}</p>
-      </section>
     </article>
   </section>
 </template>
@@ -217,7 +220,10 @@ const hasProfile = computed(() => !!p.value && (ages.value !== '' || !!p.value.a
 <style scoped>
 .provider { padding-bottom: var(--s6); }
 .head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); margin-bottom: var(--s5); }
-.msg { align-self: center; } /* in line with the title; Şikayet et is pushed to the right end of the row */
+.who { flex: 1 1 16rem; min-width: 0; }
+.title-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); }
+.title-row h1 { margin: 0; min-width: 0; }
+.msg { flex: none; }
 .logo { display: block; width: var(--w-thumb); height: auto; border-radius: var(--radius); background: var(--sunk); }
 .kind { margin: 0; }
 .block { margin-bottom: var(--s4); }

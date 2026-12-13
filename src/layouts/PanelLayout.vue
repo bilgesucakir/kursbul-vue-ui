@@ -198,7 +198,8 @@ function onSelect(e: Event): void {
 .menu :deep(a:hover) { background: var(--surface); text-decoration: none; color: var(--ink); }
 .menu :deep(a[aria-current='page']) { background: var(--primary-soft); color: var(--primary-text); font-weight: 700; }
 .section-open > :deep(a) { font-weight: 700; color: var(--primary-text); }
-.sub { margin-top: var(--s1); padding-inline-start: var(--s4); }
+/* The pages under Kurum sit together on a slightly greyer block, so it is clear they belong to Kurum (no line, no border) */
+.sub { margin: var(--s1) 0 0 var(--s3); padding: var(--s1); background: var(--field); border-radius: var(--radius-card); }
 .sub :deep(a) { min-height: calc(var(--target) - var(--s2)); font-size: var(--fs-small); color: var(--muted); }
 /* A small round badge; empty when there is nothing to count */
 .count { min-width: 1.4rem; height: 1.4rem; padding: 0 6px; display: inline-grid; place-items: center; border-radius: var(--radius-pill); background: var(--primary); color: var(--on-primary); font-size: 0.75rem; font-weight: 700; }
@@ -217,7 +218,7 @@ function onSelect(e: Event): void {
   .menu :deep(a:focus-visible) { outline-offset: -3px; }
   /* The Kurum item gives way, so its link and its pages are items of the one scrolling row */
   .section-open { display: contents; }
-  .menu .sub { overflow: visible; margin-top: 0; padding-inline-start: 0; }
+  .menu .sub { overflow: visible; margin: 0 var(--s1); padding: 0 var(--s1); }
   .sub :deep(a) { min-height: var(--target); }
   .content { padding-inline: var(--s4); }
 }

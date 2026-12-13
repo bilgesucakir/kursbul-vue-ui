@@ -310,9 +310,24 @@ describe('Kurum bilgileri: what the review took out or moved', () => {
     expect(sent().socialLinks).toEqual({ other: 'https://ornek.com/biz' })
   })
 
-  it('puts a dash between the two age boxes', async () => {
+  it('has one age-range title with the (optional) in it, plain Minimum / Maksimum labels and a dash between the boxes', async () => {
     const w = await mountView(provider())
-    expect(w.get('.ages .age-dash').text()).toBe('–')
+    const group = w.get('fieldset.age-range')
+    expect(group.get('legend').text()).toBe(t.provider.info.ageRange)
+    expect(t.provider.info.ageRange).toBe('Yaş aralığı (isteğe bağlı)')
+    const labels = group.findAll('label').map((l) => l.text())
+    expect(labels).toEqual(['Minimum yaş', 'Maksimum yaş'])
+    expect(group.get('.age-dash').text()).toBe('–')
+  })
+
+  it('writes the image hint once, in the Görseller heading, not under each picture', async () => {
+    const w = await mountView(provider())
+    expect(w.get('#sec-images').text()).toBe('Görseller (JPEG veya PNG, en çok 10 MB)')
+    expect(w.text().match(/en çok 10 MB/g)).toHaveLength(1)
+  })
+
+  it('names the working-hours box "Önizleme"', () => {
+    expect(t.provider.hours.preview).toBe('Önizleme')
   })
 
   it('shows the hours preview heading outside its box', async () => {

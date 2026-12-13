@@ -2,6 +2,7 @@
 /** Frame of the public site: the shared header, content, footer. */
 import { computed, onMounted } from 'vue'
 import SiteHeader from '@/components/SiteHeader.vue'
+import LanguageSwitch from '@/components/LanguageSwitch.vue'
 import { SUPPORT_EMAIL } from '@/constants'
 import { lang, t } from '@/i18n'
 import { legalLinks, safeUrl } from '@/legal/legalLinks'
@@ -37,6 +38,7 @@ onMounted(() => {
       <p class="footer-line">
         <span>{{ t.footer.rights }}</span>
         <span>{{ t.footer.support }} <a :href="`mailto:${SUPPORT_EMAIL}`">{{ SUPPORT_EMAIL }}</a></span>
+        <LanguageSwitch />
       </p>
     </div>
   </footer>

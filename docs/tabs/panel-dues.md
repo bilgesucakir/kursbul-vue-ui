@@ -63,11 +63,10 @@ Kaydı olmayanlar                                [Hepsini seç]
 
 A small section above the period picker, only for a paid course with the MONTHLY billing period (not yearly, per-term, per-session, one-time or free). The value comes from `reminder` on the dues list (`GET .../dues`); changes go to `PUT` / `DELETE .../courses/{courseId}/dues/reminder` (`src/components/panel/dues/DuesReminder.vue`).
 
-- Off: "Kapalı" and a small **Aç**; it opens two selects (1 to 31, default 1 and 5) with **Kaydet** and **Vazgeç**.
-- On: "Her ayın [gün] – [gün] arası" with **Kaydet** and a quiet **Kapat** (DELETE).
+- A **switch** (`SwitchField`, `role="switch"`, named by the title) with the title "Ödeme hatırlatması" on the left and the switch on the right, above the card (2026-12-12; the "Kapalı" text and the Aç / Kapat / Vazgeç buttons are gone). Turning it on shows two selects (1 to 31, default 1 and 5) with **Kaydet**; nothing is saved until Kaydet. Turning it off while a reminder is saved calls DELETE at once ("Hatırlatma kapatıldı."); turning it off before saving just closes the selects.
 - One help line: students get a reminder on the first day of the range and, with no payment recorded, on its last day. A day past the month end means its last day (the API clamps).
 - A start day after the end day is blocked in the browser (no request). `DUES_REMINDER_MONTHLY_ONLY`, `VALIDATION_FAILED` and `PLAN_FEATURE_NOT_INCLUDED` are said in our own words.
-- Without the `DUES` entitlement (or for a read-only person) the section only says what is set; no buttons.
+- Without the `DUES` entitlement (or for a read-only person) the switch is disabled and the section only says what is set.
 
 ## 3. One record `/dues/:duesId`
 
@@ -111,3 +110,5 @@ The "Aidat" section of `/panel/students/:id` (`StudentDues.vue`) lists `GET /stu
 - The multi-period route has no `periodLabel`.
 
 **Review fixes (2026-12-11):** `/panel/dues`: the intro line ("Öğrencilerin ödemelerini buradan kaydedin…"), the Ödeme durumu intro and the "gecikme hesaplanmaz" note are removed. The Ödeme durumu filter is three single-choice chips, **Hepsi / Zamanında ödenenler / Gecikenler** (`?overdue=1` or `?paid=1`), with the Kurs select on the same row, right aligned. The API can only filter the overdue ones, so **Zamanında ödenenler** means "not overdue" and is filtered on the page the API sent (a page can be shorter than 20). The paid courses ("Aylık, 1.800 TL") are tinted rows. **Excel'e aktar** (green, download icon) sits under the tables, in the Aidat tab under the list. Table rows have a thin divider.
+
+**Review fixes (2026-12-12):** the period picker, the summary and the lists of the course's Aidat tab sit in one `.surface` card under the reminder row. On `/panel/dues` the Göster button lines up with the bottom of the boxes, and the Ödeme durumu filter is a **Durum** select (Hepsi / Zamanında ödenenler / Gecikenler, same `paid` / `overdue` values) next to the Kurs select on one row, with a small gap under the heading.
