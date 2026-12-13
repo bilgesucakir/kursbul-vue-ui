@@ -1375,6 +1375,14 @@ export const tr = {
       CONVERSATION_NOT_FOUND: 'Bu konuşma bulunamadı.',
     } as Record<string, string>,
   },
+  /** The guest sign-in prompt: Kaydet, Mesaj gönder or Başvur pressed while signed out. */
+  signInPrompt: {
+    title: 'Giriş yapın',
+    save: 'Bu kursu kaydetmek için giriş yapmanız gerekiyor.',
+    message: 'Mesaj göndermek için giriş yapmanız gerekiyor.',
+    apply: 'Bu kursa başvurmak için giriş yapmanız gerekiyor.',
+    signIn: 'Giriş yap',
+  },
   dialog: {
     cancel: 'Vazgeç',
     delete: 'Sil',

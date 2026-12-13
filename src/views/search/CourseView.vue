@@ -16,11 +16,11 @@ import VenueMap from '@/components/map/VenueMap.vue'
 import { transitIcon } from '@/components/map/transitIcon'
 import PriceText from '@/components/search/PriceText.vue'
 import SaveButton from '@/components/search/SaveButton.vue'
+import SignInPrompt from '@/components/entry/SignInPrompt.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import PageMessage from '@/components/ui/PageMessage.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
-import { loginLocation } from '@/auth/returnPath'
 import { useNotice } from '@/composables/useNotice'
 import { usePageTitle } from '@/composables/usePageTitle'
 import { useSaveSide } from '@/composables/useSaveSide'
@@ -74,7 +74,8 @@ function count(kind: ContactTapKind): void {
 }
 
 const applyPath = computed(() => `/courses/${courseId.value}/apply`)
-const applyTo = computed(() => (mode.value === 'login' ? loginLocation(applyPath.value) : applyPath.value))
+/** Signed out, Başvur opens the sign-in prompt instead (Giriş yap goes on to the form afterwards). */
+const applyPrompt = ref(false)
 const canApply = computed(() => mode.value === 'login' || mode.value === 'save' || mode.value === 'verify')
 
 const c = computed(() => course.value)
@@ -202,7 +203,9 @@ function photoSrc(p: PublicCourse['photos'][number], i: number): string {
             <SaveButton compact :course-id="c.id" :course-name="c.name" @failed="show('error', $event)" @changed="clear" />
           </div>
           <div class="actions">
-            <RouterLink v-if="canApply && c.acceptingApplications" :to="applyTo" class="btn" data-test="apply">{{ t.course.apply }}</RouterLink>
+            <button v-if="canApply && c.acceptingApplications && mode === 'login'" type="button" class="btn" aria-haspopup="dialog" data-test="apply" @click="applyPrompt = true">{{ t.course.apply }}</button>
+            <RouterLink v-else-if="canApply && c.acceptingApplications" :to="applyPath" class="btn" data-test="apply">{{ t.course.apply }}</RouterLink>
+            <SignInPrompt :open="applyPrompt" action="apply" :return-to="applyPath" @close="applyPrompt = false" />
             <MessageEntry :provider-id="c.provider.id" :course-id="c.id" />
             <ReportLink target-type="COURSE" :target-id="c.id" @sent="reported" />
           </div>

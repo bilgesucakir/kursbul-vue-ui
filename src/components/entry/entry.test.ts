@@ -83,11 +83,18 @@ describe('MessageEntry', () => {
     expect(w.find('[data-test=message-entry]').attributes('href')).toBe('/messages/new?providerId=p1')
   })
 
-  it('sends a signed-out person to sign-in and back to the new message', async () => {
-    const { w } = await mountWith(MessageEntry, { providerId: 'p1', courseId: 'c1' })
-    const href = w.find('[data-test=message-entry]').attributes('href') ?? ''
-    expect(href.startsWith('/login?redirect=')).toBe(true)
-    expect(decodeURIComponent(href)).toContain('/messages/new?providerId=p1&courseId=c1')
+  it('signed out: asks to sign in; Vazgeç stays, Giriş yap goes to sign-in and back to the new message', async () => {
+    const { w, router } = await mountWith(MessageEntry, { providerId: 'p1', courseId: 'c1' })
+    await w.get('[data-test=message-entry]').trigger('click')
+    expect(w.get('dialog[open]').text()).toContain(t.signInPrompt.message)
+    await w.get('dialog[open]').findAll('button').find((b) => b.text() === t.dialog.cancel)!.trigger('click')
+    expect(w.find('dialog[open]').exists()).toBe(false)
+    expect(router.currentRoute.value.path).toBe('/')
+    await w.get('[data-test=message-entry]').trigger('click')
+    await w.get('dialog[open] [data-test=confirm]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/login')
+    expect(router.currentRoute.value.query.redirect).toBe('/messages/new?providerId=p1&courseId=c1')
   })
 
   it('sends an unverified user to the verification page', async () => {
