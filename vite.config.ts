@@ -22,6 +22,6 @@ export default defineConfig({
   // Unit tests (npm test): components in a simulated browser, never the real API.
   test: {
     environment: 'jsdom',
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'worker/**/*.test.ts'],
   },
 })
