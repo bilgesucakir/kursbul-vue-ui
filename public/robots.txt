@@ -1,0 +1,20 @@
+# kursbul.app: public pages (home, course search, course and kurum pages) may be indexed; private areas not. See docs/seo.md.
+User-agent: *
+Disallow: /panel
+Disallow: /admin
+Disallow: /account
+Disallow: /messages
+Disallow: /my-courses
+Disallow: /applications
+Disallow: /notifications
+Disallow: /saved
+Disallow: /login
+Disallow: /register
+Disallow: /auth/
+Disallow: /courses/*/apply
+Disallow: /forgot-password
+Disallow: /social-signup
+Disallow: /verify-email
+Disallow: /design
+
+Sitemap: https://kursbul.app/sitemap.xml
