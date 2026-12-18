@@ -109,7 +109,7 @@ src/
 ```bash
 npm ci
 cp .env.example .env.local
-npm run dev        # http://localhost:5173, proxies /api to localhost:8080
+npm run dev        # http://localhost:5173, proxies /api to https://api.kursbul.app (KURSBUL_API=http://localhost:8080 for a local API)
 npm run typecheck
 npm run build
 npm test           # Vitest unit tests (src/**/*.test.ts)

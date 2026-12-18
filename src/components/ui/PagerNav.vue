@@ -44,10 +44,10 @@ const items = computed<(number | null)[]>(() => {
 <template>
   <nav v-if="totalPages >= 1" :aria-label="t.pager.label" class="pager">
     <template v-if="local">
-      <button v-if="current > 1" type="button" :aria-label="t.pager.prev" data-test="pager-prev" @click="emit('update:page', current - 1)">
+      <button v-if="current > 1" type="button" class="arrow" :aria-label="t.pager.prev" data-test="pager-prev" @click="emit('update:page', current - 1)">
         <AppIcon name="chevron-left" />
       </button>
-      <span v-else class="off" aria-disabled="true" :aria-label="t.pager.prev"><AppIcon name="chevron-left" /></span>
+      <span v-else class="off arrow" aria-disabled="true" :aria-label="t.pager.prev"><AppIcon name="chevron-left" /></span>
       <template v-for="(n, i) in items" :key="n ?? `gap-${i}`">
         <span v-if="n === null" class="gap" aria-hidden="true">…</span>
         <button
@@ -58,14 +58,14 @@ const items = computed<(number | null)[]>(() => {
           @click="emit('update:page', n)"
         >{{ n }}</button>
       </template>
-      <button v-if="current < totalPages" type="button" :aria-label="t.pager.next" data-test="pager-next" @click="emit('update:page', current + 1)">
+      <button v-if="current < totalPages" type="button" class="arrow" :aria-label="t.pager.next" data-test="pager-next" @click="emit('update:page', current + 1)">
         <AppIcon name="chevron-right" />
       </button>
-      <span v-else class="off" aria-disabled="true" :aria-label="t.pager.next"><AppIcon name="chevron-right" /></span>
+      <span v-else class="off arrow" aria-disabled="true" :aria-label="t.pager.next"><AppIcon name="chevron-right" /></span>
     </template>
     <template v-else>
-      <RouterLink v-if="current > 1" :to="to(current - 1)" rel="prev" :aria-label="t.pager.prev"><AppIcon name="chevron-left" /></RouterLink>
-      <span v-else class="off" aria-disabled="true" :aria-label="t.pager.prev"><AppIcon name="chevron-left" /></span>
+      <RouterLink v-if="current > 1" :to="to(current - 1)" rel="prev" class="arrow" :aria-current="undefined" :aria-label="t.pager.prev"><AppIcon name="chevron-left" /></RouterLink>
+      <span v-else class="off arrow" aria-disabled="true" :aria-label="t.pager.prev"><AppIcon name="chevron-left" /></span>
       <template v-for="(n, i) in items" :key="n ?? `gap-${i}`">
         <span v-if="n === null" class="gap" aria-hidden="true">…</span>
         <RouterLink
@@ -75,8 +75,8 @@ const items = computed<(number | null)[]>(() => {
           :aria-label="t.pager.page(n)"
         >{{ n }}</RouterLink>
       </template>
-      <RouterLink v-if="current < totalPages" :to="to(current + 1)" rel="next" :aria-label="t.pager.next"><AppIcon name="chevron-right" /></RouterLink>
-      <span v-else class="off" aria-disabled="true" :aria-label="t.pager.next"><AppIcon name="chevron-right" /></span>
+      <RouterLink v-if="current < totalPages" :to="to(current + 1)" rel="next" class="arrow" :aria-current="undefined" :aria-label="t.pager.next"><AppIcon name="chevron-right" /></RouterLink>
+      <span v-else class="off arrow" aria-disabled="true" :aria-label="t.pager.next"><AppIcon name="chevron-right" /></span>
     </template>
   </nav>
 </template>
@@ -99,4 +99,9 @@ const items = computed<(number | null)[]>(() => {
 .pager a:hover, .pager button:hover { background: var(--primary-soft); color: var(--primary-text); text-decoration: none; }
 .pager [aria-current='page'] { background: var(--primary); color: var(--on-primary); font-weight: var(--fw-strong); }
 .pager .off, .pager .gap { color: var(--faint); }
+/* The arrows have no box (owner, 2026-12-18): a usable arrow is bright, a disabled one grey. Both keep their width, so the numbers stay in the middle */
+.pager .arrow, .pager .arrow:hover { background: none; }
+.pager a.arrow, .pager button.arrow { color: var(--ink); }
+.pager a.arrow:hover, .pager button.arrow:hover { color: var(--primary-text); }
+.pager .off.arrow { color: var(--faint); cursor: default; }
 </style>

@@ -17,7 +17,7 @@ cp .env.example .env.local     # then fill in the values you need
 npm run dev                    # http://localhost:5173
 ```
 
-The API is started from its own repo with the `local` profile (it listens on `localhost:8080`). In dev the Vite server proxies `/api` to it, so no CORS setup is needed. The local profile prints email codes to the API console (`verification code for account <uuid>: 123456`).
+In dev the Vite server proxies `/api` to the real API, `https://api.kursbul.app` (owner, 2026-12-18), so no CORS setup is needed and the pages show real data. To use an API running from its own repo with the `local` profile instead, start the dev server with `KURSBUL_API=http://localhost:8080` (the local profile prints email codes to the API console: `verification code for account <uuid>: 123456`).
 
 `.env.local` values (all optional for a first try; every `VITE_` value is **public** in the browser bundle, never put secrets there):
 
