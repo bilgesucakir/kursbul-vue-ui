@@ -87,6 +87,7 @@
   --w-text: 680px;
   --w-meta: 34rem;         /* longest line of the small facts on a result row; longer text ends in an ellipsis */
   --w-filters: 20rem;      /* search filter column */
+  --w-chat-list: 26rem;    /* conversation list beside the thread: long kurum and course names fit */
   --w-menu: 15rem;         /* provider panel side menu */
   /* Fields are as wide as what they hold, not as wide as the page */
   --w-field-num: 6rem;     /* age, count */

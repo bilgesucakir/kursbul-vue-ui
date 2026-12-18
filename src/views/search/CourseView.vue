@@ -203,8 +203,8 @@ function photoSrc(p: PublicCourse['photos'][number], i: number): string {
             <SaveButton compact :course-id="c.id" :course-name="c.name" @failed="show('error', $event)" @changed="clear" />
           </div>
           <div class="actions">
-            <button v-if="canApply && c.acceptingApplications && mode === 'login'" type="button" class="btn" aria-haspopup="dialog" data-test="apply" @click="applyPrompt = true">{{ t.course.apply }}</button>
-            <RouterLink v-else-if="canApply && c.acceptingApplications" :to="applyPath" class="btn" data-test="apply">{{ t.course.apply }}</RouterLink>
+            <button v-if="canApply && c.acceptingApplications && mode === 'login'" type="button" class="btn" aria-haspopup="dialog" data-test="apply" @click="applyPrompt = true"><AppIcon name="apply" />{{ t.course.apply }}</button>
+            <RouterLink v-else-if="canApply && c.acceptingApplications" :to="applyPath" class="btn" data-test="apply"><AppIcon name="apply" />{{ t.course.apply }}</RouterLink>
             <SignInPrompt :open="applyPrompt" action="apply" :return-to="applyPath" @close="applyPrompt = false" />
             <MessageEntry :provider-id="c.provider.id" :course-id="c.id" icon />
             <ReportLink target-type="COURSE" :target-id="c.id" @sent="reported" />
@@ -331,11 +331,12 @@ function photoSrc(p: PublicCourse['photos'][number], i: number): string {
           <section class="block" aria-labelledby="place-title">
             <h2 id="place-title">{{ t.course.place }}</h2>
             <div class="box">
-              <template v-if="c.exactVenue">
-                <p v-if="c.exactVenue.label" class="text"><strong>{{ c.exactVenue.label }}</strong></p>
-                <p v-if="c.exactVenue.addressLine" class="text" data-test="address">{{ c.exactVenue.addressLine }}</p>
-              </template>
-              <p v-if="placeLines.length" class="text" data-test="area">{{ placeLines.join(', ') }}</p>
+              <!-- the venue name as a small heading, the address lines under it as one tight, quieter block -->
+              <p v-if="c.exactVenue?.label" class="venue-name"><strong>{{ c.exactVenue.label }}</strong></p>
+              <div v-if="c.exactVenue?.addressLine || placeLines.length" class="address">
+                <p v-if="c.exactVenue?.addressLine" class="text" data-test="address">{{ c.exactVenue.addressLine }}</p>
+                <p v-if="placeLines.length" class="text" data-test="area">{{ placeLines.join(', ') }}</p>
+              </div>
               <p v-if="c.locationMode === 'VENUE' && !c.exactVenue" class="muted" data-test="only-district">{{ t.course.placeOnlyDistrict }}</p>
 
 
@@ -352,11 +353,14 @@ function photoSrc(p: PublicCourse['photos'][number], i: number): string {
 
           <section v-if="hasAccess" class="block" aria-labelledby="access-title">
             <h2 id="access-title">{{ t.course.access }}</h2>
-            <div class="box">
+            <div class="box access-box">
               <p v-if="approach" class="text"><strong>{{ t.course.accessApproach }}:</strong> {{ approach }}</p>
               <p v-if="disabilityTypes" class="text"><strong>{{ t.course.accessTypes }}:</strong> {{ disabilityTypes }}</p>
               <p v-if="c.adaptationsText" class="text"><strong>{{ t.course.accessAdaptations }}:</strong> {{ c.adaptationsText }}</p>
-              <p v-if="c.companionAllowed !== null">{{ c.companionAllowed ? t.course.companionYes : t.course.companionNo }}</p>
+              <template v-if="c.companionAllowed !== null">
+                <h3 data-test="companion-title">{{ t.course.accessCompanionTitle }}</h3>
+                <p>{{ c.companionAllowed ? t.course.companionYes : t.course.companionNo }}</p>
+              </template>
               <template v-if="venueAccess.length">
                 <h3>{{ t.course.accessVenue }}</h3>
                 <ul class="plain">
@@ -408,6 +412,14 @@ function photoSrc(p: PublicCourse['photos'][number], i: number): string {
 .block h2 { margin-bottom: var(--s3); }
 .block h3 { margin-top: var(--s4); }
 .text { white-space: pre-line; overflow-wrap: anywhere; }
+.venue-name { margin: 0 0 var(--s1); font-size: var(--fs-item); }
+.address { display: grid; gap: 0; color: var(--muted); }
+.address .text { margin: 0; }
+/* Erişilebilirlik: a clear gap above each small heading, tight lines under it */
+.access-box h3 { margin: var(--s5) 0 var(--s2); font-size: var(--fs-item); }
+.access-box > :first-child { margin-top: 0; }
+.access-box p { margin: 0 0 var(--s1); }
+.access-box .plain li { margin: 0 0 var(--s1); }
 .facts { margin: 0; }
 .fact { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: var(--s3); padding: var(--s1) 0; }
 .fact dt { color: var(--muted); }
@@ -425,7 +437,7 @@ function photoSrc(p: PublicCourse['photos'][number], i: number): string {
 .stop-name { flex: 1; min-width: 0; }
 .stop-dist { flex: none; white-space: nowrap; text-align: end; }
 .stop-note { padding-inline-start: calc(var(--icon) + var(--s2)); font-size: var(--fs-small); }
-.access { display: flex; gap: var(--s4); padding: var(--s1) 0; }
+.access { display: flex; gap: var(--s4); padding: 0; }
 .tap { display: inline-flex; align-items: center; min-height: var(--target); }
 .gallery { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s3); }
 .gallery li { flex: 0 1 calc(50% - var(--s3)); min-width: 0; }

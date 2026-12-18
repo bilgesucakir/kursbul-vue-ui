@@ -25,6 +25,6 @@ const open = ref(false)
 
 <style scoped>
 .report-end { display: inline-flex; align-items: center; }
-.report-btn { display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; background: none; color: var(--error); cursor: pointer; } /* every report flag is a bare red icon: no background, no padding (owner, 2026-12-18) */
-.report-btn:hover, .report-btn:focus-visible { color: var(--error); filter: brightness(1.25); }
+.report-btn { display: inline-grid; place-items: center; width: var(--chip-h); height: var(--chip-h); padding: 0; border: 0; border-radius: var(--radius); background: var(--error-soft); color: var(--error); cursor: pointer; } /* red flag on a soft red block, as tall as the buttons beside it (owner, 2026-12-18); the chat message flag stays a bare icon */
+.report-btn:hover, .report-btn:focus-visible { background: var(--error-soft); color: var(--error); filter: brightness(1.15); }
 </style>

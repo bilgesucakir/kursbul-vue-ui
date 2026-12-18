@@ -3217,6 +3217,7 @@ export const tr = {
     accessTypes: 'Desteklenen engel türleri',
     accessAdaptations: 'Uyarlamalar ve ekipman',
     accessCompanion: 'Refakatçi',
+    accessCompanionTitle: 'Refakatçi bilgileri',
     companionYes: 'Refakatçi derslere katılabilir',
     companionNo: 'Refakatçi derslere katılamaz',
     accessVenue: 'Mekân',

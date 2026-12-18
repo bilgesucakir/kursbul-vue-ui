@@ -28,6 +28,8 @@ export type IconName =
   | 'bell'
   | 'send'
   | 'flag'
+  | 'apply'
+  | 'leave'
   | 'plus'
   | 'upload'
   | 'download'
@@ -69,6 +71,10 @@ const PATHS: Record<IconName, string[]> = {
   bell: ['M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z', 'M10 21a2 2 0 0 0 4 0'],
   send: ['M21 3L10.5 13.5', 'M21 3l-6.5 18-4-7.5L3 9.5z'],
   flag: ['M5 21V4', 'M5 4h12l-2.5 4 2.5 4H5'],
+  /* Kurstan ayrıl: an arrow leaving a door frame */
+  leave: ['M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5', 'M14 8l4 4-4 4', 'M18 12H9'],
+  /* Başvur: a clipboard with a tick */
+  apply: ['M9 3h6v3H9z', 'M9 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-3', 'M9 14l2 2 4-4'],
   plus: ['M12 5v14', 'M5 12h14'],
   upload: ['M12 16V4', 'M7 9l5-5 5 5', 'M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3'],
   download: ['M12 4v12', 'M7 11l5 5 5-5', 'M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3'],
