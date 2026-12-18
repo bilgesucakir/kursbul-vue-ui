@@ -5,6 +5,8 @@ import { session } from './auth/session'
 // Figtree, self-hosted (DESIGN.md): the variable font, latin + latin-ext (Turkish letters), normal style only.
 import '@fontsource-variable/figtree'
 import './styles/main.css'
+// Applies the theme chosen in Profilim (public/theme-init.js already did it before the first paint)
+import './theme'
 
 async function start() {
   // If a refresh token survived in sessionStorage (page reload), get a new access token first

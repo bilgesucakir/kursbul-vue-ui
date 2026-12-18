@@ -135,6 +135,13 @@ watch(
 .head-link:hover { color: var(--primary-hover); }
 .course .head-link { color: var(--muted); }
 .actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
+/* Phones: "Engelle" does not take its own row; it sits at the right of the name row, compact */
+@media (max-width: 599px) {
+  .head { flex-wrap: nowrap; padding-block: var(--s2); }
+  .who { flex: 1 1 auto; }
+  .actions { flex: none; flex-wrap: nowrap; }
+  .actions :deep(.btn) { min-height: var(--chip-h); padding-inline: var(--s3); font-size: var(--fs-small); }
+}
 .scroll { flex: 1; min-height: 0; overflow-y: auto; padding: var(--s4); overscroll-behavior: contain; }
 .older { display: block; margin: 0 auto var(--s3); }
 .empty { text-align: center; }

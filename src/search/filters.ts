@@ -5,6 +5,7 @@
  * request to the API are made by the same code. The address is read defensively: an unknown key, a bad value or a combination
  * the API would refuse (400) is dropped, never sent. This file has no Vue in it, so it can be tested alone.
  */
+import { LIST_SIZE } from '@/pageSize'
 import type {
   AccessibilityFeature,
   CourseDisabilityApproach,
@@ -39,7 +40,7 @@ export const GENDERS = ['MALE', 'FEMALE'] as const
 export const RADIUS_STEPS: readonly number[] = [1, 2, 5, 10, 20, 50]
 export const DEFAULT_RADIUS = 10
 export const MAX_QUERY_LENGTH = 100
-export const PAGE_SIZE = 20
+export const PAGE_SIZE = LIST_SIZE
 /** The API refuses a page above 10000. */
 export const MAX_PAGE = 10001
 

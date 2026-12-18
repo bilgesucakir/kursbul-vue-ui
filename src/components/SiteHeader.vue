@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * The one site header, on public pages and in the provider panel: wordmark, Kurs ara, the side's links,
- * the bell and the account menu. The language switch is in the footer of the public pages; where a page has no footer
- * (the provider panel and the admin panel) it sits in the account menu. A provider manager sees "Kurum paneli" and the "Kurumlar / için" lockup.
+ * the bell and the account menu. The language switch is in the footer for signed-out visitors; a signed-in person sets the language and the theme
+ * in Profilim, Görünüm. On a phone the open menu is a raised panel with its items at the right. A provider manager sees "Kurum paneli" and the "Kurumlar / için" lockup.
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -37,19 +37,30 @@ function closeAccountMenu(): void {
 
 function onDocumentClick(e: MouseEvent): void {
   const el = accountMenu.value
-  if (el?.open && e.target instanceof Node && !el.contains(e.target)) el.open = false
+  if (el?.open && !folded() && e.target instanceof Node && !el.contains(e.target)) el.open = false // folded: the list belongs to the Menü panel, which closes it
 }
 
 function onDocumentKey(e: KeyboardEvent): void {
   if (e.key !== 'Escape') return
   const el = accountMenu.value
-  if (el?.open) {
+  if (el?.open && !folded()) {
     el.open = false
     el.querySelector('summary')?.focus()
   } else if (menuOpen.value) {
     menuOpen.value = false
   }
 }
+
+/** Below 960px the links fold into the Menü panel. */
+function folded(): boolean {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 959px)').matches
+}
+
+// In the folded menu there is no "Hesap" button: Profilim, Çıkış yap… are listed right in the panel (owner, 2026-12-18), so the account list opens with it.
+watch(menuOpen, (open) => {
+  const el = accountMenu.value
+  if (el && folded()) el.open = open
+})
 
 onMounted(() => {
   document.addEventListener('click', onDocumentClick)
@@ -162,6 +173,7 @@ async function logout(): Promise<void> {
   align-items: center;
   justify-content: space-between;
   gap: var(--s2) var(--s3);
+  position: relative;
 }
 .brand { text-decoration: none; min-height: var(--target); display: inline-flex; align-items: center; gap: var(--s2); }
 .brand:hover { text-decoration: none; color: var(--ink); }
@@ -224,7 +236,16 @@ async function logout(): Promise<void> {
 
 /* Narrow: links and account sit in a panel under the header, opened by "Menü" */
 .site-menu { display: none; flex-basis: 100%; padding-bottom: var(--s3); }
-.site-menu.open { display: block; }
+/* Open on a phone: a narrow raised panel dropping down under the Menü button at the right, items left-aligned inside it (owner, 2026-12-18) */
+.site-menu.open {
+  display: block; position: absolute; top: 100%; inset-inline-end: var(--s4); z-index: 20;
+  width: min(calc(100% - var(--s4) * 2), var(--w-col-s));
+  padding: var(--s2); background: var(--raised); border-radius: var(--card-radius); box-shadow: var(--shadow-pop);
+}
+.main-nav :deep(a), .account-list :deep(a), .account-list button { justify-content: flex-start; }
+.actions { justify-content: flex-start; }
+.account { width: 100%; }
+.account summary { width: fit-content; }
 .main-nav ul, .account-list { list-style: none; margin: 0; padding: 0; }
 .main-nav :deep(a), .account-list :deep(a), .account-list button {
   display: flex;
@@ -275,8 +296,20 @@ async function logout(): Promise<void> {
 }
 .account-list { margin-top: var(--s1); }
 
+/* In the folded phone menu Hesap is a plain text item, no initials circle (owner, 2026-12-18); the header row on wide screens keeps it */
+.account .avatar { display: none; }
+.account summary { display: none; } /* folded menu: the account links are listed directly, no Hesap button */
+.account-list { margin-top: 0; }
 @media (min-width: 960px) {
+  .account .avatar { display: inline-grid; }
+  .account summary { display: inline-flex; }
+  .account-list { margin-top: var(--s1); }
   .menu-toggle { display: none; }
+  .site-menu.open { position: static; width: auto; padding: 0; background: none; box-shadow: none; border-radius: 0; }
+  .main-nav :deep(a), .account-list :deep(a), .account-list button { justify-content: flex-start; text-align: start; }
+  .actions { justify-content: flex-start; }
+  .account { width: auto; }
+  .account summary { width: auto; margin-inline-start: 0; }
   /* The menu and its actions dissolve into the header row, so the bell (outside the folded menu on phones) can sit between the links and the account: links, bell, Hesap */
   .header-inner { gap: 0 var(--s1); }
   .brand { margin-inline-end: auto; }

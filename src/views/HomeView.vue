@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CourseFinder from '@/components/search/CourseFinder.vue'
 import PageMessage from '@/components/ui/PageMessage.vue'
 import { flashText, takeFlash } from '@/auth/flash'
 import { t } from '@/i18n'
@@ -13,7 +14,10 @@ const flash = flashKey ? flashText(flashKey) : null
     <PageMessage kind="success" :message="flash" />
     <h1>{{ t.landing.title }}</h1>
     <p class="intro">{{ t.landing.intro }}</p>
-    <RouterLink to="/courses" class="btn">{{ t.landing.cta }}</RouterLink>
+    <div class="btn-row">
+      <RouterLink to="/courses" class="btn">{{ t.landing.cta }}</RouterLink>
+      <CourseFinder />
+    </div>
   </section>
 </template>
 

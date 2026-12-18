@@ -2,6 +2,7 @@
  * Statuses, what each side may do in each status (API doc 19 status machine), the two lists in the address and the
  * little timeline built from the dates the API returns (it has no history list). Pure functions.
  */
+import { LIST_SIZE } from '@/pageSize'
 import type { StatusKind } from '@/components/ui/StatusText.vue'
 import type { ApplicationDetail, ApplicationSort, ApplicationStatus } from '@/api/types'
 import type { AccountApplicationListParams, ProviderApplicationListParams } from '@/api/applications'
@@ -12,7 +13,7 @@ export const APPLICATION_STATUSES: ApplicationStatus[] = [
 /** The statuses a filter offers: COURSE_DELETED is never set by the API today (a course with applications cannot be deleted). */
 export const FILTER_STATUSES = APPLICATION_STATUSES.filter((s) => s !== 'COURSE_DELETED')
 export const APPLICATION_SORTS: ApplicationSort[] = ['NEWEST', 'OLDEST', 'NAME_ASC', 'NAME_DESC', 'STATUS']
-export const APPLICATION_PAGE_SIZE = 20
+export const APPLICATION_PAGE_SIZE = LIST_SIZE
 
 const KINDS: Record<ApplicationStatus, StatusKind> = {
   SUBMITTED: 'submitted',

@@ -4,6 +4,7 @@
  * (upcoming / past). Members read them. The view and the event time live in the address (?view=events&past=1). Everything is
  * read only on an archived course. Announcements are open on every plan; writing events needs COURSE_SPACE_EVENTS.
  */
+import { LIST_SIZE } from '@/pageSize'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { spaceStaffApi } from '@/api/courseSpace'
@@ -29,7 +30,7 @@ import { useFeaturePlan } from '@/panel/studentPlan'
 import { useProviderId } from '@/panel/useProviderId'
 import { externalUrl } from '@/search/safeLink'
 
-const PAGE_SIZE = 20
+const PAGE_SIZE = LIST_SIZE
 
 const { course } = useCourseEditor()
 const route = useRoute()

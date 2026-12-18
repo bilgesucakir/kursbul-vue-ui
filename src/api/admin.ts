@@ -8,6 +8,7 @@
  *  - an answer 403 `ADMIN_2FA_REQUIRED` from any admin route calls the handler set with `onTwoFactorRequired`
  *    (the admin frame sends the admin to /admin/two-factor), then the error is thrown on as usual.
  */
+import { LIST_SIZE } from '@/pageSize'
 import { DEVICE_LABEL } from '@/constants'
 import { api, ApiError } from './client'
 import type {
@@ -105,7 +106,7 @@ export const adminApi = {
   overview: () => call(() => api<AdminOverview>(`${BASE}/overview`)),
 
   // ---- Reports
-  reports: (filters: ReportFilters = {}, page = 1, size = 20) =>
+  reports: (filters: ReportFilters = {}, page = 1, size = LIST_SIZE) =>
     call(() => api<Paged<AdminReportItem>>(`${BASE}/reports${query({ ...filters, ...paging(page, size) })}`)),
   /** Logged by the API (ADMIN_REPORT_VIEWED). */
   report: (reportId: string) => call(() => api<AdminReportDetail>(`${BASE}/reports/${enc(reportId)}`)),
@@ -136,14 +137,14 @@ export const adminApi = {
     call(() => api<AdminImageRemoved>(`${BASE}/images/${enc(imageId)}`, { method: 'DELETE', body: noteBody(note) })),
 
   // ---- Activity log
-  activity: (filters: ActivityFilters = {}, page = 1, size = 20) =>
+  activity: (filters: ActivityFilters = {}, page = 1, size = LIST_SIZE) =>
     call(() => api<Paged<AdminActivityEntry>>(`${BASE}/activity${query({ ...filters, ...paging(page, size) })}`)),
 
   // ---- Accounts
   /** The exact email goes in the body, never in the address. Logged. 404 ACCOUNT_NOT_FOUND. */
   lookupAccount: (email: string) => call(() => api<AdminAccountView>(`${BASE}/accounts/lookup`, { method: 'POST', body: { email } })),
   /** No email, phone or birth date in the items. Every page is logged. `q` is a name search. */
-  accounts: (filters: AccountFilters = {}, page = 1, size = 20) =>
+  accounts: (filters: AccountFilters = {}, page = 1, size = LIST_SIZE) =>
     call(() => api<Paged<AdminAccountItem>>(`${BASE}/accounts${query({ ...filters, ...paging(page, size) })}`)),
   /** Logged. Has the email, phone and birth date: the one place they are shown. */
   account: (accountId: string) => call(() => api<AdminAccountView>(`${BASE}/accounts/${enc(accountId)}`)),
@@ -154,7 +155,7 @@ export const adminApi = {
     call(() => api<AdminDeletionResult>(`${BASE}/accounts/${enc(accountId)}`, { method: 'DELETE', body: noteBody(note) })),
 
   // ---- Providers
-  providers: (filters: AdminProviderFilters = {}, page = 1, size = 20) =>
+  providers: (filters: AdminProviderFilters = {}, page = 1, size = LIST_SIZE) =>
     call(() => api<Paged<AdminProviderItem>>(`${BASE}/providers${query({ ...filters, ...paging(page, size) })}`)),
   /** Logged. */
   provider: (providerId: string) => call(() => api<AdminProviderView>(`${BASE}/providers/${enc(providerId)}`)),
@@ -173,7 +174,7 @@ export const adminApi = {
     call(() => api<AdminProviderView>(`${BASE}/providers/${enc(providerId)}/membership/plan`, { method: 'POST', body: { plan, note } })),
 
   // ---- Courses
-  courses: (filters: AdminCourseFilters = {}, page = 1, size = 20) =>
+  courses: (filters: AdminCourseFilters = {}, page = 1, size = LIST_SIZE) =>
     call(() => api<Paged<AdminCourseItem>>(`${BASE}/courses${query({ ...filters, ...paging(page, size) })}`)),
   course: (courseId: string) => call(() => api<AdminCourseDetail>(`${BASE}/courses/${enc(courseId)}`)),
   /** Discount fields are edited here like any other (`discountType`, `discountValue`, `discountEndsAt`; all null clears). */
@@ -184,15 +185,15 @@ export const adminApi = {
     call(() => api<AdminDeletionResult>(`${BASE}/courses/${enc(courseId)}`, { method: 'DELETE', body: noteBody(note) })),
 
   // ---- Applications (no health data)
-  applications: (filters: AdminApplicationFilters = {}, page = 1, size = 20) =>
+  applications: (filters: AdminApplicationFilters = {}, page = 1, size = LIST_SIZE) =>
     call(() => api<Paged<AdminApplicationItem>>(`${BASE}/applications${query({ ...filters, ...paging(page, size) })}`)),
   /** Logged. */
   application: (applicationId: string) => call(() => api<AdminApplicationDetail>(`${BASE}/applications/${enc(applicationId)}`)),
 
   // ---- Images, memberships
-  images: (filters: AdminImageFilters = {}, page = 1, size = 20) =>
+  images: (filters: AdminImageFilters = {}, page = 1, size = LIST_SIZE) =>
     call(() => api<Paged<AdminImageItem>>(`${BASE}/images${query({ ...filters, ...paging(page, size) })}`)),
-  memberships: (filters: AdminMembershipFilters = {}, page = 1, size = 20) =>
+  memberships: (filters: AdminMembershipFilters = {}, page = 1, size = LIST_SIZE) =>
     call(() => api<Paged<AdminMembershipItem>>(`${BASE}/memberships${query({ ...filters, ...paging(page, size) })}`)),
 
   // ---- Branches
@@ -205,7 +206,7 @@ export const adminApi = {
     call(() => api<PromoteBranchResult>(`${BASE}/custom-branches/promote`, { method: 'POST', body })),
 
   // ---- Promotions (doc 28)
-  promotions: (status?: PromotionStatus, page = 1, size = 20) =>
+  promotions: (status?: PromotionStatus, page = 1, size = LIST_SIZE) =>
     call(() => api<Paged<AdminPromotion>>(`${BASE}/promotions${query({ status, ...paging(page, size) })}`)),
   promotion: (promotionId: string) => call(() => api<AdminPromotion>(`${BASE}/promotions/${enc(promotionId)}`)),
   createPromotion: (body: AdminPromotionRequest) => call(() => api<AdminPromotion>(`${BASE}/promotions`, { method: 'POST', body })),

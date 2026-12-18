@@ -9,6 +9,7 @@
  * record (chips Hepsi / Zamanında ödenenler / Gecikenler: ?overdue=1 or ?paid=1) and one for a course (?statusCourse=, paged with ?page=).
  * "Zamanında ödenenler" is "not overdue": the API can only filter the overdue ones, so the page it sends is filtered here.
  */
+import { LIST_SIZE } from '@/pageSize'
 import { vStack } from '@/components/ui/stack'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -16,6 +17,8 @@ import { courseApi } from '@/api/courses'
 import { duesApi } from '@/api/dues'
 import type { CourseSummary, DuesStatusRow, DuesTotals } from '@/api/types'
 import ExportForm from '@/components/panel/ExportForm.vue'
+import FilterFold from '@/components/ui/FilterFold.vue'
+import FilterToggle from '@/components/ui/FilterToggle.vue'
 import NoticeBar from '@/components/panel/NoticeBar.vue'
 import PageHeader from '@/components/panel/PageHeader.vue'
 import ActiveChips from '@/components/ui/ActiveChips.vue'
@@ -116,7 +119,7 @@ async function loadStatus(): Promise<void> {
   const mine = ++statusToken
   statusState.value = 'loading'
   try {
-    const res = await duesApi.status(id, { courseId: statusCourse.value || undefined, overdueOnly: overdueOnly.value, page: page.value - 1, size: 20 })
+    const res = await duesApi.status(id, { courseId: statusCourse.value || undefined, overdueOnly: overdueOnly.value, page: page.value - 1, size: LIST_SIZE })
     if (mine !== statusToken) return
     statusRows.value = paidOnly.value ? res.items.filter((r) => r.overdue !== true) : res.items
     statusPages.value = res.totalPages
@@ -172,6 +175,9 @@ const statusFields = computed<FilterField[]>(() => [
   },
 ])
 const statusChips = computed(() => fieldChips(statusFields.value))
+/** Phone: the dropdown filters sit behind a funnel; it is filled while one is set */
+const totalsFoldOpen = ref(false)
+const statusFoldOpen = ref(false)
 function removeStatusChip(key: string): void {
   statusFields.value.find((f) => f.key === key)?.set('')
 }
@@ -244,6 +250,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
       <button type="button" class="btn excel" :aria-expanded="exportOpen" aria-controls="dues-all-export" data-test="export-toggle" @click="exportOpen = !exportOpen">
         <AppIcon name="download" />{{ t.dues.export.open }}
       </button>
+      <FilterToggle :filled="totalsChips.length > 0" :expanded="totalsFoldOpen" controls="dues-totals-fold" @click="totalsFoldOpen = !totalsFoldOpen" />
     </PageHeader>
 
     <NoticeBar :notice="notice" />
@@ -251,12 +258,14 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
       <ExportForm v-if="exportOpen && pid" :texts="texts" :run="runExport" @notice="onExportNotice" />
     </div>
 
-    <form class="dues-range field-row" role="search" novalidate data-test="totals-form" @submit.prevent="apply">
+    <form class="dues-range field-row apply-row" role="search" novalidate data-test="totals-form" @submit.prevent="apply">
       <FormField width="range" :label="t.dues.page.range" :error="rangeError" v-slot="f">
         <DateRangeField v-model="draft.range" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" data-test="range" />
       </FormField>
       <div class="range-actions"><button type="submit" class="btn" data-test="apply">{{ t.dues.page.filter }}</button></div>
-      <FilterFields plain :fields="totalsFields" :all-label="t.dues.page.allCourses" />
+      <FilterFold id="dues-totals-fold" class="fold-line" :open="totalsFoldOpen">
+        <FilterFields plain :fields="totalsFields" :all-label="t.dues.page.allCourses" />
+      </FilterFold>
     </form>
     <ActiveChips :chips="totalsChips" @remove="clearTotalsCourse" @clear="clearTotalsCourse" />
 
@@ -322,10 +331,13 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
     </section>
 
     <section aria-labelledby="dues-status" class="block">
-      <h2 id="dues-status">{{ t.dues.page.status.title }}</h2>
-      <div class="field-row status-filters">
-        <FilterFields plain :fields="statusFields" :all-label="t.dues.page.allCourses" />
+      <div class="head-row">
+        <h2 id="dues-status">{{ t.dues.page.status.title }}</h2>
+        <FilterToggle :filled="statusChips.length > 0" :expanded="statusFoldOpen" controls="dues-status-fold" @click="statusFoldOpen = !statusFoldOpen" />
       </div>
+      <FilterFold id="dues-status-fold" class="field-row status-filters" :open="statusFoldOpen">
+        <FilterFields plain :fields="statusFields" :all-label="t.dues.page.allCourses" />
+      </FilterFold>
       <ActiveChips :chips="statusChips" @remove="removeStatusChip" @clear="clearStatusFilters" />
       <SkeletonRows v-if="statusState === 'loading'" :rows="3" />
       <ErrorState v-else-if="statusState === 'error'" :message="statusError" @retry="loadStatus" />
@@ -382,6 +394,9 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 .block > h2 { margin: 0 0 var(--gap-head); }
 .dues-range { margin-bottom: var(--gap-block); align-items: flex-end; } /* the Göster button lines up with the bottom of the boxes, not the label row; not .range: DateRangeField's root is also .range */
 .range-actions { margin-bottom: 0; }
+.fold-line { flex: 1 1 100%; }
+.head-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin-bottom: var(--gap-head); }
+.head-row > h2 { margin: 0; }
 .totals { padding: var(--s4); }
 .stats { display: flex; flex-wrap: wrap; gap: var(--s4) var(--s6); margin: 0; padding: var(--s2) var(--s3) var(--s4); }
 .stat dt { color: var(--muted); font-size: var(--fs-small); }

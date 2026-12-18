@@ -4,6 +4,7 @@
  * Excel export are open on every plan; record, bulk, multi-period, correct and cancel need the plan feature DUES
  * (403 PLAN_FEATURE_NOT_INCLUDED). Records are never deleted.
  */
+import { LIST_SIZE } from '@/pageSize'
 import { api } from './client'
 import { downloadFile } from './download'
 import type {
@@ -85,7 +86,7 @@ export function duesStatusQuery(params: DuesStatusParams): string {
   if (params.courseId) q.set('courseId', params.courseId)
   if (params.overdueOnly) q.set('overdueOnly', 'true')
   q.set('page', String(params.page ?? 0))
-  q.set('size', String(params.size ?? 20))
+  q.set('size', String(params.size ?? LIST_SIZE))
   return q.toString()
 }
 

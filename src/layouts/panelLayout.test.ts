@@ -46,4 +46,17 @@ describe('the panel side menu', () => {
     expect(kurum.find('ul.sub').exists()).toBe(true)
     expect(kurum.findAll('ul.sub a').map((a) => a.text())).toContain(t.panel.team)
   })
+
+  it('folds the menu behind a Menü button on phones and closes it after a page change', async () => {
+    const w = await mountAt('/panel')
+    const toggle = w.get('[data-test="menu-toggle"]')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    expect(w.get('nav.menu').classes()).not.toContain('open')
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    expect(w.get('nav.menu').classes()).toContain('open')
+    await w.vm.$router.push('/panel/courses')
+    await flushPromises()
+    expect(w.get('nav.menu').classes()).not.toContain('open')
+  })
 })

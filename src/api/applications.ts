@@ -3,6 +3,7 @@
  * Applicant side: self only. Provider side: OWNER and STAFF equally. Health data is in the detail answers only, never in a list.
  * Nothing here logs or stores a request or an answer.
  */
+import { LIST_SIZE } from '@/pageSize'
 import { api } from './client'
 import type {
   ApplicationDetail,
@@ -46,7 +47,7 @@ export function accountListQuery(params: AccountApplicationListParams): string {
   const q = new URLSearchParams()
   if (params.status) q.set('status', params.status)
   q.set('page', String(params.page ?? 0))
-  q.set('size', String(params.size ?? 20))
+  q.set('size', String(params.size ?? LIST_SIZE))
   return q.toString()
 }
 
@@ -58,7 +59,7 @@ export function providerListQuery(params: ProviderApplicationListParams): string
   if (params.unseen !== undefined) q.set('unseen', String(params.unseen))
   if (params.sort) q.set('sort', params.sort)
   q.set('page', String(params.page ?? 0))
-  q.set('size', String(params.size ?? 20))
+  q.set('size', String(params.size ?? LIST_SIZE))
   return q.toString()
 }
 

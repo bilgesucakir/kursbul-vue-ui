@@ -7,6 +7,7 @@ import LocationForm from '@/components/panel/LocationForm.vue'
 import NoticeBar from '@/components/panel/NoticeBar.vue'
 import PageHeader from '@/components/panel/PageHeader.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
@@ -110,7 +111,7 @@ const deleteTitle = computed(() => t.provider.locations.deleteTitle(toDelete.val
 
 <template>
   <PageHeader :title="t.pages.panelLocations">
-    <button v-if="editing === null && status === 'ready'" type="button" class="btn" @click="openForm('new')">{{ t.provider.locations.add }}</button>
+    <button v-if="editing === null && status === 'ready'" type="button" class="btn" @click="openForm('new')"><AppIcon name="plus" />{{ t.provider.locations.add }}</button>
   </PageHeader>
 
   <NoticeBar :notice="notice" @reload="reloadLatest" />
@@ -129,7 +130,7 @@ const deleteTitle = computed(() => t.provider.locations.deleteTitle(toDelete.val
     <SkeletonRows v-if="status === 'loading'" :rows="3" />
     <ErrorState v-else-if="status === 'error'" :message="loadError" @retry="load" />
     <EmptyState v-else-if="locations.length === 0" :title="t.provider.locations.emptyTitle" :text="t.provider.locations.emptyText">
-      <button type="button" class="btn" @click="openForm('new')">{{ t.provider.locations.add }}</button>
+      <button type="button" class="btn" @click="openForm('new')"><AppIcon name="plus" />{{ t.provider.locations.add }}</button>
     </EmptyState>
     <ul v-else class="rows surface" :aria-label="t.provider.locations.listLabel">
       <li v-for="l in locations" :key="l.id" class="row">
@@ -161,4 +162,9 @@ const deleteTitle = computed(() => t.provider.locations.deleteTitle(toDelete.val
 .grow { flex: 1 1 var(--w-col); min-width: 0; }
 .name { overflow-wrap: anywhere; }
 .line { display: block; font-size: var(--fs-small); }
+/* phones: each location is its own card, not rows inside one box (owner, 2026-12-18) */
+@media (max-width: 599px) {
+  .rows.surface { background: none; padding: 0; gap: var(--s3); }
+  .rows.surface > li { background: var(--card-bg); border-radius: var(--card-radius); }
+}
 </style>

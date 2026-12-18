@@ -54,7 +54,7 @@ onBeforeUnmount(() => stopHandler?.())
     <aside class="side">
       <button type="button" class="menu-toggle" :aria-expanded="open" aria-controls="admin-menu" @click="open = !open">
         <AppIcon :name="open ? 'close' : 'menu'" />
-        {{ t.nav.menu }}
+        {{ t.admin.menuButton }}
       </button>
       <nav id="admin-menu" :aria-label="t.admin.menuLabel" :class="['menu', { open }]">
         <ul>
@@ -105,11 +105,15 @@ onBeforeUnmount(() => stopHandler?.())
 .content { padding: var(--s5) var(--s5) var(--s7); min-width: 0; }
 
 @media (max-width: 959px) {
-  .admin { grid-template-columns: minmax(0, 1fr); }
+  .admin { grid-template-columns: minmax(0, 1fr); align-content: start; } /* a short page must not stretch the rows */
   .side { padding-bottom: var(--s2); }
   .menu-toggle { display: inline-flex; }
   .menu { display: none; margin-top: var(--s2); }
   .menu.open { display: block; }
   .content { padding-inline: var(--s4); }
+}
+@media (max-width: 599px) {
+  .side { padding-top: 0; }
+  .content { padding-top: var(--s3); }
 }
 </style>

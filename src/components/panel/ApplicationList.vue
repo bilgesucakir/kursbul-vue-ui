@@ -11,7 +11,10 @@ import { providerApplicationApi } from '@/api/applications'
 import { courseApi } from '@/api/courses'
 import type { ApplicationSort, CourseSummary, ProviderApplicationSummary } from '@/api/types'
 import ProviderMessageDialog from '@/components/entry/ProviderMessageDialog.vue'
+import PageHeader from '@/components/panel/PageHeader.vue'
 import ActiveChips from '@/components/ui/ActiveChips.vue'
+import FilterFold from '@/components/ui/FilterFold.vue'
+import FilterToggle from '@/components/ui/FilterToggle.vue'
 import FilterFields from '@/components/ui/FilterFields.vue'
 import { fieldChips } from '@/components/ui/filterFields'
 import type { FilterField } from '@/components/ui/filterFields'
@@ -36,7 +39,8 @@ import type { ProviderFilters, ProviderStatusFilter } from '@/applications/statu
 import { formatDate, formatRelative } from '@/format'
 import { errorMessage, t } from '@/i18n'
 
-const props = defineProps<{ providerId: string; courseId?: string }>()
+/** `title`: the page title; with it the list draws its own PageHeader, so the phone filter button sits on the title row */
+const props = defineProps<{ providerId: string; courseId?: string; title?: string }>()
 const route = useRoute()
 const router = useRouter()
 
@@ -46,6 +50,9 @@ const filters = computed<ProviderFilters>(() => {
   return oneCourse.value ? { ...f, course: '' } : f
 })
 const narrowed = computed(() => isNarrowed(filters.value))
+/** Phone: Durum, Sırala and Kurs sit behind the funnel; it is filled while any differs from the default view */
+const foldOpen = ref(false)
+const foldFilled = computed(() => filters.value.status !== DEFAULT_PROVIDER_STATUS || filters.value.sort !== defaultSort(filters.value.status) || !!filters.value.course)
 
 const items = ref<ProviderApplicationSummary[]>([])
 const totalPages = ref(0)
@@ -116,7 +123,11 @@ const filterId = (n: string): string => `app-filter-${n}`
 </script>
 
 <template>
-  <div class="filters field-row" role="group" :aria-label="t.panelApps.filterLabel">
+  <PageHeader v-if="title" :title="title">
+    <FilterToggle :filled="foldFilled" :expanded="foldOpen" controls="app-fold" @click="foldOpen = !foldOpen" />
+  </PageHeader>
+  <div v-else class="fold-bar"><FilterToggle :filled="foldFilled" :expanded="foldOpen" controls="app-fold" @click="foldOpen = !foldOpen" /></div>
+  <FilterFold id="app-fold" class="filters field-row" :open="foldOpen">
     <div class="f">
       <label :for="filterId('status')">{{ t.panelApps.status }}</label>
       <select :id="filterId('status')" :value="filters.status" data-test="status-filter" @change="onStatus">
@@ -130,7 +141,7 @@ const filterId = (n: string): string => `app-filter-${n}`
       </select>
     </div>
     <FilterFields v-if="!oneCourse" plain :fields="courseFields" :all-label="t.panelApps.allCourses" />
-  </div>
+  </FilterFold>
   <ActiveChips :chips="chips" @remove="() => go({ ...filters, course: '' })" @clear="() => go({ ...filters, course: '' })" />
 
   <SkeletonRows v-if="state === 'loading'" :rows="4" />
@@ -178,6 +189,11 @@ const filterId = (n: string): string => `app-filter-${n}`
 
 <style scoped>
 .filters { margin-bottom: var(--s4); }
+.fold-bar { display: none; }
+@media (max-width: 599px) {
+  .fold-bar { display: flex; justify-content: flex-end; margin-bottom: var(--s3); }
+  .f select { width: 100%; }
+}
 .f label { display: block; font-weight: var(--fw-label); margin-bottom: var(--s1); }
 .f select { width: var(--w-field-short); max-width: 100%; }
 .rows td { white-space: nowrap; }
