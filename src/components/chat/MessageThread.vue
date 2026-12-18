@@ -146,8 +146,8 @@ watch(
 /* The time always sits at the right edge; the report flag (if any) at the left */
 .meta [data-test="msg-time"] { margin-left: auto; }
 /* A small flag button at the left of the bubble: a quiet background, no border */
-.report { display: inline-grid; place-items: center; width: var(--target); height: var(--target); margin: calc(-1 * var(--s2)) 0; padding: 0; border: 0; border-radius: var(--radius); background: var(--sunk); color: var(--muted); margin-left: calc(-1 * var(--s2)); }
-.report:hover, .report:focus-visible { background: var(--field); color: var(--ink); outline: none; }
+.report { display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; background: none; color: var(--error); cursor: pointer; } /* every report flag is a bare red icon: no background, no padding (owner, 2026-12-18) */
+.report:hover, .report:focus-visible { color: var(--error); filter: brightness(1.25); }
 .foot { padding: var(--s3) var(--s4); background: var(--surface); }
 .foot:empty { display: none; }
 </style>
