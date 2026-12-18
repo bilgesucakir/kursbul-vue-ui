@@ -232,7 +232,7 @@ const rowLabel = (r: MyCourse): string => personName(r.applicantFirstName, r.app
       </div>
       <div class="head-actions">
         <MessageEntry :course-id="courseId" icon />
-        <button v-if="leavable.length" type="button" class="btn danger small" :disabled="busy" data-test="leave" @click="openLeave"><AppIcon name="leave" />{{ t.myApps.leave }}</button>
+        <button v-if="leavable.length" type="button" class="btn danger" :disabled="busy" data-test="leave" @click="openLeave"><AppIcon name="leave" />{{ t.myApps.leave }}</button>
       </div>
     </header>
 
@@ -298,15 +298,15 @@ const rowLabel = (r: MyCourse): string => personName(r.applicantFirstName, r.app
 </template>
 
 <style scoped>
-.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); margin-bottom: var(--s4); }
-.who { flex: 1 1 18rem; min-width: 0; }
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); margin-bottom: var(--gap-block); }
+.who { flex: 1 1 var(--w-col); min-width: 0; }
 .who h1 { margin: 0; overflow-wrap: anywhere; }
 .title-link { color: inherit; text-decoration: none; }
 .title-link:hover { color: var(--primary-text); text-decoration: underline; }
 .head-actions { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
 .meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); margin: 0; }
 .tap { display: inline-flex; align-items: center; min-height: var(--target); }
-.switches { display: flex; flex-wrap: wrap; gap: var(--s3); margin-bottom: var(--s4); }
+.switches { display: flex; flex-wrap: wrap; gap: var(--s3); margin-bottom: var(--gap-block); }
 .items { list-style: none; margin: 0 0 var(--s4); padding: 0; display: grid; gap: var(--s3); }
 .item { padding: var(--s4) var(--s5); }
 .item h2 { font-size: var(--fs-item); margin: 0 0 var(--s2); overflow-wrap: anywhere; }
@@ -316,7 +316,7 @@ const rowLabel = (r: MyCourse): string => personName(r.applicantFirstName, r.app
 .body { white-space: pre-line; overflow-wrap: anywhere; }
 .when { font-weight: var(--fw-label); }
 .more { margin: 0 0 var(--s4); }
-.leave-note { margin: var(--s4) 0 0; } /* not ".contact": a scoped .contact also hit the Mesaj gönder button (its root has that class) and pushed it 16px down */
+.leave-note { margin: var(--s4) 0 0; } /* not ".contact": a scoped .contact also hit the Mesaj gönder button (its root has that class) and pushed it var(--s4) down */
 .who { border: 0; margin: 0 0 var(--s3); padding: 0; min-width: 0; }
 .who legend { padding: 0; margin-bottom: var(--s2); font-weight: var(--fw-label); }
 </style>

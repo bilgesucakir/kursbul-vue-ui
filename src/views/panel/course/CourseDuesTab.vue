@@ -293,7 +293,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
       <h3 id="dues-free">{{ t.dues.free.title }}</h3>
       <p>{{ t.dues.free.text }}</p>
       <p>{{ t.dues.free.oldRecords }}</p>
-      <RouterLink :to="`/panel/courses/${encodeURIComponent(course.id)}/schedule`" class="btn secondary small">{{ t.dues.free.link }}</RouterLink>
+      <RouterLink :to="`/panel/courses/${encodeURIComponent(course.id)}/schedule`" class="btn secondary">{{ t.dues.free.link }}</RouterLink>
     </section>
 
     <DuesReminderSection
@@ -324,7 +324,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
           <ul>
             <li v-for="s in bulkResult.skipped" :key="s.studentId">{{ fullName(s) }}: {{ skipText(s.reason) }}</li>
           </ul>
-          <button type="button" class="btn quiet small" @click="bulkResult = null">{{ t.dues.bulk.dismiss }}</button>
+          <button type="button" class="btn quiet" @click="bulkResult = null">{{ t.dues.bulk.dismiss }}</button>
         </section>
 
         <p v-if="empty && readOnlyFree" class="muted" data-test="free-none">{{ t.dues.free.noRecords }}</p>
@@ -357,8 +357,8 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
           <div class="subhead">
             <h3 id="dues-missing">{{ t.dues.missingTitle }}</h3>
             <div v-if="canWrite" class="btn-row">
-              <button type="button" class="btn quiet small" data-test="select-all" @click="selectAll">{{ t.dues.bulk.selectAll }}</button>
-              <button v-if="selected.length" type="button" class="btn quiet small" data-test="select-none" @click="selectNone">{{ t.dues.bulk.selectNone }}</button>
+              <button type="button" class="btn quiet" data-test="select-all" @click="selectAll">{{ t.dues.bulk.selectAll }}</button>
+              <button v-if="selected.length" type="button" class="btn quiet" data-test="select-none" @click="selectNone">{{ t.dues.bulk.selectNone }}</button>
             </div>
           </div>
           <div class="surface">
@@ -379,8 +379,8 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
                   <span v-if="billing === 'YEARLY' && r.periodStart">{{ t.dues.row.periodLabel(periodWords('YEARLY', r.periodStart)) }}</span>
                 </p>
                 <div v-if="canWrite && openForm?.id !== r.studentId" class="btn-row actions">
-                  <button type="button" class="btn secondary small" :aria-label="t.dues.actions.markPaidFor(fullName(r))" data-test="mark-paid" @click="openQuick(r)">{{ t.dues.actions.markPaid }}</button>
-                  <button v-if="billing !== 'ONE_TIME'" type="button" class="btn quiet small" :aria-label="t.dues.actions.severalFor(fullName(r))" data-test="several" @click="openMulti(r)">{{ t.dues.actions.several }}</button>
+                  <button type="button" class="btn secondary" :aria-label="t.dues.actions.markPaidFor(fullName(r))" data-test="mark-paid" @click="openQuick(r)">{{ t.dues.actions.markPaid }}</button>
+                  <button v-if="billing !== 'ONE_TIME'" type="button" class="btn quiet" :aria-label="t.dues.actions.severalFor(fullName(r))" data-test="several" @click="openMulti(r)">{{ t.dues.actions.several }}</button>
                 </div>
                 <DuesQuickForm
                   v-if="openForm?.kind === 'quick' && openForm.id === r.studentId"
@@ -427,26 +427,23 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 </template>
 
 <style scoped>
-.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3) var(--s4); margin-bottom: var(--s4); }
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3) var(--s4); margin-bottom: var(--gap-block); }
 .head h2 { margin: 0; }
-.free { margin-bottom: var(--s4); }
+.free { margin-bottom: var(--gap-block); }
 /* The period picker, the summary and the lists sit in one card; boxes inside it lose their own background so the card reads as one */
-.dues-card { margin-bottom: var(--s4); }
+.dues-card { margin-bottom: var(--gap-block); }
 .dues-card :deep(.surface) { background: none; padding: 0; }
-.dues-card .block { margin-bottom: var(--s4); }
+.dues-card .block { margin-bottom: var(--gap-block); }
 .free h3 { margin: 0 0 var(--s1); font-size: var(--fs-item); }
 .free p { margin: 0 0 var(--s2); }
 .summary { margin: 0 0 var(--s3); font-size: var(--fs-item); font-weight: var(--fw-label); }
-.filter { margin-bottom: var(--s4); }
+.filter { margin-bottom: var(--gap-block); }
 .filter .chip { position: relative; }
-.block { margin-bottom: var(--s4); }
+.block { margin-bottom: var(--gap-block); }
 .block h3 { font-size: var(--fs-section); margin-bottom: var(--s3); }
 .subhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); margin-bottom: var(--s2); }
 .subhead h3 { margin: 0; }
-.rows { list-style: none; margin: var(--s2) 0 0; padding: 0; display: grid; gap: var(--s1); }
-.rows li { padding: var(--s3) var(--s4); border-radius: var(--radius); }
-.rows li + li { border-top: 1px solid var(--line); }
-.rows li:hover { background: var(--sunk); }
+.rows { margin: var(--s2) 0 0; }
 .rows li.cancelled .name, .rows li.cancelled .amount { color: var(--muted); }
 .line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s4); }
 .name { font-size: var(--fs-item); font-weight: var(--fw-label); overflow-wrap: anywhere; min-width: 0; }
@@ -470,7 +467,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
   margin-top: var(--s4);
   padding: var(--s3) var(--s4);
   background: var(--raised);
-  border-radius: var(--radius-card);
+  border-radius: var(--card-radius);
 }
 .bulk-bar .count { flex: 1 1 100%; margin: 0; font-weight: var(--fw-label); }
 .bulk-bar :deep(.form-field) { margin-bottom: 0; }

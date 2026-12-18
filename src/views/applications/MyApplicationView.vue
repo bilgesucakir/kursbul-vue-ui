@@ -174,7 +174,7 @@ const dialog = computed(() => {
 .name-link { color: inherit; }
 .name-link:hover { color: var(--primary-hover); }
 .meta .name-link { color: var(--primary); }
-.detail { max-width: var(--w-text); padding-bottom: var(--s6); display: flex; flex-direction: column; gap: var(--s4); }
+.detail { max-width: var(--w-text); padding-bottom: var(--gap-section); display: flex; flex-direction: column; gap: var(--s4); }
 .head h1 { overflow-wrap: anywhere; margin-bottom: var(--s2); }
 .line { margin: 0; overflow-wrap: anywhere; }
 .entry { margin-top: var(--s3); }

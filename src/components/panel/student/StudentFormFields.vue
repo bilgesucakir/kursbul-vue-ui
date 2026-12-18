@@ -109,5 +109,5 @@ section h2 { margin-bottom: var(--s4); }
 .field-row { margin-bottom: var(--s4); }
 section > :last-child { margin-bottom: 0; }
 .note { margin: 0 0 var(--s3); font-size: var(--fs-small); }
-.field-error { color: var(--error); font-weight: 600; font-size: var(--fs-small); margin: var(--s2) 0 0; }
+.field-error { color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); margin: var(--s2) 0 0; }
 </style>

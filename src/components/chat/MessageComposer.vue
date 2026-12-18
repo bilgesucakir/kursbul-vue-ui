@@ -97,7 +97,7 @@ defineExpose({
 .composer { display: grid; gap: var(--s2); }
 .box-wrap { position: relative; }
 /* room on the right for the send icon; display: block so no inline line gap makes .box-wrap taller than the box (the icon centres on .box-wrap) */
-.composer textarea { display: block; width: 100%; min-height: calc(var(--target) + var(--s3)); max-height: 10rem; resize: none; overflow-y: auto; line-height: var(--lh); padding-block: var(--s3); padding-right: calc(var(--target) + var(--s2)); }
+.composer textarea { display: block; width: 100%; min-height: calc(var(--target) + var(--s3)); max-height: var(--h-composer); resize: none; overflow-y: auto; line-height: var(--lh); padding-block: var(--s3); padding-right: calc(var(--target) + var(--s2)); }
 /* Just the paper-plane icon in green, no box of its own, inside the text box on the right */
 .send {
   position: absolute; right: var(--s1); top: 50%; transform: translateY(-50%); width: var(--target); height: var(--target); padding: 0;
@@ -105,7 +105,7 @@ defineExpose({
 }
 .send:hover:not(:disabled) { background: none; filter: brightness(1.2); }
 /* no box for the mouse, but the keyboard focus ring stays (the global :focus-visible rule) */
-.send:focus-visible { outline: 2px solid var(--focus); outline-offset: 0; }
+.send:focus-visible { outline: var(--ring) solid var(--focus); outline-offset: 0; }
 .send:disabled { opacity: 0.55; cursor: default; }
 .note { margin: 0; font-size: var(--fs-small); }
 .note.error { color: var(--error); font-weight: var(--fw-label); }

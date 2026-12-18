@@ -106,6 +106,6 @@ async function save(): Promise<void> {
 .head { margin-bottom: var(--s3); }
 .head h1 { margin: 0; }
 .form { max-width: var(--w-form); }
-.question { margin: 0 0 var(--s4); font-size: var(--fs-item); font-weight: 600; overflow-wrap: anywhere; }
-.total { margin: calc(-1 * var(--s2)) 0 var(--s4); min-height: 1.5em; font-weight: 700; }
+.question { margin: 0 0 var(--s4); font-size: var(--fs-item); font-weight: var(--fw-label); overflow-wrap: anywhere; }
+.total { margin: calc(-1 * var(--s2)) 0 var(--s4); min-height: 1.5em; font-weight: var(--fw-strong); }
 </style>

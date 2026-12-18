@@ -307,8 +307,8 @@ const readText = (r: number | undefined, a: number | undefined): string => {
               </p>
               <p class="text">{{ a.body }}</p>
               <div v-if="canWriteAnnouncements" class="btn-row">
-                <button type="button" class="btn secondary small" :aria-label="t.panelSpace.editFor(a.title)" data-test="edit" @click="editAnnouncement(a)">{{ t.panelSpace.edit }}</button>
-                <button type="button" class="btn danger small" :aria-label="t.panelSpace.removeFor(a.title)" data-test="delete" @click="toDelete = { kind: 'announcement', id: a.id, title: a.title }">{{ t.panelSpace.remove }}</button>
+                <button type="button" class="btn secondary" :aria-label="t.panelSpace.editFor(a.title)" data-test="edit" @click="editAnnouncement(a)">{{ t.panelSpace.edit }}</button>
+                <button type="button" class="btn danger" :aria-label="t.panelSpace.removeFor(a.title)" data-test="delete" @click="toDelete = { kind: 'announcement', id: a.id, title: a.title }">{{ t.panelSpace.remove }}</button>
               </div>
             </template>
           </li>
@@ -365,8 +365,8 @@ const readText = (r: number | undefined, a: number | undefined): string => {
               </p>
               <p v-if="readText(ev.readCount, ev.audienceCount)" class="muted meta" data-test="read-count">{{ readText(ev.readCount, ev.audienceCount) }}</p>
               <div v-if="canWriteEvents" class="btn-row">
-                <button type="button" class="btn secondary small" :aria-label="t.panelSpace.editEventFor(ev.title)" data-test="edit" @click="editEvent(ev)">{{ t.panelSpace.edit }}</button>
-                <button type="button" class="btn danger small" :aria-label="t.panelSpace.removeEventFor(ev.title)" data-test="delete" @click="toDelete = { kind: 'event', id: ev.id, title: ev.title }">{{ t.panelSpace.remove }}</button>
+                <button type="button" class="btn secondary" :aria-label="t.panelSpace.editEventFor(ev.title)" data-test="edit" @click="editEvent(ev)">{{ t.panelSpace.edit }}</button>
+                <button type="button" class="btn danger" :aria-label="t.panelSpace.removeEventFor(ev.title)" data-test="delete" @click="toDelete = { kind: 'event', id: ev.id, title: ev.title }">{{ t.panelSpace.remove }}</button>
               </div>
             </template>
           </li>
@@ -392,22 +392,22 @@ const readText = (r: number | undefined, a: number | undefined): string => {
 
 <style scoped>
 .head { margin: 0 0 var(--s3); }
-.views { margin-bottom: var(--s4); }
+.views { margin-bottom: var(--gap-block); }
 /* The title on the left and the add button on the right, one line above the card (DESIGN.md 4: a title with its action sits above the box) */
 .title-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); margin-bottom: var(--s2); }
 .title-row h3 { margin: 0; font-size: var(--fs-section); }
-.space-card { margin-bottom: var(--s4); }
+.space-card { margin-bottom: var(--gap-block); }
 /* The filter chips (Yaklaşan / Geçmiş) sit under the section heading, above the card */
 .bar { margin-bottom: var(--s3); }
 .actions { margin: 0 0 var(--s4); }
 .items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s3); }
 /* Items and the new form are quiet blocks inside the card */
-.item, .block { background: var(--sunk); border-radius: var(--radius-card); padding: var(--s4); }
+.item, .block { background: var(--inset-bg); border-radius: var(--card-radius); padding: var(--s4); }
 .block { margin-bottom: var(--s3); }
 .space-card :deep(.empty) { padding: var(--s2) 0; }
 .item h3 { margin: 0; font-size: var(--fs-item); }
 .line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
 .meta { margin: var(--s1) 0 0; display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); }
-.when { margin: var(--s1) 0 0; font-weight: 600; }
+.when { margin: var(--s1) 0 0; font-weight: var(--fw-label); }
 .text { margin: var(--s3) 0; white-space: pre-line; overflow-wrap: anywhere; }
 </style>

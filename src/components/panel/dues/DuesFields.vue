@@ -25,7 +25,7 @@ defineProps<{
         <div class="will-box">
           <p class="will" data-test="will-record">{{ prefill !== null ? t.dues.quick.willRecord(formatLira(prefill)) : t.dues.quick.willRecordNone }}</p>
           <p v-if="amountHint" class="muted">{{ amountHint }}</p>
-          <button type="button" class="btn secondary small" data-test="different-amount" @click="fields.reveal()">{{ t.dues.actions.differentAmount }}</button>
+          <button type="button" class="btn secondary" data-test="different-amount" @click="fields.reveal()">{{ t.dues.actions.differentAmount }}</button>
         </div>
       </template>
       <FormField v-else :label="t.dues.quick.amount" :error="fields.errors.amount" width="money" v-slot="f">
@@ -49,7 +49,7 @@ defineProps<{
     </div>
     <template v-if="fields.alwaysAmount || fields.revealed">
       <p v-if="fields.different" class="muted" data-test="different-note">{{ t.dues.quick.differentNote }}</p>
-      <p v-if="!fields.alwaysAmount"><button type="button" class="btn quiet small" data-test="same-amount" @click="fields.hide()">{{ t.dues.actions.sameAmount }}</button></p>
+      <p v-if="!fields.alwaysAmount"><button type="button" class="btn quiet" data-test="same-amount" @click="fields.hide()">{{ t.dues.actions.sameAmount }}</button></p>
     </template>
     <FormField :label="t.dues.quick.note" optional :hint="t.dues.quick.noteHint" :error="fields.errors.note" v-slot="f">
       <input
@@ -70,9 +70,9 @@ defineProps<{
 .row > .form-field { margin-bottom: 0; }
 .will-box { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); min-height: var(--target); }
 .will-box p { margin: 0; }
-.will { font-weight: 600; }
+.will { font-weight: var(--fw-label); }
 .dues-fields > p { margin-top: 0; }
 .unit { position: relative; width: min(100%, var(--w-field-money)); }
-.unit input { width: 100%; padding-inline-end: 2.75rem; }
+.unit input { width: 100%; padding-inline-end: var(--w-unit); }
 .unit span { position: absolute; inset-block: 0; inset-inline-end: var(--s3); display: flex; align-items: center; color: var(--muted); pointer-events: none; }
 </style>

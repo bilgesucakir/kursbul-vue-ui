@@ -108,7 +108,7 @@ function toggleSub(id: number, on: boolean): void {
 </template>
 
 <style scoped>
-.group { border: 0; background: var(--sunk); border-radius: var(--radius-card); padding: var(--s3) var(--s4); margin: 0 0 var(--s4); min-width: 0; }
+.group { border: 0; background: var(--inset-bg); border-radius: var(--card-radius); padding: var(--s3) var(--s4); margin: 0 0 var(--s4); min-width: 0; }
 .group legend { font-weight: var(--fw-label); padding: 0; float: left; width: 100%; margin-bottom: var(--s2); }
 .group legend + * { clear: both; }
 .group p { margin: 0 0 var(--s2); }

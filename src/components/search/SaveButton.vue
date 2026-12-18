@@ -15,10 +15,13 @@ import { errorMessage, t } from '@/i18n'
 import { heartMode, savedCourses } from '@/search/saved'
 
 /** `compact`: only the heart is seen (the words stay for screen readers); used on a result card. */
-const props = defineProps<{ courseId: string; courseName: string; compact?: boolean }>()
+/** `square`: a square icon-only button of the one button size (the course decision card). */
+const props = defineProps<{ courseId: string; courseName: string; compact?: boolean; square?: boolean }>()
 const emit = defineEmits<{ failed: [text: string]; changed: [saved: boolean] }>()
 
 const route = useRoute()
+const iconOnly = computed(() => !!props.compact || !!props.square)
+const cls = (on: boolean): (string | Record<string, boolean>)[] => ['btn', props.compact ? 'quiet' : 'secondary', 'heart', { icon: !!props.square, on: on && !!saved.value, round: !!props.compact }]
 const busy = ref(false)
 const saved = computed(() => savedCourses.isSaved(props.courseId))
 const promptOpen = ref(false)
@@ -43,7 +46,7 @@ async function toggle(): Promise<void> {
   <button
     v-if="heartMode === 'save'"
     type="button"
-    :class="['btn', compact ? 'quiet' : 'secondary', 'small', 'heart', { on: saved, round: compact }]"
+    :class="cls(true)"
     :aria-pressed="saved"
     :aria-busy="busy"
     :disabled="busy"
@@ -51,20 +54,20 @@ async function toggle(): Promise<void> {
     @click="toggle"
   >
     <AppIcon :name="saved ? 'heart-filled' : 'heart'" />
-    <span :class="{ 'visually-hidden': compact }">{{ saved ? t.saved.saved : t.saved.save }}</span>
+    <span :class="{ 'visually-hidden': iconOnly }">{{ saved ? t.saved.saved : t.saved.save }}</span>
     <span class="visually-hidden">: {{ courseName }}</span>
   </button>
   <template v-else-if="heartMode === 'login'">
     <button
       type="button"
-      :class="['btn', compact ? 'quiet' : 'secondary', 'small', 'heart', { round: compact }]"
+      :class="cls(false)"
       :title="t.saved.signInToSave"
       aria-haspopup="dialog"
       data-test="heart-login"
       @click="promptOpen = true"
     >
       <AppIcon name="heart" />
-      <span :class="{ 'visually-hidden': compact }">{{ t.saved.save }}</span>
+      <span :class="{ 'visually-hidden': iconOnly }">{{ t.saved.save }}</span>
       <span class="visually-hidden">: {{ courseName }}. {{ t.saved.signInToSave }}</span>
     </button>
     <SignInPrompt :open="promptOpen" action="save" :return-to="route.fullPath" @close="promptOpen = false" />
@@ -72,12 +75,12 @@ async function toggle(): Promise<void> {
   <RouterLink
     v-else-if="heartMode === 'verify'"
     to="/verify-email"
-    :class="['btn', compact ? 'quiet' : 'secondary', 'small', 'heart', { round: compact }]"
+    :class="cls(false)"
     :title="t.saved.verifyToSave"
     data-test="heart-verify"
   >
     <AppIcon name="heart" />
-    <span :class="{ 'visually-hidden': compact }">{{ t.saved.save }}</span>
+    <span :class="{ 'visually-hidden': iconOnly }">{{ t.saved.save }}</span>
     <span class="visually-hidden">: {{ courseName }}. {{ t.saved.verifyToSave }}</span>
   </RouterLink>
 </template>
@@ -87,7 +90,7 @@ async function toggle(): Promise<void> {
 .heart.on { background: var(--primary-soft); }
 /* On a card: a round heart, no word */
 .heart.round { width: calc(var(--target) + var(--s3)); height: calc(var(--target) + var(--s3)); padding: 0; border-radius: 50%; color: var(--faint); }
-.heart.round :deep(.icon) { width: 1.6rem; height: 1.6rem; }
+.heart.round :deep(.icon) { width: var(--icon-l); height: var(--icon-l); }
 .heart.round:hover:not(:disabled) { background: var(--field); color: var(--ink); }
 .heart.round.on { background: none; color: var(--primary); }
 </style>

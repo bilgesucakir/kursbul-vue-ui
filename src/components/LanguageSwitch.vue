@@ -29,7 +29,7 @@ button {
   min-height: var(--chip-h);
   padding: 0 var(--s2);
   font: inherit;
-  font-size: 0.8rem;
+  font-size: var(--fs-small);
   font-weight: var(--fw-label);
   color: var(--muted);
   background: transparent;

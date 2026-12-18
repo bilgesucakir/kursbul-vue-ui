@@ -12,6 +12,7 @@ import ErrorState from '@/components/ui/ErrorState.vue'
 import NavLink from '@/components/ui/NavLink.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import SiteHeader from '@/components/SiteHeader.vue'
+import SiteFooter from '@/components/SiteFooter.vue'
 import { t } from '@/i18n'
 import { applicationCount } from '@/panel/applicationCount'
 import { currentProvider } from '@/panel/currentProvider'
@@ -127,7 +128,7 @@ function onSelect(e: Event): void {
             <li v-for="item in firstItems" :key="item.to">
               <NavLink :to="item.to" :exact="item.exact">
                 <span>{{ item.label }}</span>
-                <span class="count">{{ item.count ?? '' }}</span>
+                <span class="count-badge">{{ item.count ?? '' }}</span>
               </NavLink>
             </li>
             <li :class="{ 'section-open': inProviderSection }">
@@ -145,7 +146,7 @@ function onSelect(e: Event): void {
             <li v-for="item in restItems" :key="item.to">
               <NavLink :to="item.to" :exact="item.exact">
                 <span>{{ item.label }}</span>
-                <span class="count">{{ item.count ?? '' }}</span>
+                <span class="count-badge">{{ item.count ?? '' }}</span>
               </NavLink>
             </li>
           </ul>
@@ -164,6 +165,7 @@ function onSelect(e: Event): void {
       </div>
     </main>
   </div>
+  <SiteFooter />
 </template>
 
 <style scoped>
@@ -176,11 +178,11 @@ function onSelect(e: Event): void {
   padding: var(--s5) var(--s4);
 }
 .who { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
-.logo { flex: none; width: 40px; height: 40px; border-radius: var(--radius); object-fit: cover; background: var(--surface); }
-.logo.initials { display: grid; place-items: center; background: var(--primary-soft); color: var(--primary-text); font-weight: 700; font-size: var(--fs-small); }
+.logo { flex: none; width: var(--size-logo); height: var(--size-logo); border-radius: var(--radius); object-fit: cover; background: var(--surface); }
+.logo.initials { display: grid; place-items: center; background: var(--primary-soft); color: var(--primary-text); font-weight: var(--fw-strong); font-size: var(--fs-small); }
 .who-text { min-width: 0; }
-.provider-name { margin: 0; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
-.your-role { margin: 2px 0 0; font-size: var(--fs-small); color: var(--faint); }
+.provider-name { margin: 0; font-weight: var(--fw-strong); line-height: 1.25; overflow-wrap: anywhere; }
+.your-role { margin: var(--s0) 0 0; font-size: var(--fs-small); color: var(--faint); }
 .provider-label { display: block; font-size: var(--fs-small); color: var(--muted); margin-bottom: var(--s1); }
 .switcher select { width: 100%; }
 .menu ul { list-style: none; margin: 0; padding: 0; }
@@ -196,17 +198,16 @@ function onSelect(e: Event): void {
   text-decoration: none;
 }
 .menu :deep(a:hover) { background: var(--surface); text-decoration: none; color: var(--ink); }
-.menu :deep(a[aria-current='page']) { background: var(--primary-soft); color: var(--primary-text); font-weight: 700; }
-.section-open > :deep(a) { font-weight: 700; color: var(--primary-text); }
+.menu :deep(a[aria-current='page']) { background: var(--primary-soft); color: var(--primary-text); font-weight: var(--fw-strong); }
+.section-open > :deep(a) { font-weight: var(--fw-strong); color: var(--primary-text); }
 /* The pages under Kurum sit together on a slightly greyer block, so it is clear they belong to Kurum (no line, no border) */
-.sub { margin: var(--s1) 0 0 var(--s3); padding: var(--s1); background: var(--field); border-radius: var(--radius-card); }
+.sub { margin: var(--s1) 0 0 var(--s3); padding: var(--s1); background: var(--field); border-radius: var(--card-radius); }
 .sub :deep(a) { min-height: calc(var(--target) - var(--s2)); font-size: var(--fs-small); color: var(--muted); }
 /* A small round badge; empty when there is nothing to count */
-.count { min-width: 1.4rem; height: 1.4rem; padding: 0 6px; display: inline-grid; place-items: center; border-radius: var(--radius-pill); background: var(--primary); color: var(--on-primary); font-size: 0.75rem; font-weight: 700; }
-.count:empty { display: none; }
+.count-badge:empty { display: none; }
 .content { padding: var(--s5) var(--s5) var(--s7); min-width: 0; }
 
-@media (max-width: 899px) {
+@media (max-width: 959px) {
   .panel { grid-template-columns: minmax(0, 1fr); min-height: 0; }
   .side { flex-direction: row; flex-wrap: wrap; align-items: center; min-width: 0; padding-bottom: var(--s2); }
   .menu { flex-basis: 100%; order: 3; min-width: 0; }
@@ -215,7 +216,7 @@ function onSelect(e: Event): void {
   .menu li { flex: none; }
   .menu :deep(a) { white-space: nowrap; }
   /* The ring sits inside the tab: the scrolling row would clip one outside it */
-  .menu :deep(a:focus-visible) { outline-offset: -3px; }
+  .menu :deep(a:focus-visible) { outline-offset: calc(var(--s1) * -1); }
   /* The Kurum item gives way, so its link and its pages are items of the one scrolling row */
   .section-open { display: contents; }
   .menu .sub { overflow: visible; margin: 0 var(--s1); padding: 0 var(--s1); }

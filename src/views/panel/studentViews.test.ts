@@ -140,29 +140,54 @@ describe('/panel/students (the list)', () => {
     expect(w.findAll('thead th').map((h) => h.text())).toContain(t.students.list.cols.status)
     const cells = w.findAll('tbody [data-test=status]')
     expect(cells.map((c) => c.text())).toEqual([t.status.active, t.status.passive])
-    expect(w.find('td.name').text()).toBe('Ayşe Yılmaz')
+    expect(w.find('td.name a').text()).toBe('Ayşe Yılmaz')
     expect(w.find('#stu-sort').exists()).toBe(false)
+    expect(w.find('table.rows').classes()).toContain('stack') // phones: the rows become cards
+    expect(w.findAll('tbody td').every((c) => c.attributes('data-label') !== undefined)).toBe(true)
+    expect(w.find('td.name .av').exists()).toBe(true)
     expect(w.find('[data-test=export-toggle]').classes()).toContain('excel')
   })
 
-  it('shows the numbers in the Durum select from one counts request that follows the search but not the status', async () => {
+  it('shows the numbers on the Durum switch from one counts request that follows the search but not the status; Ara is the filled primary', async () => {
     vi.mocked(studentApi.list).mockResolvedValue(pageOf([row()]) as never)
     const { w } = await mountAt('/panel/students?q=ay&course=c1&source=JOIN_CODE&status=PASSIVE', '/panel/students', StudentsView)
-    const tabs = w.findAll('[data-test=status-filter] option').map((a) => a.text())
-    expect(tabs).toEqual([`${t.students.list.statuses.ALL} (7)`, `${t.students.list.statuses.ACTIVE} (5)`, `${t.students.list.statuses.PASSIVE} (2)`])
-    expect((w.get('[data-test=status-filter]').element as HTMLSelectElement).value).toBe('PASSIVE')
-    expect(w.find('nav.filters').exists()).toBe(false)
-    const order = w.findAll('form.search select, form.search button[type=submit]').map((e) => e.attributes('id') ?? 'ara')
-    expect(order).toEqual(['stu-course', 'stu-source', 'stu-status', 'ara'])
+    const tabs = w.findAll('[data-test=status-filter] button').map((a) => a.text())
+    expect(tabs).toEqual([`${t.students.list.statuses.ALL}7`, `${t.students.list.statuses.ACTIVE}5`, `${t.students.list.statuses.PASSIVE}2`])
+    expect(w.get('[data-test=status-PASSIVE]').attributes('aria-pressed')).toBe('true')
+    expect(w.get('[data-test=status-ALL]').attributes('aria-pressed')).toBe('false')
+    expect(w.get('[data-test=search]').classes()).not.toContain('secondary')
+    expect(w.get('.lead').text()).toBe(t.students.list.summary(7, 5))
     expect(studentApi.counts).toHaveBeenCalledTimes(1)
     expect(studentApi.counts).toHaveBeenCalledWith('p1', { courseId: 'c1', source: 'JOIN_CODE', q: 'ay' })
   })
 
-  it('leaves the numbers out of the Durum select when the counts request fails', async () => {
+  it('the Durum switch changes the status in the address at once', async () => {
+    vi.mocked(studentApi.list).mockResolvedValue(pageOf([row()]) as never)
+    const { w, router } = await mountAt('/panel/students?page=2', '/panel/students', StudentsView)
+    await w.get('[data-test=status-ACTIVE]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ status: 'ACTIVE' })
+  })
+
+  it('shows the filters that are set as removable chips; each removes only itself; Kurs and Kaynak are plain selects side by side, always shown', async () => {
+    vi.mocked(studentApi.list).mockResolvedValue(pageOf([row()]) as never)
+    const { w, router } = await mountAt('/panel/students?q=ay&source=JOIN_CODE', '/panel/students', StudentsView)
+    const chips = w.get('[data-test=active-filters]')
+    expect(chips.findAll('button.chip.removable').map((c) => c.text())).toEqual(['ay', t.students.list.sources.JOIN_CODE])
+    expect(w.find('[data-test=more-toggle]').exists()).toBe(false)
+    expect((w.get('#stu-course').element as HTMLSelectElement).value).toBe('')
+    expect((w.get('#stu-source').element as HTMLSelectElement).value).toBe('JOIN_CODE')
+    await chips.get('[data-test=chip-source]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ q: 'ay' })
+  })
+
+  it('leaves the numbers out of the Durum switch when the counts request fails', async () => {
     vi.mocked(studentApi.list).mockResolvedValue(pageOf([row()]) as never)
     vi.mocked(studentApi.counts).mockRejectedValue(new Error('x'))
     const { w } = await mountAt('/panel/students', '/panel/students', StudentsView)
-    expect(w.findAll('[data-test=status-filter] option').map((a) => a.text())).toEqual([t.students.list.statuses.ALL, t.students.list.statuses.ACTIVE, t.students.list.statuses.PASSIVE])
+    expect(w.findAll('[data-test=status-filter] button').map((a) => a.text())).toEqual([t.students.list.statuses.ALL, t.students.list.statuses.ACTIVE, t.students.list.statuses.PASSIVE])
+    expect(w.find('.lead').exists()).toBe(false)
   })
 
   it('offers the Yoklama Excel file of all courses, with an optional course, and sends the KVKK tick', async () => {

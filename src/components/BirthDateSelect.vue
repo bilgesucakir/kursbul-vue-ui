@@ -63,7 +63,7 @@ watch(value, (v) => (model.value = v))
 
 <style scoped>
 .date-select { border: 0; padding: 0; margin: 0 0 var(--s4); min-width: 0; }
-.date-select legend { font-weight: 600; margin-bottom: var(--s1); padding: 0; }
+.date-select legend { font-weight: var(--fw-label); margin-bottom: var(--s1); padding: 0; }
 .hint-text { margin: var(--s1) 0 0; font-size: var(--fs-small); color: var(--muted); }
 /* Day and year are short, the month name needs more room; on a phone they share the line */
 .row { flex-wrap: nowrap; }

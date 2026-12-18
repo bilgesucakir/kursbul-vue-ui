@@ -20,6 +20,10 @@ import { usePage } from '@/composables/usePage'
 import { usePageTitle } from '@/composables/usePageTitle'
 import { formatDateTime } from '@/format'
 import { t } from '@/i18n'
+import ActiveChips from '@/components/ui/ActiveChips.vue'
+import FilterFields from '@/components/ui/FilterFields.vue'
+import { clearTarget, fieldChips } from '@/components/ui/filterFields'
+import type { FilterField } from '@/components/ui/filterFields'
 
 const STATUSES: ReportStatus[] = ['OPEN', 'RESOLVED', 'DISMISSED']
 const TARGETS: ReportTargetType[] = ['MESSAGE', 'COURSE', 'PROVIDER', 'IMAGE']
@@ -74,26 +78,43 @@ function shorten(text: string, max = 70): string {
   const chars = Array.from(text.replace(/\s+/g, ' ').trim())
   return chars.length > max ? `${chars.slice(0, max - 1).join('')}…` : chars.join('')
 }
+
+/** The select filters, written once: FilterFields draws the groups, the chips and "clear" come from the same list. */
+const filterFields = computed<FilterField[]>(() => [
+  {
+    key: 'status',
+    id: 'rep-status',
+    name: t.admin.reports.status,
+    value: status.value ?? '',
+    test: 'filter-status',
+    options: [...STATUSES.map((s) => ({ value: s, label: t.admin.reports.statuses[s] }))],
+    set: (v) => setFilter('status', v),
+  },
+  {
+    key: 'targetType',
+    id: 'rep-target',
+    name: t.admin.reports.targetType,
+    value: targetType.value ?? '',
+    test: 'filter-target',
+    options: [...TARGETS.map((s) => ({ value: s, label: t.admin.reports.targetTypes[s] }))],
+    set: (v) => setFilter('targetType', v),
+  },
+])
+const chips = computed(() => fieldChips(filterFields.value, undefined))
+function removeChip(key: string): void {
+  filterFields.value.find((f) => f.key === key)?.set('')
+}
+function clearFilters(): void {
+  void router.push(clearTarget(route.path, route.query, ['status', 'targetType']))
+}
 </script>
 
 <template>
   <h1>{{ t.admin.reports.title }}</h1>
-  <form class="field-row filters" role="search" :aria-label="t.admin.reports.filterLabel" @submit.prevent>
-    <div class="form-field">
-      <label for="rep-status" class="form-field-label">{{ t.admin.reports.status }}</label>
-      <select id="rep-status" :value="status ?? ''" data-test="filter-status" @change="setFilter('status', ($event.target as HTMLSelectElement).value)">
-        <option value="">{{ t.admin.all }}</option>
-        <option v-for="s in STATUSES" :key="s" :value="s">{{ t.admin.reports.statuses[s] }}</option>
-      </select>
-    </div>
-    <div class="form-field">
-      <label for="rep-target" class="form-field-label">{{ t.admin.reports.targetType }}</label>
-      <select id="rep-target" :value="targetType ?? ''" data-test="filter-target" @change="setFilter('targetType', ($event.target as HTMLSelectElement).value)">
-        <option value="">{{ t.admin.all }}</option>
-        <option v-for="s in TARGETS" :key="s" :value="s">{{ t.admin.reports.targetTypes[s] }}</option>
-      </select>
-    </div>
+  <form class="filters" role="search" :aria-label="t.admin.reports.filterLabel" @submit.prevent>
+    <FilterFields :fields="filterFields" />
   </form>
+  <ActiveChips :chips="chips" @remove="removeChip" @clear="clearFilters" />
 
   <SkeletonRows v-if="loading && !result" :rows="5" />
   <ErrorState v-else-if="error" :message="error" @retry="load" />

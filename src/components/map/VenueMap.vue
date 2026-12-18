@@ -91,5 +91,5 @@ onBeforeUnmount(() => {
 <style scoped>
 .venue-map { margin-bottom: var(--s4); }
 .venue-map h2 { margin-bottom: var(--s3); }
-.map { width: 100%; height: 16rem; border-radius: var(--radius-card); background: var(--sunk); overflow: hidden; }
+.map { width: 100%; height: var(--h-map); border-radius: var(--card-radius); background: var(--inset-bg); overflow: hidden; }
 </style>

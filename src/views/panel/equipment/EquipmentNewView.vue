@@ -90,7 +90,7 @@ const increaseTo = computed(() => ({
 
 <template>
   <PageHeader :title="t.equipment.add.title">
-    <RouterLink v-if="!blocked" to="/panel/equipment/import" class="btn excel small" data-test="to-import"><AppIcon name="upload" />{{ t.equipment.list.upload }}</RouterLink>
+    <RouterLink v-if="!blocked" to="/panel/equipment/import" class="btn excel" data-test="to-import"><AppIcon name="upload" />{{ t.equipment.list.upload }}</RouterLink>
   </PageHeader>
   <NoticeBar :notice="notice" />
   <EquipmentPlanNotice v-if="blocked" />

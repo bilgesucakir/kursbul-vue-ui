@@ -92,11 +92,11 @@ function onKey(e: KeyboardEvent): void {
 .picker-wrap.date { width: min(100%, var(--w-field-date)); }
 .picker {
   white-space: nowrap;
-  display: flex; align-items: center; gap: 10px; width: 100%;
-  min-height: var(--target); padding: 0 12px;
+  display: flex; align-items: center; gap: var(--s3); width: 100%;
+  min-height: var(--target); padding: 0 var(--s3);
   border: 1px solid transparent; border-radius: var(--radius);
   background: var(--field); color: var(--ink);
-  font: inherit; font-size: 1rem; text-align: start; cursor: pointer;
+  font: inherit; font-size: var(--fs-text); text-align: start; cursor: pointer;
   font-variant-numeric: tabular-nums;
   transition: background-color 0.12s, border-color 0.12s;
 }
@@ -108,9 +108,9 @@ function onKey(e: KeyboardEvent): void {
 .picker span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .picker.empty span { color: var(--faint); }
 .pop {
-  position: absolute; z-index: 20; top: calc(100% + 6px); left: 0;
+  position: absolute; z-index: 20; top: calc(100% + var(--s2)); left: 0;
   max-width: calc(100vw - 2 * var(--s4));
-  padding: var(--s2); border-radius: var(--radius-card);
+  padding: var(--s2); border-radius: var(--card-radius);
   background: var(--raised); box-shadow: var(--shadow-pop);
 }
 </style>

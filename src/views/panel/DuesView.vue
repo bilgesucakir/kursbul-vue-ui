@@ -9,6 +9,7 @@
  * record (chips Hepsi / Zamanında ödenenler / Gecikenler: ?overdue=1 or ?paid=1) and one for a course (?statusCourse=, paged with ?page=).
  * "Zamanında ödenenler" is "not overdue": the API can only filter the overdue ones, so the page it sends is filtered here.
  */
+import { vStack } from '@/components/ui/stack'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { courseApi } from '@/api/courses'
@@ -17,13 +18,17 @@ import type { CourseSummary, DuesStatusRow, DuesTotals } from '@/api/types'
 import ExportForm from '@/components/panel/ExportForm.vue'
 import NoticeBar from '@/components/panel/NoticeBar.vue'
 import PageHeader from '@/components/panel/PageHeader.vue'
+import ActiveChips from '@/components/ui/ActiveChips.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import DateRangeField from '@/components/ui/DateRangeField.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
+import FilterFields from '@/components/ui/FilterFields.vue'
 import FormField from '@/components/ui/FormField.vue'
 import PagerNav from '@/components/ui/PagerNav.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import StatusText from '@/components/ui/StatusText.vue'
+import { fieldChips } from '@/components/ui/filterFields'
+import type { FilterField } from '@/components/ui/filterFields'
 import { useNotice } from '@/composables/useNotice'
 import { usePage } from '@/composables/usePage'
 import { formatDay, formatLira } from '@/format'
@@ -137,11 +142,41 @@ function statusLink(next: { filter?: 'all' | 'paid' | 'overdue'; course?: string
   return { path: '/panel/dues', query }
 }
 const statusFilter = computed<'all' | 'paid' | 'overdue'>(() => (overdueOnly.value ? 'overdue' : paidOnly.value ? 'paid' : 'all'))
-function onStatusFilter(e: Event): void {
-  void router.push(statusLink({ filter: (e.target as HTMLSelectElement).value as 'all' | 'paid' | 'overdue' }))
+/** The filters as groups + chips (patterns "Filter group", "Active filter"): the totals' course, the status list's state and course. */
+const courseOptions = computed(() => courses.value.map((c) => ({ value: c.id, label: c.name })))
+const totalsFields = computed<FilterField[]>(() => [
+  {
+    key: 'courseId', id: 'dues-course', name: t.dues.page.course, value: draft.value.courseId, test: 'course', options: courseOptions.value,
+    set: (v) => {
+      draft.value.courseId = v
+      apply()
+    },
+  },
+])
+const totalsChips = computed(() => fieldChips(totalsFields.value))
+function clearTotalsCourse(): void {
+  totalsFields.value[0].set('')
 }
-function onStatusCourse(e: Event): void {
-  void router.push(statusLink({ course: (e.target as HTMLSelectElement).value }))
+const statusFields = computed<FilterField[]>(() => [
+  {
+    key: 'filter', id: 'dues-status-filter', allLabel: t.dues.page.status.filterAll, name: t.dues.page.status.filterLabel, value: statusFilter.value === 'all' ? '' : statusFilter.value, test: 'status-filter',
+    options: [
+      { value: 'paid', label: t.dues.page.status.filterPaid },
+      { value: 'overdue', label: t.dues.page.status.filterOverdue },
+    ],
+    set: (v) => void router.push(statusLink({ filter: (v || 'all') as 'all' | 'paid' | 'overdue' })),
+  },
+  {
+    key: 'statusCourse', id: 'dues-status-course', name: t.dues.page.course, value: statusCourse.value, test: 'status-course', options: courseOptions.value,
+    set: (v) => void router.push(statusLink({ course: v })),
+  },
+])
+const statusChips = computed(() => fieldChips(statusFields.value))
+function removeStatusChip(key: string): void {
+  statusFields.value.find((f) => f.key === key)?.set('')
+}
+function clearStatusFilters(): void {
+  void router.push(statusLink({ filter: 'all', course: '' }))
 }
 const paidUntilText = (r: DuesStatusRow) => (r.paidUntil ? formatDay(r.paidUntil) : t.dues.page.status.none)
 
@@ -220,14 +255,10 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
       <FormField width="range" :label="t.dues.page.range" :error="rangeError" v-slot="f">
         <DateRangeField v-model="draft.range" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" data-test="range" />
       </FormField>
-      <FormField :label="t.dues.page.course" width="short" v-slot="f">
-        <select :id="f.id" v-model="draft.courseId" data-test="course">
-          <option value="">{{ t.dues.page.allCourses }}</option>
-          <option v-for="c in courses" :key="c.id" :value="c.id">{{ c.name }}</option>
-        </select>
-      </FormField>
-      <div class="range-actions"><button type="submit" class="btn secondary" data-test="apply">{{ t.dues.page.filter }}</button></div>
+      <div class="range-actions"><button type="submit" class="btn" data-test="apply">{{ t.dues.page.filter }}</button></div>
+      <FilterFields plain :fields="totalsFields" :all-label="t.dues.page.allCourses" />
     </form>
+    <ActiveChips :chips="totalsChips" @remove="clearTotalsCourse" @clear="clearTotalsCourse" />
 
     <section aria-labelledby="dues-totals" class="block">
       <h2 id="dues-totals" class="visually-hidden">{{ t.dues.page.totalsTitle }}</h2>
@@ -246,7 +277,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
               <dd>{{ formatLira(totals.totalAmount) }}</dd>
             </div>
           </dl>
-          <table class="rows" data-test="totals">
+          <table v-stack class="rows" data-test="totals">
             <caption class="visually-hidden">{{ t.dues.page.tableLabel }}</caption>
             <thead>
               <tr>
@@ -270,7 +301,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
     <section v-if="totals && totals.courses.length > 1" aria-labelledby="dues-by-course" class="block">
       <h2 id="dues-by-course">{{ t.dues.page.byCourseTitle }}</h2>
       <div class="surface totals">
-        <table class="rows" data-test="by-course">
+        <table v-stack class="rows" data-test="by-course">
           <caption class="visually-hidden">{{ t.dues.page.byCourseLabel }}</caption>
           <thead>
             <tr>
@@ -293,26 +324,15 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
     <section aria-labelledby="dues-status" class="block">
       <h2 id="dues-status">{{ t.dues.page.status.title }}</h2>
       <div class="field-row status-filters">
-        <FormField :label="t.dues.page.status.filterLabel" width="short" v-slot="f">
-          <select :id="f.id" :value="statusFilter" data-test="status-filter" @change="onStatusFilter">
-            <option value="all">{{ t.dues.page.status.filterAll }}</option>
-            <option value="paid">{{ t.dues.page.status.filterPaid }}</option>
-            <option value="overdue">{{ t.dues.page.status.filterOverdue }}</option>
-          </select>
-        </FormField>
-        <FormField :label="t.dues.page.course" width="short" v-slot="f">
-          <select :id="f.id" :value="statusCourse" data-test="status-course" @change="onStatusCourse">
-            <option value="">{{ t.dues.page.allCourses }}</option>
-            <option v-for="c in courses" :key="c.id" :value="c.id">{{ c.name }}</option>
-          </select>
-        </FormField>
+        <FilterFields plain :fields="statusFields" :all-label="t.dues.page.allCourses" />
       </div>
+      <ActiveChips :chips="statusChips" @remove="removeStatusChip" @clear="clearStatusFilters" />
       <SkeletonRows v-if="statusState === 'loading'" :rows="3" />
       <ErrorState v-else-if="statusState === 'error'" :message="statusError" @retry="loadStatus" />
       <p v-else-if="statusRows.length === 0" class="muted" data-test="status-empty">{{ overdueOnly ? t.dues.page.status.emptyOverdue : t.dues.page.status.empty }}</p>
       <template v-else>
         <div class="surface totals">
-          <table class="rows" data-test="status">
+          <table v-stack class="rows" data-test="status">
             <caption class="visually-hidden">{{ t.dues.page.status.label }}</caption>
             <thead>
               <tr>
@@ -365,9 +385,9 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 .totals { padding: var(--s4); }
 .stats { display: flex; flex-wrap: wrap; gap: var(--s4) var(--s6); margin: 0; padding: var(--s2) var(--s3) var(--s4); }
 .stat dt { color: var(--muted); font-size: var(--fs-small); }
-.stat dd { margin: 0; font-size: 1.5rem; font-weight: var(--fw-strong); font-variant-numeric: tabular-nums; }
+.stat dd { margin: 0; font-size: var(--fs-title); font-weight: var(--fw-strong); font-variant-numeric: tabular-nums; }
 .totals .muted { margin: 0; padding: var(--s2) var(--s3); }
-table.rows th[scope='row'] { text-align: start; color: inherit; font-size: inherit; font-weight: 400; padding: var(--s3); }
+table.rows th[scope='row'] { text-align: start; color: inherit; font-size: inherit; font-weight: var(--fw-regular); padding: var(--s3); }
 .num { text-align: end; white-space: nowrap; }
 .status-filters { margin-bottom: var(--gap-block); }
 table.rows tbody td, table.rows th[scope='row'] { white-space: nowrap; }
@@ -375,5 +395,5 @@ table.rows tbody td, table.rows th[scope='row'] { white-space: nowrap; }
 .courses { display: grid; gap: var(--s2); }
 .courses li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s1) var(--s4); padding: var(--s3) var(--s4); border-radius: var(--radius); background: var(--primary-soft); }
 .courses li:hover { background: var(--primary-soft-hover); }
-.course-name { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.course-name { min-width: 0; font-weight: var(--fw-label); overflow-wrap: anywhere; }
 </style>

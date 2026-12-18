@@ -97,13 +97,13 @@ async function save(): Promise<void> {
     <h4>{{ L.title }}</h4>
     <p class="muted">{{ L.hint }}</p>
     <p v-if="!stops.length" class="muted">{{ L.none }}</p>
-    <ul v-else class="rows">
+    <ul v-else class="rows plain">
       <li v-for="(s, i) in stops" :key="i" class="row" data-test="transit-row">
         <span class="grow">
           <strong>{{ s.stopName }}</strong>
           <span class="muted line">{{ describe(s) }}</span>
         </span>
-        <button type="button" class="btn quiet small" :aria-label="L.remove(s.stopName)" data-test="transit-remove" @click="stops.splice(i, 1)">{{ t.provider.remove }}</button>
+        <button type="button" class="btn quiet" :aria-label="L.remove(s.stopName)" data-test="transit-remove" @click="stops.splice(i, 1)">{{ t.provider.remove }}</button>
       </li>
     </ul>
 
@@ -128,7 +128,7 @@ async function save(): Promise<void> {
         <option v-for="w in WHEELCHAIR" :key="w" :value="w">{{ t.provider.locations.transitWheelchair[w] }}</option>
       </select>
     </FormField>
-    <button type="button" class="btn secondary small" data-test="stop-add" @click="addStop">{{ L.add }}</button>
+    <button type="button" class="btn secondary" data-test="stop-add" @click="addStop">{{ L.add }}</button>
 
     <NoteField v-model="note" :optional="false" team />
     <p v-if="noteError" class="field-error" role="alert" data-test="note-error">{{ noteError }}</p>
@@ -143,7 +143,7 @@ async function save(): Promise<void> {
 <style scoped>
 .edit { padding: var(--s4); max-width: var(--w-form); margin-top: var(--s3); background: var(--sunk); }
 .edit h4 { margin-top: 0; }
-.sub { font-size: 1rem; color: var(--muted); margin: var(--s4) 0 var(--s2); }
+.sub { font-size: var(--fs-text); color: var(--muted); margin: var(--s4) 0 var(--s2); }
 .rows { list-style: none; margin: 0 0 var(--s3); padding: 0; }
 .row { display: flex; align-items: center; gap: var(--s3); padding: var(--s2) 0; }
 .grow { flex: 1; min-width: 0; }

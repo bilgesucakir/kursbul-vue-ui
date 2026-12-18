@@ -4,12 +4,17 @@
  * Course, status and sort are in the address (?course=&status=&sort=&page=), so back and shared links work. The default view is
  * "Yeni" (nobody of the kurum has opened it), oldest first, so nobody waits longest. Rows show a name, so the address never does.
  */
+import { vStack } from '@/components/ui/stack'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { providerApplicationApi } from '@/api/applications'
 import { courseApi } from '@/api/courses'
 import type { ApplicationSort, CourseSummary, ProviderApplicationSummary } from '@/api/types'
 import ProviderMessageDialog from '@/components/entry/ProviderMessageDialog.vue'
+import ActiveChips from '@/components/ui/ActiveChips.vue'
+import FilterFields from '@/components/ui/FilterFields.vue'
+import { fieldChips } from '@/components/ui/filterFields'
+import type { FilterField } from '@/components/ui/filterFields'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import PagerNav from '@/components/ui/PagerNav.vue'
@@ -84,9 +89,14 @@ watch(() => [route.fullPath, props.providerId, props.courseId], () => void load(
 function go(next: ProviderFilters): void {
   void router.push({ path: route.path, query: providerFilterQuery({ ...next, page: 1 }) })
 }
-function onCourse(e: Event): void {
-  go({ ...filters.value, course: (e.target as HTMLSelectElement).value })
-}
+/** The course as a group and a chip (patterns "Filter group", "Active filter"); Durum and Sırala stay plain selects, they are a view and an order, not a narrowing. */
+const courseFields = computed<FilterField[]>(() => [
+  {
+    key: 'course', id: filterId('course'), name: t.panelApps.course, value: filters.value.course, test: 'course-filter',
+    options: courses.value.map((c) => ({ value: c.id, label: c.name })), set: (v) => go({ ...filters.value, course: v }),
+  },
+])
+const chips = computed(() => fieldChips(courseFields.value))
 /** A new status starts with that status's own sort (Yeni: oldest first, the rest: newest first). */
 function onStatus(e: Event): void {
   const status = (PROVIDER_STATUS_FILTERS.find((s) => s === (e.target as HTMLSelectElement).value) ?? DEFAULT_PROVIDER_STATUS) as ProviderStatusFilter
@@ -107,13 +117,6 @@ const filterId = (n: string): string => `app-filter-${n}`
 
 <template>
   <div class="filters field-row" role="group" :aria-label="t.panelApps.filterLabel">
-    <div v-if="!oneCourse" class="f">
-      <label :for="filterId('course')">{{ t.panelApps.course }}</label>
-      <select :id="filterId('course')" :value="filters.course" data-test="course-filter" @change="onCourse">
-        <option value="">{{ t.panelApps.allCourses }}</option>
-        <option v-for="c in courses" :key="c.id" :value="c.id">{{ c.name }}</option>
-      </select>
-    </div>
     <div class="f">
       <label :for="filterId('status')">{{ t.panelApps.status }}</label>
       <select :id="filterId('status')" :value="filters.status" data-test="status-filter" @change="onStatus">
@@ -126,7 +129,9 @@ const filterId = (n: string): string => `app-filter-${n}`
         <option v-for="s in APPLICATION_SORTS" :key="s" :value="s">{{ t.panelApps.sorts[s] }}</option>
       </select>
     </div>
+    <FilterFields v-if="!oneCourse" plain :fields="courseFields" :all-label="t.panelApps.allCourses" />
   </div>
+  <ActiveChips :chips="chips" @remove="() => go({ ...filters, course: '' })" @clear="() => go({ ...filters, course: '' })" />
 
   <SkeletonRows v-if="state === 'loading'" :rows="4" />
   <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
@@ -135,7 +140,7 @@ const filterId = (n: string): string => `app-filter-${n}`
   <EmptyState v-else-if="empty" :title="t.panelApps.emptyFilterTitle" data-test="empty-filter" />
   <template v-else>
     <div class="table-frame">
-      <table class="rows">
+      <table v-stack class="rows">
         <caption class="visually-hidden">{{ t.panelApps.listLabel }}</caption>
         <thead>
           <tr>
@@ -160,7 +165,7 @@ const filterId = (n: string): string => `app-filter-${n}`
             </div></td>
             <td><time :datetime="a.submittedAt" :title="formatDate(a.submittedAt)">{{ formatRelative(a.submittedAt) }}</time></td>
             <td class="act">
-              <button v-if="MESSAGE_STATUSES.includes(a.status)" type="button" class="btn quiet small" data-test="row-message" @click="messaging = a.id">{{ t.chatEntry.message }}</button>
+              <button v-if="MESSAGE_STATUSES.includes(a.status)" type="button" class="btn quiet" data-test="row-message" @click="messaging = a.id">{{ t.chatEntry.message }}</button>
             </td>
           </tr>
         </tbody>

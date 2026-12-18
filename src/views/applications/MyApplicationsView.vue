@@ -112,10 +112,11 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
 </template>
 
 <style scoped>
-.rows { list-style: none; margin: var(--s3) 0 var(--s4); padding: 0; display: grid; gap: var(--s3); }
-.row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: var(--s2) var(--s5); padding: var(--s4) var(--s5); }
-.main { flex: 1 1 16rem; min-width: 0; }
-.side { flex: 0 1 18rem; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1); }
+.rows { margin: var(--s3) 0 var(--s4); gap: var(--s3); }
+/* one left-aligned column: the course, then its status and date under it (owner, 2026-12-18) */
+.row { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2); padding: var(--s4) var(--s5); }
+.main { min-width: 0; }
+.side { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1); }
 .title { display: inline-flex; align-items: center; min-height: var(--target); font-size: var(--fs-item); font-weight: var(--fw-label); overflow-wrap: anywhere; }
 .line { margin: 0; overflow-wrap: anywhere; }
 </style>

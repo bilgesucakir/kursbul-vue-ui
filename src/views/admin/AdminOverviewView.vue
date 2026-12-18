@@ -84,5 +84,5 @@ const tables = computed(() => [
 .open-reports { margin: var(--s3) 0 var(--s5); font-size: var(--fs-item); font-weight: var(--fw-label); }
 .group { max-width: var(--w-form); margin-bottom: var(--s5); }
 .group h2 { margin-bottom: var(--s2); }
-.sub { font-size: 1rem; color: var(--muted); margin: 0 0 var(--s1); }
+.sub { font-size: var(--fs-text); color: var(--muted); margin: 0 0 var(--s1); }
 </style>

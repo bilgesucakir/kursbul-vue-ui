@@ -5,6 +5,7 @@
  * A cell can be replaced with the slot `cell-<key>` (props: row, value); the first column's slot content stays inside the link.
  * No email, phone or birth date column is ever put in an admin list (docs/admin-panel.md section 5).
  */
+import { vStack } from '@/components/ui/stack'
 import type { RouteLocationRaw } from 'vue-router'
 import { t } from '@/i18n'
 
@@ -39,7 +40,7 @@ function link(row: T): RouteLocationRaw | null {
 
 <template>
   <div class="table-frame">
-    <table class="data admin-table">
+    <table v-stack class="data admin-table">
       <caption class="visually-hidden">{{ caption }}</caption>
       <thead>
         <tr>

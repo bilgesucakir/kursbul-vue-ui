@@ -33,6 +33,6 @@ section { margin-top: var(--s4); } /* the same gap as between the other sections
 section h2 { font-size: var(--fs-item); margin: 0 0 var(--s3); }
 .steps { list-style: none; margin: 0; padding: 0; }
 .steps li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s3); padding: var(--s1) 0; }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); flex: none; }
+.dot { width: var(--s2); height: var(--s2); border-radius: 50%; background: var(--primary); flex: none; }
 .when { color: var(--muted); }
 </style>

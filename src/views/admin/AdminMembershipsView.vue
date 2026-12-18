@@ -20,6 +20,10 @@ import { usePage } from '@/composables/usePage'
 import { usePageTitle } from '@/composables/usePageTitle'
 import { formatDate } from '@/format'
 import { t } from '@/i18n'
+import ActiveChips from '@/components/ui/ActiveChips.vue'
+import FilterFields from '@/components/ui/FilterFields.vue'
+import { clearTarget, fieldChips } from '@/components/ui/filterFields'
+import type { FilterField } from '@/components/ui/filterFields'
 
 const STATES: readonly MembershipState[] = ['FREE_PERIOD', 'ACTIVE', 'GRACE', 'NONE']
 const PLANS: readonly PlanFilter[] = ['STARTER', 'PRO', 'FREE_PERIOD']
@@ -67,33 +71,52 @@ const columns = computed<DataColumn[]>(() => [
   { key: 'expiresAt', label: m.value.cols.expires },
   { key: 'autoRenew', label: m.value.cols.autoRenew },
 ])
+
+/** The select filters, written once: FilterFields draws the groups, the chips and "clear" come from the same list. */
+const filterFields = computed<FilterField[]>(() => [
+  {
+    key: 'state',
+    id: 'mem-state',
+    name: m.value.state,
+    value: state.value ?? '',
+    test: 'filter-state',
+    options: [...STATES.map((s) => ({ value: s, label: m.value.states[s] }))],
+    set: (v) => setParam('state', v),
+  },
+  {
+    key: 'plan',
+    id: 'mem-plan',
+    name: m.value.plan,
+    value: plan.value ?? '',
+    test: 'filter-plan',
+    options: [...PLANS.map((s) => ({ value: s, label: m.value.plans[s] }))],
+    set: (v) => setParam('plan', v),
+  },
+  {
+    key: 'source',
+    id: 'mem-source',
+    name: m.value.source,
+    value: source.value ?? '',
+    test: 'filter-source',
+    options: [...SOURCES.map((s) => ({ value: s, label: m.value.sources[s] }))],
+    set: (v) => setParam('source', v),
+  },
+])
+const chips = computed(() => fieldChips(filterFields.value, undefined))
+function removeChip(key: string): void {
+  filterFields.value.find((f) => f.key === key)?.set('')
+}
+function clearFilters(): void {
+  void router.push(clearTarget(route.path, route.query, ['state', 'plan', 'source']))
+}
 </script>
 
 <template>
   <h1>{{ m.title }}</h1>
-  <form class="field-row filters" role="search" :aria-label="m.filterLabel" @submit.prevent>
-    <div class="form-field">
-      <label for="mem-state" class="form-field-label">{{ m.state }}</label>
-      <select id="mem-state" :value="state ?? ''" data-test="filter-state" @change="setParam('state', ($event.target as HTMLSelectElement).value)">
-        <option value="">{{ t.admin.all }}</option>
-        <option v-for="s in STATES" :key="s" :value="s">{{ m.states[s] }}</option>
-      </select>
-    </div>
-    <div class="form-field">
-      <label for="mem-plan" class="form-field-label">{{ m.plan }}</label>
-      <select id="mem-plan" :value="plan ?? ''" data-test="filter-plan" @change="setParam('plan', ($event.target as HTMLSelectElement).value)">
-        <option value="">{{ t.admin.all }}</option>
-        <option v-for="s in PLANS" :key="s" :value="s">{{ m.plans[s] }}</option>
-      </select>
-    </div>
-    <div class="form-field">
-      <label for="mem-source" class="form-field-label">{{ m.source }}</label>
-      <select id="mem-source" :value="source ?? ''" data-test="filter-source" @change="setParam('source', ($event.target as HTMLSelectElement).value)">
-        <option value="">{{ t.admin.all }}</option>
-        <option v-for="s in SOURCES" :key="s" :value="s">{{ m.sources[s] }}</option>
-      </select>
-    </div>
+  <form class="filters" role="search" :aria-label="m.filterLabel" @submit.prevent>
+    <FilterFields :fields="filterFields" />
   </form>
+  <ActiveChips :chips="chips" @remove="removeChip" @clear="clearFilters" />
   <p class="muted">{{ m.hint }}</p>
 
   <SkeletonRows v-if="loading && !result" :rows="5" />

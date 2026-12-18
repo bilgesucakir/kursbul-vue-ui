@@ -10,7 +10,11 @@ import { studentApi } from '@/api/students'
 import type { StudentAttendancePage } from '@/api/types'
 import DateRangeField from '@/components/ui/DateRangeField.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
+import ActiveChips from '@/components/ui/ActiveChips.vue'
+import FilterFields from '@/components/ui/FilterFields.vue'
 import FormField from '@/components/ui/FormField.vue'
+import { fieldChips, rangeChipLabel } from '@/components/ui/filterFields'
+import type { FilterField } from '@/components/ui/filterFields'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import { formatDay } from '@/format'
 import { errorMessage, t } from '@/i18n'
@@ -57,8 +61,8 @@ watch([() => props.providerId, () => props.studentId], () => {
   void load()
 })
 
-function onCourse(e: Event): void {
-  courseId.value = (e.target as HTMLSelectElement).value
+function setCourse(v: string): void {
+  courseId.value = v
   page.value = 0
   void load()
 }
@@ -76,6 +80,23 @@ function clear(): void {
   draft.value = { from: '', to: '' }
   courseId.value = ''
   rangeError.value = ''
+  apply()
+}
+/** The course as a group (applies at once) and the set filters as chips (patterns "Filter group", "Active filter"). */
+const courseFields = computed<FilterField[]>(() => [
+  {
+    key: 'course', id: 'sa-course', name: t.students.attendance.course, value: courseId.value, test: 'att-course',
+    options: props.courses.map((c) => ({ value: c.id, label: c.name })), set: setCourse,
+  },
+])
+const chips = computed(() => {
+  const out = fieldChips(courseFields.value)
+  const r = rangeChipLabel(applied.value.from, applied.value.to, formatDay)
+  return r ? [{ key: 'range', label: r }, ...out] : out
+})
+function removeChip(key: string): void {
+  if (key === 'course') return setCourse('')
+  draft.value = { from: '', to: '' }
   apply()
 }
 function go(n: number): void {
@@ -96,20 +117,15 @@ const to = (c: string, s: string) => `/panel/courses/${encodeURIComponent(c)}/at
     <div class="surface">
 
       <form v-if="courses.length" class="filters" role="search" novalidate @submit.prevent="apply">
-        <FormField :label="t.students.attendance.course" width="short" v-slot="f">
-          <select :id="f.id" :value="courseId" data-test="att-course" @change="onCourse">
-            <option value="">{{ t.students.attendance.allCourses }}</option>
-            <option v-for="c in courses" :key="c.id" :value="c.id">{{ c.name }}</option>
-          </select>
-        </FormField>
         <FormField width="range" :label="t.attendance.list.range" :error="rangeError" v-slot="f">
           <DateRangeField v-model="draft" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" />
         </FormField>
         <div class="btn-row actions">
-          <button type="submit" class="btn secondary" data-test="att-filter">{{ t.attendance.list.filter }}</button>
-          <button v-if="filtered" type="button" class="btn quiet" data-test="att-clear" @click="clear">{{ t.attendance.list.clear }}</button>
+          <button type="submit" class="btn" data-test="att-filter">{{ t.attendance.list.filter }}</button>
         </div>
+        <FilterFields plain :fields="courseFields" :all-label="t.students.attendance.allCourses" />
       </form>
+      <ActiveChips :chips="chips" @remove="removeChip" @clear="clear" />
 
       <SkeletonRows v-if="state === 'loading' && !data" :rows="2" />
       <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
@@ -131,9 +147,9 @@ const to = (c: string, s: string) => `/panel/courses/${encodeURIComponent(c)}/at
           </li>
         </ul>
         <nav v-if="data.totalPages > 1" class="pages" :aria-label="t.pager.label">
-          <button type="button" class="btn quiet small" :disabled="page <= 0" data-test="att-prev" @click="go(page - 1)">{{ t.pager.prev }}</button>
+          <button type="button" class="btn quiet" :disabled="page <= 0" data-test="att-prev" @click="go(page - 1)">{{ t.pager.prev }}</button>
           <span class="muted">{{ page + 1 }} / {{ data.totalPages }}</span>
-          <button type="button" class="btn quiet small" :disabled="page + 1 >= data.totalPages" data-test="att-next" @click="go(page + 1)">{{ t.pager.next }}</button>
+          <button type="button" class="btn quiet" :disabled="page + 1 >= data.totalPages" data-test="att-next" @click="go(page + 1)">{{ t.pager.next }}</button>
         </nav>
       </template>
     </div>
@@ -150,9 +166,7 @@ const to = (c: string, s: string) => `/panel/courses/${encodeURIComponent(c)}/at
 .summary div { display: flex; align-items: baseline; gap: var(--s2); }
 .summary dt { color: var(--muted); }
 .summary dd { margin: 0; font-weight: var(--fw-label); font-variant-numeric: tabular-nums; }
-.rows { list-style: none; margin: 0 0 var(--s3); padding: 0; display: grid; gap: var(--s1); }
-.rows li { padding: var(--s3) var(--s4); border-radius: var(--radius); }
-.rows li:hover { background: var(--sunk); }
+.rows { margin: 0 0 var(--s3); }
 .line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s4); }
 .what { font-weight: var(--fw-label); }
 .course { overflow-wrap: anywhere; }

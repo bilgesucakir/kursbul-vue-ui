@@ -58,15 +58,10 @@ const madeBy = computed(() => (props.side === 'user' ? t.appView.madeByUser : t.
 <style scoped>
 .answers { display: flex; flex-direction: column; gap: var(--s4); }
 .answers h2 { font-size: var(--fs-item); margin: 0 0 var(--s3); }
-.facts { margin: 0; }
-.fact { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: var(--s3); padding: var(--s1) 0; }
-.fact dt { color: var(--muted); }
-.fact dd { margin: 0; }
 .text { white-space: pre-line; overflow-wrap: anywhere; }
 /* Health answers sit in a tinted block of their own */
 .health { background: var(--primary-soft); }
 .health .muted { margin: 0 0 var(--s2); }
 p.text { margin: 0; }
 .answers > p { margin: 0; }
-@media (max-width: 599px) { .fact { grid-template-columns: 1fr; gap: 0; } }
 </style>

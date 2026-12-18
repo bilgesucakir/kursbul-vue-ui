@@ -227,7 +227,7 @@ async function submit(): Promise<void> {
 
 <template>
   <section class="join">
-    <p class="back"><RouterLink to="/my-courses" class="btn quiet small">{{ t.myCourses.join.back }}</RouterLink></p>
+    <p class="back"><RouterLink to="/my-courses" class="btn quiet">{{ t.myCourses.join.back }}</RouterLink></p>
 
     <!-- Step 1: the code -->
     <form v-if="!course" class="form" novalidate autocomplete="off" @submit.prevent="findCourse">
@@ -246,7 +246,7 @@ async function submit(): Promise<void> {
     <form v-else class="form" novalidate autocomplete="off" @submit.prevent="submit">
       <h1>{{ course.courseName }}</h1>
       <p class="by muted" data-test="course-info">{{ course.providerName }}</p>
-      <p class="btn-row"><button type="button" class="btn quiet small" data-test="change-code" @click="changeCode">{{ t.myCourses.join.changeCode }}</button></p>
+      <p class="btn-row"><button type="button" class="btn quiet" data-test="change-code" @click="changeCode">{{ t.myCourses.join.changeCode }}</button></p>
 
       <PageMessage :kind="notice?.kind ?? 'info'" :message="notice?.text ?? null" />
 
@@ -339,7 +339,7 @@ async function submit(): Promise<void> {
           <p v-if="versionsState === 'loading'" class="muted">{{ t.apply.versionsLoading }}</p>
           <p v-else-if="versionsState === 'error'" class="alert error" role="alert">
             {{ t.apply.versionsFailed }}
-            <button type="button" class="btn secondary small" @click="loadVersions">{{ t.ui.retry }}</button>
+            <button type="button" class="btn secondary" @click="loadVersions">{{ t.ui.retry }}</button>
           </p>
         </div>
       </section>
@@ -353,7 +353,7 @@ async function submit(): Promise<void> {
 </template>
 
 <style scoped>
-.join { padding-bottom: var(--s6); }
+.join { padding-bottom: var(--gap-section); }
 .form { max-width: var(--w-form); display: flex; flex-direction: column; gap: var(--s4); }
 .form > h1, .form > .by, .form > p { margin: 0; }
 .form > :deep(.page-message:empty) { display: none; }

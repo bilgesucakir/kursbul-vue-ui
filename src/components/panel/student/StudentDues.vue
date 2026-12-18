@@ -82,9 +82,7 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
 <style scoped>
 .block { margin-bottom: var(--s4); }
 .block h2 { margin-bottom: var(--s3); }
-.rows { list-style: none; margin: 0 0 var(--s3); padding: 0; display: grid; gap: var(--s1); }
-.rows li { padding: var(--s3) var(--s4); border-radius: var(--radius); }
-.rows li:hover { background: var(--sunk); }
+.rows { margin: 0 0 var(--s3); }
 .rows li.cancelled .what, .rows li.cancelled .period, .rows li.cancelled .amount { color: var(--muted); }
 .line { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s4); }
 .what { font-weight: var(--fw-label); overflow-wrap: anywhere; }

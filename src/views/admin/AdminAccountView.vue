@@ -207,10 +207,10 @@ async function confirm(note: string): Promise<void> {
 </template>
 
 <style scoped>
-h2 { margin-top: var(--s6); }
+h2 { margin-top: var(--gap-section); }
 .block { margin-top: var(--s4); }
 .block > .surface { padding: var(--s4); }
-.block h2 { margin-top: 0; font-size: 1.125rem; }
+.block h2 { margin-top: 0; font-size: var(--fs-section); }
 .facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--w-field-short), 1fr)); gap: var(--s3) var(--s5); margin: 0; }
 .facts dt { font-size: var(--fs-small); color: var(--faint); font-weight: var(--fw-label); }
 .facts dd { margin: 0; overflow-wrap: anywhere; }

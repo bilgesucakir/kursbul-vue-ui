@@ -1,8 +1,13 @@
 /*
- * Kursbul design tokens. The only place colours, sizes and spacing are defined.
- * Decisions and rules: DESIGN.md (Grafit + Figtree, decided 2026-12-09). The iOS and Android apps use the same values.
+ * Kursbul design tokens. The only place colours, sizes, spacing and widths are defined: a component never writes a hex colour,
+ * a px or rem value of its own (exceptions: 0, a 1px hairline, percentages, em that follows the text).
+ * Decisions and rules: DESIGN.md (Grafit + Figtree, decided 2026-12-09; token pass 2026-12-18). The iOS and Android apps use the same values.
  * Light is the default; dark (Grafit) follows the device setting (prefers-color-scheme).
  * Rule of thumb: group with space and surfaces, not lines. Borders only on a focused or invalid field.
+ *
+ * Breakpoints (CSS cannot read a custom property inside @media, so these two literal values are the ONLY ones used, src/styles/tokens.test.ts checks it):
+ *   phone: max-width 599px      wide: min-width 960px (and its complement max-width 959px, "below wide")
+ * The same wide value is BREAKPOINT_WIDE in src/constants.ts for matchMedia.
  */
 
 :root {
@@ -18,7 +23,7 @@
   --ink: #111317;           /* text */
   --muted: #4b5260;         /* secondary text */
   --faint: #626977;         /* placeholders, table headers, icons next to text */
-  --line: #e5e7eb;          /* rare: only where space cannot separate (avoid) */
+  --line: #e5e7eb;          /* rare: the one hairline above the footer; never between rows */
   --control: #8a919c;       /* outline of checkboxes and radios (3:1) */
   --primary: #2456c9;       /* actions, links, selected */
   --primary-hover: #1d47a8;
@@ -28,8 +33,10 @@
   --primary-soft-hover: rgb(36 86 201 / 0.15);
   --error: #b42323;         /* errors, deleting */
   --error-soft: rgb(180 35 35 / 0.09);
+  --error-soft-hover: rgb(180 35 35 / 0.16);
   --success: #157347;       /* accepted, saved, paid */
   --success-soft: rgb(21 115 71 / 0.10);
+  --success-soft-hover: rgb(21 115 71 / 0.18);
   --warning: #8a5a00;       /* warning text */
   --warning-soft: rgb(214 150 20 / 0.14);
   --neutral-soft: rgb(75 82 96 / 0.10); /* grey status pill (sent, waiting, in review) */
@@ -38,24 +45,39 @@
   --excel-soft: rgb(29 111 66 / 0.12);
   --excel-soft-hover: rgb(29 111 66 / 0.2);
   --focus: var(--primary);
+  /* Sign in with Apple draws white with a thin grey outline, in both themes (Apple's own rule) */
+  --apple-bg: #ffffff;
+  --apple-bg-hover: #f8faff;
+  --apple-ink: #1f1f1f;
+  --apple-line: #dadce0;
+  --apple-line-hover: #d2e3fc;
 
-  /* Type: Figtree, 15px base (the owner's review of 2026-12-10: everything was too big at 16px) */
+  /* Type: Figtree, 15px base */
   --font: 'Figtree Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --fs-base: 15px;
   --fs-display: 1.875rem; /* the one big title of a landing page (Kurs ara) */
-  --fs-title: 1.5rem;     /* page title */
+  --fs-price: 2rem;       /* the price on the course decision card */
+  --fs-title: 1.5rem;     /* page title, a big number */
   --fs-section: 1.125rem; /* section heading */
   --fs-item: 1.0625rem;   /* list item title */
-  --fs-small: 0.875rem;   /* notes, captions, table headers, field errors */
-  --fs-tag: 0.65rem;     /* two-line tag next to the wordmark ("Kurumlar / için") */
-  --fw-label: 600;
-  --fw-strong: 700;
-  --fw-title: 750;
+  --fs-text: 1rem;        /* running text, buttons, fields */
+  --fs-small: 0.9667rem;  /* 14.5px: notes, captions, facts, table headers, pills, field errors. Nothing is smaller, except --fs-tag */
+  --fs-field: var(--fs-text); /* text inside an input; 16px on touch screens, or iPhones zoom in on focus */
+  --fs-tag: 0.85rem;      /* 12.75px: the two-line tag next to the wordmark ("Kurumlar / için"), a unread badge */
+  --fw-regular: 400;
+  --fw-label: 600;        /* labels, buttons, chips, pills */
+  --fw-strong: 700;       /* headings, names, prices */
+  --fw-title: 750;        /* page title */
+  --fw-brand: 800;        /* the wordmark and the big price */
   --lh: 1.5;
   --lh-heading: 1.2;
+  --lh-text: 1.65;        /* a long description */
   --tracking-title: -0.02em;
+  --tracking-brand: -0.03em;
+  --tracking-code: 0.4em;  /* a one-time code field */
 
-  /* Spacing steps (the 4 / 8 / 12 / 16 / 24 / 32 / 48 set scaled by 15/16) */
+  /* Spacing steps (4 / 7 / 11 / 14 / 22 / 30 / 44) */
+  --s0: 2px;   /* a hairline gap (segmented control, calendar cells) */
   --s1: 4px;
   --s2: 7px;
   --s3: 11px;
@@ -70,41 +92,91 @@
   --gap-head: var(--s2);     /* a heading to what it introduces */
 
   /* Shape: three corner sizes by what the thing is */
-  --radius: 7px;           /* fields, buttons, menu items, rows */
-  --radius-card: 11px;     /* panels, cards, messages, dialogs */
+  --radius: 8px;           /* fields, buttons, menu items, rows */
+  --radius-card: 12px;     /* panels, cards, messages, dialogs */
   --radius-pill: 999px;    /* chips, status pills, avatar */
 
-  /* Sizes */
-  --target: 40px;          /* height of buttons and fields; 44px on touch screens (see the end of this file) */
+  /* The one card (DESIGN.md 5): `.surface` on the page, `.inset` for a quiet box inside one */
+  --card-bg: var(--surface);
+  --card-pad: var(--s5);        /* 14px on phones, see the end of this file */
+  --card-radius: var(--radius-card);
+  --inset-bg: var(--sunk);
+  --inset-pad: var(--s4);
+
+  /* Sizes: one height for every button and field */
+  --target: 40px;          /* height of buttons, fields and anything tapped; 44px on touch screens (end of this file) */
+  --btn-h: var(--target);  /* every .btn, one size; an icon-only button is square at this size */
+  --field-h: var(--target);
+  --chip-h: 36px;          /* chip height (40px on touch screens) */
+  --pad-btn: 0 var(--s4);  /* padding of a button */
+  --pad-field: var(--s2) var(--s3);   /* padding of an input, select or textarea */
   --size-logo-s: 32px;     /* a kurum's logo in a list or a thread header */
-  --chip-h: 32px;          /* chip height (36px on touch screens) */
-  --pad-field: 8px 12px;   /* padding of an input, select or textarea */
+  --size-logo: 40px;       /* the kurum's logo in the panel menu */
+  --size-dot: 8px;         /* timeline and unread dots */
+  --size-dot-s: 6px;       /* the dot of a pill */
+  --size-check: 18px;      /* checkbox and radio */
+  --size-count: 1.4rem;    /* round count badge */
+  --size-avatar: 2rem;     /* initials circle */
+  --size-day: 2.25rem;     /* a day in the calendar */
+  --icon: 1.25rem;         /* AppIcon size */
+  --icon-l: 1.6rem;        /* the heart on a card */
+  --bar: 3px;              /* route loading bar */
+  --tab-line: 3px;         /* the blue underline of a tab */
+  --ring: 2px;             /* focus ring (a 1px hairline stays 1px) */
+  --ring-offset: 2px;
+  --h-track: 0.5rem;       /* a bar chart's track */
+  --h-track-l: 0.75rem;
+  --h-skeleton: 1rem;
+  --h-skeleton-l: 1.2rem;
+  --h-map: 16rem;          /* a map on a phone and the small venue map */
+  --h-map-l: 24rem;        /* the big map */
+  --h-pane: calc(100dvh - 14rem); /* the conversation panes */
+  --h-pane-min: 24rem;
+  --h-composer: 10rem;
+  --h-list: 15.5rem;       /* a pick list (times) */
+  --h-textarea: 6rem;
+
+  /* Widths: one set for the page, the panel, text and forms */
   --w-site: 1200px;        /* one frame for header, page and footer */
-  --w-panel: 1080px;       /* provider panel content */
-  --w-form: 560px;
+  --w-panel: 1080px;       /* provider panel content (the column beside the menu is at most this wide) */
+  --w-text: 680px;         /* a paragraph */
+  --w-form: 560px;         /* a form */
   --w-apply: 760px;        /* the apply form: centred, wider than other forms */
   --w-auth: 448px;         /* sign-in card: 400px inside, the widest Google's button gets */
-  --w-text: 680px;
+  --w-aside: 21rem;        /* the decision card and the contact column beside a page */
   --w-meta: 34rem;         /* longest line of the small facts on a result row; longer text ends in an ellipsis */
   --w-filters: 20rem;      /* search filter column */
   --w-chat-list: 26rem;    /* conversation list beside the thread: long kurum and course names fit */
   --w-menu: 15rem;         /* provider panel side menu */
+  --w-dialog: 32rem;       /* a dialog */
+  --w-bubble: 36rem;       /* a chat message */
+  --w-calendar: 18.5rem;
+  --w-label: 10rem;        /* the label column of a list of facts */
+  --w-label-s: 8rem;
+  --w-day: 7rem;           /* a weekday in a schedule */
+  --w-col: 16rem;          /* a flexible column's starting width */
+  --w-col-s: 12rem;
+  --w-table-min: 36rem;    /* a legal text's table scrolls sideways below this */
+  --w-bar-label: 11rem;    /* bar chart label column */
+  --w-bar-value: 4rem;
+  --w-popup: 18rem;        /* a map popup */
+  --w-chip-day: 6.5rem;
   /* Fields are as wide as what they hold, not as wide as the page */
   --w-field-num: 6rem;     /* age, count */
   --w-field-money: 8rem;   /* price */
-  --w-field-time: 9.5rem;   /* time */
+  --w-field-time: 9.5rem;  /* time */
   --w-field-date: 12rem;   /* one date */
   --w-field-range: 16rem;  /* date range button */
   --w-field-short: 14rem;  /* select, short text */
   --w-field: 24rem;        /* name, email, a normal text field */
   --w-field-search: 40rem; /* the main search field */
-  --icon: 1.25rem;         /* AppIcon size */
-  --bar: 3px;              /* route loading bar */
+  --w-unit: 2.75rem;       /* room for a unit ("TL", "kg") inside a field */
   --w-thumb: 7rem;         /* skeleton photo */
   --w-dropdown: 14rem;     /* account menu */
   --backdrop: rgb(0 0 0 / 0.45); /* behind a dialog */
   --shadow-pop: 0 12px 32px rgb(15 22 38 / 0.16); /* popovers, menus and dialogs only */
   --shadow-dialog: var(--shadow-pop);
+  --shadow-bar: 0 -10px 30px rgb(15 22 38 / 0.18); /* the bottom bar on a phone */
 }
 
 @media (prefers-color-scheme: dark) {
@@ -129,8 +201,10 @@
     --primary-soft-hover: rgb(108 155 255 / 0.21);
     --error: #ff8a8a;
     --error-soft: rgb(255 122 122 / 0.13);
+    --error-soft-hover: rgb(255 122 122 / 0.22);
     --success: #4ade9a;
     --success-soft: rgb(74 222 154 / 0.13);
+    --success-soft-hover: rgb(74 222 154 / 0.22);
     --warning: #f5b84a;
     --warning-soft: rgb(245 184 74 / 0.12);
     --neutral-soft: rgb(173 178 188 / 0.12);
@@ -139,6 +213,14 @@
     --excel-soft: rgb(79 191 134 / 0.14);
     --excel-soft-hover: rgb(79 191 134 / 0.23);
     --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.45);
+    --shadow-bar: 0 -10px 30px rgb(0 0 0 / 0.35);
+  }
+}
+
+/* Phones: a card has less padding */
+@media (max-width: 599px) {
+  :root {
+    --card-pad: var(--s4);
   }
 }
 
@@ -146,6 +228,7 @@
 @media (pointer: coarse) {
   :root {
     --target: 44px;
-    --chip-h: 36px;
+    --chip-h: 40px;
+    --fs-field: 16px;
   }
 }

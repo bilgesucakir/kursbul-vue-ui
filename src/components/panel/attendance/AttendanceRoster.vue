@@ -38,7 +38,7 @@ const describedby = (own: string | undefined) => [own, anyRows.value && !props.d
       <p v-if="!disabled" class="hint">{{ t.attendance.form.tickHint }}</p>
       <p v-if="!disabled && anyRows" :id="hintId" class="hint" data-test="note-hint">{{ t.attendance.form.noteHint }}</p>
 
-      <ul :aria-label="t.attendance.form.rosterLabel" class="rows">
+      <ul :aria-label="t.attendance.form.rosterLabel" class="rows plain">
         <li v-for="r in rows" :key="r.studentId" :data-test="`row-${r.studentId}`">
           <label class="tick">
             <input
@@ -81,7 +81,7 @@ const describedby = (own: string | undefined) => [own, anyRows.value && !props.d
 .tick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s3); min-height: var(--target); padding: var(--s2) 0; cursor: pointer; }
 .tick input { flex: none; width: var(--icon); height: var(--icon); margin: 0; }
 .name { font-size: var(--fs-item); font-weight: var(--fw-label); overflow-wrap: anywhere; min-width: 0; }
-.passive { font-weight: 400; }
+.passive { font-weight: var(--fw-regular); }
 .note { padding-inline-start: calc(var(--icon) + var(--s3)); }
 .note :deep(.form-field) { margin-bottom: var(--s3); }
 .note p { margin: 0 0 var(--s3); }

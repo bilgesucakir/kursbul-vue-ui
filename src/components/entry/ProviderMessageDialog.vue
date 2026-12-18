@@ -94,11 +94,11 @@ async function send(): Promise<void> {
 </template>
 
 <style scoped>
-.compose { width: min(32rem, calc(100vw - 2 * var(--s4))); padding: 0; border: 0; border-radius: var(--radius-card); background: var(--raised); color: var(--ink); box-shadow: var(--shadow-pop); }
-.compose::backdrop { background: rgb(0 0 0 / 0.5); }
+.compose { width: min(var(--w-dialog), calc(100vw - 2 * var(--s4))); padding: 0; border: 0; border-radius: var(--card-radius); background: var(--raised); color: var(--ink); box-shadow: var(--shadow-pop); }
+.compose::backdrop { background: var(--backdrop); }
 .compose-body { padding: var(--s5); }
 .compose-body h2 { margin: 0 0 var(--s2); }
-.label { display: block; margin: var(--s4) 0 var(--s1); font-weight: 600; }
+.label { display: block; margin: var(--s4) 0 var(--s1); font-weight: var(--fw-label); }
 textarea { width: 100%; }
 .small { font-size: var(--fs-small); margin: var(--s1) 0 0; }
 .btn-row { margin-top: var(--s4); }

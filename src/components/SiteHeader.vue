@@ -8,7 +8,6 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import NavLink from '@/components/ui/NavLink.vue'
-import LanguageSwitch from '@/components/LanguageSwitch.vue'
 import { session } from '@/auth/session'
 import { unread, useUnreadNotifications } from '@/composables/useUnreadNotifications'
 import { t } from '@/i18n'
@@ -138,14 +137,13 @@ async function logout(): Promise<void> {
             <li><NavLink to="/account">{{ t.nav.myAccount }}</NavLink></li>
             <li v-if="!isManager"><NavLink to="/saved">{{ t.nav.saved }}</NavLink></li>
             <li v-if="isAdmin"><NavLink to="/admin" :current="inAdmin" data-test="admin-entry">{{ t.admin.entry }}</NavLink></li>
-            <li v-if="inPanel || inAdmin" class="lang-row" data-test="account-lang"><LanguageSwitch /></li>
             <li><button type="button" @click="logout">{{ t.nav.logout }}</button></li>
           </ul>
         </details>
         <template v-else>
           <!-- Signed out: a plain link and one small button, light enough not to compete with the wordmark -->
-          <RouterLink to="/login" class="btn quiet small" data-test="login-link">{{ t.nav.login }}</RouterLink>
-          <RouterLink to="/register" class="btn small" data-test="register-link">{{ t.nav.register }}</RouterLink>
+          <RouterLink to="/login" class="btn quiet" data-test="login-link">{{ t.nav.login }}</RouterLink>
+          <RouterLink to="/register" class="btn" data-test="register-link">{{ t.nav.register }}</RouterLink>
         </template>
       </div>
     </div>
@@ -172,7 +170,7 @@ async function logout(): Promise<void> {
   display: inline-flex;
   flex-direction: column;
   font-size: var(--fs-tag);
-  font-weight: 700;
+  font-weight: var(--fw-strong);
   line-height: 0.95;
   letter-spacing: 0;
   color: var(--primary-text);
@@ -185,7 +183,7 @@ async function logout(): Promise<void> {
   min-height: var(--target);
   padding: 0 var(--s3);
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--fw-label);
   color: var(--ink);
   background: var(--surface);
   border: 0;
@@ -210,13 +208,13 @@ async function logout(): Promise<void> {
 .bell[aria-current='page'] { background: var(--primary-soft); color: var(--primary-text); }
 .badge {
   position: absolute;
-  top: 2px;
+  top: var(--s0);
   inset-inline-end: 0;
-  min-width: 1.25rem;
+  min-width: var(--size-count);
   padding: 0 var(--s1);
   font-size: var(--fs-small);
   font-weight: var(--fw-strong);
-  line-height: 1.25rem;
+  line-height: var(--size-count);
   text-align: center;
   font-variant-numeric: tabular-nums;
   color: var(--on-primary);
@@ -234,7 +232,7 @@ async function logout(): Promise<void> {
   min-height: var(--target);
   padding: 0 var(--s3);
   color: var(--muted);
-  font-weight: 500;
+  font-weight: var(--fw-label);
   text-decoration: none;
   font: inherit;
   background: transparent;
@@ -257,7 +255,7 @@ async function logout(): Promise<void> {
   padding: var(--s1) var(--s3) var(--s1) var(--s1);
   cursor: pointer;
   list-style: none;
-  font-weight: 600;
+  font-weight: var(--fw-label);
   color: var(--ink);
   background: var(--surface);
   border-radius: var(--radius-pill);
@@ -267,18 +265,17 @@ async function logout(): Promise<void> {
 .avatar {
   display: inline-grid;
   place-items: center;
-  width: 2rem;
-  height: 2rem;
+  width: var(--size-avatar);
+  height: var(--size-avatar);
   border-radius: 50%;
   background: var(--primary-soft);
   color: var(--primary-text);
   font-size: var(--fs-small);
-  font-weight: 700;
+  font-weight: var(--fw-strong);
 }
 .account-list { margin-top: var(--s1); }
-.lang-row { padding: var(--s1) var(--s3); }
 
-@media (min-width: 900px) {
+@media (min-width: 960px) {
   .menu-toggle { display: none; }
   /* The menu and its actions dissolve into the header row, so the bell (outside the folded menu on phones) can sit between the links and the account: links, bell, Hesap */
   .header-inner { gap: 0 var(--s1); }
@@ -296,7 +293,7 @@ async function logout(): Promise<void> {
     z-index: 5;
     min-width: var(--w-dropdown);
     background: var(--raised);
-    border-radius: var(--radius-card);
+    border-radius: var(--card-radius);
     box-shadow: var(--shadow-pop);
     padding: var(--s2);
   }

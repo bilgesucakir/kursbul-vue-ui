@@ -11,7 +11,7 @@ defineEmits<{ reload: [] }>()
 <template>
   <PageMessage :kind="notice?.kind ?? 'info'" :message="notice?.text ?? null" />
   <p v-if="notice?.reload" class="reload">
-    <button type="button" class="btn secondary small" @click="$emit('reload')">{{ reloadLabel ?? t.provider.reload }}</button>
+    <button type="button" class="btn secondary" @click="$emit('reload')">{{ reloadLabel ?? t.provider.reload }}</button>
   </p>
 </template>
 

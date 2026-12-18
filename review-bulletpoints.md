@@ -309,6 +309,10 @@ Not seen with real data: W21/W22 cards (the demo course has no announcements or 
 
 ## For the general web review (owner notes)
 
-- **Course space header (veli, MyCourseSpaceView):** "Mesaj gönder" and "Kurstan ayrıl" are not aligned: different heights and "Kurstan ayrıl" sits higher. Both header buttons must be one height on one line (owner, 2026-12-18).
+- **Course space header (veli, MyCourseSpaceView):** "Mesaj gönder" and "Kurstan ayrıl" are not aligned (owner, 2026-12-18). **Fixed in #65** (a scoped .contact rule pushed the button down).
 
 - **Home page (owner, 2026-12-18):** needs a real landing design that explains the app with good visuals (what Kursbul does for veli and for kurum), not just the title and one button.
+
+## Ideas (not planned yet)
+
+- **Guided finder (owner, 2026-12-18):** a short guided finder instead of a page full of filters. A few questions (for whom, age, interest, area) lead to a short list of matching courses. Keep as an idea; not scheduled.

@@ -153,7 +153,7 @@ const timeline = computed(() => {
 </template>
 
 <style scoped>
-h2 { margin-top: var(--s6); }
+h2 { margin-top: var(--gap-section); }
 .block { padding: var(--s4); margin-top: var(--s3); }
 .facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--w-field-short), 1fr)); gap: var(--s3) var(--s5); margin: 0; }
 .facts dt { font-size: var(--fs-small); color: var(--faint); font-weight: var(--fw-label); }

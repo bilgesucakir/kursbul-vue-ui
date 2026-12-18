@@ -83,7 +83,7 @@ function onClick(e: MouseEvent): void {
   width: min(var(--w-form), calc(100% - 2 * var(--s4)));
   padding: 0;
   border: 0;
-  border-radius: var(--radius-card);
+  border-radius: var(--card-radius);
   background: var(--raised);
   color: var(--ink);
   box-shadow: var(--shadow-pop);
@@ -92,6 +92,6 @@ function onClick(e: MouseEvent): void {
 .confirm::backdrop { background: var(--backdrop); }
 .confirm-title { font-size: var(--fs-section); }
 .confirm p { margin: 0 0 var(--s3); }
-.confirm-warning { font-weight: 700; }
+.confirm-warning { font-weight: var(--fw-strong); }
 .confirm-actions { margin-top: var(--s5); }
 </style>

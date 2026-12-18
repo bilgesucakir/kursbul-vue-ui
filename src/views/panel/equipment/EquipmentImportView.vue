@@ -8,6 +8,7 @@
  * If the stock changed between the check and the confirm (409 EQUIPMENT_STOCK_CHANGED) the preview is replaced by the fresh check of the answer
  * and the person confirms again; nothing of the old choices is carried over.
  */
+import { vStack } from '@/components/ui/stack'
 import { computed, ref } from 'vue'
 import { ApiError } from '@/api/client'
 import { equipmentApi } from '@/api/equipment'
@@ -175,7 +176,7 @@ const doneText = computed(() => (result.value ? importResultText(result.value) :
     <section aria-labelledby="imp-columns" class="block" data-test="columns">
       <h2 id="imp-columns">{{ t.equipment.import.columnsTitle }}</h2>
       <div class="table-frame">
-      <table class="rows cols">
+      <table v-stack class="rows cols">
         <caption class="visually-hidden">{{ t.equipment.import.columnsLabel }}</caption>
         <thead>
           <tr>
@@ -273,20 +274,20 @@ const doneText = computed(() => (result.value ? importResultText(result.value) :
 .head { margin-bottom: var(--s3); }
 .head h1 { margin: 0; }
 .intro { margin: 0 0 var(--s4); max-width: var(--w-text); }
-.block { margin-bottom: var(--s6); }
+.block { margin-bottom: var(--gap-section); }
 .block h2 { font-size: var(--fs-item); }
 .form { max-width: var(--w-form); }
 .table-frame { margin-bottom: var(--s3); }
-.cols tbody th { text-align: start; font-size: inherit; color: inherit; font-weight: 600; padding: var(--s3); white-space: nowrap; }
+.cols tbody th { text-align: start; font-size: inherit; color: inherit; font-weight: var(--fw-label); padding: var(--s3); white-space: nowrap; }
 .cols td { vertical-align: top; }
 .rules { margin: var(--s3) 0 0; padding-inline-start: var(--s5); max-width: var(--w-text); }
 .rules li { margin-bottom: var(--s1); }
 .manual { margin: var(--s3) 0 0; }
-@media (max-width: 699px) {
+@media (max-width: 599px) {
   .cols thead { display: none; }
   .cols, .cols tbody, .cols tr, .cols th, .cols td { display: block; }
   .cols tr { padding: var(--s2) 0; }
   .cols th, .cols td, .cols tbody th { padding: var(--s1) var(--s3); white-space: normal; }
-  .cols [data-label]::before { content: attr(data-label) ': '; color: var(--muted); font-size: var(--fs-small); font-weight: 400; }
+  .cols [data-label]::before { content: attr(data-label) ': '; color: var(--muted); font-size: var(--fs-small); font-weight: var(--fw-regular); }
 }
 </style>

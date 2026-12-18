@@ -40,7 +40,7 @@ const parts = computed<{ before: string; after: string } | null>(() => {
 /* A soft amber notice with the tick inside it */
 .consent { margin: 0 0 var(--s3); padding: var(--s3) var(--s4); }
 .consent .check { margin: 0; align-items: center; min-height: var(--target); }
-.text-link, .note { margin: 0 0 var(--s1) calc(18px + var(--s2)); }
+.text-link, .note { margin: 0 0 var(--s1) calc(var(--size-check) + var(--s2)); }
 .tap { display: inline-flex; align-items: center; min-height: var(--target); }
-.err { margin: var(--s2) 0 var(--s1) calc(18px + var(--s2)); color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); }
+.err { margin: var(--s2) 0 var(--s1) calc(var(--size-check) + var(--s2)); color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); }
 </style>

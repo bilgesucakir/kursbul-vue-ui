@@ -4,6 +4,7 @@
  * (`?page=`). Each row has the student, the item, what is still out, the expected day and Geri al. A read, open on every plan; Geri al
  * needs EQUIPMENT.
  */
+import { vStack } from '@/components/ui/stack'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { equipmentApi } from '@/api/equipment'
@@ -75,7 +76,7 @@ const canWrite = computed(() => plan.canWrite.value)
   <p v-else-if="items.length === 0" class="empty muted" data-test="empty">{{ t.equipment.overdue.empty }}</p>
   <template v-else>
     <div class="table-frame">
-    <table class="rows" data-test="overdue">
+    <table v-stack class="rows" data-test="overdue">
       <caption class="visually-hidden">{{ t.equipment.overdue.label }}</caption>
       <thead>
         <tr>
@@ -96,7 +97,7 @@ const canWrite = computed(() => plan.canWrite.value)
             <template v-else>{{ t.equipment.item.noExpected }}</template>
           </td>
           <td v-if="canWrite">
-            <RouterLink :to="returnTo(l)" class="btn secondary small" :aria-label="t.equipment.student.takeBackFor(student(l))" data-test="take-back">{{ t.equipment.list.takeBack }}</RouterLink>
+            <RouterLink :to="returnTo(l)" class="btn secondary" :aria-label="t.equipment.student.takeBackFor(student(l))" data-test="take-back">{{ t.equipment.list.takeBack }}</RouterLink>
           </td>
         </tr>
       </tbody>
@@ -116,8 +117,8 @@ const canWrite = computed(() => plan.canWrite.value)
 .rows th.num { text-align: end; }
 .num { text-align: end; font-variant-numeric: tabular-nums; }
 .name { min-width: 0; }
-.link { font-weight: 600; }
-@media (max-width: 699px) {
+.link { font-weight: var(--fw-label); }
+@media (max-width: 599px) {
   .rows thead { display: none; }
   .rows, .rows tbody, .rows tr, .rows td { display: block; }
   .rows tr { padding: var(--s3) 0; }

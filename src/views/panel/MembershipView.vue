@@ -154,7 +154,7 @@ const isOwner = computed(() => canManageTeam(currentProvider.role.value))
 
 <style scoped>
 /* The plan: a tinted card, the name large, the end date as its own clear line (no gradient, no shadow) */
-.plan-card { background: var(--primary-soft); border-radius: var(--radius-card); padding: var(--s5) var(--s5) var(--s4); }
+.plan-card { background: var(--primary-soft); border-radius: var(--card-radius); padding: var(--s5) var(--s5) var(--s4); }
 .plan-card p { margin: 0; }
 .plan-label { color: var(--primary-text); font-size: var(--fs-small); font-weight: var(--fw-label); }
 .plan-name { margin-top: var(--s1); font-size: var(--fs-display); font-weight: var(--fw-title); line-height: 1.2; }

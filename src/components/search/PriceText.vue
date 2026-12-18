@@ -8,12 +8,13 @@ import { t } from '@/i18n'
 import { priceView } from '@/search/courseText'
 import type { PriceFields } from '@/search/courseText'
 
-const props = defineProps<{ price: PriceFields }>()
+/** `large`: the price on the course decision card, left-aligned and big. */
+const props = defineProps<{ price: PriceFields; large?: boolean }>()
 const v = computed(() => priceView(props.price))
 </script>
 
 <template>
-  <div class="price" data-test="price">
+  <div :class="['price', { large }]" data-test="price">
     <p v-if="v.free" class="line"><strong class="now">{{ t.search.free }}</strong></p>
     <p v-else-if="v.now" class="line">
       <template v-if="v.old">
@@ -38,6 +39,9 @@ const v = computed(() => priceView(props.price))
 .now { font-size: var(--fs-item); font-weight: var(--fw-title); }
 .unit { color: var(--muted); font-size: var(--fs-small); }
 .note { font-size: var(--fs-small); }
-.discount { font-weight: 700; color: var(--success); }
+.price.large { text-align: start; }
+.large .line { justify-content: flex-start; }
+.large .now { font-size: var(--fs-price); font-weight: var(--fw-brand); letter-spacing: var(--tracking-title); line-height: 1.1; }
+.discount { font-weight: var(--fw-strong); color: var(--success); }
 .until { color: var(--muted); }
 </style>

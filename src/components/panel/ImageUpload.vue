@@ -39,10 +39,10 @@ function onChange(e: Event): void {
     </div>
     <div class="btn-row action-row">
       <input ref="input" class="visually-hidden" type="file" accept="image/jpeg,image/png" tabindex="-1" @change="onChange" />
-      <button type="button" class="btn secondary small" :disabled="busy" :aria-label="`${image ? t.provider.info.imageChange : t.provider.info.imageAdd}: ${what}`" @click="input?.click()">
+      <button type="button" class="btn secondary" :disabled="busy" :aria-label="`${image ? t.provider.info.imageChange : t.provider.info.imageAdd}: ${what}`" @click="input?.click()">
         {{ busy ? t.provider.info.imageUploading : image ? t.provider.info.imageChange : t.provider.info.imageAdd }}
       </button>
-      <button v-if="image" type="button" class="btn danger small" :disabled="busy" :aria-label="`${t.provider.info.imageRemove}: ${what}`" @click="emit('remove')">
+      <button v-if="image" type="button" class="btn danger" :disabled="busy" :aria-label="`${t.provider.info.imageRemove}: ${what}`" @click="emit('remove')">
         {{ t.provider.info.imageRemove }}
       </button>
     </div>
@@ -51,7 +51,7 @@ function onChange(e: Event): void {
 
 <style scoped>
 .upload { margin-bottom: var(--s4); }
-.preview { display: flex; align-items: center; justify-content: center; width: var(--w-thumb); aspect-ratio: 1; margin-bottom: var(--s3); background: var(--field); border-radius: var(--radius-card); overflow: hidden; }
+.preview { display: flex; align-items: center; justify-content: center; width: var(--w-thumb); aspect-ratio: 1; margin-bottom: var(--s3); background: var(--field); border-radius: var(--card-radius); overflow: hidden; }
 .preview img { width: 100%; height: 100%; object-fit: contain; }
 .action-row { align-items: center; }
 </style>

@@ -17,7 +17,11 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import DateRangeField from '@/components/ui/DateRangeField.vue'
+import ActiveChips from '@/components/ui/ActiveChips.vue'
+import FilterFields from '@/components/ui/FilterFields.vue'
 import FormField from '@/components/ui/FormField.vue'
+import { fieldChips, rangeChipLabel } from '@/components/ui/filterFields'
+import type { FilterField } from '@/components/ui/filterFields'
 import PagerNav from '@/components/ui/PagerNav.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import { flashText, takeFlash } from '@/auth/flash'
@@ -146,6 +150,26 @@ function go(f: string, tt: string, s = ''): void {
   if (s) query.student = s
   void router.push({ path: base.value, query })
 }
+/** The student filter as a group (it is applied with the Filtrele button, like the dates) and the set filters as chips. */
+const studentFields = computed<FilterField[]>(() => [
+  {
+    key: 'student', id: 'att-student', name: t.attendance.list.student, value: draftStudent.value, test: 'student',
+    options: [
+      ...students.value.map((s) => ({ value: s.id, label: `${s.firstName} ${s.lastName}` })),
+      ...(student.value && !students.value.some((s) => s.id === student.value) ? [{ value: student.value, label: t.attendance.list.chosenStudent }] : []),
+    ],
+    set: (v) => (draftStudent.value = v),
+  },
+])
+const chips = computed(() => {
+  const out = fieldChips([{ ...studentFields.value[0], value: student.value }])
+  const r = rangeChipLabel(from.value, to.value, formatDay)
+  return r ? [{ key: 'range', label: r }, ...out] : out
+})
+function removeChip(key: string): void {
+  go(key === 'range' ? '' : from.value, key === 'range' ? '' : to.value, key === 'student' ? '' : student.value)
+}
+
 function apply(): void {
   if (draft.value.from && draft.value.to && draft.value.from > draft.value.to) {
     rangeError.value = t.attendance.list.rangeOrder
@@ -190,18 +214,12 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
       <FormField width="range" :label="t.attendance.list.range" :error="rangeError" v-slot="f">
         <DateRangeField v-model="draft" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" />
       </FormField>
-      <FormField v-if="students.length || student" :label="t.attendance.list.student" optional width="short" v-slot="f">
-        <select :id="f.id" v-model="draftStudent" data-test="student">
-          <option value="">{{ t.attendance.list.allStudents }}</option>
-          <option v-for="s in students" :key="s.id" :value="s.id">{{ s.firstName }} {{ s.lastName }}</option>
-          <option v-if="student && !students.some((s) => s.id === student)" :value="student">{{ t.attendance.list.chosenStudent }}</option>
-        </select>
-      </FormField>
       <div class="btn-row range-actions">
-        <button type="submit" class="btn secondary">{{ t.attendance.list.filter }}</button>
-        <button v-if="filtered" type="button" class="btn quiet" @click="go('', '')">{{ t.attendance.list.clear }}</button>
+        <button type="submit" class="btn">{{ t.attendance.list.filter }}</button>
       </div>
+      <FilterFields v-if="students.length || student" plain :fields="studentFields" :all-label="t.attendance.list.allStudents" />
     </form>
+    <ActiveChips :chips="chips" @remove="removeChip" @clear="go('', '')" />
 
     <SkeletonRows v-if="state === 'loading'" :rows="4" />
     <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
@@ -242,10 +260,10 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
 </template>
 
 <style scoped>
-.head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5); margin-bottom: var(--s4); }
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5); margin-bottom: var(--gap-block); }
 .head h2 { margin: 0; }
-.att-range { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s3) var(--s4); margin-bottom: var(--s4); }
-.att-card { margin-bottom: var(--s4); }
+.att-range { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s3) var(--s4); margin-bottom: var(--gap-block); }
+.att-card { margin-bottom: var(--gap-block); }
 /* att-range, not range: DateRangeField's root is also .range and would pick up this margin. Doubled class: beats FormField's own margin, so the Filtrele button lines up with the bottom of the date box */
 .att-range :deep(.form-field.form-field) { margin-bottom: 0; }
 .range-actions { margin: 0; }
@@ -256,9 +274,8 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
 .summary dd { margin: 0; font-weight: var(--fw-label); font-variant-numeric: tabular-nums; }
 .sessions { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s1); }
 .sessions li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s5); padding: var(--s3) var(--s4); border-radius: var(--radius); }
-.sessions li + li { border-top: 1px solid var(--line); }
 .sessions li:hover { background: var(--sunk); }
-.when { flex: 1 1 14rem; font-size: var(--fs-item); font-weight: var(--fw-label); min-width: 0; }
+.when { flex: 1 1 var(--w-col-s); font-size: var(--fs-item); font-weight: var(--fw-label); min-width: 0; }
 .counts { display: flex; flex-wrap: wrap; gap: 0 var(--s4); margin: 0; font-weight: var(--fw-label); }
 .who { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 0 var(--s4); margin: 0; color: var(--muted); font-size: var(--fs-small); }
 </style>

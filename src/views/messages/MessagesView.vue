@@ -160,7 +160,7 @@ function reported(): void {
           @report="(id: string) => (reportId = id)"
         >
           <template #actions>
-            <button v-if="!conversation.blockedByMe" type="button" class="btn danger small" :disabled="busy" data-test="block" @click="blockOpen = true">
+            <button v-if="!conversation.blockedByMe" type="button" class="btn danger" :disabled="busy" data-test="block" @click="blockOpen = true">
               {{ t.chat.block }}
             </button>
           </template>
@@ -194,9 +194,9 @@ function reported(): void {
 
 <style scoped>
 .panes { display: grid; gap: var(--s4); }
-.pane-list { padding: var(--s3); border-radius: var(--radius-card); background: var(--surface); }
+.pane-list { padding: var(--s3); border-radius: var(--card-radius); background: var(--card-bg); }
 /* the list pane and the thread pane are the same height: the list box goes down to the bottom with the thread */
-.pane-thread { min-width: 0; height: calc(100dvh - 14rem); min-height: 24rem; display: flex; flex-direction: column; }
+.pane-thread { min-width: 0; height: var(--h-pane); min-height: var(--h-pane-min); display: flex; flex-direction: column; }
 .pane-thread > :deep(.thread) { flex: 1; min-height: 0; }
 .pick { margin: var(--s5) 0; text-align: center; }
 .back { flex: none; }
@@ -207,11 +207,11 @@ function reported(): void {
 .has-thread .pane-list { display: none; }
 .panes:not(.has-thread) .pane-thread { display: none; }
 
-@media (min-width: 900px) {
+@media (min-width: 960px) {
   /* the list is beside the thread, so a link back to it is not needed */
   .back :deep(.to-list) { display: none; }
   .back:not(:has(> :not(.to-list))) { display: none; }
-  .panes { grid-template-columns: var(--w-chat-list) minmax(0, 1fr); align-items: stretch; height: calc(100dvh - 14rem); min-height: 24rem; }
+  .panes { grid-template-columns: var(--w-chat-list) minmax(0, 1fr); align-items: stretch; height: var(--h-pane); min-height: var(--h-pane-min); }
   .panes .pane-list { display: block; }
   .pane-list { height: 100%; overflow-y: auto; }
   .panes .pane-thread { display: flex; height: 100%; }

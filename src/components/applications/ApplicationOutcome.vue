@@ -40,14 +40,9 @@ const hasDecision = computed(() => !!props.app.rejectionReason || !!props.app.re
 <style scoped>
 /* The kurum's answer: a tinted notice, no outline */
 .outcome { margin-bottom: var(--s4); }
-.box { padding: var(--s4) var(--s5); border-radius: var(--radius-card); background: var(--sunk); }
+.box { padding: var(--s4) var(--s5); border-radius: var(--card-radius); background: var(--inset-bg); }
 .box.info { background: var(--primary-soft); }
 .box.decision { background: var(--error-soft); }
 .outcome h2 { font-size: var(--fs-item); }
-.facts { margin: 0; }
-.fact { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: var(--s3); padding: var(--s1) 0; }
-.fact dt { color: var(--muted); }
-.fact dd { margin: 0; }
 .text { white-space: pre-line; overflow-wrap: anywhere; }
-@media (max-width: 599px) { .fact { grid-template-columns: 1fr; gap: 0; } }
 </style>

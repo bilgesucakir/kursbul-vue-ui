@@ -212,7 +212,7 @@ async function confirmRemove(): Promise<void> {
             </select>
           </FormField>
           <div class="btn-row">
-            <button type="submit" class="btn small with-icon" :disabled="inviting"><AppIcon name="send" />{{ inviting ? t.provider.team.sending : t.provider.team.send }}</button>
+            <button type="submit" class="btn with-icon" :disabled="inviting"><AppIcon name="send" />{{ inviting ? t.provider.team.sending : t.provider.team.send }}</button>
             <button type="button" class="btn quiet" :disabled="inviting" @click="inviteOpen = false">{{ t.provider.cancel }}</button>
           </div>
         </div>
@@ -229,10 +229,10 @@ async function confirmRemove(): Promise<void> {
             </div>
             <span class="pill">{{ roleName(m.role) }}</span>
             <div class="btn-row">
-              <button v-if="!isOnlyOwner(members, m.accountId)" type="button" class="btn quiet small" :aria-label="t.provider.team.changeRoleFor(fullName(m))" @click="roleTarget = { member: m, role: m.role === 'OWNER' ? 'STAFF' : 'OWNER' }">
+              <button v-if="!isOnlyOwner(members, m.accountId)" type="button" class="btn quiet" :aria-label="t.provider.team.changeRoleFor(fullName(m))" @click="roleTarget = { member: m, role: m.role === 'OWNER' ? 'STAFF' : 'OWNER' }">
                 {{ t.provider.team.changeRole }}
               </button>
-              <button v-if="m.accountId !== myAccountId" type="button" class="btn quiet small" :aria-label="t.provider.team.removeMemberFor(fullName(m))" @click="removeTarget = m">
+              <button v-if="m.accountId !== myAccountId" type="button" class="btn quiet" :aria-label="t.provider.team.removeMemberFor(fullName(m))" @click="removeTarget = m">
                 {{ t.provider.team.removeMember }}
               </button>
             </div>
@@ -250,7 +250,7 @@ async function confirmRemove(): Promise<void> {
                 <span class="muted line">{{ expiry(i) }}</span>
               </div>
               <span class="pill">{{ roleName(i.role) }}</span>
-              <button type="button" class="btn quiet small" :aria-label="t.provider.team.revokeFor(i.email)" @click="revoke(i)">{{ t.provider.team.revoke }}</button>
+              <button type="button" class="btn quiet" :aria-label="t.provider.team.revokeFor(i.email)" @click="revoke(i)">{{ t.provider.team.revoke }}</button>
             </li>
         </ul>
       </section>
@@ -289,7 +289,7 @@ async function confirmRemove(): Promise<void> {
 ul.people.surface { padding: var(--s2); }
 .person { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); padding: var(--s3); border-radius: var(--radius); }
 .person:hover { background: var(--sunk); }
-.grow { flex: 1 1 16rem; min-width: 0; overflow-wrap: anywhere; }
+.grow { flex: 1 1 var(--w-col); min-width: 0; overflow-wrap: anywhere; }
 .line { display: block; font-size: var(--fs-small); }
 .you { margin-inline-start: var(--s2); font-size: var(--fs-small); }
 .mail { overflow-wrap: anywhere; }

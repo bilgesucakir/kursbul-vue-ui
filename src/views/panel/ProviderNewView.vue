@@ -143,5 +143,5 @@ async function accept(): Promise<void> {
 
 <style scoped>
 .new-form { max-width: var(--w-form); }
-.contact { margin-bottom: var(--s4); }
+.contact { margin-bottom: var(--gap-block); }
 </style>

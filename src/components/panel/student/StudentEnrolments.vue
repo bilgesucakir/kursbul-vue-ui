@@ -180,7 +180,7 @@ async function enrol(): Promise<void> {
           </div>
           <p class="muted source">{{ sourceText(e) }}</p>
 
-          <dl class="facts">
+          <dl class="facts flat">
             <dt>{{ t.students.enrol.start }}</dt>
             <dd>{{ formatDay(e.startDate) }}</dd>
             <template v-if="e.endDate">
@@ -218,9 +218,9 @@ async function enrol(): Promise<void> {
             </FormField>
             <p v-else class="muted">{{ t.students.enrol.freeCourse }}</p>
             <div class="btn-row">
-              <button type="submit" class="btn small" :disabled="busy">{{ busy ? t.students.enrol.saving : t.students.enrol.save }}</button>
-              <button v-if="e.personalAmount !== null" type="button" class="btn secondary small" :disabled="busy" @click="saveEdit(e, true)">{{ t.students.enrol.removeAmount }}</button>
-              <button type="button" class="btn quiet small" :disabled="busy" @click="editing = null">{{ t.students.enrol.cancel }}</button>
+              <button type="submit" class="btn" :disabled="busy">{{ busy ? t.students.enrol.saving : t.students.enrol.save }}</button>
+              <button v-if="e.personalAmount !== null" type="button" class="btn secondary" :disabled="busy" @click="saveEdit(e, true)">{{ t.students.enrol.removeAmount }}</button>
+              <button type="button" class="btn quiet" :disabled="busy" @click="editing = null">{{ t.students.enrol.cancel }}</button>
             </div>
           </form>
 
@@ -230,15 +230,15 @@ async function enrol(): Promise<void> {
               <DateField v-model="endDate" :id="f.id" :max="todayIso()" :invalid="!!f.invalid" :describedby="f.describedby" />
             </FormField>
             <div class="btn-row">
-              <button type="submit" class="btn small" :disabled="busy">{{ busy ? t.students.page.working : t.students.enrol.endConfirm }}</button>
-              <button type="button" class="btn quiet small" :disabled="busy" @click="ending = null">{{ t.students.enrol.cancel }}</button>
+              <button type="submit" class="btn" :disabled="busy">{{ busy ? t.students.page.working : t.students.enrol.endConfirm }}</button>
+              <button type="button" class="btn quiet" :disabled="busy" @click="ending = null">{{ t.students.enrol.cancel }}</button>
             </div>
           </form>
 
           <template v-else-if="e.open">
             <div v-if="canWrite" class="btn-row">
-              <button type="button" class="btn secondary small" :aria-label="`${t.students.enrol.edit}: ${e.courseName}`" @click="startEdit(e)">{{ t.students.enrol.edit }}</button>
-              <button v-if="canEndEnrolmentHere(e)" type="button" class="btn quiet small" :aria-label="`${t.students.enrol.endTitle}: ${e.courseName}`" @click="startEnd(e)">{{ t.students.enrol.endTitle }}</button>
+              <button type="button" class="btn secondary" :aria-label="`${t.students.enrol.edit}: ${e.courseName}`" @click="startEdit(e)">{{ t.students.enrol.edit }}</button>
+              <button v-if="canEndEnrolmentHere(e)" type="button" class="btn quiet" :aria-label="`${t.students.enrol.endTitle}: ${e.courseName}`" @click="startEnd(e)">{{ t.students.enrol.endTitle }}</button>
             </div>
             <p v-if="canWrite && !canEndEnrolmentHere(e)" class="muted">{{ t.students.enrol.fromApplication }}</p>
           </template>
@@ -268,7 +268,7 @@ async function enrol(): Promise<void> {
             </span>
           </label>
           <div class="btn-row">
-            <button type="submit" class="btn small" :disabled="busy">{{ busy ? t.students.enrol.adding : t.students.enrol.add }}</button>
+            <button type="submit" class="btn" :disabled="busy">{{ busy ? t.students.enrol.adding : t.students.enrol.add }}</button>
           </div>
         </form>
       </template>
@@ -280,18 +280,11 @@ async function enrol(): Promise<void> {
 .enrolments { margin-bottom: var(--s4); }
 .enrolments h2 { margin-bottom: var(--s3); }
 .list { list-style: none; margin: 0 0 var(--s4); padding: 0; display: grid; gap: var(--s3); }
-.item { padding: var(--s4); background: var(--sunk); border-radius: var(--radius-card); }
+.item { padding: var(--s4); background: var(--inset-bg); border-radius: var(--card-radius); }
 .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s1) var(--s4); }
 .course { font-size: var(--fs-item); font-weight: var(--fw-label); overflow-wrap: anywhere; }
 .source { margin: 0 0 var(--s2); }
-.facts { display: grid; grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr); gap: var(--s1) var(--s4); margin: 0 0 var(--s3); }
-.facts dt { color: var(--muted); }
-.facts dd { margin: 0; }
 .block { display: block; }
 .inline { max-width: var(--w-form); margin: var(--s3) 0 0; }
 .add-title { margin-top: var(--s5); }
-@media (max-width: 599px) {
-  .facts { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .facts dd { margin-bottom: var(--s2); }
-}
 </style>

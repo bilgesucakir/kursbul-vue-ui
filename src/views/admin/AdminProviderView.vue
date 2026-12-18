@@ -346,8 +346,8 @@ async function changePlan(): Promise<void> {
             </dl>
             <AdminTransitStops v-if="editingStops === l.id" :provider-id="view.id" :location="l" @saved="stopsSaved" @cancel="editingStops = null" />
             <div v-else class="btn-row">
-              <button type="button" class="btn secondary small" data-test="edit-location" @click="editingLocation = l.id">{{ L.editLocation }}</button>
-              <button type="button" class="btn secondary small" data-test="edit-stops" @click="editingStops = l.id">{{ L.transit.edit }}</button>
+              <button type="button" class="btn secondary" data-test="edit-location" @click="editingLocation = l.id">{{ L.editLocation }}</button>
+              <button type="button" class="btn secondary" data-test="edit-stops" @click="editingStops = l.id">{{ L.transit.edit }}</button>
             </div>
           </template>
         </div>
@@ -441,10 +441,10 @@ async function changePlan(): Promise<void> {
 </template>
 
 <style scoped>
-h2 { margin-top: var(--s6); }
+h2 { margin-top: var(--gap-section); }
 .block { margin-top: var(--s4); }
 .block > .surface { padding: var(--s4); }
-.block h2 { margin-top: 0; font-size: 1.125rem; }
+.block h2 { margin-top: 0; font-size: var(--fs-section); }
 .facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--w-field-short), 1fr)); gap: var(--s3) var(--s5); margin: 0 0 var(--s3); }
 .facts dt { font-size: var(--fs-small); color: var(--faint); font-weight: var(--fw-label); }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
@@ -456,7 +456,7 @@ h2 { margin-top: var(--s6); }
 .thumbs li { display: grid; gap: var(--s1); justify-items: start; }
 .thumbs img { width: var(--w-thumb); height: auto; border-radius: var(--radius); }
 .loc { margin-top: var(--s4); }
-.loc h3 { font-size: 1rem; color: var(--muted); margin: 0 0 var(--s2); }
+.loc h3 { font-size: var(--fs-text); color: var(--muted); margin: 0 0 var(--s2); }
 .plan { max-width: var(--w-form); }
 .field-error { color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); margin: var(--s2) 0 var(--s3); }
 </style>

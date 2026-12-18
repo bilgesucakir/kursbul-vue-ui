@@ -104,7 +104,7 @@ describe('owner-only pages', () => {
 })
 
 describe('team: the invite form', () => {
-  it('asks the role in a dropdown and has a small "Davet gönder" button with an icon', async () => {
+  it('asks the role in a dropdown and has a "Davet gönder" button with an icon (one button size)', async () => {
     setProvider('OWNER')
     vi.mocked(providerApi.members).mockResolvedValueOnce([] as never)
     vi.mocked(providerApi.membership).mockResolvedValueOnce({ enforce: false, entitlements: [] } as never)
@@ -115,7 +115,7 @@ describe('team: the invite form', () => {
     expect(select.findAll('option').map((o) => o.text())).toEqual([t.provider.roles.STAFF, t.provider.roles.OWNER])
     expect(w.find('input[type=radio]').exists()).toBe(false)
     const send = w.get('form button[type=submit]')
-    expect(send.classes()).toContain('small')
+    expect(send.classes()).not.toContain('small')
     expect(send.find('svg').exists()).toBe(true)
   })
 })

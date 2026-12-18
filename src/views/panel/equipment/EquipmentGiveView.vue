@@ -225,15 +225,15 @@ async function save(): Promise<void> {
 </template>
 
 <style scoped>
-.head { margin-bottom: var(--s4); }
+.head { margin-bottom: var(--gap-block); }
 .head h1 { margin: 0 0 var(--s1); }
 .item-line { margin: 0; font-size: var(--fs-item); overflow-wrap: anywhere; }
-.available { margin: var(--s1) 0 0; font-weight: 700; }
+.available { margin: var(--s1) 0 0; font-weight: var(--fw-strong); }
 .form { max-width: var(--w-form); }
 .item-line strong { font-weight: var(--fw-strong); }
 .alert p { margin: 0 0 var(--s3); }
-.sum { margin: 0 0 var(--s2); font-weight: 700; }
-.sum-error { margin: 0 0 var(--s4); color: var(--error); font-weight: 600; }
-.dates { margin-bottom: var(--s4); }
+.sum { margin: 0 0 var(--s2); font-weight: var(--fw-strong); }
+.sum-error { margin: 0 0 var(--s4); color: var(--error); font-weight: var(--fw-label); }
+.dates { margin-bottom: var(--gap-block); }
 .all-or-nothing { margin: 0 0 var(--s4); }
 </style>

@@ -1,5 +1,5 @@
 /* Base styles and shared parts. Values come from tokens.css; the rules are in DESIGN.md (Grafit + Figtree). */
-/* Group with space and surfaces, not lines: no outlined boxes, no outlined buttons; the one line is the thin divider in tables. */
+/* Group with space and surfaces, not lines: no outlined boxes, no outlined buttons, no row dividers. */
 @import './tokens.css';
 
 html { font-size: var(--fs-base); }
@@ -29,23 +29,29 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 a { color: var(--primary); text-decoration: none; }
 a:hover { color: var(--primary-hover); text-decoration: underline; text-underline-offset: 0.18em; }
-:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+:focus-visible { outline: var(--ring) solid var(--focus); outline-offset: var(--ring-offset); }
 
-.skip-link { position: absolute; left: -999px; top: 0; background: var(--raised); color: var(--ink); padding: var(--s2) var(--s3); border-radius: var(--radius); z-index: 10; }
-.skip-link:focus { left: var(--s2); top: var(--s2); }
+.skip-link { position: absolute; left: 0; top: 0; transform: translateY(-200%); background: var(--raised); color: var(--ink); padding: var(--s2) var(--s3); border-radius: var(--radius); z-index: 10; }
+.skip-link:focus { transform: none; }
 
-.brand { font-weight: 800; font-size: 1.5rem; letter-spacing: -0.03em; color: var(--ink); }
+.brand { font-weight: var(--fw-brand); font-size: var(--fs-title); letter-spacing: var(--tracking-brand); color: var(--ink); }
 .brand-accent { color: var(--primary); } /* "kurs" in ink, "bul" in the blue, in both themes */
 
-/* A panel: a lighter surface, no border. Groups related things; space separates panels. */
+/* THE card (DESIGN.md 5, pattern "Card"): one background, one radius, one padding, no border, no shadow. Groups related things; space separates cards.
+   `.surface` is the card on the page; `.inset` is a quieter box inside a card (a form group, a sub-item). `.card` is the narrow centred form card. */
 .card, .surface {
-  background: var(--surface);
-  border-radius: var(--radius-card);
-  padding: var(--s5);
+  background: var(--card-bg);
+  border-radius: var(--card-radius);
+  padding: var(--card-pad);
+}
+.inset {
+  background: var(--inset-bg);
+  border-radius: var(--card-radius);
+  padding: var(--inset-pad);
 }
 /* The padding is the only space inside a panel: no extra margin above the first or below the last element (wins over page styles). */
-.card > :first-child, .surface > :first-child, .box > :first-child { margin-top: 0 !important; }
-.card > :last-child, .surface > :last-child, .box > :last-child { margin-bottom: 0 !important; }
+.card > :first-child, .surface > :first-child, .box > :first-child, .inset > :first-child { margin-top: 0 !important; }
+.card > :last-child, .surface > :last-child, .box > :last-child, .inset > :last-child { margin-bottom: 0 !important; }
 .card { max-width: var(--w-form); margin: 0 auto; }
 .card h1 { margin: 0 0 var(--s4); font-size: var(--fs-section); }
 .card p { margin: 0 0 var(--s4); }
@@ -54,29 +60,41 @@ a:hover { color: var(--primary-hover); text-decoration: underline; text-underlin
 /* Paragraphs keep a readable line length inside the wide frame */
 main p { max-width: var(--w-text); }
 
+/* Pattern "Facts": a label and its value, one row each (a course, a kurum, an application, a student). Grid variant: `.facts.grid` (compact, label above value). */
+.facts { margin: 0; }
+.facts > .fact, .facts > div { display: grid; grid-template-columns: var(--w-label) minmax(0, 1fr); gap: var(--s3); padding: var(--s1) 0; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.facts.flat { display: grid; grid-template-columns: var(--w-label-s) minmax(0, 1fr); gap: var(--s1) var(--s4); }
+.facts.narrow > .fact, .facts.narrow > div { grid-template-columns: var(--w-label-s) minmax(0, 1fr); }
+.facts.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--w-col-s), 1fr)); gap: var(--s4) var(--s5); }
+.facts.grid > .fact, .facts.grid > div { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0; min-width: 0; }
+.facts.grid dt { font-size: var(--fs-small); }
+.facts.grid dd { font-weight: var(--fw-label); }
+@media (max-width: 599px) {
+  .facts > .fact, .facts > div, .facts.narrow > .fact, .facts.narrow > div, .facts.flat { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .facts.flat dd { margin-bottom: var(--s2); }
+  .facts.grid { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* Fields: label above, hint or error under the field. Filled, no border; a border only on focus or error. */
 .field { display: block; margin-bottom: var(--s4); }
 .field > span { display: block; font-weight: var(--fw-label); margin-bottom: var(--s1); }
-.field .hint { font-weight: 400; color: var(--muted); font-size: var(--fs-small); margin: var(--s1) 0 0; }
+.field .hint { font-weight: var(--fw-regular); color: var(--muted); font-size: var(--fs-small); margin: var(--s1) 0 0; }
 /* A validation error: a little air above, small type */
 .field .hint.field-error { color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); margin-top: var(--s2); }
 
 input[type='text'], input[type='email'], input[type='password'], input[type='date'],
 input[type='tel'], input[type='number'], input[type='search'], input[type='time'], input[type='url'], select, textarea {
-  min-height: var(--target);
+  min-height: var(--field-h);
   padding: var(--pad-field);
   font: inherit;
-  font-size: 1rem;
+  font-size: var(--fs-field);
   border: 1px solid transparent;
   border-radius: var(--radius);
   background-color: var(--field);
   color: var(--ink);
   transition: background-color 0.12s, border-color 0.12s;
-}
-/* On touch screens a field is at least 16px, or iPhones zoom in on focus */
-@media (pointer: coarse) {
-  input[type='text'], input[type='email'], input[type='password'], input[type='date'],
-  input[type='tel'], input[type='number'], input[type='search'], input[type='time'], input[type='url'], select, textarea { font-size: max(16px, 1rem); }
 }
 input::placeholder, textarea::placeholder { color: var(--faint); }
 input:hover:not(:focus):not([type='checkbox']):not([type='radio']), select:hover:not(:focus), textarea:hover:not(:focus) { background-color: var(--field-hover); }
@@ -86,17 +104,18 @@ input:disabled, select:disabled, textarea:disabled { opacity: 0.5; cursor: defau
 [aria-invalid='true'], [aria-invalid='true']:focus { border-color: var(--error); }
 select {
   appearance: none;
-  padding-right: 34px;
+  padding-inline-end: var(--s7);
   cursor: pointer;
+  /* the chevron is a data URL: it cannot read a token, so it keeps the --faint value of the light and dark theme (#8b919b) */
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238b919b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 12px center;
+  background-position: right var(--s3) center;
 }
 /* A field is as wide as what it holds (DESIGN.md 4), never wider than its column. Screens narrow it further with the --w-field-* sizes. */
 .field > input, .field > select, .field > textarea, .field input:not([type='checkbox']):not([type='radio']),
 .form-field > input:not([type='checkbox']):not([type='radio']), .form-field > select, .form-field > textarea { width: min(100%, var(--w-field)); } /* .form-field is the FormField component */
 .field > textarea, .form-field > textarea { width: 100%; }
-textarea { min-height: 96px; resize: vertical; }
+textarea { min-height: var(--h-textarea); resize: vertical; }
 
 /* The open option list. Chrome and Edge (customizable select): our own list on --raised with soft corners;
    other browsers keep their own list, which is why the closed field above stays the same in every browser. */
@@ -104,9 +123,9 @@ textarea { min-height: 96px; resize: vertical; }
   select, ::picker(select) { appearance: base-select; }
   select::picker-icon { display: none; } /* we draw our own chevron */
   ::picker(select) {
-    border: 0; border-radius: var(--radius-card); padding: 6px; margin-top: 6px;
+    border: 0; border-radius: var(--radius-card); padding: var(--s2); margin-top: var(--s2);
     background: var(--raised); color: var(--ink); box-shadow: var(--shadow-pop);
-    max-height: 20rem; overflow-y: auto;
+    max-height: var(--h-map); overflow-y: auto;
   }
   option {
     display: flex; align-items: center; gap: var(--s2);
@@ -120,7 +139,7 @@ textarea { min-height: 96px; resize: vertical; }
 /* Older browsers that do colour the list: at least the theme colours */
 option { background-color: var(--raised); color: var(--ink); }
 
-input[type='checkbox'], input[type='radio'] { accent-color: var(--primary); width: 18px; height: 18px; }
+input[type='checkbox'], input[type='radio'] { accent-color: var(--primary); width: var(--size-check); height: var(--size-check); }
 
 /* Two short fields side by side (from – to, min – max) */
 .pair { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
@@ -134,31 +153,32 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--primary); widt
 
 /* An age range: one group title over two fields of the same width, the dash exactly between them (1fr columns are equal) */
 .age-range { border: 0; margin: 0 0 var(--s4); padding: 0; min-width: 0; }
-.age-range > legend { padding: 0; font-weight: 600; margin-bottom: var(--s1); }
+.age-range > legend { padding: 0; font-weight: var(--fw-label); margin-bottom: var(--s1); }
 .age-range-row { display: inline-grid; grid-template-columns: 1fr auto 1fr; column-gap: var(--s2); align-items: start; max-width: 100%; }
 .age-range-row > .form-field { --fw: 100%; margin-bottom: 0; min-width: 0; }
 /* Pushed down past the label line (one line + --s1, as in FormField) so the dash centres on the inputs */
-.age-range-row > .age-dash { height: var(--target); margin-top: calc(1lh + var(--s1)); display: inline-flex; align-items: center; color: var(--muted); }
+.age-range-row > .age-dash { height: var(--field-h); margin-top: calc(1lh + var(--s1)); display: inline-flex; align-items: center; color: var(--muted); }
 .age-range-row .form-field-label { white-space: nowrap; }
 
 .check { display: flex; gap: var(--s2); align-items: flex-start; margin-bottom: var(--s3); }
-.check input { margin-top: 3px; flex: none; }
+.check input { margin-top: var(--s1); flex: none; }
 /* A column of on/off statements in a form ("Ücretsiz deneme dersi var"): tick box + text, not chips */
 .checks { display: flex; flex-direction: column; gap: var(--s2); margin-bottom: var(--s4); }
 .checks > .check { margin-bottom: 0; }
 
-/* Buttons: one size everywhere (the thin "Kurs ekle" size, decided 2026-12-18); .small is kept as an alias. One filled primary per screen; secondary is a soft tint; quiet is plain text; red only for deleting. No outlines. */
+/* Buttons (pattern "Button"): ONE size everywhere, --btn-h (40px; 44px on touch). One filled primary per screen; secondary is a soft tint; quiet is plain text;
+   red only for deleting and reporting. No outlines. An icon-only button is square at the same height (`.icon`). A page never sets a button's height or padding. */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--s2);
-  min-height: var(--chip-h);
-  padding: var(--s1) var(--s3);
+  min-height: var(--btn-h);
+  padding: var(--pad-btn);
   font: inherit;
-  font-size: var(--fs-small);
+  font-size: var(--fs-text);
   line-height: var(--lh);
-  font-weight: 650;
+  font-weight: var(--fw-label);
   border: 0;
   border-radius: var(--radius);
   background: var(--primary);
@@ -170,83 +190,136 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--primary); widt
 }
 .btn:hover:not(:disabled) { background: var(--primary-hover); color: var(--on-primary); text-decoration: none; }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn.icon { padding: 0; width: var(--btn-h); }
 .btn.secondary { background: var(--primary-soft); color: var(--primary-text); }
 .btn.secondary:hover:not(:disabled) { background: var(--primary-soft-hover); color: var(--primary-text); }
 .btn.contact { background: var(--success-soft); color: var(--success); } /* "Mesaj gönder": the contact button, soft green (a named exception, DESIGN.md 5) */
-.btn.contact:hover:not(:disabled) { background: var(--success-soft); color: var(--success); filter: brightness(1.15); }
+.btn.contact:hover:not(:disabled) { background: var(--success-soft-hover); color: var(--success); }
 .btn.go { background: var(--success); color: var(--on-primary); } /* "Kabul et": green; white on the light green, dark on the dark-theme green */
 .btn.go:hover:not(:disabled) { background: var(--success); color: var(--on-primary); filter: brightness(1.1); }
 .btn.excel { background: var(--excel-soft); color: var(--excel-text); } /* every Excel button: import, export, template */
 .btn.excel:hover:not(:disabled) { background: var(--excel-soft-hover); color: var(--excel-text); }
-.btn.danger { background: var(--error-soft); color: var(--error); }
-.btn.danger:hover:not(:disabled) { background: var(--error-soft); color: var(--error); filter: brightness(1.15); }
-.btn.danger.strong { background: var(--error); color: var(--bg); } /* the confirm button inside a delete dialog */
+.btn.danger, .btn.flag { background: var(--error-soft); color: var(--error); } /* `.flag`: Şikayet et, a red flag with its word */
+.btn.danger:hover:not(:disabled), .btn.flag:hover:not(:disabled) { background: var(--error-soft-hover); color: var(--error); }
+.btn.danger.strong { background: var(--error); color: var(--on-primary); } /* the confirm button inside a delete dialog */
+.btn.danger.strong:hover:not(:disabled) { background: var(--error); color: var(--on-primary); filter: brightness(1.1); }
 /* Sign in with Apple drawn as the twin of Google's "large outline" button (Apple allows white with an outline):
-   the same 40px height, 4px corners, white face and grey outline, at most 400px wide like Google's */
-.social-google, .btn-apple { width: 100%; max-width: 400px; }
+   the same height as every button, white face and grey outline, at most 400px wide like Google's */
+.social-google, .btn-apple { width: 100%; max-width: calc(var(--w-auth) - var(--s5) * 2 - var(--s3)); }
 .btn-apple {
   position: relative; display: flex; align-items: center; justify-content: center;
-  height: 40px; padding: 0 40px; border: 1px solid #dadce0; border-radius: 4px;
-  background: #fff; color: #1f1f1f; font: 500 14px/1 var(--font); letter-spacing: 0.01em; cursor: pointer;
+  height: var(--btn-h); padding: 0 var(--s7); border: 1px solid var(--apple-line); border-radius: var(--s1);
+  background: var(--apple-bg); color: var(--apple-ink); font-size: var(--fs-small); font-weight: var(--fw-label); line-height: 1; cursor: pointer;
 }
-.btn-apple:hover:not(:disabled) { background: #f8faff; border-color: #d2e3fc; }
+.btn-apple:hover:not(:disabled) { background: var(--apple-bg-hover); border-color: var(--apple-line-hover); }
 .btn-apple:disabled { opacity: 0.6; cursor: not-allowed; }
-.btn-apple .apple-logo { position: absolute; left: 11px; width: 18px; height: 18px; }
+.btn-apple .apple-logo { position: absolute; left: var(--s3); width: var(--size-check); height: var(--size-check); }
 .btn.block { display: flex; width: 100%; }
 .btn.block + .btn.block { margin-top: var(--s3); }
-.btn.quiet { background: transparent; color: var(--primary-text); padding-inline: var(--s2); }
+.btn.quiet { background: transparent; color: var(--primary-text); padding-inline: var(--s3); }
 .btn.quiet:hover:not(:disabled) { background: var(--primary-soft); color: var(--primary-text); }
-.btn.small { min-height: var(--chip-h); padding: var(--s1) var(--s3); font-size: var(--fs-small); } /* same as .btn */
 .btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
+.btn-row.fill { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } /* buttons side by side, equal width and height (Mesaj gönder + Şikayet et) */
 
 /* Chips: multi-select filters and choices (aria-pressed on a button, or a checkbox inside a label) */
 .chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .chip {
-  display: inline-flex; align-items: center; gap: 6px;
-  min-height: var(--chip-h); padding: 5px 12px; max-width: 100%;
+  display: inline-flex; align-items: center; gap: var(--s2);
+  min-height: var(--chip-h); padding: var(--s1) var(--s3); max-width: 100%;
   border: 0; border-radius: var(--radius-pill);
   background: var(--field); color: var(--muted);
-  font-weight: 550; cursor: pointer; text-align: left;
+  font-weight: var(--fw-label); cursor: pointer; text-align: left;
 }
 .chip:hover { background: var(--field-hover); color: var(--ink); }
 .chip[aria-pressed='true'], .chip:has(input:checked) { background: var(--primary); color: var(--on-primary); }
 .chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.chip:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.chip:has(input:focus-visible) { outline: var(--ring) solid var(--focus); outline-offset: var(--ring-offset); }
+/* Pattern "Active filter": a chip with a ✕ that removes one filter (Kurs ara, Öğrenciler, Aidat, admin lists) */
+.chip.removable { background: var(--primary-soft); color: var(--primary-text); padding-inline-end: var(--s2); }
+.chip.removable:hover { background: var(--primary-soft-hover); color: var(--primary-text); }
+
+/* Pattern "Filter group" (a native <details>): a closed line with the group's name and, at the right, its current choice; it opens in place.
+   Groups have space between them and no box around them (Kurs ara, Öğrenciler, Aidat, admin lists). */
+.fgroups { display: grid; gap: var(--s3); }
+.fgroup { border-radius: var(--radius); }
+.fgroup > summary {
+  display: flex; align-items: center; gap: var(--s3); min-height: var(--btn-h); padding: var(--s1) var(--s3);
+  border-radius: var(--radius); cursor: pointer; list-style: none; font-weight: var(--fw-label);
+}
+.fgroup > summary::-webkit-details-marker { display: none; }
+.fgroup > summary:hover { background: var(--sunk); }
+.fgroup > summary .fg-name { flex: none; }
+.fgroup > summary .fg-value { flex: 1; min-width: 0; text-align: end; color: var(--muted); font-weight: var(--fw-regular); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fgroup > summary .fg-value.set { color: var(--primary-text); font-weight: var(--fw-label); }
+.fgroup > summary::after {
+  content: ''; flex: none; width: var(--s2); height: var(--s2); margin-inline-start: var(--s1);
+  border-right: var(--ring) solid var(--faint); border-bottom: var(--ring) solid var(--faint); transform: translateY(-20%) rotate(45deg);
+}
+.fgroup[open] > summary::after { transform: translateY(20%) rotate(225deg); }
+.fgroup > .fg-body { padding: var(--s2) var(--s3) var(--s4); }
+.fgroup.single > .fg-body > fieldset:first-child > legend { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Segmented control (Liste / Harita, period switch) */
-.seg { display: inline-flex; gap: 2px; padding: var(--s1); background: var(--sunk); border-radius: 9px; }
+.seg { display: inline-flex; gap: var(--s0); padding: var(--s1); background: var(--sunk); border-radius: var(--radius); }
 .seg button, .seg a {
-  border: 0; background: none; min-height: calc(var(--chip-h) - 2px); padding: 0 12px; border-radius: 6px;
+  border: 0; background: none; min-height: calc(var(--chip-h) - var(--s0)); padding: 0 var(--s3); border-radius: var(--radius);
   color: var(--muted); font-weight: var(--fw-label); cursor: pointer; display: inline-flex; align-items: center;
 }
 .seg [aria-pressed='true'], .seg [aria-current] { background: var(--surface); color: var(--ink); }
 
 /* Status pills: a word with a dot; colour only helps (DESIGN.md 5) */
 .pill {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 3px 10px; border-radius: var(--radius-pill);
-  font-size: var(--fs-small); font-weight: 650; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: var(--s2);
+  padding: var(--s1) var(--s3); border-radius: var(--radius-pill);
+  font-size: var(--fs-small); font-weight: var(--fw-label); white-space: nowrap;
   color: var(--muted); background: var(--neutral-soft);
 }
 .pill.ok { color: var(--success); background: var(--success-soft); }
 .pill.warn { color: var(--warning); background: var(--warning-soft); }
 .pill.bad { color: var(--error); background: var(--error-soft); }
 .pill.info { color: var(--primary-text); background: var(--primary-soft); }
-.pill .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+.pill .dot { width: var(--size-dot-s); height: var(--size-dot-s); border-radius: 50%; background: currentColor; flex: none; }
 
-/* Tables: on a surface; a thin divider (--line) under the header row and between the rows; rows highlight on hover; cells don't wrap.
-   table.rows and table.data are the shared table; .table-lined gives the same look to any other table. */
+/* Pattern "Table / list" (Öğrenciler, Kurslar, Başvurular, Aidat, Malzeme, İstatistikler, the admin lists): a table on a surface, header in small faint text,
+   NO row or header lines, the row under the pointer gets --sunk. On phones the same rows become small cards (`v-stack` on the table copies each
+   column's header into its cells as data-label), so nothing scrolls sideways. table.rows and table.data are the shared table; .table-lined is an alias. */
 table.rows, table.data, table.table-lined { width: 100%; border-collapse: separate; border-spacing: 0; }
 table.rows th, table.data th, table.table-lined th {
   text-align: left; font-size: var(--fs-small); font-weight: var(--fw-label); color: var(--faint);
-  padding: 10px 14px 8px; white-space: nowrap; background: none; border: 0; border-bottom: 1px solid var(--line);
+  padding: var(--s3) var(--s4) var(--s2); white-space: nowrap; background: none; border: 0;
 }
-table.rows td, table.data td, table.table-lined td { padding: 12px 14px; vertical-align: middle; border: 0; border-bottom: 1px solid var(--line); }
-table.rows tbody tr:last-child > *, table.data tbody tr:last-child > *, table.table-lined tbody tr:last-child > * { border-bottom-color: transparent; }
+table.rows td, table.data td, table.table-lined td { padding: var(--s3) var(--s4); vertical-align: middle; border: 0; }
 table.rows tbody tr:hover td, table.data tbody tr:hover td, table.table-lined tbody tr:hover td { background: var(--sunk); }
 table.rows tbody td:first-child, table.data tbody td:first-child, table.table-lined tbody td:first-child { border-radius: var(--radius) 0 0 var(--radius); }
 table.rows tbody td:last-child, table.data tbody td:last-child, table.table-lined tbody td:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
-.table-frame { background: var(--surface); border-radius: var(--radius-card); padding: 6px; overflow-x: auto; }
+.table-frame { background: var(--card-bg); border-radius: var(--card-radius); padding: var(--s2); overflow-x: auto; }
+@media (max-width: 599px) {
+  .table-frame:has(table.stack) { background: none; padding: 0; overflow: visible; }
+  table.stack, table.stack tbody, table.stack tr, table.stack td { display: block; width: 100%; }
+  table.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  table.stack tbody tr { background: var(--card-bg); border-radius: var(--card-radius); padding: var(--s3) var(--s4); margin-bottom: var(--s3); }
+  table.stack tbody tr:hover td { background: none; }
+  table.stack td { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); padding: var(--s1) 0; white-space: normal; text-align: end; border-radius: 0 !important; }
+  table.stack td::before { content: attr(data-label); flex: none; color: var(--faint); font-size: var(--fs-small); text-align: start; }
+  table.stack td[data-label='']::before { display: none; }
+  table.stack td:first-child { font-weight: var(--fw-strong); text-align: start; justify-content: flex-start; }
+}
+
+/* Lists of rows (<ul class="rows">): the same pattern as the tables: rows without lines, the one under the pointer gets --sunk; on phones each row is a
+   small card, exactly like a table.stack row. The component only adds the inside of a row and its own outer margin. class="plain" opts out (editors, the chat
+   list, the map list, the roster: they are controls, not records). Inside a .surface or .table-frame the row stays flat (it is already on a card). */
+ul.rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s1); }
+/* :where() keeps these at the lowest specificity: a row that is already a card (its own class) keeps its own look */
+:where(ul.rows) > li { padding: var(--s3) var(--s4); border-radius: var(--radius); }
+:where(ul.rows) > li:hover { background: var(--sunk); }
+/* A row that is one link or button (.row) pads itself: the li adds no second padding, so the text does not sit indented (owner, 2026-12-18) */
+:where(ul.rows) > li:has(> .row) { padding: 0; }
+:where(ul.rows) > li:has(> .row) > .row { border-radius: inherit; }
+@media (max-width: 599px) {
+  ul.rows:not(.plain, .surface) { gap: var(--s3); }
+  :where(ul.rows:not(.plain, .surface)) > li, :where(ul.rows:not(.plain, .surface)) > li:hover { background: var(--card-bg); border-radius: var(--card-radius); }
+  :where(.surface, .table-frame) ul.rows > li { background: none; }
+}
 
 /* Messages: a soft tinted block, no outline. A page message (PageMessage) has a close button on the right. */
 .alert { padding: var(--s3) var(--s4); border-radius: var(--radius-card); margin-bottom: var(--s4); }
@@ -264,11 +337,17 @@ table.rows tbody td:last-child, table.data tbody td:last-child, table.table-line
 .alert.info { background: var(--primary-soft); }
 .alert.warning { color: var(--ink); background: var(--warning-soft); }
 
+/* A round count badge (panel menu, conversation list) */
+.count-badge {
+  flex: none; min-width: var(--size-count); height: var(--size-count); padding: 0 var(--s2); display: inline-grid; place-items: center;
+  border-radius: var(--radius-pill); background: var(--primary); color: var(--on-primary); font-size: var(--fs-tag); font-weight: var(--fw-strong);
+}
+
 .divider { text-align: center; color: var(--muted); margin: var(--s4) 0; }
 .links { display: flex; justify-content: space-between; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s4); font-size: var(--fs-small); }
 .social { display: grid; gap: var(--s3); }
-.social-google { min-height: var(--target); border-radius: var(--radius); overflow: hidden; }
-.code-input { letter-spacing: 0.4em; text-align: center; font-size: 1.4rem; }
+.social-google { min-height: var(--btn-h); border-radius: var(--radius); overflow: hidden; }
+.code-input { letter-spacing: var(--tracking-code); text-align: center; font-size: var(--fs-title); }
 .apple-wrap { display: block; width: 100%; }
 
 /* Sign-in pages: one narrow card, every control the same width */

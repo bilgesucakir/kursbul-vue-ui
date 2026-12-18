@@ -35,7 +35,7 @@ li { display: flex; }
 .filters :deep(a) {
   display: inline-flex; align-items: center; min-height: var(--chip-h); padding: 0 var(--s3);
   border-radius: var(--radius-pill); background: var(--field); color: var(--muted);
-  font-weight: 550; white-space: nowrap; text-decoration: none;
+  font-weight: var(--fw-label); white-space: nowrap; text-decoration: none;
 }
 .filters :deep(a:hover) { background: var(--field-hover); color: var(--ink); text-decoration: none; }
 .filters :deep(a[aria-current='page']) { background: var(--primary); color: var(--on-primary); }

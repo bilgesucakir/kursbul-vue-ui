@@ -10,6 +10,7 @@ import { onTwoFactorRequired } from '@/api/admin'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import NavLink from '@/components/ui/NavLink.vue'
 import SiteHeader from '@/components/SiteHeader.vue'
+import SiteFooter from '@/components/SiteFooter.vue'
 import { t } from '@/i18n'
 
 const route = useRoute()
@@ -67,6 +68,7 @@ onBeforeUnmount(() => stopHandler?.())
       <slot />
     </main>
   </div>
+  <SiteFooter />
 </template>
 
 <style scoped>
@@ -84,7 +86,7 @@ onBeforeUnmount(() => stopHandler?.())
   text-decoration: none;
 }
 .menu :deep(a:hover) { background: var(--surface); text-decoration: none; color: var(--ink); }
-.menu :deep(a[aria-current='page']) { background: var(--primary-soft); color: var(--primary-text); font-weight: 700; }
+.menu :deep(a[aria-current='page']) { background: var(--primary-soft); color: var(--primary-text); font-weight: var(--fw-strong); }
 .menu-toggle {
   display: none;
   align-items: center;
@@ -92,7 +94,7 @@ onBeforeUnmount(() => stopHandler?.())
   min-height: var(--target);
   padding: 0 var(--s3);
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--fw-label);
   color: var(--ink);
   background: var(--surface);
   border: 0;
@@ -102,7 +104,7 @@ onBeforeUnmount(() => stopHandler?.())
 .menu-toggle:hover { background: var(--sunk); }
 .content { padding: var(--s5) var(--s5) var(--s7); min-width: 0; }
 
-@media (max-width: 899px) {
+@media (max-width: 959px) {
   .admin { grid-template-columns: minmax(0, 1fr); }
   .side { padding-bottom: var(--s2); }
   .menu-toggle { display: inline-flex; }

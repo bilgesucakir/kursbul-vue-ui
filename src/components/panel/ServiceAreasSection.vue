@@ -78,14 +78,14 @@ async function save(): Promise<void> {
 
       <p v-if="loadError" class="alert error" role="alert">
         {{ loadError }}
-        <button type="button" class="btn quiet small" @click="load">{{ t.ui.retry }}</button>
+        <button type="button" class="btn quiet" @click="load">{{ t.ui.retry }}</button>
       </p>
       <template v-else-if="loaded">
         <p v-if="!areas.length" class="muted">{{ t.provider.info.serviceAreasEmpty }}</p>
         <ul v-else class="rows">
           <li v-for="a in areas" :key="a.districtId" class="row">
             <span class="grow">{{ a.districtName }}, {{ a.cityName }}</span>
-            <button type="button" class="btn quiet small" :aria-label="t.provider.info.serviceAreaRemove(a.districtName)" @click="removeArea(a.districtId)">
+            <button type="button" class="btn quiet" :aria-label="t.provider.info.serviceAreaRemove(a.districtName)" @click="removeArea(a.districtId)">
               {{ t.provider.remove }}
             </button>
           </li>
@@ -111,7 +111,7 @@ async function save(): Promise<void> {
 
 <style scoped>
 .areas { margin-top: var(--s5); max-width: var(--w-form); }
-.rows { list-style: none; margin: 0 0 var(--s4); padding: 0; }
+.rows { margin: 0 0 var(--s4); }
 .row { display: flex; align-items: center; gap: var(--s3); padding: var(--s2) var(--s3); border-radius: var(--radius); }
 .row:hover { background: var(--sunk); }
 .grow { flex: 1; }

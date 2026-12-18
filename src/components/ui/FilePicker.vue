@@ -27,7 +27,7 @@ const shown = computed(() => props.fileName || t.ui.noFileChosen)
 <style scoped>
 .file-picker { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
 .file-picker label { position: relative; }
-.file-picker label:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.file-picker label:has(input:focus-visible) { outline: var(--ring) solid var(--focus); outline-offset: var(--ring-offset); }
 .file-picker label.disabled { opacity: 0.5; cursor: not-allowed; }
 .name { min-width: 0; overflow-wrap: anywhere; }
 .name.none { color: var(--muted); }

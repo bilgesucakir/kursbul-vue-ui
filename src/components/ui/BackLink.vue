@@ -23,7 +23,7 @@ defineProps<{ to: RouteLocationRaw; label: string }>()
   padding-right: var(--s2);
   color: var(--muted);
   text-decoration: none;
-  font-weight: 600;
+  font-weight: var(--fw-label);
 }
 .back-link a:hover { color: var(--ink); }
 </style>

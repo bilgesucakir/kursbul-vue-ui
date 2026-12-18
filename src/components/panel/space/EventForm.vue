@@ -65,7 +65,7 @@ function submit(): void {
       <FormField :label="e.endTime" optional width="time" v-slot="f">
         <TimeField v-model="form.endTime" min="00:00" :id="f.id" :invalid="!!errors.end" :describedby="f.describedby" data-test="e-end-time" />
       </FormField>
-      <button v-if="form.endDate || form.endTime" type="button" class="btn quiet small clear" data-test="e-end-clear" @click="clearEnd">{{ e.clearEnd }}</button>
+      <button v-if="form.endDate || form.endTime" type="button" class="btn quiet clear" data-test="e-end-clear" @click="clearEnd">{{ e.clearEnd }}</button>
     </div>
 
     <FormField :label="e.place" optional v-slot="f">

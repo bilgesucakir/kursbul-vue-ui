@@ -129,7 +129,7 @@ const keepHint = computed(() => t.students.form.keepDiscountHint(props.discounte
       <ul v-else class="list" :aria-label="t.students.course.pendingTitle">
         <li v-for="j in joins" :key="j.id" class="join" :data-test="`join-${j.id}`">
           <h3>{{ studentName(j) }}</h3>
-          <dl class="facts">
+          <dl class="facts flat">
             <dt>{{ t.students.course.requestedBy }}</dt>
             <dd>{{ j.requesterName }}</dd>
             <dt>{{ t.students.course.birthDate }}</dt>
@@ -198,13 +198,13 @@ const keepHint = computed(() => t.students.form.keepDiscountHint(props.discounte
               </span>
             </label>
             <div class="btn-row">
-              <button type="submit" class="btn small" :disabled="busy">{{ busy ? t.students.course.accepting : t.students.course.acceptConfirm }}</button>
-              <button type="button" class="btn quiet small" :disabled="busy" @click="accepting = null">{{ t.students.course.acceptCancel }}</button>
+              <button type="submit" class="btn" :disabled="busy">{{ busy ? t.students.course.accepting : t.students.course.acceptConfirm }}</button>
+              <button type="button" class="btn quiet" :disabled="busy" @click="accepting = null">{{ t.students.course.acceptCancel }}</button>
             </div>
           </form>
           <div v-else-if="canWrite" class="btn-row">
-            <button type="button" class="btn small" :aria-label="`${t.students.course.accept}: ${studentName(j)}`" @click="startAccept(j)">{{ t.students.course.accept }}</button>
-            <button type="button" class="btn secondary small" :aria-label="`${t.students.course.reject}: ${studentName(j)}`" @click="rejecting = j">{{ t.students.course.reject }}</button>
+            <button type="button" class="btn" :aria-label="`${t.students.course.accept}: ${studentName(j)}`" @click="startAccept(j)">{{ t.students.course.accept }}</button>
+            <button type="button" class="btn secondary" :aria-label="`${t.students.course.reject}: ${studentName(j)}`" @click="rejecting = j">{{ t.students.course.reject }}</button>
           </div>
         </li>
       </ul>
@@ -231,24 +231,17 @@ const keepHint = computed(() => t.students.form.keepDiscountHint(props.discounte
 section { margin-bottom: var(--s4); }
 section h2 { margin-bottom: var(--s2); }
 .list { list-style: none; margin: var(--s3) 0; padding: 0; display: grid; gap: var(--s3); }
-.join { padding: var(--s4); background: var(--sunk); border-radius: var(--radius-card); }
+.join { padding: var(--s4); background: var(--inset-bg); border-radius: var(--card-radius); }
 .join h3 { margin-bottom: var(--s2); overflow-wrap: anywhere; }
-.facts { display: grid; grid-template-columns: minmax(7rem, max-content) minmax(0, 1fr); gap: var(--s1) var(--s4); margin: 0 0 var(--s2); }
-.facts dt { color: var(--muted); }
-.facts dd { margin: 0; overflow-wrap: anywhere; }
 .block { display: block; }
 .when { margin: 0 0 var(--s3); }
 .matches { margin-bottom: var(--s3); }
 .matches h4 { margin: 0 0 var(--s1); font-size: var(--fs-base); }
 .matches ul { margin: 0; padding-inline-start: var(--s5); }
 .matches li { margin-bottom: var(--s2); }
-.accept { max-width: var(--w-form); margin-top: var(--s3); padding: var(--s4); background: var(--surface); border-radius: var(--radius-card); }
+.accept { max-width: var(--w-form); margin-top: var(--s3); padding: var(--s4); background: var(--card-bg); border-radius: var(--card-radius); }
 .bare { border: 0; padding: 0; margin: 0 0 var(--s3); min-width: 0; }
 .bare legend { font-weight: var(--fw-label); padding: 0; margin-bottom: var(--s2); }
 .choose { margin-inline-start: var(--s5); }
 .field-error { color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); margin: var(--s2) 0 0; }
-@media (max-width: 599px) {
-  .facts { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .facts dd { margin-bottom: var(--s2); }
-}
 </style>

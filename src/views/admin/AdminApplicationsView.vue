@@ -22,6 +22,10 @@ import { usePage } from '@/composables/usePage'
 import { usePageTitle } from '@/composables/usePageTitle'
 import { formatDateTime } from '@/format'
 import { t } from '@/i18n'
+import ActiveChips from '@/components/ui/ActiveChips.vue'
+import FilterFields from '@/components/ui/FilterFields.vue'
+import { clearTarget, fieldChips } from '@/components/ui/filterFields'
+import type { FilterField } from '@/components/ui/filterFields'
 
 const STATUSES = ['SUBMITTED', 'IN_REVIEW', 'TRYOUT_PENDING', 'ACCEPTED', 'REJECTED', 'WITHDRAWN', 'LEFT', 'REMOVED', 'COURSE_DELETED'] as const
 const TYPES: readonly CourseType[] = ['SPORTS', 'ART', 'MUSIC', 'CRAFTS_HOBBIES', 'EDUCATION']
@@ -88,29 +92,45 @@ function pillTone(s: string): string {
   return '' // sent, in review: grey
 }
 
+/** The select filters, written once: FilterFields draws the groups, the chips and "clear" come from the same list. */
+const filterFields = computed<FilterField[]>(() => [
+  {
+    key: 'status',
+    id: 'app-status',
+    name: t.adminCatalog.applications.status,
+    value: status.value ?? '',
+    test: 'filter-status',
+    options: [...STATUSES.map((s) => ({ value: s, label: t.adminCatalog.applications.statuses[s] }))],
+    set: (v) => setParam('status', v),
+  },
+  {
+    key: 'type',
+    id: 'app-type',
+    name: t.adminCatalog.applications.type,
+    value: type.value ?? '',
+    test: 'filter-type',
+    options: [...TYPES.map((s) => ({ value: s, label: t.courses.types[s] }))],
+    set: (v) => setParam('type', v),
+  },
+])
+const chips = computed(() => fieldChips(filterFields.value, undefined))
+function removeChip(key: string): void {
+  filterFields.value.find((f) => f.key === key)?.set('')
+}
+function clearFilters(): void {
+  void router.push(clearTarget(route.path, route.query, ['status', 'type']))
+}
 </script>
 
 <template>
   <h1>{{ t.adminCatalog.applications.title }}</h1>
-  <form class="field-row filters" role="search" :aria-label="t.adminCatalog.applications.filterLabel" @submit.prevent>
-    <div class="form-field">
-      <label for="app-status" class="form-field-label">{{ t.adminCatalog.applications.status }}</label>
-      <select id="app-status" :value="status ?? ''" data-test="filter-status" @change="setParam('status', ($event.target as HTMLSelectElement).value)">
-        <option value="">{{ t.admin.all }}</option>
-        <option v-for="s in STATUSES" :key="s" :value="s">{{ t.adminCatalog.applications.statuses[s] }}</option>
-      </select>
-    </div>
-    <div class="form-field">
-      <label for="app-type" class="form-field-label">{{ t.adminCatalog.applications.type }}</label>
-      <select id="app-type" :value="type ?? ''" data-test="filter-type" @change="setParam('type', ($event.target as HTMLSelectElement).value)">
-        <option value="">{{ t.admin.all }}</option>
-        <option v-for="s in TYPES" :key="s" :value="s">{{ t.courses.types[s] }}</option>
-      </select>
-    </div>
+  <form class="filters" role="search" :aria-label="t.adminCatalog.applications.filterLabel" @submit.prevent>
     <FormField width="range" :label="t.adminCatalog.applications.period" v-slot="f">
       <DateRangeField v-model="range" :id="f.id" :invalid="!!f.invalid" />
     </FormField>
+    <FilterFields :fields="filterFields" />
   </form>
+  <ActiveChips :chips="chips" @remove="removeChip" @clear="clearFilters" />
   <p v-if="providerId" class="muted" data-test="for-provider">
     {{ t.adminCatalog.applications.forProvider }}
     <button type="button" class="quiet small" @click="setParam('providerId', undefined)">{{ t.adminCatalog.clearFilter }}</button>

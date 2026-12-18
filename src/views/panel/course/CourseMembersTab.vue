@@ -61,5 +61,5 @@ function onAnswered(): void {
 </template>
 
 <style scoped>
-.members :deep(section) { margin-bottom: var(--s6); }
+.members :deep(section) { margin-bottom: var(--gap-section); }
 </style>

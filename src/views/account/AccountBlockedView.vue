@@ -69,7 +69,7 @@ async function unblock(row: BlockedProvider): Promise<void> {
             <strong>{{ b.providerName }}</strong>
             <span class="muted">{{ t.chatEntry.blocked.since(formatDate(b.blockedAt)) }}</span>
           </div>
-          <button type="button" class="btn secondary small" :disabled="busyId !== null" data-test="unblock" @click="unblock(b)">
+          <button type="button" class="btn secondary" :disabled="busyId !== null" data-test="unblock" @click="unblock(b)">
             <span aria-hidden="true">{{ t.chatEntry.blocked.unblock }}</span>
             <span class="visually-hidden">{{ t.chatEntry.blocked.unblockLabel(b.providerName) }}</span>
           </button>
@@ -81,7 +81,6 @@ async function unblock(row: BlockedProvider): Promise<void> {
 
 <style scoped>
 .empty { margin: 0; }
-.rows { list-style: none; margin: 0; padding: 0; }
 .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); padding: var(--s3) 0; }
 .who { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 </style>

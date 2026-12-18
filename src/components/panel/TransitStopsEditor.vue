@@ -131,7 +131,7 @@ async function removeStop(stop: TransitStop): Promise<void> {
 
       <h4 class="sub">{{ L.transitSaved }}</h4>
       <p v-if="!stops.length" class="muted">{{ L.transitNone }}</p>
-      <ul v-else class="rows">
+      <ul v-else class="rows plain">
         <li v-for="s in stops" :key="s.id" class="row">
           <AppIcon :name="transitIcon(s.mode)" :label="modeName(s.mode)" class="mode-icon" />
           <span class="grow">
@@ -139,21 +139,21 @@ async function removeStop(stop: TransitStop): Promise<void> {
             <span class="muted line">{{ describe(s) }}</span>
           </span>
           <span v-if="s.distanceM !== null" class="muted dist">{{ L.transitMeters(s.distanceM) }}</span>
-          <button type="button" class="btn quiet small" :disabled="busy !== null" :aria-label="L.transitRemove(s.stopName)" @click="removeStop(s)">
+          <button type="button" class="btn quiet" :disabled="busy !== null" :aria-label="L.transitRemove(s.stopName)" @click="removeStop(s)">
             {{ t.provider.remove }}
           </button>
         </li>
       </ul>
 
       <div class="suggest">
-        <button type="button" class="btn secondary small" :disabled="busy !== null" @click="suggest">
+        <button type="button" class="btn secondary" :disabled="busy !== null" @click="suggest">
           {{ busy === 'suggest' ? L.transitSuggesting : L.transitSuggest }}
         </button>
         <p v-if="suggestNote" class="muted note" role="status" data-test="suggest-note">{{ suggestNote }}</p>
         <div v-if="suggestions" class="suggestions">
           <template v-if="suggestions.length">
             <h4 class="sub">{{ L.transitSuggestions(RADIUS_M) }}</h4>
-            <ul class="rows">
+            <ul class="rows plain">
               <li v-for="s in pageStops" :key="refOf(s)" class="row">
                 <label class="check grow">
                   <input
@@ -173,7 +173,7 @@ async function removeStop(stop: TransitStop): Promise<void> {
               </li>
             </ul>
             <PagerNav v-if="stopPages > 1" v-model:page="stopPage" :total-pages="stopPages" class="stop-pager" />
-            <button type="button" class="btn small" :disabled="busy !== null || ticked.size === 0" @click="keep">
+            <button type="button" class="btn" :disabled="busy !== null || ticked.size === 0" @click="keep">
               {{ busy === 'keep' ? L.transitKeeping : L.transitKeep }}
             </button>
           </template>

@@ -243,15 +243,15 @@ function toggleDisability(type: DisabilityType, on: boolean): void {
 
 <style scoped>
 .course-form { max-width: var(--w-form); }
-.course-form section { margin-bottom: var(--s4); }
-.course-form section h2 { margin-bottom: var(--s4); }
+.course-form section { margin-bottom: var(--gap-block); }
+.course-form section h2 { margin-bottom: var(--gap-block); }
 .bare { border: 0; padding: 0; margin: 0; min-width: 0; }
-.field-row { margin-bottom: var(--s4); }
+.field-row { margin-bottom: var(--gap-block); }
 .choices { border: 0; padding: 0; margin: 0 0 var(--s4); min-width: 0; }
 .choices legend { font-weight: var(--fw-label); padding: 0; margin-bottom: var(--s2); float: left; width: 100%; }
 .choices legend + * { clear: both; }
 .chips .chip { position: relative; white-space: normal; padding-block: var(--s1); }
-.group { border: 0; background: var(--sunk); border-radius: var(--radius-card); padding: var(--s3) var(--s4); margin: 0 0 var(--s4); min-width: 0; }
+.group { border: 0; background: var(--inset-bg); border-radius: var(--card-radius); padding: var(--s3) var(--s4); margin: 0 0 var(--s4); min-width: 0; }
 .group legend { font-weight: var(--fw-label); padding: 0; float: left; width: 100%; margin-bottom: var(--s2); }
 .group legend + * { clear: both; }
 .hint-line { margin: calc(-1 * var(--s2)) 0 var(--s4); }

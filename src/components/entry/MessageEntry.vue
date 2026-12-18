@@ -53,10 +53,10 @@ const hint = computed(() => (mode.value === 'login' ? t.chatEntry.signInToMessag
 
 <template>
   <template v-if="show && mode === 'login'">
-    <button type="button" :class="['btn', 'contact', 'small', { 'with-icon': icon }]" :title="hint" aria-haspopup="dialog" data-test="message-entry" @click="promptOpen = true"><AppIcon v-if="icon" name="send" />{{ t.chatEntry.message }}</button>
+    <button type="button" :class="['btn', 'contact', { 'with-icon': icon }]" :title="hint" aria-haspopup="dialog" data-test="message-entry" @click="promptOpen = true"><AppIcon v-if="icon" name="send" />{{ t.chatEntry.message }}</button>
     <SignInPrompt :open="promptOpen" action="message" :return-to="path" @close="promptOpen = false" />
   </template>
-  <RouterLink v-else-if="show" :to="to" :class="['btn', 'contact', 'small', { 'with-icon': icon }]" :title="hint" data-test="message-entry"><AppIcon v-if="icon" name="send" />{{ t.chatEntry.message }}</RouterLink>
+  <RouterLink v-else-if="show" :to="to" :class="['btn', 'contact', { 'with-icon': icon }]" :title="hint" data-test="message-entry"><AppIcon v-if="icon" name="send" />{{ t.chatEntry.message }}</RouterLink>
 </template>
 
 <style scoped>

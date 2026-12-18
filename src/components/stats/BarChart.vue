@@ -132,7 +132,7 @@ function hide(i: number) {
 </template>
 
 <style scoped>
-.chart { position: relative; margin: 0; max-width: 40rem; }
+.chart { position: relative; margin: 0; max-width: var(--w-field-search); }
 .svg { display: block; max-width: 100%; overflow: visible; }
 .gridline { stroke: var(--line); stroke-width: 1; }
 .base { stroke: var(--control); stroke-width: 1; }

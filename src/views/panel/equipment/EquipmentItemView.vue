@@ -5,6 +5,7 @@
  * (every stock change and loan in words, newest first, paged) and Sil (only an item that was never given to a student). Everything is
  * readable on every plan; the buttons that write need the plan feature EQUIPMENT.
  */
+import { vStack } from '@/components/ui/stack'
 import BackLink from '@/components/ui/BackLink.vue'
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -278,7 +279,7 @@ async function confirmDelete(): Promise<void> {
       <p v-else-if="loans.length === 0" class="muted" data-test="open-none">{{ t.equipment.item.openNone }}</p>
       <template v-else>
         <div class="table-frame">
-        <table class="rows">
+        <table v-stack class="rows">
           <caption class="visually-hidden">{{ t.equipment.item.openLabel }}</caption>
           <thead>
             <tr>
@@ -300,7 +301,7 @@ async function confirmDelete(): Promise<void> {
                 <StatusText v-if="l.overdue" kind="overdue" class="overdue" />
               </td>
               <td v-if="canWrite">
-                <RouterLink :to="returnTo(l)" class="btn secondary small" :aria-label="t.equipment.student.takeBackFor(student(l))" data-test="take-back">{{ t.equipment.list.takeBack }}</RouterLink>
+                <RouterLink :to="returnTo(l)" class="btn secondary" :aria-label="t.equipment.student.takeBackFor(student(l))" data-test="take-back">{{ t.equipment.list.takeBack }}</RouterLink>
               </td>
             </tr>
           </tbody>
@@ -317,7 +318,7 @@ async function confirmDelete(): Promise<void> {
       <p v-else-if="lines.length === 0" class="muted" data-test="history-none">{{ t.equipment.item.historyNone }}</p>
       <template v-else>
         <div class="table-frame">
-        <table class="rows">
+        <table v-stack class="rows">
           <caption class="visually-hidden">{{ t.equipment.item.historyLabel }}</caption>
           <thead>
             <tr>
@@ -362,10 +363,10 @@ async function confirmDelete(): Promise<void> {
 .numbers { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s7); margin: 0 0 var(--s4); padding: var(--s4) var(--s5); }
 .numbers div { display: grid; gap: var(--s1); }
 .numbers dt { color: var(--muted); font-size: var(--fs-small); }
-.numbers dd { margin: 0; font-size: 1.5rem; font-weight: var(--fw-strong); font-variant-numeric: tabular-nums; }
-.actions { margin-bottom: var(--s6); }
+.numbers dd { margin: 0; font-size: var(--fs-title); font-weight: var(--fw-strong); font-variant-numeric: tabular-nums; }
+.actions { margin-bottom: var(--gap-section); }
 .none { display: inline-flex; align-items: center; min-height: var(--target); }
-.block { margin-bottom: var(--s6); }
+.block { margin-bottom: var(--gap-section); }
 .block h2 { font-size: var(--fs-item); }
 .block h2:focus { outline: none; }
 .form { max-width: var(--w-form); }
@@ -376,9 +377,9 @@ async function confirmDelete(): Promise<void> {
 .num { text-align: end; font-variant-numeric: tabular-nums; }
 .name, .what { min-width: 0; overflow-wrap: anywhere; }
 .rows td:not(.what):not(.name) { white-space: nowrap; }
-.link { font-weight: 600; }
+.link { font-weight: var(--fw-label); }
 .overdue { display: inline-flex; margin-inline-start: var(--s2); }
-@media (max-width: 699px) {
+@media (max-width: 599px) {
   .rows thead { display: none; }
   .rows, .rows tbody, .rows tr, .rows td { display: block; }
   .rows tr { padding: var(--s3) 0; }
