@@ -209,12 +209,11 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 .actions .btn-row { gap: var(--s2); justify-content: flex-end; }
 .rows th:last-child { text-align: end; }
 .none { display: inline-flex; align-items: center; min-height: var(--target); }
+/* Phones: the search box takes the whole row with Ara at its right, "Geciken iadeler" sits under it at the left; the cards are the shared table.stack */
 @media (max-width: 599px) {
-  .rows thead { display: none; }
-  .rows, .rows tbody, .rows tr, .rows td { display: block; }
-  .rows tr { padding: var(--s3) 0; }
-  .rows td { padding: var(--s1) var(--s3); white-space: normal; }
-  .rows td.num { text-align: start; }
-  .rows td[data-label]::before { content: attr(data-label) ': '; color: var(--muted); font-size: var(--fs-small); }
+  .toolbar { flex-direction: column; align-items: stretch; gap: var(--s3); }
+  .search { order: -1; margin-inline-start: 0; width: 100%; }
+  .search input { flex: 1 1 auto; }
+  .overdue { align-self: flex-start; }
 }
 </style>

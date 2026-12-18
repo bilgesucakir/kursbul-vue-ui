@@ -3,6 +3,7 @@
  * OWNER and STAFF of the kurum only. Reads are open on every plan; create, update and delete need the plan feature
  * ATTENDANCE (403 PLAN_FEATURE_NOT_INCLUDED). The export is a read (plan feature EXPORT_EXCEL, on for every plan).
  */
+import { LIST_SIZE } from '@/pageSize'
 import { api } from './client'
 import { downloadFile } from './download'
 import type {
@@ -38,7 +39,7 @@ export function attendanceListQuery(params: AttendanceListParams): string {
   if (params.from) q.set('from', params.from)
   if (params.to) q.set('to', params.to)
   q.set('page', String(params.page ?? 0))
-  q.set('size', String(params.size ?? 20))
+  q.set('size', String(params.size ?? LIST_SIZE))
   return q.toString()
 }
 

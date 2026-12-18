@@ -5,6 +5,7 @@
  * yoklamas that hold a mark of that student are listed, each says whether he or she came, and a summary of that student's marks shows. Reads and the export work on every plan; "Yoklama al"
  * needs the plan feature ATTENDANCE.
  */
+import { LIST_SIZE } from '@/pageSize'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { attendanceApi } from '@/api/attendance'
@@ -19,6 +20,8 @@ import ErrorState from '@/components/ui/ErrorState.vue'
 import DateRangeField from '@/components/ui/DateRangeField.vue'
 import ActiveChips from '@/components/ui/ActiveChips.vue'
 import FilterFields from '@/components/ui/FilterFields.vue'
+import FilterFold from '@/components/ui/FilterFold.vue'
+import FilterToggle from '@/components/ui/FilterToggle.vue'
 import FormField from '@/components/ui/FormField.vue'
 import { fieldChips, rangeChipLabel } from '@/components/ui/filterFields'
 import type { FilterField } from '@/components/ui/filterFields'
@@ -36,7 +39,7 @@ import { canManageAttendance } from '@/panel/permissions'
 import { useAttendancePlan } from '@/panel/studentPlan'
 import { useProviderId } from '@/panel/useProviderId'
 
-const PAGE_SIZE = 20
+const PAGE_SIZE = LIST_SIZE
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 
 const { course } = useCourseEditor()
@@ -192,6 +195,8 @@ const when = (s: AttendanceSummary) => `${formatDay(s.heldDate)} ${shortTime(s.h
 const edited = (s: AttendanceSummary) => Boolean(s.updatedByName) && new Date(s.updatedAt).getTime() - new Date(s.createdAt).getTime() > 1000
 const who = (name: string | null) => name ?? t.attendance.list.deletedAccount
 const empty = computed(() => items.value.length === 0 && state.value === 'ready')
+/** Phone: the Öğrenci filter sits behind a funnel on the title row; it is filled while a student is chosen */
+const foldOpen = ref(false)
 </script>
 
 <template>
@@ -203,6 +208,7 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
           <AppIcon name="download" />{{ t.attendance.export.open }}
         </button>
         <RouterLink v-if="canTake" :to="`${base}/new`" class="btn" data-test="take">{{ t.attendance.take }}</RouterLink>
+        <FilterToggle v-if="students.length || student" :filled="!!student" :expanded="foldOpen" controls="att-fold" @click="foldOpen = !foldOpen" />
       </div>
     </div>
 
@@ -210,14 +216,16 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
     <AttendancePlanNotice v-if="showPlanNotice" />
 
     <div class="surface att-card" data-test="att-card">
-    <form class="att-range" role="search" novalidate @submit.prevent="apply">
+    <form class="att-range field-row apply-row" role="search" novalidate @submit.prevent="apply">
       <FormField width="range" :label="t.attendance.list.range" :error="rangeError" v-slot="f">
         <DateRangeField v-model="draft" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" />
       </FormField>
       <div class="btn-row range-actions">
         <button type="submit" class="btn">{{ t.attendance.list.filter }}</button>
       </div>
-      <FilterFields v-if="students.length || student" plain :fields="studentFields" :all-label="t.attendance.list.allStudents" />
+      <FilterFold v-if="students.length || student" id="att-fold" class="fold-line" :open="foldOpen">
+        <FilterFields plain :fields="studentFields" :all-label="t.attendance.list.allStudents" />
+      </FilterFold>
     </form>
     <ActiveChips :chips="chips" @remove="removeChip" @clear="go('', '')" />
 
@@ -267,6 +275,7 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
 /* att-range, not range: DateRangeField's root is also .range and would pick up this margin. Doubled class: beats FormField's own margin, so the Filtrele button lines up with the bottom of the date box */
 .att-range :deep(.form-field.form-field) { margin-bottom: 0; }
 .range-actions { margin: 0; }
+.fold-line { flex: 1 1 100%; }
 .att-card :deep(.empty) { padding: var(--s4) 0 0; }
 .summary { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); margin: 0 0 var(--s3); }
 .summary div { display: flex; align-items: baseline; gap: var(--s2); }

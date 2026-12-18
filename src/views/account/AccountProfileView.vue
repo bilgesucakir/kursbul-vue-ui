@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { accountApi } from '@/api/auth'
+import AppearanceSection from '@/components/account/AppearanceSection.vue'
 import FormField from '@/components/ui/FormField.vue'
 import { useAccountContext } from '@/account/context'
 import { session } from '@/auth/session'
@@ -90,6 +91,8 @@ async function submit(): Promise<void> {
       <RouterLink to="/account/security" class="btn secondary">{{ t.account.profile.emailChange }}</RouterLink>
     </div>
   </section>
+
+  <AppearanceSection />
 </template>
 
 <style scoped>

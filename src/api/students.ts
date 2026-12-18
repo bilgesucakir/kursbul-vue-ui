@@ -2,6 +2,7 @@
  * Student and enrolment endpoints (API doc 30). Ids come from the caller, in the path; never a `/me` address.
  * OWNER and STAFF of the kurum may read; writes also need the plan feature STUDENT_MANAGEMENT (403 PLAN_FEATURE_NOT_INCLUDED).
  */
+import { LIST_SIZE } from '@/pageSize'
 import { api } from './client'
 import type {
   EnrolRequest,
@@ -49,7 +50,7 @@ export function studentListQuery(params: StudentListParams): string {
   if (params.q) q.set('q', params.q)
   if (params.sort) q.set('sort', params.sort)
   q.set('page', String(params.page ?? 0))
-  q.set('size', String(params.size ?? 20))
+  q.set('size', String(params.size ?? LIST_SIZE))
   return q.toString()
 }
 
@@ -80,7 +81,7 @@ export function studentAttendanceQuery(params: StudentAttendanceParams): string 
   if (params.from) q.set('from', params.from)
   if (params.to) q.set('to', params.to)
   q.set('page', String(params.page ?? 0))
-  q.set('size', String(params.size ?? 20))
+  q.set('size', String(params.size ?? LIST_SIZE))
   return q.toString()
 }
 

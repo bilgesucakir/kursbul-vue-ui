@@ -4,6 +4,7 @@
  * of the kurum only. Reads, the template and the Excel export are open on every plan; every write (create, edit, delete, increase,
  * adjust, give, take back, the upload check and confirm) needs the plan feature EQUIPMENT (403 PLAN_FEATURE_NOT_INCLUDED).
  */
+import { LIST_SIZE } from '@/pageSize'
 import { api } from './client'
 import { downloadFile } from './download'
 import type {
@@ -66,7 +67,7 @@ export function equipmentListQuery(params: EquipmentListParams): string {
   const q = new URLSearchParams()
   if (params.q) q.set('q', params.q)
   q.set('page', String(params.page ?? 0))
-  q.set('size', String(params.size ?? 20))
+  q.set('size', String(params.size ?? LIST_SIZE))
   return q.toString()
 }
 
@@ -98,7 +99,7 @@ export const equipmentApi = {
     api<EquipmentStockResult>(`${one(providerId, itemId)}/adjustments`, { method: 'POST', body }),
   /** Loans and adjustments of one item, newest first. */
   history: (providerId: string, itemId: string, params: EquipmentPageParams = {}) =>
-    api<EquipmentPage<EquipmentHistoryEntry>>(`${one(providerId, itemId)}/history?${pageQuery(params, 20).toString()}`),
+    api<EquipmentPage<EquipmentHistoryEntry>>(`${one(providerId, itemId)}/history?${pageQuery(params, LIST_SIZE).toString()}`),
   /** 201. Ver to 1 to 200 students, all or nothing. 409 EQUIPMENT_NOT_AVAILABLE with `details {availableQuantity, requestedQuantity}`. */
   give: (providerId: string, itemId: string, body: EquipmentGiveRequest) =>
     api<EquipmentGiveResult>(`${one(providerId, itemId)}/loans`, { method: 'POST', body }),
@@ -110,13 +111,13 @@ export const equipmentApi = {
     api<EquipmentReturnResult>(`${one(providerId, itemId)}/loans/${enc(loanId)}/return`, { method: 'POST', body }),
   /** The loans of one item; `status` ALL (default), OPEN or CLOSED. */
   loans: (providerId: string, itemId: string, params: EquipmentLoansParams = {}) => {
-    const q = pageQuery(params, 20)
+    const q = pageQuery(params, LIST_SIZE)
     q.set('status', params.status ?? 'ALL')
     return api<EquipmentPage<EquipmentLoan>>(`${one(providerId, itemId)}/loans?${q.toString()}`)
   },
   /** Open returnable loans whose expected-back day is before today. */
   overdue: (providerId: string, params: EquipmentPageParams = {}) =>
-    api<EquipmentPage<EquipmentLoan>>(`${base(providerId)}/overdue?${pageQuery(params, 20).toString()}`),
+    api<EquipmentPage<EquipmentLoan>>(`${base(providerId)}/overdue?${pageQuery(params, LIST_SIZE).toString()}`),
   /** What a student holds now and held before. */
   studentEquipment: (providerId: string, studentId: string, params: EquipmentLoansParams = {}) => {
     const q = pageQuery(params, 10)

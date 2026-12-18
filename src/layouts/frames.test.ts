@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
+import { session } from '@/auth/session'
 import { setLang, t } from '@/i18n'
 import PublicLayout from './PublicLayout.vue'
 import AuthLayout from './AuthLayout.vue'
@@ -24,6 +25,19 @@ describe('PublicLayout', () => {
     const w = await mountLayout(PublicLayout)
     expect(w.find('footer .lang').exists()).toBe(true)
     expect(w.find('header .lang').exists()).toBe(false)
+  })
+
+  it('a signed-in person does not get the footer switch (they set the language in Profilim); the same for every account type', async () => {
+    for (const type of ['USER', 'PROVIDER_OWNER', 'ADMIN']) {
+      session.state.accountId = 'acc-1'
+      session.state.accountType = type as never
+      const w = await mountLayout(PublicLayout)
+      expect(w.find('footer .lang').exists(), type).toBe(false)
+    }
+    session.state.accountId = null
+    session.state.accountType = null
+    const w = await mountLayout(PublicLayout)
+    expect(w.find('footer .lang').exists()).toBe(true)
   })
 })
 

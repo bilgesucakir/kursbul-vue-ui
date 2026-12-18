@@ -1,3 +1,4 @@
+import { LIST_SIZE } from '@/pageSize'
 import { DEVICE_LABEL } from '@/constants'
 import { api, apiBlob } from './client'
 import type {
@@ -69,7 +70,7 @@ export const accountApi = {
   /** Saved courses (doc 17), self only. The ids are the courses that are public now, for the hearts on search results. */
   savedCourseIds: (accountId: string) => api<{ courseIds: string[] }>(`/api/v1/accounts/${enc(accountId)}/saved-courses/ids`),
   /** Newest saved first. `page` is 1-based, as the address shows it. A course that is not public now is not in the list. */
-  savedCourses: (accountId: string, page = 1, size = 20) =>
+  savedCourses: (accountId: string, page = 1, size = LIST_SIZE) =>
     api<Paged<SavedCourse>>(`/api/v1/accounts/${enc(accountId)}/saved-courses?page=${Math.max(0, page - 1)}&size=${size}`),
   /** 204, idempotent. 409 SAVED_COURSES_LIMIT after 500; 404 COURSE_NOT_FOUND for a course that is not public. */
   saveCourse: (accountId: string, courseId: string) =>

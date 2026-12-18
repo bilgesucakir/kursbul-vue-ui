@@ -35,7 +35,7 @@ Adapted from the API repo's CLAUDE.md and the owner's [everything-mds](https://g
 ### Security
 - **No `v-html`** (and no `innerHTML`) with anything that is not a constant we wrote. Vue's `{{ }}` escaping is the XSS defence; keep it.
 - **No tokens in URLs, logs, error messages or `console.*`.** Never put them in query strings or route params. Never log request bodies.
-- Access token in memory only; refresh token in `sessionStorage` only (see [docs/auth.md](docs/auth.md)). Don't add other places that store tokens or personal data. The only `localStorage` key is `kursbul.lang` (the language choice; the cookie policy lists it); no cookies written by JS.
+- Access token in memory only; refresh token in `sessionStorage` only (see [docs/auth.md](docs/auth.md)). Don't add other places that store tokens or personal data. The only `localStorage` keys are `kursbul.lang` (the language choice) and `kursbul.theme` (Cihaz / Koyu / Açık, Profilim > Görünüm; set before the first paint by `public/theme-init.js`); the cookie policy must list both; no cookies written by JS.
 - A strict Content-Security-Policy is required in production (the policy is in `public/_headers`; see docs/deploy-cloudflare.md). Don't add inline scripts, `eval` or new third-party script origins without asking.
 - Anything with a `VITE_` prefix is public in the bundle. Never put secrets there.
 - Don't trust the client for access control: the API decides. Router guards are only UX.

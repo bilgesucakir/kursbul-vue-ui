@@ -148,7 +148,9 @@ Built in UI step 1. Use these instead of writing new ones; look at all of them o
 | Icons (incl. `send` paper plane, `flag`) | `src/components/ui/AppIcon.vue` |
 | A kurum's logo as a small rounded square (`--size-logo-s`); initials in a tinted square without one; used in Mesajlar (list and thread header) | `src/components/ui/ProviderLogo.vue` |
 | A question after a button (the current password, or a mailed code): a `ConfirmDialog` with one field, empty each time, focused, Enter confirms | `src/components/account/ReauthDialog.vue` |
-| Language switch (TR / EN): footer of public and sign-in pages, Hesap menu in the panels | `src/components/LanguageSwitch.vue` |
+| Language switch (TR / EN): footer of public and sign-in pages, for signed-out visitors only; a signed-in person uses Profilim > Görünüm (language and theme) | `src/components/LanguageSwitch.vue`, `src/components/account/AppearanceSection.vue`, `src/theme.ts` |
+| **Filter toggle**: the one funnel icon button that opens the filters on a phone (outline with no filter set, filled with one), and **Filter fold**, the fields behind it (two per row when open; always shown from 600px) | `src/components/ui/FilterToggle.vue`, `FilterFold.vue` |
+| A sheet that the phone's back button closes (one history entry while open) | `src/composables/useBackToClose.ts` |
 | Switch (on / off, `role="switch"`) | `src/components/ui/SwitchField.vue` |
 | Filter group (closed line with the current choice, a `<details>`) | `src/components/ui/FilterGroup.vue` |
 | Select filters as groups (`FilterSelect`, `FilterFields`, data and helpers in `filterFields.ts`), "Daha fazla filtre" (`MoreFilters`), chips (`ActiveChips`) | `src/components/ui/` |
@@ -167,6 +169,7 @@ Components use these names and nothing else. Exceptions: `0`, a `1px` hairline, 
 - **Type:** `--font --fs-base --fs-display --fs-price --fs-title --fs-section --fs-item --fs-text --fs-field --fs-small --fs-tag --fw-regular --fw-label --fw-strong --fw-title --fw-brand --lh --lh-heading --lh-text --tracking-title --tracking-brand --tracking-code`
 - **Space:** `--s0 --s1 --s2 --s3 --s4 --s5 --s6 --s7`; rhythm `--gap-section --gap-block --gap-head`
 - **Shape and card:** `--radius --radius-card --radius-pill --card-bg --card-pad --card-radius --inset-bg --inset-pad --shadow-pop --shadow-dialog --shadow-bar`
+- **Phones:** `--pad-chip --fs-chip --gap-chips --gap-page-head --gap-sec-head --h-pane-open` (tokens.css sets them for each size; a component only reads them)
 - **Controls:** `--target --btn-h --field-h --chip-h --pad-btn --pad-field --size-check --size-dot --size-dot-s --size-count --size-avatar --size-day --size-logo --size-logo-s --icon --icon-l --bar --tab-line --ring --ring-offset`
 - **Heights:** `--h-track --h-track-l --h-skeleton --h-skeleton-l --h-map --h-map-l --h-pane --h-pane-min --h-composer --h-list --h-textarea`
 - **Widths:** `--w-site --w-panel --w-text --w-form --w-apply --w-auth --w-aside --w-meta --w-filters --w-chat-list --w-menu --w-dialog --w-bubble --w-calendar --w-label --w-label-s --w-day --w-col --w-col-s --w-table-min --w-bar-label --w-bar-value --w-popup --w-chip-day --w-field-num --w-field-money --w-field-time --w-field-date --w-field-range --w-field-short --w-field --w-field-search --w-unit --w-thumb --w-dropdown`
@@ -187,3 +190,33 @@ Decided by the owner on 2026-12-18 after the course page, Kurs ara and Öğrenci
 - **Pattern: Table / list** (`table.rows` in `.table-frame` with `v-stack`: no lines, rows become cards on phones; the first cell is the card title) — used on: Öğrenciler, Kurslar (panel), Başvurular (panel), Aidat (3 tables), Malzeme (5 tables), İstatistikler (3 tables), every admin list (`DataTable`). **Lists of rows** (`<ul class="rows">`, no table) follow the same pattern from `main.css`: no lines, hover `--sunk`, cards on phones; `class="plain"` opts out (editors, the chat list, the map list, the Yoklama roster). Used on: Oturumlar, Girişler, Engellenenler, Başvurularım, Kurslarım, Bildirimler, Öğrenci (Yoklama, Aidat, Malzeme), Kurs Aidat sekmesi, Konumlar, Hizmet bölgeleri.
 - **Pattern: Result row** (`CourseRow`: the whole row is the link, facts under the name, price in its own right column, heart top right) — used on: Kurs ara, Kaydettiklerim, the kurum page's course list.
 - **Pattern: Filter / tab chips** (`.chip`, `.seg`) — used on: filters, Yaklaşan / Geçmiş, panel status filters.
+- **Pattern: Filter toggle** (`FilterToggle` + `FilterFold`) — on a phone every page that has filters shows ONE funnel icon button (accessible name "Filtreler", `aria-expanded`); the funnel is an outline while every filter is at its default and filled in the primary colour when any differs (İstatistikler: Son 30 gün and Tüm kurslar are the defaults; Başvurular: the Yeni view and its own sort). It sits next to the search field and Ara, or on the title row where there is no search. Tapping opens the dropdown filters two per row; a segmented switch like Öğrenciler's Durum and the active-filter chips stay visible. From 600px the fields are always shown and the button is hidden. Kurs ara uses the same button for its sheet (below 960px). Used on: Kurs ara, Öğrenciler, Başvurular, Aidat (totals and status), Yoklama (course and student), İstatistikler.
+- **Pattern: Guided finder** (`CourseFinder`: a secondary button "Kurs bulmama yardım et" and a native `<dialog>`; one question per step with big `.opt` taps or chips, a `Geri` button, a progress count ("2 / 5") and a thin bar, "Fark etmez" on every question, results as compact `CourseRow`s inside the dialog, "Tüm sonuçları gör" and "Baştan başla" right under the last result (not pinned to the bottom), the close ✕ always at the far right, the branch question "Hangi spor branşı?" with the type in lower case (Turkish rules); no result offers one-tap widening chips; full-screen sheet on phones, Esc closes, focus moves to the question) — used on: the home page and Kurs ara (under the search bar). Only filters the search API has; the logic is in `src/search/finder.ts`.
+
+## 11. Phones
+
+The web adapts to phones even though native apps exist (owner, 2026-12-18). Two breakpoints only: phone ≤599px, and "below wide" ≤959px for the menus. Checked at 360, 390 and 768px; nothing scrolls sideways except a legal text's table and a tab row that is meant to.
+
+| Pattern | What it does on a phone | Where (code) |
+|---|---|---|
+| Site header | wordmark, bell and one "Menü" button; links and account open as a list under it, on a raised shaded panel with the items at the right | `SiteHeader` |
+| Panel menu | folded behind "Panel menüsü", opens as one list (Kurum pages indented under Kurum), closes after each page change; the kurum name block hugs the header and the title hugs the block | `PanelLayout` |
+| Admin menu | the same, button "Yönetim menüsü" | `AdminLayout` |
+| Kurs ara filters | one funnel button (outline / filled), filters in a full-screen sheet with ✕ at the top right; Esc and the phone's back button close it; list or map switch | `CoursesView`, `SearchFilterPanel`, `FilterToggle`, `useBackToClose` |
+| Filters of the kurum panel | behind the same funnel button, two per row when open; a field and its apply button (date range + Göster, search + Ara) stay on one row (`.apply-row`) | `FilterToggle`, `FilterFold`, `main.css` |
+| Chips | compact: less padding, `--fs-small` text, 36px tall, so short groups fit one row | `tokens.css` (`--pad-chip`, `--fs-chip`, `--chip-h`), `main.css` |
+| Lists per page | 10 lines per page instead of 20, decided once when the app opens; Kurs ara stays within the API maximum | `src/pageSize.ts` |
+| Appearance | Profilim > Görünüm: language and theme (Cihaz / Koyu / Açık); saved on this device, set on `<html data-theme>` before the first paint | `AppearanceSection`, `src/theme.ts`, `public/theme-init.js`, `tokens.css` |
+| Course page | decision card first, price and Başvur in a fixed bottom bar (safe area under it) | `CourseView` |
+| Tables, lists of rows | each row becomes a small card (`table.stack`, `ul.rows`): the first cell is the title without its label (name wraps, a second line in small text), a status pill at the right end of the title row, detail lines with a fixed label column and the value left-aligned after it, an actions cell without label whose buttons share the row in equal widths; nothing runs out of the card | `main.css`, `stack.ts` |
+| Facts | label above value, one column | `main.css` `.facts` |
+| Forms | one column; every field takes the whole row (`.field`, `.form-field`, `.field-row`) | `main.css` Phones block |
+| Date, range and time pickers | open as a sheet at the foot of the screen, never off the right edge | `main.css` Phones block (`.picker-wrap > .pop`) |
+| Dialogs | width `min(form, screen − 2 × s4)` | `ConfirmDialog` |
+| Tab row | one row that scrolls sideways (touch and keyboard), the current tab scrolled into view, a fade at the edge that has more | `TabNav` |
+| Footer | the three legal links on one row in small text; the language switch only for signed-out visitors | `SiteFooter` |
+| Messages | the list and the thread are two screens, with a back link; an open conversation drops the big page title; "Engelle" is compact at the right of the name row | `MessagesView`, `MessageThread` |
+| Page header, section heading | less space under a page title and between a section heading and its card | `tokens.css` (`--gap-page-head`, `--gap-sec-head`) |
+| Tap targets | 44px on touch screens: `--target`, `--chip-h`, segmented buttons; a link standing alone under a form is as tall as a button | `tokens.css`, `main.css` |
+| Viewport | `viewport-fit=cover`; the page uses `100dvh`, so the browser's address bar does not cut it | `index.html`, `main.css` |
+

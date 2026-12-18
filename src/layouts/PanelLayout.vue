@@ -1,11 +1,12 @@
 <script setup lang="ts">
 /**
  * Frame of the provider panel: the shared site header (Kurs ara, Kurum paneli, language, account),
- * then a left menu (on narrow screens one horizontally scrollable row, plus a second row for the Kurum pages) and the content, inside the same site frame (--w-site).
+ * then a left menu (on phones folded behind a "Menü" button, opened as one list) and the content, inside the same site frame (--w-site).
  * Everything the provider adds, edits or deletes is in this menu; the Kurum section holds the provider itself.
  * DESIGN.md section 6 item 12.
  */
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { useRoute } from 'vue-router'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
@@ -74,6 +75,9 @@ onMounted(() => {
 
 // On a narrow screen the menu rows scroll sideways: keep the current page (and the open Kurum link) in view after each navigation.
 const menuEl = ref<HTMLElement | null>(null)
+/** On phones the menu is folded behind a "Menü" button (one tall list instead of two hidden scrolling rows); it closes after every navigation. */
+const menuOpen = ref(false)
+watch(() => route.fullPath, () => (menuOpen.value = false))
 function revealCurrent(): void {
   menuEl.value?.querySelectorAll<HTMLElement>("a[aria-current='page'], .section-open > a").forEach((a) => a.scrollIntoView?.({ inline: 'nearest', block: 'nearest' }))
 }
@@ -123,7 +127,11 @@ function onSelect(e: Event): void {
           </select>
         </div>
 
-        <nav ref="menuEl" :aria-label="t.panel.menuLabel" class="menu">
+        <button type="button" class="menu-toggle" data-test="menu-toggle" :aria-expanded="menuOpen" aria-controls="panel-menu" @click="menuOpen = !menuOpen">
+          <AppIcon :name="menuOpen ? 'close' : 'menu'" />
+          {{ t.panel.menuButton }}
+        </button>
+        <nav id="panel-menu" ref="menuEl" :aria-label="t.panel.menuLabel" :class="['menu', { open: menuOpen }]">
           <ul>
             <li v-for="item in firstItems" :key="item.to">
               <NavLink :to="item.to" :exact="item.exact">
@@ -208,19 +216,36 @@ function onSelect(e: Event): void {
 .content { padding: var(--s5) var(--s5) var(--s7); min-width: 0; }
 
 @media (max-width: 959px) {
-  .panel { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .panel { grid-template-columns: minmax(0, 1fr); min-height: 0; align-content: start; } /* a short page must not stretch the rows (it opened big gaps around the name block) */
   .side { flex-direction: row; flex-wrap: wrap; align-items: center; min-width: 0; padding-bottom: var(--s2); }
-  .menu { flex-basis: 100%; order: 3; min-width: 0; }
-  /* Each tab row is one line that scrolls sideways when it is too wide; no wrapping, no fade */
-  .menu ul { display: flex; flex-wrap: nowrap; gap: var(--s1); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
-  .menu li { flex: none; }
-  .menu :deep(a) { white-space: nowrap; }
-  /* The ring sits inside the tab: the scrolling row would clip one outside it */
-  .menu :deep(a:focus-visible) { outline-offset: calc(var(--s1) * -1); }
-  /* The Kurum item gives way, so its link and its pages are items of the one scrolling row */
-  .section-open { display: contents; }
-  .menu .sub { overflow: visible; margin: 0 var(--s1); padding: 0 var(--s1); }
-  .sub :deep(a) { min-height: var(--target); }
+  .who { flex: 1 1 var(--w-col-s); }
+  .switcher { flex: 1 1 100%; order: 2; }
+  .menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s2);
+    min-height: var(--target);
+    padding: 0 var(--s3);
+    font: inherit;
+    font-weight: var(--fw-label);
+    color: var(--ink);
+    background: var(--surface);
+    border: 0;
+    border-radius: var(--radius);
+    cursor: pointer;
+  }
+  .menu-toggle:hover { background: var(--sunk); }
+  /* Folded by default; opened it is one list, the Kurum pages indented under Kurum */
+  .menu { display: none; flex-basis: 100%; order: 3; min-width: 0; }
+  .menu.open { display: block; }
   .content { padding-inline: var(--s4); }
+}
+/* Phones: the kurum name block hugs the site header, and the page title hugs the block (owner, 2026-12-18) */
+@media (max-width: 599px) {
+  .side { padding: 0 var(--s4); gap: var(--s2); }
+  .content { padding-top: var(--s5); }
+}
+@media (min-width: 960px) {
+  .menu-toggle { display: none; }
 }
 </style>

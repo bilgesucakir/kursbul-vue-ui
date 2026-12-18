@@ -20,3 +20,6 @@ export const SUPPORT_EMAIL = 'support@kursbul.app'
 
 /** Coarse label the API shows in the session list (no user agent is parsed, no IP is stored). */
 export const DEVICE_LABEL = 'Web'
+
+/** The phone breakpoint in px (tokens.css: `max-width: 599px`); script that needs it (matchMedia) reads it here. src/styles/tokens.test.ts keeps both in step. */
+export const BREAKPOINT_PHONE = 599

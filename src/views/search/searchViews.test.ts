@@ -412,12 +412,23 @@ describe('Kurs ara: the phone filter panel', () => {
     const { w } = await mountSearch('/courses?types=ART')
     const panel = w.get('[data-test="filter-panel"]')
     expect(panel.classes()).not.toContain('open')
-    expect(w.get('[data-test="filters-open"]').text()).toBe(t.search.filtersButtonCount(1))
-    await w.get('[data-test="filters-open"]').trigger('click')
+    // a funnel icon button named "Filtreler"; painted in (filled) because a filter is set
+    const opener = w.get('[data-test="filters-open"]')
+    expect(opener.attributes('aria-label')).toBe(t.filterUi.toggle)
+    expect(opener.attributes('data-filled')).toBe('true')
+    expect(opener.attributes('aria-expanded')).toBe('false')
+    await opener.trigger('click')
+    expect(opener.attributes('aria-expanded')).toBe('true')
     expect(panel.classes()).toContain('open')
     expect(w.get('[data-test="show-results"]').text()).toBe(t.search.showResultsCount(1))
     await w.get('[data-test="show-results"]').trigger('click')
     expect(panel.classes()).not.toContain('open')
+  })
+
+  it('the funnel is an outline while no filter is set', async () => {
+    const { w } = await mountSearch('/courses')
+    expect(w.get('[data-test="filters-open"]').attributes('data-filled')).toBe('false')
+    expect(w.get('[data-test="filters-open"] svg path').attributes('d')).toBeTruthy()
   })
 })
 

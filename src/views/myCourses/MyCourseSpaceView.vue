@@ -6,6 +6,7 @@
  * member can leave the course (asks which person when two children are in it); that button and "Mesaj gönder" sit at the right of the title row.
  * The title links to the public course page, the kurum name to the public kurum page (its id is read once from the public course; no link when that fails).
  */
+import { LIST_SIZE } from '@/pageSize'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { applicationApi } from '@/api/applications'
@@ -30,7 +31,7 @@ import { externalUrl } from '@/search/safeLink'
 import { formatEventRange, formatIstanbulDate, personName } from '@/space/display'
 import { errorMessage, t } from '@/i18n'
 
-const PAGE_SIZE = 20
+const PAGE_SIZE = LIST_SIZE
 
 const route = useRoute()
 const router = useRouter()

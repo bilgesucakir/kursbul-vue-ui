@@ -19,6 +19,9 @@ export type IconName =
   | 'chevron-right'
   | 'chevron-left'
   | 'check'
+  | 'check-double'
+  | 'filter'
+  | 'filter-filled'
   | 'clock'
   | 'x-circle'
   | 'external'
@@ -62,6 +65,11 @@ const PATHS: Record<IconName, string[]> = {
   'chevron-right': ['M9 6l6 6-6 6'],
   'chevron-left': ['M15 6l-6 6 6 6'],
   check: ['M5 12.5l4.5 4.5L19 7.5'],
+  /* Tümünü okundu işaretle: two ticks */
+  'check-double': ['M2.5 12.5L7 17l8-9.5', 'M11 15.5l1.5 1.5L21.5 7.5'],
+  /* Filtreler: a funnel; the -filled twin is painted in, for "a filter is set" */
+  filter: ['M4 5h16l-6.2 7.6V19l-3.6-1.8v-4.6z'],
+  'filter-filled': ['M4 5h16l-6.2 7.6V19l-3.6-1.8v-4.6z'],
   clock: ['M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z', 'M12 7v5l3 2'],
   'x-circle': ['M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z', 'M9 9l6 6', 'M15 9l-6 6'],
   external: ['M14 4h6v6', 'M20 4l-9 9', 'M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5'],
@@ -89,7 +97,7 @@ const PATHS: Record<IconName, string[]> = {
 }
 
 const paths = computed(() => PATHS[props.name])
-const filled = computed(() => props.name === 'bookmark-filled' || props.name === 'heart-filled')
+const filled = computed(() => props.name === 'bookmark-filled' || props.name === 'heart-filled' || props.name === 'filter-filled')
 </script>
 
 <template>

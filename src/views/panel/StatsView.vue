@@ -17,6 +17,8 @@ import FunnelBars from '@/components/stats/FunnelBars.vue'
 import PageHeader from '@/components/panel/PageHeader.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
+import FilterFold from '@/components/ui/FilterFold.vue'
+import FilterToggle from '@/components/ui/FilterToggle.vue'
 import FormField from '@/components/ui/FormField.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import { usePageTitle } from '@/composables/usePageTitle'
@@ -27,7 +29,7 @@ import { useProviderId } from '@/panel/useProviderId'
 import { countRows, distributionRows, isHidden, nothingToShow, shownCount } from '@/stats/distribution'
 import { funnelIsEmpty } from '@/stats/funnel'
 import { formatCount, formatPercent } from '@/stats/format'
-import { PERIOD_KEYS, granularityFor, parseCourse, parsePeriod, periodRange, statsQuery } from '@/stats/period'
+import { DEFAULT_PERIOD, PERIOD_KEYS, granularityFor, parseCourse, parsePeriod, periodRange, statsQuery } from '@/stats/period'
 import { applicationPoints } from '@/stats/series'
 import { useSection } from '@/stats/useSection'
 
@@ -38,6 +40,9 @@ usePageTitle(() => t.stats.title)
 
 const period = computed(() => parsePeriod(route.query.period))
 const course = computed(() => parseCourse(route.query.course))
+/** Phone: Dönem and Kurs sit behind a funnel on the title row; it is filled while either differs from the default (Son 30 gün, Tüm kurslar) */
+const foldOpen = ref(false)
+const foldFilled = computed(() => period.value !== DEFAULT_PERIOD || course.value !== '')
 const query = computed<StatsQuery>(() => ({ ...periodRange(period.value, turkishNow().date), courseId: course.value || undefined }))
 
 // ---- the course choice (drafts have no numbers) ----
@@ -147,9 +152,11 @@ const cell = (c: { count: number | null; suppressed: boolean }): string => (isHi
 
 <template>
   <div class="stats-page">
-    <PageHeader :title="t.stats.title" />
+    <PageHeader :title="t.stats.title">
+      <FilterToggle :filled="foldFilled" :expanded="foldOpen" controls="st-fold" @click="foldOpen = !foldOpen" />
+    </PageHeader>
 
-    <form class="filters field-row" role="search" :aria-label="t.stats.filtersLabel" novalidate @submit.prevent>
+    <FilterFold id="st-fold" class="filters field-row" :aria-label="t.stats.filtersLabel" :open="foldOpen">
       <FormField :label="t.stats.period" width="short" v-slot="f">
         <select :id="f.id" :value="period" data-test="period" @change="choose({ period: ($event.target as HTMLSelectElement).value })">
           <option v-for="k in PERIOD_KEYS" :key="k" :value="k">{{ t.stats.periods[k] }}</option>
@@ -161,7 +168,7 @@ const cell = (c: { count: number | null; suppressed: boolean }): string => (isHi
           <option v-for="c in courses" :key="c.id" :value="c.id">{{ c.name }}</option>
         </select>
       </FormField>
-    </form>
+    </FilterFold>
 
     <EmptyState v-if="noOwnData" :title="t.stats.empty" :level="2" data-test="stats-empty" />
 

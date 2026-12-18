@@ -7,6 +7,7 @@
  * the account can already read (Kurslarım and Başvurularım for users, the kurum's courses for managers); a new message has only a
  * conversation id, so its course comes from the account's conversation list (one request each, never one per notification). Opening a row marks it read first.
  */
+import { LIST_SIZE } from '@/pageSize'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { applicationApi } from '@/api/applications'
@@ -14,7 +15,10 @@ import { providerChatApi, userChatApi } from '@/api/chat'
 import { courseApi } from '@/api/courses'
 import { notificationApi, spaceMemberApi } from '@/api/courseSpace'
 import type { AppNotification } from '@/api/courseSpace'
+import PageHeader from '@/components/panel/PageHeader.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
+import FilterToggle from '@/components/ui/FilterToggle.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import NavLink from '@/components/ui/NavLink.vue'
 import PageMessage from '@/components/ui/PageMessage.vue'
@@ -29,7 +33,7 @@ import { currentProvider } from '@/panel/currentProvider'
 import { formatNotificationTime, notificationLink, notificationText } from '@/space/display'
 import { errorMessage, t } from '@/i18n'
 
-const PAGE_SIZE = 20
+const PAGE_SIZE = LIST_SIZE
 
 const route = useRoute()
 const router = useRouter()
@@ -38,6 +42,8 @@ usePageTitle(() => t.notifications.title)
 
 const manager = computed(() => session.isProviderManager.value)
 const onlyUnread = computed(() => route.query.unread === '1')
+/** Phone: Tümü / Okunmamış sits behind the funnel; it is filled while Okunmamış is picked (owner, 2026-12-18) */
+const foldOpen = ref(false)
 const page = usePage()
 
 const items = ref<AppNotification[]>([])
@@ -164,17 +170,22 @@ const to = (unread: boolean) => ({ path: route.path, query: unread ? { unread: '
 
 <template>
   <div class="inbox">
-    <h1>{{ t.notifications.title }}</h1>
+    <!-- "Tümünü okundu işaretle" is a small double-tick button on the title row, shown only while something is unread -->
+    <PageHeader :title="t.notifications.title">
+      <button v-if="hasUnread" type="button" class="btn secondary icon" :disabled="busy" :title="t.notifications.markAll" :aria-label="t.notifications.markAll" data-test="mark-all" @click="markAll">
+        <AppIcon name="check-double" />
+      </button>
+      <FilterToggle :filled="onlyUnread" :expanded="foldOpen" controls="notif-fold" @click="foldOpen = !foldOpen" />
+    </PageHeader>
     <PageMessage :kind="notice?.kind ?? 'info'" :message="notice?.text ?? null" />
 
-    <div class="bar">
+    <div id="notif-fold" :class="['bar', { 'fold-open': foldOpen }]">
       <nav :aria-label="t.notifications.filterLabel">
         <div class="seg">
           <NavLink :to="to(false)" :current="!onlyUnread">{{ t.notifications.all }}</NavLink>
           <NavLink :to="to(true)" :current="onlyUnread">{{ t.notifications.unread }}</NavLink>
         </div>
       </nav>
-      <button type="button" class="btn secondary" :disabled="busy || !hasUnread" data-test="mark-all" @click="markAll">{{ t.notifications.markAll }}</button>
     </div>
 
     <SkeletonRows v-if="state === 'loading'" :rows="5" />
@@ -224,4 +235,7 @@ a.row:hover, button.row:hover { background: var(--sunk); text-decoration: none; 
 .unread .sentence { font-weight: var(--fw-strong); }
 .course { overflow-wrap: anywhere; }
 .time { flex: none; white-space: nowrap; }
+@media (max-width: 599px) {
+  .bar:not(.fold-open) { display: none; }
+}
 </style>

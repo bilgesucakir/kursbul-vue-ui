@@ -2,12 +2,12 @@
  * Kursbul design tokens. The only place colours, sizes, spacing and widths are defined: a component never writes a hex colour,
  * a px or rem value of its own (exceptions: 0, a 1px hairline, percentages, em that follows the text).
  * Decisions and rules: DESIGN.md (Grafit + Figtree, decided 2026-12-09; token pass 2026-12-18). The iOS and Android apps use the same values.
- * Light is the default; dark (Grafit) follows the device setting (prefers-color-scheme).
+ * Light is the default; dark (Grafit) follows the device setting (prefers-color-scheme) unless the person chose Koyu or Açık in Profilim (data-theme on <html>).
  * Rule of thumb: group with space and surfaces, not lines. Borders only on a focused or invalid field.
  *
  * Breakpoints (CSS cannot read a custom property inside @media, so these two literal values are the ONLY ones used, src/styles/tokens.test.ts checks it):
  *   phone: max-width 599px      wide: min-width 960px (and its complement max-width 959px, "below wide")
- * The same wide value is BREAKPOINT_WIDE in src/constants.ts for matchMedia.
+ * The same wide value is BREAKPOINT_WIDE (960) and the phone value BREAKPOINT_PHONE (599) in src/constants.ts for matchMedia.
  */
 
 :root {
@@ -107,7 +107,12 @@
   --target: 40px;          /* height of buttons, fields and anything tapped; 44px on touch screens (end of this file) */
   --btn-h: var(--target);  /* every .btn, one size; an icon-only button is square at this size */
   --field-h: var(--target);
-  --chip-h: 36px;          /* chip height (40px on touch screens) */
+  --chip-h: 36px;          /* chip height (44px on touch screens) */
+  --pad-chip: var(--s1) var(--s3);  /* padding of a chip (tighter on phones) */
+  --fs-chip: var(--fs-text);        /* text of a chip (smaller on phones) */
+  --gap-chips: var(--s2);
+  --gap-page-head: var(--gap-section);  /* page title block to its content (less on phones) */
+  --gap-sec-head: var(--gap-head);  /* a section heading to its card */
   --pad-btn: 0 var(--s4);  /* padding of a button */
   --pad-field: var(--s2) var(--s3);   /* padding of an input, select or textarea */
   --size-logo-s: 32px;     /* a kurum's logo in a list or a thread header */
@@ -132,6 +137,7 @@
   --h-map-l: 24rem;        /* the big map */
   --h-pane: calc(100dvh - 14rem); /* the conversation panes */
   --h-pane-min: 24rem;
+  --h-pane-open: calc(100dvh - 10rem); /* an open conversation on a phone (no page title above it) */
   --h-composer: 10rem;
   --h-list: 15.5rem;       /* a pick list (times) */
   --h-textarea: 6rem;
@@ -179,9 +185,11 @@
   --shadow-bar: 0 -10px 30px rgb(15 22 38 / 0.18); /* the bottom bar on a phone */
 }
 
+/* Dark follows the device unless the person chose Açık in Profilim (data-theme="light" on <html>); Koyu (data-theme="dark") forces it.
+   The same values stand twice because a media query and an attribute cannot share one block: src/styles/tokens.test.ts keeps the two lists equal. */
 @media (prefers-color-scheme: dark) {
   /* Grafit: neutral charcoal, one blue */
-  :root {
+  :root:not([data-theme='light']) {
     --bg: #0e0f12;
     --surface: #17191e;
     --raised: #1f2228;
@@ -216,19 +224,61 @@
     --shadow-bar: 0 -10px 30px rgb(0 0 0 / 0.35);
   }
 }
-
-/* Phones: a card has less padding */
-@media (max-width: 599px) {
-  :root {
-    --card-pad: var(--s4);
-  }
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0e0f12;
+  --surface: #17191e;
+  --raised: #1f2228;
+  --sunk: #1b1d22;
+  --field: #272b33;
+  --field-hover: #30343d;
+  --ink: #f2f3f5;
+  --muted: #adb2bc;
+  --faint: #8b919b;
+  --line: #23262d;
+  --control: #6f757f;
+  --primary: #6c9bff;
+  --primary-hover: #8db2ff;
+  --on-primary: #0e0f12;
+  --primary-text: #93b5ff;
+  --primary-soft: rgb(108 155 255 / 0.13);
+  --primary-soft-hover: rgb(108 155 255 / 0.21);
+  --error: #ff8a8a;
+  --error-soft: rgb(255 122 122 / 0.13);
+  --error-soft-hover: rgb(255 122 122 / 0.22);
+  --success: #4ade9a;
+  --success-soft: rgb(74 222 154 / 0.13);
+  --success-soft-hover: rgb(74 222 154 / 0.22);
+  --warning: #f5b84a;
+  --warning-soft: rgb(245 184 74 / 0.12);
+  --neutral-soft: rgb(173 178 188 / 0.12);
+  --excel: #4fbf86;
+  --excel-text: #6fd6a0;
+  --excel-soft: rgb(79 191 134 / 0.14);
+  --excel-soft-hover: rgb(79 191 134 / 0.23);
+  --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.45);
+  --shadow-bar: 0 -10px 30px rgb(0 0 0 / 0.35);
 }
 
 /* Touch screens: anything you tap stays at least 44px tall (DESIGN.md 4) */
 @media (pointer: coarse) {
   :root {
     --target: 44px;
-    --chip-h: 40px;
+    --chip-h: 44px;
     --fs-field: 16px;
+  }
+}
+
+/* Phones: a card has less padding; chips are compact so short groups fit one row (still 36px tall); less air under titles (DESIGN.md 11) */
+@media (max-width: 599px) {
+  :root {
+    --card-pad: var(--s4);
+    --chip-h: 36px;
+    --pad-chip: var(--s1) var(--s2);
+    --fs-chip: var(--fs-small);
+    --gap-chips: var(--s1);
+    --gap-page-head: var(--s4);
+    --gap-sec-head: var(--s1);
   }
 }

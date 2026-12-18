@@ -3,6 +3,7 @@
  * the combined upcoming events, the in-app notification inbox and the notification switches.
  * Ids come from the caller, in the path (no /me). Members only read; staff (OWNER and STAFF) write.
  */
+import { LIST_SIZE } from '@/pageSize'
 import { api } from './client'
 import type { CourseType, LessonFormat, Paged } from './types'
 
@@ -142,7 +143,7 @@ interface PageParams {
 const pageQuery = (p: PageParams, extra: Record<string, string> = {}): string => {
   const q = new URLSearchParams(extra)
   q.set('page', String(p.page ?? 0))
-  q.set('size', String(p.size ?? 20))
+  q.set('size', String(p.size ?? LIST_SIZE))
   return q.toString()
 }
 

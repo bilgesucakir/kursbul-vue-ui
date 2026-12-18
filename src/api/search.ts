@@ -14,8 +14,8 @@ const enc = encodeURIComponent
 
 export const searchApi = {
   /** `page` is 1-based, as the address shows it; the API counts from 0. */
-  courses: (filters: SearchFilters, page: number) =>
-    api<Paged<CourseCard>>(`/api/v1/courses/search?${searchParams(filters, page).toString()}`, { auth: false }),
+  courses: (filters: SearchFilters, page: number, size?: number) =>
+    api<Paged<CourseCard>>(`/api/v1/courses/search?${searchParams(filters, page, size).toString()}`, { auth: false }),
   /** The same filters (without place and sort) and the visible area. */
   map: (filters: SearchFilters, bounds: Bounds) =>
     api<CourseMapResult>(`/api/v1/courses/map?${mapParams(filters, bounds).toString()}`, { auth: false }),

@@ -13,15 +13,18 @@ import { searchApi } from '@/api/search'
 import type { CourseCard, District, City, Neighborhood, Paged } from '@/api/types'
 import ActiveFilters from '@/components/search/ActiveFilters.vue'
 import CourseRow from '@/components/search/CourseRow.vue'
+import CourseFinder from '@/components/search/CourseFinder.vue'
 import SearchFilterPanel from '@/components/search/SearchFilterPanel.vue'
 import FilterGroup from '@/components/ui/FilterGroup.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import FilterToggle from '@/components/ui/FilterToggle.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import PageMessage from '@/components/ui/PageMessage.vue'
 import PagerNav from '@/components/ui/PagerNav.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import { session } from '@/auth/session'
+import { useBackToClose } from '@/composables/useBackToClose'
 import { useNotice } from '@/composables/useNotice'
 import { usePageTitle } from '@/composables/usePageTitle'
 import { useSaveSide } from '@/composables/useSaveSide'
@@ -243,11 +246,13 @@ function setView(v: SearchView): void {
 
 // ---- The phone filter panel ----
 const panelOpen = ref(false)
-const opener = ref<HTMLButtonElement | null>(null)
+const opener = ref<InstanceType<typeof FilterToggle> | null>(null)
 function closePanel(): void {
   panelOpen.value = false
-  void nextTick(() => opener.value?.focus())
+  void nextTick(() => (opener.value?.$el as HTMLElement | undefined)?.focus())
 }
+// The phone's back button closes the sheet instead of leaving the page
+useBackToClose(panelOpen, closePanel)
 </script>
 
 <template>
@@ -255,6 +260,7 @@ function closePanel(): void {
     <h1>{{ t.search.title }}</h1>
     <PageMessage :kind="notice?.kind ?? 'info'" :message="notice?.text ?? null" />
 
+    <div class="bar-area">
     <form class="bar" role="search" @submit.prevent="submitQuery">
       <div class="field-big">
         <AppIcon name="search" />
@@ -263,6 +269,8 @@ function closePanel(): void {
       </div>
       <button type="submit" class="btn" data-test="submit">{{ t.search.submit }}</button>
     </form>
+    <CourseFinder />
+    </div>
 
     <div class="layout">
       <SearchFilterPanel :filters="filters" :total="total" :open="panelOpen" @change="change" @clear="change(clearPanelFilters(filters))" @close="closePanel">
@@ -312,15 +320,8 @@ function closePanel(): void {
             <template v-if="total !== null"><strong data-test="count">{{ t.search.resultCount(total) }}</strong><span v-if="context" class="muted ctx">{{ context }}</span></template>
           </p>
           <div class="tools">
-            <button
-              ref="opener"
-              type="button"
-              class="btn secondary filters-toggle"
-              aria-controls="filter-panel"
-              :aria-expanded="panelOpen"
-              data-test="filters-open"
-              @click="panelOpen = true"
-            >{{ filterCount ? t.search.filtersButtonCount(filterCount) : t.search.filtersButton }}</button>
+            <!-- A funnel button: outline while no filter is set, filled when any is -->
+            <FilterToggle ref="opener" until="wide" :filled="filterCount > 0" :expanded="panelOpen" controls="filter-panel" data-test="filters-open" @click="panelOpen = true" />
             <select v-if="view === 'list'" class="sort" :value="effectiveSort(filters)" :aria-label="t.search.sortLabel" data-test="sort" @change="onSort">
               <option v-for="s in sortOptions" :key="s" :value="s">{{ t.search.sorts[s] }}</option>
             </select>
@@ -359,7 +360,8 @@ function closePanel(): void {
 <style scoped>
 .search { padding-bottom: var(--gap-section); }
 h1 { font-size: var(--fs-title); margin-bottom: var(--gap-block); }
-.bar { display: flex; align-items: stretch; gap: var(--s3); margin-bottom: var(--gap-section); } /* full content width: the input grows, Ara stays at the right edge */
+.bar-area { display: grid; justify-items: start; gap: var(--s3); margin-bottom: var(--gap-section); }
+.bar { display: flex; align-items: stretch; gap: var(--s3); justify-self: stretch; } /* full content width: the input grows, Ara stays at the right edge */
 .field-big { position: relative; flex: 1 1 auto; min-width: 0; }
 .field-big .icon { position: absolute; inset-inline-start: var(--s4); top: 50%; translate: 0 -50%; color: var(--faint); pointer-events: none; }
 .field-big input { width: 100%; padding-inline-start: calc(var(--s4) + var(--icon) + var(--s3)); }
@@ -379,14 +381,17 @@ h1 { font-size: var(--fs-title); margin-bottom: var(--gap-block); }
 .count { margin: 0; display: flex; align-items: baseline; gap: var(--s2); }
 .ctx { font-size: var(--fs-base); }
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
-.filters-toggle { display: inline-flex; }
+/* with no count on the left (map view), the funnel and sort start at the left and Liste / Harita stays at the right (owner, 2026-12-18) */
+.head:has(> .count:empty) { justify-content: flex-start; }
+.head:has(> .count:empty) > .count { display: none; }
+.head:has(> .count:empty) > .tools { flex: 1; }
+.head:has(> .count:empty) .seg { margin-inline-start: auto; }
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s3); } /* result rows are cards with space between them */
 
 @media (min-width: 960px) {
   .layout { display: grid; grid-template-columns: var(--w-filters) minmax(0, 1fr); gap: var(--gap-section); align-items: start; }
-  .filters-toggle { display: none; }
 }
 @media (max-width: 599px) {
-  .bar { margin-bottom: var(--s5); }
+  .bar-area { margin-bottom: var(--s5); }
 }
 </style>

@@ -6,6 +6,7 @@
  * results; below that it fills the screen when opened, and "Sonuçları göster" closes it again.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import FilterGroup from '@/components/ui/FilterGroup.vue'
 import FormField from '@/components/ui/FormField.vue'
 import DateRangeField from '@/components/ui/DateRangeField.vue'
@@ -176,6 +177,8 @@ const dates = computed<DateRange>({
     <div class="head">
       <h2 id="filter-title" ref="heading" tabindex="-1">{{ t.search.filtersTitle }}</h2>
       <button v-if="count > 0" type="button" class="btn quiet" data-test="clear-filters" @click="emit('clear')">{{ t.search.clearFilters }}</button>
+      <!-- The sheet's own close, at the top right (Esc and the phone's back button close it too) -->
+      <button v-if="narrow" type="button" class="btn quiet icon sheet-close" :aria-label="t.filterUi.close" data-test="filters-close" @click="emit('close')"><AppIcon name="close" /></button>
     </div>
 
     <div class="box">
@@ -325,7 +328,8 @@ const dates = computed<DateRange>({
 <style scoped>
 .panel { min-width: 0; }
 .head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: var(--target); margin-bottom: var(--s3); }
-.head h2 { margin: 0; font-size: var(--fs-item); }
+.head h2 { margin: 0; font-size: var(--fs-item); margin-inline-end: auto; }
+.sheet-close { flex: none; }
 .head h2:focus { outline: none; }
 .groups { display: flex; flex-direction: column; gap: var(--s5); }
 .groups.fgroups { display: grid; gap: var(--s3); } /* the groups of the panel: no box around them, space between them */

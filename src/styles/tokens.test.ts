@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { BREAKPOINT_WIDE } from '@/constants'
+import { BREAKPOINT_PHONE, BREAKPOINT_WIDE } from '@/constants'
 
 /**
  * The token rules of DESIGN.md 3 / 4: components take every colour, size, weight, space and width from tokens.css.
@@ -47,6 +47,33 @@ describe('design tokens', () => {
   it('the wide breakpoint in tokens.css and in constants.ts are the same number', () => {
     expect(tokens).toContain(`min-width ${BREAKPOINT_WIDE}px`)
     expect(BREAKPOINT_WIDE).toBe(960)
+  })
+
+  it('the phone breakpoint in tokens.css and in constants.ts are the same number', () => {
+    expect(tokens).toContain(`max-width: ${BREAKPOINT_PHONE}px`)
+    expect(BREAKPOINT_PHONE).toBe(599)
+  })
+
+  it('dark has the same colours whether the device asks for it or the person chose Koyu (data-theme)', () => {
+    const decls = (block: string): string[] => [...block.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => `${m[1]}: ${m[2]!.trim()}`)
+    const media = tokens.match(/prefers-color-scheme: dark\) \{[\s\S]*?:root:not\(\[data-theme='light'\]\) \{([\s\S]*?)\n  \}/)
+    const forced = tokens.match(/:root\[data-theme='dark'\] \{([\s\S]*?)\n\}/)
+    expect(media).not.toBeNull()
+    expect(forced).not.toBeNull()
+    expect(decls(media![1]!).length).toBeGreaterThan(30)
+    expect(decls(forced![1]!)).toEqual(decls(media![1]!))
+  })
+
+  it('a chosen light theme beats a dark device, and the map picture follows the theme too', () => {
+    expect(tokens).toContain(":root[data-theme='light'] { color-scheme: light; }")
+    expect(main).toContain(":root:not([data-theme='light']) .maplibregl-canvas")
+    expect(main).toContain(":root[data-theme='dark'] .maplibregl-canvas")
+  })
+
+  it('chips are compact on a phone but still 36px tall', () => {
+    const phone = tokens.slice(tokens.lastIndexOf('@media (max-width: 599px)'))
+    expect(phone).toContain('--chip-h: 36px')
+    expect(phone).toContain('--fs-chip: var(--fs-small)')
   })
 
   it('every var(--name) a component or main.css uses is defined in tokens.css, main.css or the component itself', () => {

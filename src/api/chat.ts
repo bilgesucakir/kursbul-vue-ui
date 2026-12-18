@@ -3,6 +3,7 @@
  * a kurum starts a thread only from an application. Ids come from the caller, in the path (no /me).
  * Message bodies are personal data: never put them in an address, a log or storage.
  */
+import { LIST_SIZE } from '@/pageSize'
 import { api } from './client'
 import type { ImageResponse, Paged } from './types'
 
@@ -128,7 +129,7 @@ const cursorQuery = (c: MessageCursor): string => {
   q.set('size', String(c.size ?? 30))
   return q.toString()
 }
-const pageQuery = (page = 0, size = 20, extra: Record<string, string> = {}): string =>
+const pageQuery = (page = 0, size = LIST_SIZE, extra: Record<string, string> = {}): string =>
   new URLSearchParams({ ...extra, page: String(page), size: String(size) }).toString()
 
 const userBase = (accountId: string) => `/api/v1/accounts/${enc(accountId)}`
@@ -141,7 +142,7 @@ export const userChatApi = {
   /** 201 a new thread, 200 the existing one reused; either way `body` is sent as a message. */
   start: (accountId: string, body: { providerId: string; courseId?: string | null; body: string }) =>
     api<UserConversation>(`${userBase(accountId)}/conversations`, { method: 'POST', body }),
-  list: (accountId: string, page = 0, size = 20) => api<Paged<UserConversation>>(`${userBase(accountId)}/conversations?${pageQuery(page, size)}`),
+  list: (accountId: string, page = 0, size = LIST_SIZE) => api<Paged<UserConversation>>(`${userBase(accountId)}/conversations?${pageQuery(page, size)}`),
   get: (accountId: string, id: string) => api<UserConversation>(userConv(accountId, id)),
   messages: (accountId: string, id: string, cursor: MessageCursor = {}) =>
     api<MessagePage>(`${userConv(accountId, id)}/messages?${cursorQuery(cursor)}`),
@@ -159,7 +160,7 @@ export const providerChatApi = {
   /** Only from an application: 201 new (while the application is active), 200 the existing thread reused. */
   startFromApplication: (providerId: string, applicationId: string, body: string) =>
     api<ProviderConversation>(`${provBase(providerId)}/applications/${enc(applicationId)}/conversation`, { method: 'POST', body: { body } }),
-  list: (providerId: string, sort: ConversationSort = 'NEWEST', page = 0, size = 20) =>
+  list: (providerId: string, sort: ConversationSort = 'NEWEST', page = 0, size = LIST_SIZE) =>
     api<Paged<ProviderConversation>>(`${provBase(providerId)}/conversations?${pageQuery(page, size, { sort })}`),
   get: (providerId: string, id: string) => api<ProviderConversation>(provConv(providerId, id)),
   messages: (providerId: string, id: string, cursor: MessageCursor = {}) =>
@@ -175,5 +176,5 @@ export const providerChatApi = {
 export const reportApi = {
   create: (accountId: string, body: { targetType: ReportTarget; targetId: string; reason: string }) =>
     api<ReportSummary>(`${userBase(accountId)}/reports`, { method: 'POST', body }),
-  list: (accountId: string, page = 0, size = 20) => api<Paged<ReportSummary>>(`${userBase(accountId)}/reports?${pageQuery(page, size)}`),
+  list: (accountId: string, page = 0, size = LIST_SIZE) => api<Paged<ReportSummary>>(`${userBase(accountId)}/reports?${pageQuery(page, size)}`),
 }

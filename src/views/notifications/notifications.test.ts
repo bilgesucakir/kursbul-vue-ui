@@ -141,6 +141,29 @@ describe('Bildirimler (user)', () => {
     expect(unread.state.count).toBe(0)
     expect(notificationApi.list).toHaveBeenCalledTimes(2)
     expect(w.find('[data-test=row]').classes()).not.toContain('unread')
+    // nothing unread any more: the button is gone
+    expect(w.find('[data-test=mark-all]').exists()).toBe(false)
+  })
+
+  it('"Tümünü okundu işaretle" is a small double-tick icon button on the title row, only while something is unread', async () => {
+    vi.mocked(notificationApi.list).mockResolvedValueOnce(paged([note({ type: 'NEW_ANNOUNCEMENT', payload: { courseId: 'c1', announcementId: 'x' } })]) as never)
+    const { w } = await mountAt('/notifications')
+    const b = w.get('[data-test=mark-all]')
+    expect(b.element.closest('.page-head')).not.toBeNull()
+    expect(b.classes()).toContain('icon')
+    expect(b.text()).toBe('')
+    expect(b.attributes('aria-label')).toBe('Tümünü okundu işaretle')
+    expect(b.attributes('title')).toBe('Tümünü okundu işaretle')
+    expect(b.find('svg').exists()).toBe(true)
+    // the Tümü / Okunmamış switch is alone under the title
+    expect(w.get('.bar').find('button').exists()).toBe(false)
+  })
+
+  it('shows no mark-all button when everything is read', async () => {
+    vi.mocked(notificationApi.list).mockResolvedValueOnce(paged([note({ type: 'NEW_ANNOUNCEMENT', payload: { courseId: 'c1', announcementId: 'x' }, read: true })]) as never)
+    unread.state.count = 0
+    const { w } = await mountAt('/notifications')
+    expect(w.find('[data-test=mark-all]').exists()).toBe(false)
   })
 
   it('shows an error state when the list cannot be read', async () => {

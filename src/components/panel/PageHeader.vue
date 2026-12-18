@@ -14,7 +14,7 @@ defineProps<{ title: string; lead?: string }>()
 </template>
 
 <style scoped>
-.page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3) var(--s4); margin-bottom: var(--gap-section); }
+.page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3) var(--s4); margin-bottom: var(--gap-page-head); }
 .page-title { min-width: 0; }
 .page-head h1 { margin: 0; }
 .page-action { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }

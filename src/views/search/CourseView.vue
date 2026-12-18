@@ -490,7 +490,7 @@ function photoSrc(p: PublicCourse['photos'][number], i: number): string {
   .apply-main { display: none; }
   .bar {
     display: flex; position: fixed; inset: auto 0 0 0; z-index: 20; align-items: center; justify-content: space-between; gap: var(--s3);
-    padding: var(--s3) var(--s4); background: var(--raised); box-shadow: var(--shadow-bar);
+    padding: var(--s3) var(--s4) calc(var(--s3) + env(safe-area-inset-bottom)); background: var(--raised); box-shadow: var(--shadow-bar);
   }
   .bar-price { margin: 0; font-size: var(--fs-section); font-weight: var(--fw-brand); }
 }

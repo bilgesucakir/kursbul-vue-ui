@@ -116,7 +116,7 @@ function reported(): void {
 
 <template>
   <div class="messages">
-    <PageHeader :title="t.chat.title" />
+    <PageHeader :title="t.chat.title" :class="{ 'thread-open': activeId !== null }" />
     <PageMessage :kind="notice?.kind ?? 'info'" :message="notice?.text ?? null" />
 
     <div class="panes" :class="{ 'has-thread': activeId !== null }">
@@ -203,7 +203,12 @@ function reported(): void {
 .blocked { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); }
 .blocked p { margin: 0; color: var(--muted); }
 
-/* Phones: the list and the thread are separate screens */
+/* Phones: the list and the thread are separate screens. An open conversation drops the big "Mesajlar" title (still there for screen readers):
+   the back link is enough, and the card sits right under the site header (owner, 2026-12-18) */
+@media (max-width: 599px) {
+  .thread-open { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .has-thread .pane-thread { height: var(--h-pane-open); }
+}
 .has-thread .pane-list { display: none; }
 .panes:not(.has-thread) .pane-thread { display: none; }
 

@@ -7,6 +7,7 @@ html { font-size: var(--fs-base); }
 body {
   margin: 0;
   min-height: 100vh;
+  min-height: 100dvh;
   font-family: var(--font);
   line-height: var(--lh);
   color: var(--ink);
@@ -15,7 +16,7 @@ body {
   font-variant-numeric: tabular-nums; /* prices, dates and counts line up */
 }
 /* The footer sits at the bottom of short pages: the page is a column and main takes the free height */
-#app { min-height: 100vh; display: flex; flex-direction: column; }
+#app { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
 #app > main { flex: 1; }
 
 h1, h2, h3, h4 { line-height: var(--lh-heading); font-weight: var(--fw-strong); margin: 0 0 0.4em; text-wrap: balance; }
@@ -24,7 +25,7 @@ h2 { font-size: var(--fs-section); }
 h3 { font-size: var(--fs-item); }
 /* A section title sits above its coloured box, never inside it (DESIGN.md 5): the title, then a .surface (or a box of the page's own).
    !important because pages once set their own title margins; one rule keeps the gap the same everywhere. */
-:is(h2, h3):has(+ .surface) { margin: 0 0 var(--gap-head) !important; }
+:is(h2, h3):has(+ .surface) { margin: 0 0 var(--gap-sec-head) !important; } /* tighter on phones (tokens.css) */
 button, input, select, textarea { font: inherit; color: inherit; }
 
 a { color: var(--primary); text-decoration: none; }
@@ -141,6 +142,16 @@ option { background-color: var(--raised); color: var(--ink); }
 
 input[type='checkbox'], input[type='radio'] { accent-color: var(--primary); width: var(--size-check); height: var(--size-check); }
 
+/* A filter field followed by its apply button stays on one row on phones (date range + Göster, search + Ara): the field takes the rest of the row.
+   The one exception to "fields stack on a phone" (owner, 2026-12-18). Put `.apply-row` on the .field-row. */
+@media (max-width: 599px) {
+  .field-row.apply-row { flex-wrap: wrap; align-items: flex-end; }
+  .field-row.apply-row > :is(.field, .form-field) { flex: 1 1 0; min-width: 0; max-width: none; } /* the field fills up to its button: no gap between them (owner, 2026-12-18) */
+  .field-row.apply-row > :is(.field, .form-field) :is(input, select, .range, button):not(.btn) { width: 100%; max-width: none; }
+  .field-row.apply-row { column-gap: var(--s2); }
+  .field-row.apply-row > :is(.btn, button, .range-actions) { flex: none; }
+}
+
 /* Two short fields side by side (from – to, min – max) */
 .pair { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
 .pair > .dash { color: var(--faint); }
@@ -222,13 +233,13 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--primary); widt
 .btn-row.fill { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } /* buttons side by side, equal width and height (Mesaj gönder + Şikayet et) */
 
 /* Chips: multi-select filters and choices (aria-pressed on a button, or a checkbox inside a label) */
-.chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.chips { display: flex; flex-wrap: wrap; gap: var(--gap-chips); } /* on phones every chip is compact: less padding, smaller text, still 36px tall (tokens.css) */
 .chip {
   display: inline-flex; align-items: center; gap: var(--s2);
-  min-height: var(--chip-h); padding: var(--s1) var(--s3); max-width: 100%;
+  min-height: var(--chip-h); padding: var(--pad-chip); max-width: 100%;
   border: 0; border-radius: var(--radius-pill);
   background: var(--field); color: var(--muted);
-  font-weight: var(--fw-label); cursor: pointer; text-align: left;
+  font-size: var(--fs-chip); font-weight: var(--fw-label); cursor: pointer; text-align: left;
 }
 .chip:hover { background: var(--field-hover); color: var(--ink); }
 .chip[aria-pressed='true'], .chip:has(input:checked) { background: var(--primary); color: var(--on-primary); }
@@ -293,16 +304,43 @@ table.rows tbody tr:hover td, table.data tbody tr:hover td, table.table-lined tb
 table.rows tbody td:first-child, table.data tbody td:first-child, table.table-lined tbody td:first-child { border-radius: var(--radius) 0 0 var(--radius); }
 table.rows tbody td:last-child, table.data tbody td:last-child, table.table-lined tbody td:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
 .table-frame { background: var(--card-bg); border-radius: var(--card-radius); padding: var(--s2); overflow-x: auto; }
+/* Phone card of a row (owner, 2026-12-18; stack.ts marks the cells):
+   - the first cell is the card TITLE, with no column label; its second line (.muted, .line, .sub) is small text under the name
+   - a status pill (data-status) sits at the right end of the title row
+   - every other cell is a detail line: the label in a fixed column (--w-label-s), the value left-aligned right after it
+   - an actions cell (data-actions: only buttons) has no label, its buttons share the row in equal widths
+   !important on white-space and text-align: pages set nowrap / right on their own cells, and nothing may run out of the card. */
 @media (max-width: 599px) {
   .table-frame:has(table.stack) { background: none; padding: 0; overflow: visible; }
-  table.stack, table.stack tbody, table.stack tr, table.stack td { display: block; width: 100%; }
+  table.stack, table.stack tbody, table.stack :is(td, tbody th) { display: block; width: 100%; }
   table.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  table.stack tbody tr { background: var(--card-bg); border-radius: var(--card-radius); padding: var(--s3) var(--s4); margin-bottom: var(--s3); }
+  table.stack tbody tr {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s3); align-items: start;
+    width: 100%; background: var(--card-bg); border-radius: var(--card-radius); padding: var(--s3) var(--s4); margin-bottom: var(--s3);
+  }
   table.stack tbody tr:hover td { background: none; }
-  table.stack td { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); padding: var(--s1) 0; white-space: normal; text-align: end; border-radius: 0 !important; }
-  table.stack td::before { content: attr(data-label); flex: none; color: var(--faint); font-size: var(--fs-small); text-align: start; }
-  table.stack td[data-label='']::before { display: none; }
-  table.stack td:first-child { font-weight: var(--fw-strong); text-align: start; justify-content: flex-start; }
+  table.stack :is(td, tbody th) {
+    position: relative; grid-column: 1 / -1; min-width: 0; padding: var(--s0) 0 var(--s0) var(--w-label-s);
+    white-space: normal !important; text-align: start !important; overflow-wrap: anywhere; border-radius: 0 !important;
+  }
+  table.stack :is(td, tbody th)::before {
+    content: attr(data-label); position: absolute; inset-inline-start: 0; top: var(--s0); width: calc(var(--w-label-s) - var(--s3));
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font-size: var(--fs-small);
+  }
+  table.stack :is(td, tbody th)[data-label='']::before { display: none; }
+  table.stack :is(td, tbody th)[data-label=''], table.stack :is(td, tbody th):first-child, table.stack td[data-status], table.stack td[data-actions] { padding-inline-start: 0; }
+  table.stack tbody th { padding: var(--s0) 0 var(--s1) !important; font-weight: var(--fw-strong) !important; color: var(--ink) !important; font-size: inherit !important; }
+  table.stack :is(td, tbody th):first-child { font-weight: var(--fw-strong); padding-bottom: var(--s1); }
+  table.stack :is(td, tbody th):first-child::before { display: none; }
+  table.stack :is(td, tbody th):first-child > :is(.muted, .line, .sub) { display: block; font-size: var(--fs-small); font-weight: var(--fw-regular); color: var(--muted); }
+  table.stack :is(td, tbody th):first-child :is(.person, .cell-name) { min-width: 0; max-width: 100%; }
+  table.stack tbody tr:has(> td[data-status]) > :first-child { grid-column: 1; }
+  table.stack td[data-status] { grid-column: 2; grid-row: 1; padding-block: 0; width: auto; }
+  table.stack td[data-status]::before { display: none; }
+  table.stack td[data-actions] { display: flex; gap: var(--s2); padding-top: var(--s2); }
+  table.stack td[data-actions]::before { display: none; }
+  table.stack td[data-actions] > :is(div, span) { display: contents; }
+  table.stack td[data-actions] .btn { flex: 1 1 0; min-width: 0; white-space: normal; }
 }
 
 /* Lists of rows (<ul class="rows">): the same pattern as the tables: rows without lines, the one under the pointer gets --sunk; on phones each row is a
@@ -310,7 +348,7 @@ table.rows tbody td:last-child, table.data tbody td:last-child, table.table-line
    list, the map list, the roster: they are controls, not records). Inside a .surface or .table-frame the row stays flat (it is already on a card). */
 ul.rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s1); }
 /* :where() keeps these at the lowest specificity: a row that is already a card (its own class) keeps its own look */
-:where(ul.rows) > li { padding: var(--s3) var(--s4); border-radius: var(--radius); }
+:where(ul.rows) > li { padding: var(--s3) var(--s4); border-radius: var(--radius); min-width: 0; overflow-wrap: anywhere; }
 :where(ul.rows) > li:hover { background: var(--sunk); }
 /* A row that is one link or button (.row) pads itself: the li adds no second padding, so the text does not sit indented (owner, 2026-12-18) */
 :where(ul.rows) > li:has(> .row) { padding: 0; }
@@ -376,13 +414,37 @@ main:focus { outline: none; }
 /* Maps: one light OpenFreeMap style; in dark mode the map picture is turned dark here (see src/components/map/mapStyle.ts).
    Only the canvas is filtered: pins, popups, zoom buttons and the attribution stay in their own colours. */
 @media (prefers-color-scheme: dark) {
-  .maplibregl-canvas {
+  :root:not([data-theme='light']) .maplibregl-canvas {
     filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9);
   }
+}
+:root[data-theme='dark'] .maplibregl-canvas {
+  filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9);
 }
 
 /* MapLibre's default pin (course and kurum pages, Konumlar picker) is drawn in its own teal (#3FB1CE);
    our pin is the app blue in both themes. The fill is an SVG attribute, so CSS wins over it. */
 .maplibregl-marker svg [fill="#3FB1CE" i] {
   fill: var(--primary);
+}
+
+/* Phones (DESIGN.md 11). One place for what a phone needs on every page; the rest is in the layouts and the shared parts. */
+@media (max-width: 599px) {
+  /* One column forms: a field takes the whole row, side-by-side fields (.field-row) stack */
+  .field > input, .field > select, .field > textarea, .field input:not([type='checkbox']):not([type='radio']),
+  .form-field > input:not([type='checkbox']):not([type='radio']), .form-field > select, .form-field > textarea { width: 100%; }
+  .field-row > .field, .field-row > .form-field { flex: 1 1 100%; }
+  /* Standalone links under a form (Şifremi unuttum, Kayıt ol) are a finger-sized line, not a 18px strip of text */
+  .links a { display: inline-flex; align-items: center; min-height: var(--target); }
+  /* A date or time list opens as a sheet at the foot of the screen: beside a field at the right edge it would run off the screen */
+  .picker-wrap > .pop.pop {
+    position: fixed; inset: auto var(--s4) var(--s4) var(--s4); max-width: none; width: auto; min-width: 0;
+    display: grid; justify-items: center;
+  }
+  .picker-wrap.time > .pop.pop { justify-items: stretch; }
+}
+
+/* Touch screens: segmented buttons are as tall as every other tap target */
+@media (pointer: coarse) {
+  .seg button, .seg a { min-height: var(--target); }
 }

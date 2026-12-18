@@ -3,6 +3,7 @@
  * The code is shown to the kurum on purpose (they give it to the velis); it never goes into an address of ours.
  * Reads are open to every plan; writes need STUDENT_MANAGEMENT (403 PLAN_FEATURE_NOT_INCLUDED).
  */
+import { LIST_SIZE } from '@/pageSize'
 import { api } from './client'
 import type {
   AcceptJoinRequest,
@@ -45,7 +46,7 @@ export const courseJoinApi = {
     if (params.courseId) q.set('courseId', params.courseId)
     if (params.status) q.set('status', params.status)
     q.set('page', String(params.page ?? 0))
-    q.set('size', String(params.size ?? 20))
+    q.set('size', String(params.size ?? LIST_SIZE))
     return api<Paged<CourseJoin>>(`${joins(providerId)}?${q.toString()}`)
   },
   /** All pending joins of the kurum, or of one course with `courseId` (overdue ones are not counted). */
@@ -111,7 +112,7 @@ export const courseJoinUserApi = {
     const q = new URLSearchParams()
     if (params.status) q.set('status', params.status)
     q.set('page', String(params.page ?? 0))
-    q.set('size', String(params.size ?? 20))
+    q.set('size', String(params.size ?? LIST_SIZE))
     return api<Paged<MyCourseJoin>>(`${mine(accountId)}?${q.toString()}`)
   },
   get: (accountId: string, joinId: string) => api<MyCourseJoin>(`${mine(accountId)}/${enc(joinId)}`),

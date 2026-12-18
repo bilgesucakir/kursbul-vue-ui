@@ -16,6 +16,8 @@ import AttendanceExportAll from '@/components/panel/attendance/AttendanceExportA
 import StudentPlanNotice from '@/components/panel/student/StudentPlanNotice.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
+import FilterFold from '@/components/ui/FilterFold.vue'
+import FilterToggle from '@/components/ui/FilterToggle.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import PagerNav from '@/components/ui/PagerNav.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
@@ -50,6 +52,9 @@ const showPlanNotice = computed(() => plan.planBlocked.value && canManageStudent
 
 const filters = computed<StudentFilters>(() => parseStudentFilters(route.query))
 const filtered = computed(() => hasStudentFilters(filters.value))
+/** Phone: Durum, Kurs and Kaynak sit behind the funnel; it is filled while any is set */
+const foldOpen = ref(false)
+const foldFilled = computed(() => !!filters.value.course || !!filters.value.source || statusNow.value !== 'ALL')
 
 const items = ref<StudentSummary[]>([])
 const totalPages = ref(0)
@@ -192,8 +197,9 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
         <input id="stu-q" v-model="draft.q" type="search" maxlength="100" autocomplete="off" :placeholder="t.students.list.searchPlaceholder" />
       </div>
       <button type="submit" class="btn" data-test="search">{{ t.students.list.search }}</button>
+      <FilterToggle :filled="foldFilled" :expanded="foldOpen" controls="stu-fold" @click="foldOpen = !foldOpen" />
     </div>
-    <div class="switch-row">
+    <div :class="['switch-row', { 'fold-open': foldOpen }]">
       <div class="seg" role="group" :aria-label="t.students.list.statusLabel" data-test="status-filter">
         <button
           v-for="key in (['ALL', 'ACTIVE', 'PASSIVE'] as const)"
@@ -208,7 +214,7 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
       </div>
     </div>
     <!-- Kurs and Kaynak listed side by side, always shown (owner, 2026-12-18: no "Daha fazla filtre" on kurum pages) -->
-    <div class="plain-filters" :aria-label="t.filterUi.groups" role="group">
+    <FilterFold id="stu-fold" class="plain-filters" :open="foldOpen">
       <div class="field">
         <label for="stu-course">{{ t.students.list.courseLabel }}</label>
         <select id="stu-course" v-model="draft.course" @change="apply">
@@ -223,7 +229,7 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
           <option v-for="s in STUDENT_SOURCES" :key="s" :value="s">{{ t.students.list.sources[s] }}</option>
         </select>
       </div>
-    </div>
+    </FilterFold>
     <div v-if="filtered" class="chips" role="group" :aria-label="t.filterUi.active" data-test="active-filters">
       <button v-for="chip in activeChips" :key="chip.key" type="button" class="chip removable" :aria-label="t.filterUi.remove(chip.label)" :data-test="'chip-' + chip.key" @click="chip.remove">
         {{ chip.label }}<AppIcon name="close" />
@@ -294,4 +300,8 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
 .link { font-size: var(--fs-item); font-weight: var(--fw-label); }
 .plain-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s3); }
 .plain-filters > .field { flex: 0 1 var(--w-field-short); min-width: 0; margin: 0; }
+/* phones: the Durum switch is behind the funnel too (owner, 2026-12-18) */
+@media (max-width: 599px) {
+  .switch-row:not(.fold-open) { display: none; }
+}
 </style>

@@ -2,6 +2,7 @@
  * Course endpoints (API doc 16). Ids come from the caller, in the path; never a `/me` address.
  * OWNER and STAFF may do all of it (doc 16 "Permissions"); the API answers 403 for anyone else.
  */
+import { LIST_SIZE } from '@/pageSize'
 import { api } from './client'
 import type { Course, CourseCounts, CourseRequest, CourseSort, CoursePage, CourseStatus, CourseType } from './types'
 
@@ -27,7 +28,7 @@ export const courseApi = {
     if (params.status) q.set('status', params.status)
     if (params.sort) q.set('sort', params.sort)
     q.set('page', String(params.page ?? 0))
-    q.set('size', String(params.size ?? 20))
+    q.set('size', String(params.size ?? LIST_SIZE))
     return api<CoursePage>(`${base(providerId)}?${q.toString()}`)
   },
   get: (providerId: string, courseId: string) => api<Course>(one(providerId, courseId)),

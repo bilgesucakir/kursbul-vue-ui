@@ -12,6 +12,8 @@ import DateRangeField from '@/components/ui/DateRangeField.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import ActiveChips from '@/components/ui/ActiveChips.vue'
 import FilterFields from '@/components/ui/FilterFields.vue'
+import FilterFold from '@/components/ui/FilterFold.vue'
+import FilterToggle from '@/components/ui/FilterToggle.vue'
 import FormField from '@/components/ui/FormField.vue'
 import { fieldChips, rangeChipLabel } from '@/components/ui/filterFields'
 import type { FilterField } from '@/components/ui/filterFields'
@@ -104,6 +106,8 @@ function go(n: number): void {
   void load()
 }
 
+/** Phone: the Kurs filter sits behind a funnel on the heading row; it is filled while a course is chosen */
+const foldOpen = ref(false)
 const filtered = computed(() => courseId.value !== '' || applied.value.from !== '' || applied.value.to !== '')
 const empty = computed(() => state.value === 'ready' && (data.value?.items.length ?? 0) === 0)
 const summary = computed(() => data.value?.summary ?? null)
@@ -113,17 +117,22 @@ const to = (c: string, s: string) => `/panel/courses/${encodeURIComponent(c)}/at
 
 <template>
   <section aria-labelledby="stu-attendance" class="block" data-test="attendance-history">
-    <h2 id="stu-attendance">{{ t.students.attendance.title }}</h2>
+    <div class="head-row">
+      <h2 id="stu-attendance">{{ t.students.attendance.title }}</h2>
+      <FilterToggle v-if="courses.length" :filled="courseId !== ''" :expanded="foldOpen" controls="stu-att-fold" @click="foldOpen = !foldOpen" />
+    </div>
     <div class="surface">
 
-      <form v-if="courses.length" class="filters" role="search" novalidate @submit.prevent="apply">
+      <form v-if="courses.length" class="filters field-row apply-row" role="search" novalidate @submit.prevent="apply">
         <FormField width="range" :label="t.attendance.list.range" :error="rangeError" v-slot="f">
           <DateRangeField v-model="draft" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" />
         </FormField>
         <div class="btn-row actions">
           <button type="submit" class="btn" data-test="att-filter">{{ t.attendance.list.filter }}</button>
         </div>
-        <FilterFields plain :fields="courseFields" :all-label="t.students.attendance.allCourses" />
+        <FilterFold id="stu-att-fold" class="fold-line" :open="foldOpen">
+          <FilterFields plain :fields="courseFields" :all-label="t.students.attendance.allCourses" />
+        </FilterFold>
       </form>
       <ActiveChips :chips="chips" @remove="removeChip" @clear="clear" />
 
@@ -162,6 +171,9 @@ const to = (c: string, s: string) => `/panel/courses/${encodeURIComponent(c)}/at
 .filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s3) var(--s4); margin-bottom: var(--s4); }
 .filters :deep(.form-field) { margin-bottom: 0; }
 .actions { min-height: var(--target); }
+.fold-line { flex: 1 1 100%; }
+.head-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin-bottom: var(--gap-head); }
+.head-row > h2 { margin: 0; }
 .summary { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); margin: 0 0 var(--s3); }
 .summary div { display: flex; align-items: baseline; gap: var(--s2); }
 .summary dt { color: var(--muted); }
