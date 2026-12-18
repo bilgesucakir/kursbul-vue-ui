@@ -16,11 +16,15 @@ export type Route =
   | { kind: 'sitemap' }
   | { kind: 'course'; id: string }
   | { kind: 'provider'; id: string }
+  /** The home page and the search page: only a canonical link is added, so /courses?q=… and /courses?page=2 count as one page. */
+  | { kind: 'listing'; canonical: string }
   | { kind: 'other' }
 
 /** Which of our paths the worker handles. `/courses/<id>/apply`, `/courses/search`, bad ids and everything else are "other". */
 export function matchRoute(pathname: string): Route {
   if (pathname === '/sitemap.xml') return { kind: 'sitemap' }
+  if (pathname === '/') return { kind: 'listing', canonical: `${SITE_ORIGIN}/` }
+  if (pathname === '/courses' || pathname === '/courses/') return { kind: 'listing', canonical: `${SITE_ORIGIN}/courses` }
   const course = COURSE_PATH.exec(pathname)
   if (course) return { kind: 'course', id: course[1]!.toLowerCase() }
   const provider = PROVIDER_PATH.exec(pathname)

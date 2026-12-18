@@ -10,6 +10,7 @@ import {
   buildCourseHead,
   buildProviderHead,
   buildSitemapXml,
+  escapeHtml,
   headAppendHtml,
   matchRoute,
   metaReplacements,
@@ -49,6 +50,10 @@ export default {
     try {
       const route = matchRoute(new URL(request.url).pathname)
       if (route.kind === 'sitemap') return await sitemap(ctx)
+      if (route.kind === 'listing') {
+        const shell = await env.ASSETS.fetch(request)
+        return shell.ok && (shell.headers.get('content-type') ?? '').includes('text/html') ? withCanonical(shell, route.canonical) : shell
+      }
       if (route.kind === 'course' || route.kind === 'provider') {
         const head = await pageHead(route.kind, route.id, ctx)
         const shell = await env.ASSETS.fetch(request)
@@ -59,6 +64,12 @@ export default {
     }
     return env.ASSETS.fetch(request)
   },
+}
+
+function withCanonical(shell: Response, url: string): Response {
+  return new HTMLRewriter()
+    .on('head', { element: (el) => void el.append(`<link rel="canonical" href="${escapeHtml(url)}">`, { html: true }) })
+    .transform(shell)
 }
 
 function rewrite(shell: Response, head: SeoHead): Response {

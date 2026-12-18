@@ -11,7 +11,7 @@
     "not_found_handling": "single-page-application",
     "binding": "ASSETS",
     // The worker runs first only for these paths (it passes everything else to the assets); all other files bypass it.
-    "run_worker_first": ["/sitemap.xml", "/courses/*", "/providers/*"]
+    "run_worker_first": ["/", "/courses", "/sitemap.xml", "/courses/*", "/providers/*"]
   },
   // Branch and pull-request builds run "npx wrangler preview", which needs this block (even empty).
   "previews": {}

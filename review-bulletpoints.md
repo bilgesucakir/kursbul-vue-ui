@@ -306,3 +306,9 @@ Checked in the browser, signed in as the kurum1 demo account, wide and narrow, d
 - **W30:** the send icon sat 3 px low. The textarea was inline, which made its wrapper taller. It is now `display: block` (`MessageComposer.vue`).
 
 Not seen with real data: W21/W22 cards (the demo course has no announcements or events) and W34 stop icons (no demo course has saved stops). Their unit tests cover them.
+
+## For the general web review (owner notes)
+
+- **Course space header (veli, MyCourseSpaceView):** "Mesaj gönder" and "Kurstan ayrıl" are not aligned: different heights and "Kurstan ayrıl" sits higher. Both header buttons must be one height on one line (owner, 2026-12-18).
+
+- **Home page (owner, 2026-12-18):** needs a real landing design that explains the app with good visuals (what Kursbul does for veli and for kurum), not just the title and one button.

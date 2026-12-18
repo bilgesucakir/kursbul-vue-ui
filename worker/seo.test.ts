@@ -18,6 +18,15 @@ import {
 const ID = '123e4567-e89b-42d3-a456-426614174000'
 const ID2 = '223e4567-e89b-42d3-a456-426614174001'
 
+describe('listing pages', () => {
+  it('gives the home and search pages one canonical url each', () => {
+    expect(matchRoute('/')).toEqual({ kind: 'listing', canonical: 'https://kursbul.app/' })
+    expect(matchRoute('/courses')).toEqual({ kind: 'listing', canonical: 'https://kursbul.app/courses' })
+    expect(matchRoute('/courses/')).toEqual({ kind: 'listing', canonical: 'https://kursbul.app/courses' })
+    expect(matchRoute('/login').kind).toBe('other')
+  })
+})
+
 describe('matchRoute', () => {
   it('matches the sitemap, course and kurum pages', () => {
     expect(matchRoute('/sitemap.xml')).toEqual({ kind: 'sitemap' })
@@ -26,7 +35,7 @@ describe('matchRoute', () => {
     expect(matchRoute(`/providers/${ID.toUpperCase()}`)).toEqual({ kind: 'provider', id: ID })
   })
   it('does not match apply, search, odd ids or other paths', () => {
-    for (const p of [`/courses/${ID}/apply`, '/courses', '/courses/search', '/courses/abc', `/providers/${ID}/x`, '/login', '/', `/x/courses/${ID}`]) {
+    for (const p of [`/courses/${ID}/apply`, '/courses/search', '/courses/abc', `/providers/${ID}/x`, '/login', `/x/courses/${ID}`]) {
       expect(matchRoute(p)).toEqual({ kind: 'other' })
     }
   })
