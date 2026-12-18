@@ -57,9 +57,9 @@ legend { padding: 0; font-weight: var(--fw-label); margin-bottom: var(--s2); }
 .options { display: grid; gap: var(--s1); }
 .options.inline { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); }
 .option { display: flex; align-items: flex-start; gap: var(--s2); min-height: var(--target); padding: var(--s2) 0; cursor: pointer; }
-.option input { margin-top: 3px; flex: none; }
+.option input { margin-top: var(--s1); flex: none; }
 .text { display: grid; gap: var(--s1); }
-.label { font-weight: 600; }
+.label { font-weight: var(--fw-label); }
 .hint { color: var(--muted); font-size: var(--fs-small); }
-.error { margin: var(--s2) 0 0; color: var(--error); font-weight: 600; font-size: var(--fs-small); }
+.error { margin: var(--s2) 0 0; color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); }
 </style>

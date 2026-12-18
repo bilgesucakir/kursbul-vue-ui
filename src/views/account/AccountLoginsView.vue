@@ -82,7 +82,7 @@ onMounted(load)
             <p v-if="i.providerEmail" class="muted">{{ t.account.logins.providerEmail(i.providerEmail) }}</p>
             <p v-if="i.lastUsedAt" class="muted">{{ t.account.logins.lastUsed(formatDateTime(i.lastUsedAt)) }}</p>
           </div>
-          <button v-if="i.method !== 'EMAIL_PASSWORD'" class="btn secondary small" type="button" :disabled="busy" @click="toUnlink = i">
+          <button v-if="i.method !== 'EMAIL_PASSWORD'" class="btn secondary" type="button" :disabled="busy" @click="toUnlink = i">
             {{ t.account.logins.unlink }}
           </button>
         </li>
@@ -114,7 +114,7 @@ onMounted(load)
 </template>
 
 <style scoped>
-.rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); }
+.rows { gap: var(--s3); }
 .row { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: center; justify-content: space-between; padding: var(--s3) var(--s4); background: var(--sunk); border-radius: var(--radius); }
 .row-main { min-width: 0; }
 .row p { margin: 0; overflow-wrap: anywhere; }

@@ -202,7 +202,7 @@ const status = computed(() => {
 
     <section v-if="list.items.length" class="pinned" aria-labelledby="pinned-title">
       <h2 id="pinned-title">{{ t.search.mapListTitle }}</h2>
-      <ul class="rows">
+      <ul class="rows plain pinlist">
         <li v-for="c in list.items" :key="`${c.pinIndex}-${c.id}`" class="pinrow" data-test="pinned-course">
           <RouterLink :to="`/courses/${c.id}`" class="name">{{ c.name }}</RouterLink>
           <span class="muted">{{ c.providerName }}</span>
@@ -222,5 +222,9 @@ const status = computed(() => {
 .status { margin: var(--s2) 0; min-height: 1.5em; }
 .rows { list-style: none; margin: 0; padding: 0; }
 .pinrow { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s4); }
-.name { display: inline-flex; align-items: center; min-height: var(--target); font-weight: 700; }
+/* the list under the map: one card, rows close together (owner, 2026-12-18) */
+.pinlist { display: grid; gap: 0; padding: var(--s2); background: var(--card-bg); border-radius: var(--card-radius); }
+.pinlist > .pinrow { padding: var(--s2) var(--s3); border-radius: var(--radius); }
+.pinlist > .pinrow:hover { background: var(--sunk); }
+.name { display: inline-flex; align-items: center; min-height: var(--target); font-weight: var(--fw-strong); }
 </style>

@@ -124,7 +124,7 @@ const removedMessage = computed(() => (undoable.value ? t.saved.removed(undoable
         <ul class="list" :aria-busy="status === 'loading'">
           <CourseRow v-for="entry in items" :key="entry.card.id" :card="entry.card" :show-heart="false">
             <template #action>
-              <button type="button" class="btn secondary small remove" :disabled="busy !== null" data-test="remove" @click="remove(entry)">
+              <button type="button" class="btn secondary remove" :disabled="busy !== null" data-test="remove" @click="remove(entry)">
                 <AppIcon name="heart-filled" /><span>{{ busy === entry.card.id ? t.saved.removing : t.saved.remove }}</span>
                 <span class="visually-hidden">: {{ entry.card.name }}</span>
               </button>
@@ -139,8 +139,8 @@ const removedMessage = computed(() => (undoable.value ? t.saved.removed(undoable
 </template>
 
 <style scoped>
-.saved { padding-bottom: var(--s6); }
-.count { margin: 0 0 var(--s3); font-weight: 600; }
+.saved { padding-bottom: var(--gap-section); }
+.count { margin: 0 0 var(--s3); font-weight: var(--fw-label); }
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s3); }
 .remove { white-space: nowrap; }
 .remove :deep(.icon) { color: var(--primary); }

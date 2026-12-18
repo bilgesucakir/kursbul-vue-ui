@@ -66,7 +66,7 @@ function cancelled(): void {
       <button type="button" class="btn secondary">{{ t.design.secondary }}</button>
       <button type="button" class="btn quiet">{{ t.design.quiet }}</button>
       <button type="button" class="btn danger">{{ t.design.danger }}</button>
-      <button type="button" class="btn secondary small">{{ t.design.small }}</button>
+      <button type="button" class="btn secondary">{{ t.design.small }}</button>
       <button type="button" class="btn" disabled>{{ t.design.disabled }}</button>
       <button type="button" class="btn" disabled>{{ t.design.working }}</button>
     </div>

@@ -21,6 +21,11 @@ import { usePage } from '@/composables/usePage'
 import { usePageTitle } from '@/composables/usePageTitle'
 import { formatDate } from '@/format'
 import { t } from '@/i18n'
+import ActiveChips from '@/components/ui/ActiveChips.vue'
+import FilterFields from '@/components/ui/FilterFields.vue'
+import MoreFilters from '@/components/ui/MoreFilters.vue'
+import { clearTarget, fieldChips } from '@/components/ui/filterFields'
+import type { FilterField } from '@/components/ui/filterFields'
 
 const TYPES: ProviderType[] = ['CLUB', 'SCHOOL', 'MUNICIPALITY', 'INDIVIDUAL']
 
@@ -75,6 +80,45 @@ const columns = computed<DataColumn[]>(() => [
   { key: 'createdAt', label: t.adminRecords.providers.cols.created },
 ])
 const yn = (v: boolean): string => (v ? t.admin.yes : t.admin.no)
+
+/** The select filters, written once: FilterFields draws the groups, the chips and "clear" come from the same list. */
+const filterFields = computed<FilterField[]>(() => [
+  {
+    key: 'type',
+    id: 'prov-type',
+    name: t.adminRecords.providers.cols.type,
+    value: type.value ?? '',
+    test: 'filter-type',
+    options: [...TYPES.map((s) => ({ value: s, label: t.provider.types[s] }))],
+    set: (v) => setFilter('type', v),
+  },
+  {
+    key: 'active',
+    id: 'prov-active',
+    name: t.adminRecords.providers.cols.active,
+    value: active.value === undefined ? '' : String(active.value),
+    test: 'filter-active',
+    options: [{ value: 'true', label: t.admin.yes }, { value: 'false', label: t.admin.no }],
+    set: (v) => setFilter('active', v),
+  },
+  {
+    key: 'visible',
+    id: 'prov-visible',
+    name: t.adminRecords.providers.cols.visible,
+    value: visible.value === undefined ? '' : String(visible.value),
+    test: 'filter-visible',
+    options: [{ value: 'true', label: t.admin.yes }, { value: 'false', label: t.admin.no }],
+    set: (v) => setFilter('visible', v),
+  },
+])
+const chips = computed(() => fieldChips(filterFields.value, q.value))
+function removeChip(key: string): void {
+  if (key === 'q') setFilter('q', '')
+  else filterFields.value.find((f) => f.key === key)?.set('')
+}
+function clearFilters(): void {
+  void router.push(clearTarget(route.path, route.query, ['q', 'type', 'active', 'visible']))
+}
 </script>
 
 <template>
@@ -85,31 +129,12 @@ const yn = (v: boolean): string => (v ? t.admin.yes : t.admin.no)
       <label for="prov-q" class="form-field-label">{{ t.adminRecords.providers.searchLabel }}</label>
       <input id="prov-q" v-model="search" type="search" autocomplete="off" maxlength="100" data-test="filter-q" />
     </div>
-    <div class="form-field">
-      <label for="prov-type" class="form-field-label">{{ t.adminRecords.providers.cols.type }}</label>
-      <select id="prov-type" :value="type ?? ''" data-test="filter-type" @change="setFilter('type', ($event.target as HTMLSelectElement).value)">
-        <option value="">{{ t.admin.all }}</option>
-        <option v-for="s in TYPES" :key="s" :value="s">{{ t.provider.types[s] }}</option>
-      </select>
-    </div>
-    <div class="form-field">
-      <label for="prov-active" class="form-field-label">{{ t.adminRecords.providers.cols.active }}</label>
-      <select id="prov-active" :value="active === undefined ? '' : String(active)" data-test="filter-active" @change="setFilter('active', ($event.target as HTMLSelectElement).value)">
-        <option value="">{{ t.admin.all }}</option>
-        <option value="true">{{ t.admin.yes }}</option>
-        <option value="false">{{ t.admin.no }}</option>
-      </select>
-    </div>
-    <div class="form-field">
-      <label for="prov-visible" class="form-field-label">{{ t.adminRecords.providers.cols.visible }}</label>
-      <select id="prov-visible" :value="visible === undefined ? '' : String(visible)" data-test="filter-visible" @change="setFilter('visible', ($event.target as HTMLSelectElement).value)">
-        <option value="">{{ t.admin.all }}</option>
-        <option value="true">{{ t.admin.yes }}</option>
-        <option value="false">{{ t.admin.no }}</option>
-      </select>
-    </div>
-    <button type="submit" class="btn secondary" data-test="search-submit">{{ t.adminRecords.providers.search }}</button>
+    <button type="submit" class="btn" data-test="search-submit">{{ t.adminRecords.providers.search }}</button>
+    <MoreFilters id="prov-more" :active="filterFields.some((f) => !!f.value)">
+      <FilterFields :fields="filterFields" />
+    </MoreFilters>
   </form>
+  <ActiveChips :chips="chips" @remove="removeChip" @clear="clearFilters" />
 
   <SkeletonRows v-if="loading && !result" :rows="5" />
   <ErrorState v-else-if="error" :message="error" @retry="load" />

@@ -138,9 +138,8 @@ describe('ReportLink', () => {
     vi.mocked(reportApi.create).mockResolvedValue({} as never)
     const { w } = await mountWith(ReportLink, { targetType: 'PROVIDER', targetId: 'p1' })
     const btn = w.find('[data-test=report-open]')
-    expect(btn.text()).toBe('')
-    expect(btn.attributes('aria-label')).toBe(t.report.action)
-    expect(btn.attributes('title')).toBe(t.report.action)
+    expect(btn.text()).toBe(t.report.action) // a soft red button with the flag and the word
+    expect(btn.classes()).toEqual(expect.arrayContaining(['btn', 'flag']))
     expect(btn.find('svg').exists()).toBe(true)
     await btn.trigger('click')
     expect(w.find('dialog').attributes('open')).toBeDefined()

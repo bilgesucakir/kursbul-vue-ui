@@ -266,7 +266,7 @@ async function confirmDelete(): Promise<void> {
     <NoticeBar :notice="notice" :reload-label="t.courses.reloadLatest" @reload="reloadLatest" />
     <StudentPlanNotice v-if="showPlanNotice" />
 
-    <dl class="facts surface">
+    <dl class="facts flat surface">
       <dt>{{ t.students.page.source }}</dt>
       <dd>{{ t.students.list.sources[student.source] }}</dd>
       <dt>{{ t.students.page.inApp }}</dt>
@@ -339,15 +339,12 @@ async function confirmDelete(): Promise<void> {
 </template>
 
 <style scoped>
-.head { margin-bottom: var(--s4); }
+.head { margin-bottom: var(--gap-block); }
 .head h1 { margin: 0 0 var(--s1); }
-.name { margin: 0 0 var(--s2); font-size: var(--fs-section); font-weight: 600; overflow-wrap: anywhere; }
+.name { margin: 0 0 var(--s2); font-size: var(--fs-section); font-weight: var(--fw-label); overflow-wrap: anywhere; }
 .line { margin: 0; }
-.facts { display: grid; grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr); gap: var(--s1) var(--s4); margin: 0 0 var(--s4); }
-.facts dt { color: var(--muted); }
-.facts dd { margin: 0; }
 .student-form { max-width: var(--w-form); }
-.block { margin-bottom: var(--s4); }
+.block { margin-bottom: var(--gap-block); }
 .block h2 { margin-bottom: var(--s3); }
 .hint { margin: 0 0 var(--s3); color: var(--muted); }
 .save-bar {
@@ -362,11 +359,7 @@ async function confirmDelete(): Promise<void> {
   margin-top: var(--s5);
   padding: var(--s3) var(--s4);
   background: var(--raised);
-  border-radius: var(--radius-card);
+  border-radius: var(--card-radius);
 }
 .save-bar p { margin: 0; font-weight: var(--fw-label); }
-@media (max-width: 599px) {
-  .facts { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .facts dd { margin-bottom: var(--s2); }
-}
 </style>

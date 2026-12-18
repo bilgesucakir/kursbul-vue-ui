@@ -24,6 +24,10 @@ import { oneOf, withParam } from '@/admin/query'
 import { usePage } from '@/composables/usePage'
 import { usePageTitle } from '@/composables/usePageTitle'
 import { t } from '@/i18n'
+import ActiveChips from '@/components/ui/ActiveChips.vue'
+import FilterFields from '@/components/ui/FilterFields.vue'
+import { clearTarget, fieldChips } from '@/components/ui/filterFields'
+import type { FilterField } from '@/components/ui/filterFields'
 
 const TYPES: readonly CourseType[] = ['SPORTS', 'ART', 'MUSIC', 'CRAFTS_HOBBIES', 'EDUCATION']
 
@@ -120,6 +124,26 @@ const customColumns = computed<DataColumn[]>(() => [
   { key: 'publishedCount', label: b.value.cols.published, align: 'end' },
   { key: 'actions', label: b.value.promote.open },
 ])
+
+/** The select filters, written once: FilterFields draws the groups, the chips and "clear" come from the same list. */
+const filterFields = computed<FilterField[]>(() => [
+  {
+    key: 'type',
+    id: 'br-type',
+    name: b.value.type,
+    value: type.value ?? '',
+    test: 'filter-type',
+    options: [...TYPES.map((s) => ({ value: s, label: t.courses.types[s] }))],
+    set: (v) => setType(v),
+  },
+])
+const chips = computed(() => fieldChips(filterFields.value, undefined))
+function removeChip(key: string): void {
+  filterFields.value.find((f) => f.key === key)?.set('')
+}
+function clearFilters(): void {
+  void router.push(clearTarget(route.path, route.query, ['type']))
+}
 </script>
 
 <template>
@@ -191,15 +215,10 @@ const customColumns = computed<DataColumn[]>(() => [
     <PageMessage kind="success" :message="promoteNotice" />
     <PageMessage kind="error" :message="promoting ? null : treeError" />
     <PromoteBranchForm v-if="promoting && tree" :item="promoting" :tree="tree" @done="promoted" @cancel="promoting = null" />
-    <form class="field-row filters" role="search" @submit.prevent>
-      <div class="form-field">
-        <label for="br-type" class="form-field-label">{{ b.type }}</label>
-        <select id="br-type" :value="type ?? ''" data-test="filter-type" @change="setType(($event.target as HTMLSelectElement).value)">
-          <option value="">{{ t.admin.all }}</option>
-          <option v-for="s in TYPES" :key="s" :value="s">{{ t.courses.types[s] }}</option>
-        </select>
-      </div>
-    </form>
+    <form class="filters" role="search" @submit.prevent>
+    <FilterFields :fields="filterFields" />
+  </form>
+  <ActiveChips :chips="chips" @remove="removeChip" @clear="clearFilters" />
     <SkeletonRows v-if="customLoading && !custom" :rows="5" />
     <ErrorState v-else-if="customError" :message="customError" @retry="loadCustom" />
     <template v-else-if="custom">
@@ -207,7 +226,7 @@ const customColumns = computed<DataColumn[]>(() => [
       <DataTable v-else :columns="customColumns" :rows="custom.items" :row-key="(r: AdminCustomBranch) => `${r.type}:${r.name}`" :caption="b.listLabel">
         <template #cell-type="{ row }">{{ t.courses.types[(row as AdminCustomBranch).type] ?? (row as AdminCustomBranch).type }}</template>
         <template #cell-actions="{ row }">
-          <button type="button" class="btn secondary small" data-test="promote" :aria-label="b.promote.openFor((row as AdminCustomBranch).name)" @click="startPromote(row as AdminCustomBranch)">{{ b.promote.open }}</button>
+          <button type="button" class="btn secondary" data-test="promote" :aria-label="b.promote.openFor((row as AdminCustomBranch).name)" @click="startPromote(row as AdminCustomBranch)">{{ b.promote.open }}</button>
         </template>
       </DataTable>
       <PagerNav :total-pages="custom.totalPages" />

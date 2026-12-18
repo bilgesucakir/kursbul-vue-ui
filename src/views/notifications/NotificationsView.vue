@@ -207,8 +207,8 @@ const to = (unread: boolean) => ({ path: route.path, query: unread ? { unread: '
 </template>
 
 <style scoped>
-.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); margin-bottom: var(--s4); }
-.rows { list-style: none; margin: 0 0 var(--s4); padding: 0; display: grid; gap: var(--s2); }
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); margin-bottom: var(--gap-block); }
+.rows { margin: 0 0 var(--s4); gap: var(--s2); }
 .row {
   display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: var(--target);
   padding: var(--s3) var(--s4); font: inherit; color: var(--ink); text-align: start; text-decoration: none;
@@ -217,7 +217,7 @@ const to = (unread: boolean) => ({ path: route.path, query: unread ? { unread: '
 a.row, button.row { cursor: pointer; }
 a.row:hover, button.row:hover { background: var(--sunk); text-decoration: none; }
 /* A small dot marks an unread row; read rows keep the space so the text lines up */
-.dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: transparent; }
+.dot { flex: none; width: var(--s2); height: var(--s2); border-radius: 50%; background: transparent; }
 .unread .dot { background: var(--primary); }
 .main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--s1); }
 .sentence { overflow-wrap: anywhere; }

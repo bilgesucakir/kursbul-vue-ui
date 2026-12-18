@@ -34,13 +34,13 @@ const stepName = (k: string) => t.stats.visibility.steps[k] ?? k
 
 <style scoped>
 .funnel { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s1); }
-.step { display: grid; grid-template-columns: minmax(8rem, 12rem) 1fr minmax(4rem, 9rem); align-items: center; gap: var(--s3); }
-.track { height: 0.75rem; background: var(--field); border-radius: var(--radius-pill); overflow: hidden; }
+.step { display: grid; grid-template-columns: minmax(var(--w-label-s), var(--w-col-s)) 1fr minmax(var(--w-bar-value), var(--w-field-time)); align-items: center; gap: var(--s3); }
+.track { height: var(--h-track-l); background: var(--field); border-radius: var(--radius-pill); overflow: hidden; }
 .fill { display: block; height: 100%; background: var(--primary); border-radius: var(--radius-pill); }
 .num { text-align: end; font-variant-numeric: tabular-nums; font-weight: var(--fw-label); display: grid; }
-.prev { font-weight: 400; color: var(--muted); font-size: var(--fs-small); }
+.prev { font-weight: var(--fw-regular); color: var(--muted); font-size: var(--fs-small); }
 .between { color: var(--muted); font-size: var(--fs-small); margin: 0 0 0 var(--s3); }
-@media (max-width: 36rem) {
+@media (max-width: 599px) {
   .step { grid-template-columns: 1fr auto; }
   .track { grid-column: 1 / 3; grid-row: 2; }
 }

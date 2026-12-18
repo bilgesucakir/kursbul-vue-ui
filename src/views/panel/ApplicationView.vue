@@ -222,8 +222,8 @@ function sendRemove(): void {
       <!-- the status at the left, the conversation button at the right of the same row -->
       <div class="status-row">
         <p class="line status"><StatusText :kind="statusKind(app.status)" data-test="status" /></p>
-        <RouterLink v-if="app.conversationId" :to="`/panel/messages/${encodeURIComponent(app.conversationId)}`" class="btn secondary small" data-test="thread-link">{{ t.chatEntry.openThread }}</RouterLink>
-        <button v-else-if="canMessage && pid" type="button" class="btn secondary small" data-test="message-open" @click="composing = true">{{ t.chatEntry.message }}</button>
+        <RouterLink v-if="app.conversationId" :to="`/panel/messages/${encodeURIComponent(app.conversationId)}`" class="btn secondary" data-test="thread-link">{{ t.chatEntry.openThread }}</RouterLink>
+        <button v-else-if="canMessage && pid" type="button" class="btn secondary" data-test="message-open" @click="composing = true">{{ t.chatEntry.message }}</button>
       </div>
     </header>
 
@@ -323,23 +323,23 @@ function sendRemove(): void {
 
 <style scoped>
 .tap { display: inline-flex; align-items: center; min-height: var(--target); }
-.detail { padding-bottom: var(--s6); }
+.detail { padding-bottom: var(--gap-section); }
 .detail h1 { overflow-wrap: anywhere; }
-.top { margin-bottom: var(--s4); }
+.top { margin-bottom: var(--gap-block); }
 .line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s2); margin: 0 0 var(--s1); overflow-wrap: anywhere; }
 .line.status { margin: 0; }
 .status-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); margin-top: var(--s2); }
-.cols { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: var(--s6); align-items: start; margin-top: 0; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) var(--w-aside); gap: var(--s6); align-items: start; margin-top: 0; }
 .right { padding: var(--s4); }
 .right h2 { font-size: var(--fs-item); }
 .buttons { display: flex; flex-direction: column; gap: var(--s2); }
 .buttons .btn { width: 100%; justify-content: center; }
-.mini { margin-top: var(--s4); padding: var(--s4); background: var(--sunk); border-radius: var(--radius-card); }
+.mini { margin-top: var(--s4); padding: var(--s4); background: var(--inset-bg); border-radius: var(--card-radius); }
 .mini h3 { font-size: var(--fs-item); }
-.when { margin-bottom: var(--s4); }
+.when { margin-bottom: var(--gap-block); }
 .when > :deep(.form-field) { margin-bottom: 0; }
 .seen { margin: 0 0 var(--s3); font-size: var(--fs-small); color: var(--muted); }
-@media (max-width: 799px) {
+@media (max-width: 959px) {
   .cols { grid-template-columns: minmax(0, 1fr); gap: var(--s5); }
 }
 </style>

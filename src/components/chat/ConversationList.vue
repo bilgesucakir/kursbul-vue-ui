@@ -53,7 +53,7 @@ function onSort(e: Event): void {
       <RouterLink v-else class="btn secondary" to="/courses">{{ t.chat.emptyUserAction }}</RouterLink>
     </EmptyState>
     <template v-else>
-      <ul class="rows">
+      <ul class="rows plain">
         <li v-for="c in items" :key="c.id" data-test="conversation">
           <RouterLink class="row" :class="{ active: c.id === activeId, unread: c.unreadCount > 0 }" :to="to(c)" :aria-current="c.id === activeId ? 'page' : undefined">
             <span class="top">
@@ -66,7 +66,7 @@ function onSort(e: Event): void {
             <span v-if="c.courseName" class="course muted" data-test="course">{{ c.courseName }}</span>
             <span class="bottom">
               <span class="preview" data-test="preview">{{ previewLine(c, viewer) }}</span>
-              <span v-if="c.unreadCount > 0" class="count" data-test="unread" :aria-label="t.chat.unread(c.unreadCount)">{{ c.unreadCount }}</span>
+              <span v-if="c.unreadCount > 0" class="count-badge" data-test="unread" :aria-label="t.chat.unread(c.unreadCount)">{{ c.unreadCount }}</span>
             </span>
           </RouterLink>
         </li>
@@ -96,9 +96,5 @@ function onSort(e: Event): void {
 .course { overflow-wrap: anywhere; }
 .preview { min-width: 0; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .unread .preview { color: var(--ink); }
-.count {
-  flex: none; min-width: 1.4rem; height: 1.4rem; padding: 0 6px; display: inline-grid; place-items: center;
-  border-radius: var(--radius-pill); background: var(--primary); color: var(--on-primary); font-size: var(--fs-small); font-weight: var(--fw-strong);
-}
 .more { margin-top: var(--s3); }
 </style>

@@ -255,19 +255,19 @@ const title = computed(() => (props.location ? t.provider.locations.editTitle : 
 <style scoped>
 .location-form { max-width: var(--w-form); }
 .find { margin-bottom: var(--s2); }
-.geo { margin: 0 0 var(--s3); font-weight: 600; }
+.geo { margin: 0 0 var(--s3); font-weight: var(--fw-label); }
 .map-area { margin: var(--s4) 0; }
 .location-form form { margin-bottom: 0; }
 .map-area h3 { margin-bottom: var(--s1); }
 .exact { margin-bottom: var(--s4); }
 .exact .check { margin-bottom: var(--s1); }
 .hint { margin: 0 0 var(--s2); font-size: var(--fs-small); }
-.field-error { color: var(--error); font-weight: 600; font-size: var(--fs-small); margin: var(--s2) 0 0; }
-.access { border: 0; background: var(--sunk); border-radius: var(--radius-card); padding: var(--s3) var(--s4); margin: 0 0 var(--s4); min-width: 0; }
+.field-error { color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); margin: var(--s2) 0 0; }
+.access { border: 0; background: var(--inset-bg); border-radius: var(--card-radius); padding: var(--s3) var(--s4); margin: 0 0 var(--s4); min-width: 0; }
 .access legend { font-weight: var(--fw-label); padding-inline: var(--s1); float: none; }
 .access[aria-invalid='true'] { outline: 1px solid var(--error); }
 .question { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s4); padding: var(--s1) 0; }
-.q-label { flex: 1 1 14rem; }
+.q-label { flex: 1 1 var(--w-col-s); }
 .actions { margin-top: var(--s5); }
 .transit-later { margin-top: var(--s5); }
 </style>

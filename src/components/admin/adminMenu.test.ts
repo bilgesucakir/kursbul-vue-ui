@@ -44,12 +44,12 @@ describe('the account menu', () => {
 })
 
 describe('the language switch', () => {
-  it('is not in the header on a public page, but is in the account menu inside the panel and the admin panel', async () => {
+  it('is never in the header or the account menu (it lives in the footer on every page, owner 2026-12-18)', async () => {
     session.state.accountType = 'PROVIDER_MANAGER'
     expect((await header('/')).find('.lang').exists()).toBe(false)
-    expect((await header('/panel/courses')).find('[data-test=account-lang] .lang').exists()).toBe(true)
+    expect((await header('/panel/courses')).find('.lang').exists()).toBe(false)
     session.state.accountType = 'ADMIN'
-    expect((await header('/admin/reports')).find('[data-test=account-lang] .lang').exists()).toBe(true)
+    expect((await header('/admin/reports')).find('.lang').exists()).toBe(false)
   })
 })
 

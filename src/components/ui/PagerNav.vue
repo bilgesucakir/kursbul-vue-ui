@@ -97,6 +97,6 @@ const items = computed<(number | null)[]>(() => {
 }
 .pager a, .pager button { text-decoration: none; color: var(--ink); background: var(--surface); font-weight: var(--fw-label); cursor: pointer; }
 .pager a:hover, .pager button:hover { background: var(--primary-soft); color: var(--primary-text); text-decoration: none; }
-.pager [aria-current='page'] { background: var(--primary); color: var(--on-primary); font-weight: 700; }
+.pager [aria-current='page'] { background: var(--primary); color: var(--on-primary); font-weight: var(--fw-strong); }
 .pager .off, .pager .gap { color: var(--faint); }
 </style>

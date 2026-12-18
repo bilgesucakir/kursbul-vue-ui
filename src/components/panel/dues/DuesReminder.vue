@@ -111,7 +111,7 @@ async function turnOff(): Promise<void> {
         <option v-for="d in DAYS" :key="d" :value="d">{{ d }}</option>
       </select>
       <span>{{ t.dues.reminder.after }}</span>
-      <button type="submit" class="btn small" :disabled="busy" data-test="reminder-save">{{ busy ? t.dues.reminder.saving : t.dues.reminder.save }}</button>
+      <button type="submit" class="btn" :disabled="busy" data-test="reminder-save">{{ busy ? t.dues.reminder.saving : t.dues.reminder.save }}</button>
     </form>
 
     <p v-if="error" class="err" role="alert" data-test="reminder-error">{{ error }}</p>

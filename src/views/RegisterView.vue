@@ -137,5 +137,5 @@ async function submit(): Promise<void> {
 <style scoped>
 /* First and last name share one line; both stay inside the card's width */
 .names { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s3); }
-@media (max-width: 479px) { .names { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 599px) { .names { grid-template-columns: minmax(0, 1fr); } }
 </style>

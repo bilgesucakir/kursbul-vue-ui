@@ -5,6 +5,7 @@
  * follows the choices, with "Bu değişiklikleri onaylıyor musunuz?" and [Evet] [Hayır]. Nothing is saved here: the
  * parent confirms or cancels. The numbers and words come from src/panel/equipmentImport.ts.
  */
+import { vStack } from '@/components/ui/stack'
 import { computed } from 'vue'
 import type { EquipmentImportCheck } from '@/api/types'
 import { t } from '@/i18n'
@@ -32,7 +33,7 @@ const rowName = (name: string | null, line: number) => name ?? `#${line}`
   <section aria-labelledby="imp-preview" data-test="preview">
     <h2 id="imp-preview">{{ t.equipment.import.previewTitle }}</h2>
     <div class="table-frame">
-    <table class="rows" data-test="preview-rows">
+    <table v-stack class="rows" data-test="preview-rows">
       <caption class="visually-hidden">{{ t.equipment.import.previewLabel }}</caption>
       <thead>
         <tr>
@@ -115,14 +116,14 @@ const rowName = (name: string | null, line: number) => name ?? `#${line}`
 .action :deep(.choice) { margin: 0; }
 .summary { max-width: var(--w-text); }
 h2 { margin-top: 0; }
-.found { font-weight: 700; }
+.found { font-weight: var(--fw-strong); }
 .section { margin-bottom: var(--s3); }
-.heading { margin: 0 0 var(--s1); font-weight: 600; }
+.heading { margin: 0 0 var(--s1); font-weight: var(--fw-label); }
 .inline { margin: 0; }
 .items { margin: 0; padding-inline-start: var(--s5); }
-.question { margin: var(--s4) 0 var(--s3); font-weight: 700; }
+.question { margin: var(--s4) 0 var(--s3); font-weight: var(--fw-strong); }
 .manual { margin-top: var(--s5); }
-@media (max-width: 699px) {
+@media (max-width: 599px) {
   .rows thead { display: none; }
   .rows, .rows tbody, .rows tr, .rows td { display: block; }
   .rows tr { padding: var(--s2) 0; }

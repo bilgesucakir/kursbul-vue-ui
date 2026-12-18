@@ -122,7 +122,7 @@ function submit(): void {
           <FormField v-if="named" :label="t.dues.multi.termName(words(p))" optional width="short" v-slot="f">
             <input :id="f.id" v-model="labels[p]" type="text" :maxlength="LABEL_MAX" autocomplete="off" data-test="term-name" />
           </FormField>
-          <button type="button" class="btn quiet small" :aria-label="t.dues.multi.remove(words(p))" @click="remove(p)">{{ t.dues.multi.removeShort }}</button>
+          <button type="button" class="btn quiet" :aria-label="t.dues.multi.remove(words(p))" @click="remove(p)">{{ t.dues.multi.removeShort }}</button>
         </li>
       </ul>
     </template>
@@ -136,13 +136,13 @@ function submit(): void {
 </template>
 
 <style scoped>
-.multi { max-width: var(--w-form); margin: var(--s3) 0 var(--s4); padding: var(--s4); background: var(--sunk); border-radius: var(--radius-card); }
+.multi { max-width: var(--w-form); margin: var(--s3) 0 var(--s4); padding: var(--s4); background: var(--inset-bg); border-radius: var(--card-radius); }
 .multi h3 { margin: 0 0 var(--s2); font-size: var(--fs-item); overflow-wrap: anywhere; }
 .intro { margin: 0 0 var(--s3); }
 .multi h4 { margin: var(--s4) 0 var(--s2); font-size: var(--fs-base); }
 .adder { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s2) var(--s4); margin-bottom: var(--s3); }
 .adder > :deep(.form-field) { margin-bottom: 0; }
-.problem { margin: 0 0 var(--s2); color: var(--error); font-weight: 600; font-size: var(--fs-small); }
+.problem { margin: 0 0 var(--s2); color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); }
 .chosen { display: flex; flex-wrap: wrap; gap: var(--s2); list-style: none; margin: 0 0 var(--s4); padding: 0; }
 .chosen.terms { flex-direction: column; }
 .chosen.terms li { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s2) var(--s4); padding: var(--s2) var(--s3); border-radius: var(--radius); }

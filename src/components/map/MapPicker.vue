@@ -175,7 +175,7 @@ const coords = computed(() =>
   <div class="map-picker">
     <div class="map-top">
       <p class="coords" aria-live="polite" data-test="coords">{{ coords }}</p>
-      <button v-if="modelValue" type="button" class="btn quiet small" data-test="remove-pin" @click="setPin(null)">{{ t.provider.locations.removePin }}</button>
+      <button v-if="modelValue" type="button" class="btn quiet" data-test="remove-pin" @click="setPin(null)">{{ t.provider.locations.removePin }}</button>
     </div>
     <div v-if="showMap" ref="container" class="map" role="group" :aria-label="t.provider.locations.mapLabel" data-test="map" />
     <div v-else class="fallback" data-test="map-fallback">
@@ -188,10 +188,10 @@ const coords = computed(() =>
 </template>
 
 <style scoped>
-.map { width: 100%; height: 22rem; border-radius: var(--radius-card); background: var(--sunk); overflow: hidden; }
-.fallback { padding: var(--s3) var(--s4); background: var(--sunk); border-radius: var(--radius-card); }
+.map { width: 100%; height: var(--h-map-l); border-radius: var(--card-radius); background: var(--inset-bg); overflow: hidden; }
+.fallback { padding: var(--s3) var(--s4); background: var(--inset-bg); border-radius: var(--card-radius); }
 .fallback p { margin: 0; }
-.coords { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.coords { margin: 0; font-weight: var(--fw-label); font-variant-numeric: tabular-nums; }
 .map-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s1) var(--s3); margin-bottom: var(--s2); }
-@media (max-width: 599px) { .map { height: 16rem; } }
+@media (max-width: 599px) { .map { height: var(--h-map); } }
 </style>

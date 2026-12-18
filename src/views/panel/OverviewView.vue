@@ -118,10 +118,10 @@ const providerName = computed(() => currentProvider.current.value?.name ?? '')
 </template>
 
 <style scoped>
-.group { margin-bottom: var(--s6); }
+.group { margin-bottom: var(--gap-section); }
 .group h2 { margin-bottom: var(--s2); }
 .lines { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
-.lines li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s1) var(--s4); padding: var(--s3) var(--s4); border-radius: var(--radius-card); background: var(--surface); }
+.lines li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s1) var(--s4); padding: var(--s3) var(--s4); border-radius: var(--card-radius); background: var(--card-bg); }
 .lines li:hover { background: var(--field); } /* every row is a card; the one under the pointer is a little stronger */
 .fact { min-width: 0; overflow-wrap: anywhere; }
 .action { font-weight: var(--fw-label); white-space: nowrap; }

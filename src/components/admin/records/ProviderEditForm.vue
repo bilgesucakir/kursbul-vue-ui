@@ -138,10 +138,10 @@ async function submit(): Promise<void> {
           <FormField :label="t.provider.info.email" :error="errors[`keyPeople.${i}.email`]" optional v-slot="f">
             <input :id="f.id" v-model="k.email" type="email" autocomplete="off" :maxlength="LIMITS.email" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
           </FormField>
-          <button type="button" class="btn quiet small" @click="form.keyPeople.splice(i, 1)">{{ t.provider.info.keyPersonRemove(i + 1) }}</button>
+          <button type="button" class="btn quiet" @click="form.keyPeople.splice(i, 1)">{{ t.provider.info.keyPersonRemove(i + 1) }}</button>
         </fieldset>
         <p v-if="errors.keyPeople" class="field-error" role="alert">{{ errors.keyPeople }}</p>
-        <button type="button" class="btn secondary small" data-test="kp-add" :disabled="form.keyPeople.length >= LIMITS.keyPeople" @click="form.keyPeople.push(emptyKeyPerson())">
+        <button type="button" class="btn secondary" data-test="kp-add" :disabled="form.keyPeople.length >= LIMITS.keyPeople" @click="form.keyPeople.push(emptyKeyPerson())">
           {{ t.provider.info.keyPeopleAdd }}
         </button>
       </template>
@@ -194,8 +194,8 @@ async function submit(): Promise<void> {
 <style scoped>
 .edit { max-width: var(--w-form); margin-top: var(--s4); }
 .edit > .surface { padding: var(--s4); }
-.sub { font-size: 1rem; color: var(--muted); margin: var(--s4) 0 var(--s2); }
-.person { border: 0; background: var(--sunk); border-radius: var(--radius-card); padding: var(--s3) var(--s4); margin: 0 0 var(--s3); min-width: 0; }
+.sub { font-size: var(--fs-text); color: var(--muted); margin: var(--s4) 0 var(--s2); }
+.person { border: 0; background: var(--inset-bg); border-radius: var(--card-radius); padding: var(--s3) var(--s4); margin: 0 0 var(--s3); min-width: 0; }
 .types { border: 0; padding: 0; margin: 0 0 var(--s3); min-width: 0; }
 .field-error { color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); margin: var(--s2) 0 var(--s3); }
 </style>

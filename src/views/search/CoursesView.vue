@@ -14,6 +14,7 @@ import type { CourseCard, District, City, Neighborhood, Paged } from '@/api/type
 import ActiveFilters from '@/components/search/ActiveFilters.vue'
 import CourseRow from '@/components/search/CourseRow.vue'
 import SearchFilterPanel from '@/components/search/SearchFilterPanel.vue'
+import FilterGroup from '@/components/ui/FilterGroup.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
@@ -260,12 +261,13 @@ function closePanel(): void {
         <label for="search-q" class="visually-hidden">{{ t.search.queryLabel }}</label>
         <input id="search-q" v-model="qDraft" type="search" :maxlength="MAX_QUERY_LENGTH" autocomplete="off" :placeholder="t.search.queryPlaceholder" />
       </div>
-      <button type="submit" class="btn big" data-test="submit">{{ t.search.submit }}</button>
+      <button type="submit" class="btn" data-test="submit">{{ t.search.submit }}</button>
     </form>
 
     <div class="layout">
       <SearchFilterPanel :filters="filters" :total="total" :open="panelOpen" @change="change" @clear="change(clearPanelFilters(filters))" @close="closePanel">
         <template #place>
+          <FilterGroup single :name="t.search.place" :value="context">
           <fieldset class="place">
             <legend>{{ t.search.place }}</legend>
             <p v-if="placesFailed" class="muted" role="alert">{{ t.search.placesFailed }}</p>
@@ -289,7 +291,7 @@ function closePanel(): void {
               <select :value="radiusNow" :aria-label="t.search.distance" data-test="radius" @change="onRadius">
                 <option v-for="r in radiusOptions" :key="r" :value="r">{{ t.search.km(r) }}</option>
               </select>
-              <button type="button" class="btn quiet small" data-test="remove-location" @click="change(withoutPoint(filters))">{{ t.search.removeLocation }}</button>
+              <button type="button" class="btn quiet" data-test="remove-location" @click="change(withoutPoint(filters))">{{ t.search.removeLocation }}</button>
             </template>
             <template v-else-if="!onlyOnline">
               <div class="locate">
@@ -300,6 +302,7 @@ function closePanel(): void {
             </template>
 
           </fieldset>
+          </FilterGroup>
         </template>
       </SearchFilterPanel>
 
@@ -354,13 +357,12 @@ function closePanel(): void {
 </template>
 
 <style scoped>
-.search { padding-bottom: var(--s6); }
-h1 { font-size: var(--fs-title); margin-bottom: var(--s4); }
-.bar { display: flex; align-items: stretch; gap: var(--s3); margin-bottom: var(--s6); } /* full content width: the input grows, Ara stays at the right edge */
+.search { padding-bottom: var(--gap-section); }
+h1 { font-size: var(--fs-title); margin-bottom: var(--gap-block); }
+.bar { display: flex; align-items: stretch; gap: var(--s3); margin-bottom: var(--gap-section); } /* full content width: the input grows, Ara stays at the right edge */
 .field-big { position: relative; flex: 1 1 auto; min-width: 0; }
 .field-big .icon { position: absolute; inset-inline-start: var(--s4); top: 50%; translate: 0 -50%; color: var(--faint); pointer-events: none; }
 .field-big input { width: 100%; padding-inline-start: calc(var(--s4) + var(--icon) + var(--s3)); }
-.btn.big { padding-inline: var(--s5); }
 
 .layout { display: block; }
 .place { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; flex-direction: column; gap: var(--s2); }
@@ -370,20 +372,18 @@ h1 { font-size: var(--fs-title); margin-bottom: var(--s4); }
 .place .btn { align-self: flex-start; }
 .using { margin: 0; }
 .locate { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1); }
-.locate .btn { padding-inline-start: var(--s2); }
 .locate p { margin: 0; }
 
 .results { min-width: 0; }
-.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); margin-bottom: var(--s4); }
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); margin-bottom: var(--gap-block); }
 .count { margin: 0; display: flex; align-items: baseline; gap: var(--s2); }
 .ctx { font-size: var(--fs-base); }
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
-.sort { min-height: calc(var(--target) - var(--s2)); padding-block: var(--s1); }
 .filters-toggle { display: inline-flex; }
-.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s3); }
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s3); } /* result rows are cards with space between them */
 
 @media (min-width: 960px) {
-  .layout { display: grid; grid-template-columns: var(--w-filters) minmax(0, 1fr); gap: var(--s6); align-items: start; }
+  .layout { display: grid; grid-template-columns: var(--w-filters) minmax(0, 1fr); gap: var(--gap-section); align-items: start; }
   .filters-toggle { display: none; }
 }
 @media (max-width: 599px) {

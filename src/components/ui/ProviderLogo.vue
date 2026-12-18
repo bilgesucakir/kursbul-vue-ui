@@ -26,5 +26,5 @@ const initials = computed(() => {
 
 <style scoped>
 .provider-logo { flex: none; width: var(--size-logo-s); height: var(--size-logo-s); border-radius: var(--radius); object-fit: cover; background: var(--sunk); }
-.provider-logo.initials { display: grid; place-items: center; background: var(--primary-soft); color: var(--primary-text); font-weight: 700; font-size: var(--fs-small); }
+.provider-logo.initials { display: grid; place-items: center; background: var(--primary-soft); color: var(--primary-text); font-weight: var(--fw-strong); font-size: var(--fs-small); }
 </style>

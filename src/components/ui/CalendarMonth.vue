@@ -121,19 +121,19 @@ function onKey(e: KeyboardEvent): void {
 </template>
 
 <style scoped>
-.cal { width: 18.5rem; max-width: 100%; }
+.cal { width: var(--w-calendar); max-width: 100%; }
 .cal-head { display: flex; align-items: center; justify-content: space-between; padding: 0 var(--s1) var(--s2); }
 .cal-head strong { font-weight: var(--fw-strong); }
 .nav {
-  display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem;
+  display: inline-grid; place-items: center; width: var(--size-day); height: var(--size-day);
   border: 0; border-radius: var(--radius); background: none; color: var(--muted); cursor: pointer;
 }
 .nav:hover:not(:disabled) { background: var(--field-hover); color: var(--ink); }
 .nav:disabled { opacity: 0.35; cursor: default; }
-.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin-bottom: 2px; text-align: center; }
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--s0); margin-bottom: var(--s0); text-align: center; }
 .dow { font-size: var(--fs-small); color: var(--faint); font-weight: var(--fw-label); padding-bottom: var(--s1); }
 .day {
-  height: 2.25rem; border: 0; border-radius: var(--radius); background: none; color: var(--ink);
+  height: var(--size-day); border: 0; border-radius: var(--radius); background: none; color: var(--ink);
   cursor: pointer; font-variant-numeric: tabular-nums;
 }
 .day:hover:not(:disabled) { background: var(--field-hover); }

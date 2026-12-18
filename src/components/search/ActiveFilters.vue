@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** The side-panel filters that are on, as removable tags above the results. Place, text and sort have their own inputs and are not here. */
+/** The side-panel filters that are on, as removable chips (pattern "Active filter", DESIGN.md 5) above the results. Place, text and sort have their own inputs and are not here. */
 import { computed } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { formatDay, formatLira } from '@/format'
@@ -67,18 +67,14 @@ const tags = computed<Tag[]>(() => {
 </script>
 
 <template>
-  <ul v-if="tags.length" class="tags" :aria-label="t.search.activeFilters" data-test="active-filters">
-    <li v-for="tag in tags" :key="tag.key" class="tag">
-      <span>{{ tag.label }}</span>
-      <button type="button" class="x" :aria-label="t.search.removeFilter(tag.label)" @click="emit('change', tag.remove())"><AppIcon name="close" /></button>
+  <ul v-if="tags.length" class="chips tags" :aria-label="t.search.activeFilters" data-test="active-filters">
+    <li v-for="tag in tags" :key="tag.key">
+      <button type="button" class="chip removable" :aria-label="t.search.removeFilter(tag.label)" @click="emit('change', tag.remove())">{{ tag.label }}<AppIcon name="close" /></button>
     </li>
   </ul>
 </template>
 
 <style scoped>
-.tags { list-style: none; margin: 0 0 var(--s4); padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2); }
-.tag { display: inline-flex; align-items: center; gap: var(--s1); min-height: var(--s6); padding: 0 var(--s1) 0 var(--s3); border-radius: var(--radius-pill); background: var(--primary-soft); color: var(--primary-text); font-size: var(--fs-small); font-weight: var(--fw-label); }
-.x { display: inline-grid; place-items: center; width: var(--s5); height: var(--s5); border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
-.x:hover { background: var(--primary-soft-hover); }
-.x :deep(.icon) { width: var(--fs-small); height: var(--fs-small); }
+.tags { list-style: none; margin: 0 0 var(--gap-block); padding: 0; }
+.tags :deep(.icon) { width: var(--s4); height: var(--s4); }
 </style>

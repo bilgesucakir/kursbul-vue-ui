@@ -162,7 +162,7 @@ async function confirm(note: string): Promise<void> {
   <PageMessage v-if="!confirming" kind="error" :message="error" />
   <p v-if="existsId !== null && !confirming" class="muted" data-test="exists-switch">
     {{ P.existsSwitch }}
-    <button type="button" class="btn secondary small" data-test="switch-map" @click="switchToMap">{{ P.existsSwitchButton }}</button>
+    <button type="button" class="btn secondary" data-test="switch-map" @click="switchToMap">{{ P.existsSwitchButton }}</button>
   </p>
 </template>
 

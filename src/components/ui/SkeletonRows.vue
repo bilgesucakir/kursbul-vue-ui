@@ -23,8 +23,8 @@ withDefaults(defineProps<{ rows?: number; photo?: boolean }>(), { rows: 4, photo
 .skeleton-row { display: flex; gap: var(--s4); align-items: center; padding: var(--s3) 0; }
 .skeleton-photo { flex: none; width: var(--w-thumb); aspect-ratio: 4 / 3; background: var(--sunk); border-radius: var(--radius); }
 .skeleton-lines { flex: 1; display: grid; gap: var(--s2); }
-.skeleton-line { display: block; height: 1rem; width: 45%; background: var(--sunk); border-radius: var(--radius); }
-.skeleton-line.long { width: 70%; height: 1.2rem; }
+.skeleton-line { display: block; height: var(--h-skeleton); width: 45%; background: var(--sunk); border-radius: var(--radius); }
+.skeleton-line.long { width: 70%; height: var(--h-skeleton-l); }
 @media (prefers-reduced-motion: no-preference) {
   .skeleton-photo, .skeleton-line { animation: pulse 1.4s ease-in-out infinite; }
 }

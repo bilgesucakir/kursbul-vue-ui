@@ -140,13 +140,13 @@ async function done(): Promise<void> {
       <p class="label">{{ t.twoFactor.setup.keyLabel }}</p>
       <p class="secret" data-test="secret">{{ secret }}</p>
       <div class="btn-row">
-        <button type="button" class="btn secondary small" data-test="copy-secret" @click="copy(secret)">{{ t.twoFactor.setup.copy }}</button>
+        <button type="button" class="btn secondary" data-test="copy-secret" @click="copy(secret)">{{ t.twoFactor.setup.copy }}</button>
       </div>
       <p class="label">{{ t.twoFactor.setup.uriLabel }}</p>
       <p class="secret uri" data-test="uri">{{ uri }}</p>
       <p class="muted">{{ t.twoFactor.setup.uriHint }}</p>
       <div class="btn-row">
-        <button type="button" class="btn secondary small" data-test="copy-uri" @click="copy(uri)">{{ t.twoFactor.setup.copy }}</button>
+        <button type="button" class="btn secondary" data-test="copy-uri" @click="copy(uri)">{{ t.twoFactor.setup.copy }}</button>
       </div>
       <PageMessage kind="info" :message="copyNote" />
 

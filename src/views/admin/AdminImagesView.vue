@@ -21,6 +21,10 @@ import { usePage } from '@/composables/usePage'
 import { usePageTitle } from '@/composables/usePageTitle'
 import { formatDateTime } from '@/format'
 import { t } from '@/i18n'
+import ActiveChips from '@/components/ui/ActiveChips.vue'
+import FilterFields from '@/components/ui/FilterFields.vue'
+import { clearTarget, fieldChips } from '@/components/ui/filterFields'
+import type { FilterField } from '@/components/ui/filterFields'
 
 const KINDS: readonly ImageKind[] = ['PROVIDER_LOGO', 'COURSE_PHOTO', 'LOCATION_PHOTO']
 
@@ -90,20 +94,35 @@ async function confirm(note: string): Promise<void> {
 function kindWord(k: string): string {
   return t.adminCatalog.images.kinds[k] ?? k
 }
+
+/** The select filters, written once: FilterFields draws the groups, the chips and "clear" come from the same list. */
+const filterFields = computed<FilterField[]>(() => [
+  {
+    key: 'kind',
+    id: 'img-kind',
+    name: t.adminCatalog.images.kind,
+    value: kind.value ?? '',
+    test: 'filter-kind',
+    options: [...KINDS.map((k) => ({ value: k, label: kindWord(k) }))],
+    set: (v) => setParam('kind', v),
+  },
+])
+const chips = computed(() => fieldChips(filterFields.value, undefined))
+function removeChip(key: string): void {
+  filterFields.value.find((f) => f.key === key)?.set('')
+}
+function clearFilters(): void {
+  void router.push(clearTarget(route.path, route.query, ['kind']))
+}
 </script>
 
 <template>
   <h1>{{ t.adminCatalog.images.title }}</h1>
   <PageMessage kind="success" :message="notice" />
-  <form class="field-row filters" role="search" :aria-label="t.adminCatalog.images.filterLabel" @submit.prevent>
-    <div class="form-field">
-      <label for="img-kind" class="form-field-label">{{ t.adminCatalog.images.kind }}</label>
-      <select id="img-kind" :value="kind ?? ''" data-test="filter-kind" @change="setParam('kind', ($event.target as HTMLSelectElement).value)">
-        <option value="">{{ t.admin.all }}</option>
-        <option v-for="k in KINDS" :key="k" :value="k">{{ kindWord(k) }}</option>
-      </select>
-    </div>
+  <form class="filters" role="search" :aria-label="t.adminCatalog.images.filterLabel" @submit.prevent>
+    <FilterFields :fields="filterFields" />
   </form>
+  <ActiveChips :chips="chips" @remove="removeChip" @clear="clearFilters" />
   <p v-if="providerId" class="muted" data-test="for-provider">
     {{ t.adminCatalog.images.forProvider }}
     <button type="button" class="quiet small" @click="setParam('providerId', undefined)">{{ t.adminCatalog.clearFilter }}</button>
@@ -119,7 +138,7 @@ function kindWord(k: string): string {
         <p class="kind">{{ kindWord(img.kind) }}</p>
         <p class="muted"><RouterLink :to="`/admin/providers/${img.providerId}`">{{ img.providerName }}</RouterLink></p>
         <p class="muted">{{ formatDateTime(img.createdAt) }}<template v-if="!img.publiclyVisible"> · {{ t.adminCatalog.images.hidden }}</template></p>
-        <button type="button" class="btn danger small" data-test="delete" @click="ask(img)">{{ t.adminCatalog.images.delete }}</button>
+        <button type="button" class="btn danger" data-test="delete" @click="ask(img)">{{ t.adminCatalog.images.delete }}</button>
       </li>
     </ul>
     <PagerNav :total-pages="result.totalPages" />

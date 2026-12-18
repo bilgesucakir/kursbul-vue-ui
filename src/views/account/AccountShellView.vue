@@ -70,6 +70,6 @@ watch(() => route.path, () => (notice.value = null))
 .account-area :deep(.panel) { max-width: var(--w-form); margin-bottom: var(--s5); }
 /* the sign-in methods are a narrow column so the Google and Apple buttons fit without stretching */
 .account-area :deep(.panel.narrow) { max-width: var(--w-auth); }
-.account-area :deep(.panel h2) { margin-bottom: var(--s4); }
+.account-area :deep(.panel h2) { margin-bottom: var(--gap-block); }
 .account-area :deep(.panel p) { margin-top: 0; }
 </style>

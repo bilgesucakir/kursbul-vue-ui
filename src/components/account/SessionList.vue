@@ -87,7 +87,7 @@ onMounted(load)
             <p class="muted">{{ t.account.sessions.started(formatDateTime(s.createdAt)) }}</p>
             <p class="muted">{{ t.account.sessions.lastUsed(formatDateTime(s.lastUsedAt)) }}</p>
           </div>
-          <button v-if="!s.current" class="btn secondary small" type="button" :disabled="busy" @click="end(s)">
+          <button v-if="!s.current" class="btn secondary" type="button" :disabled="busy" @click="end(s)">
             {{ t.account.sessions.end }}
           </button>
         </li>
@@ -99,7 +99,7 @@ onMounted(load)
 </template>
 
 <style scoped>
-.rows { list-style: none; margin: 0 0 var(--s4); padding: 0; display: grid; gap: var(--s3); }
+.rows { margin: 0 0 var(--s4); gap: var(--s3); }
 .row { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: center; justify-content: space-between; padding: var(--s3) var(--s4); background: var(--sunk); border-radius: var(--radius); }
 .row-main { min-width: 0; }
 .row p { margin: 0; }

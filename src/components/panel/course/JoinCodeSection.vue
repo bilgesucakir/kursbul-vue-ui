@@ -152,7 +152,7 @@ async function copy(): Promise<void> {
             <span class="muted label">{{ t.students.course.codeLabel }}</span>
             <code class="code" data-test="join-code">{{ code.code }}</code>
           </div>
-          <button type="button" class="btn secondary small" @click="copy">{{ t.students.course.copy }}</button>
+          <button type="button" class="btn secondary" @click="copy">{{ t.students.course.copy }}</button>
         </div>
         <p class="meta">
           <strong data-test="code-state">{{ stateLabel }}</strong>
@@ -189,7 +189,7 @@ async function copy(): Promise<void> {
 <style scoped>
 section { margin-bottom: var(--s4); }
 section h2 { margin-bottom: var(--s2); }
-.code-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s3) var(--s4); max-width: var(--w-form); margin-bottom: var(--s2); padding: var(--s3) var(--s4); background: var(--sunk); border-radius: var(--radius-card); }
+.code-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s3) var(--s4); max-width: var(--w-form); margin-bottom: var(--s2); padding: var(--s3) var(--s4); background: var(--inset-bg); border-radius: var(--card-radius); }
 .label { display: block; }
 .code { display: block; font-family: inherit; font-size: var(--fs-section); font-weight: var(--fw-strong); letter-spacing: 0.2em; user-select: all; overflow-wrap: anywhere; }
 .meta { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); margin: 0 0 var(--s4); }

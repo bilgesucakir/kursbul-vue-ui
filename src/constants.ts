@@ -5,6 +5,9 @@
 export const TERMS_VERSION = '2026-12-01'
 export const PRIVACY_VERSION = '2026-12-01'
 
+/** The one wide breakpoint in px (tokens.css: `min-width: 960px`); CSS cannot read a custom property in @media, so script that needs it (matchMedia) reads it here. src/styles/tokens.test.ts keeps both in step. */
+export const BREAKPOINT_WIDE = 960
+
 export const PASSWORD_MIN = 10
 export const PASSWORD_MAX = 128
 

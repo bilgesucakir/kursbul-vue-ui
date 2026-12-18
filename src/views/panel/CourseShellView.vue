@@ -575,8 +575,8 @@ const mineList = computed(() =>
 </template>
 
 <style scoped>
-.course-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3) var(--s4); margin-bottom: var(--s4); }
-.titles { flex: 1 1 16rem; min-width: 0; }
+.course-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3) var(--s4); margin-bottom: var(--gap-block); }
+.titles { flex: 1 1 var(--w-col); min-width: 0; }
 .titles h1 { margin: 0 0 var(--s2); overflow-wrap: anywhere; }
 .status-line { margin: 0; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s3); }
 .discount { color: var(--ink); font-weight: var(--fw-label); }
@@ -591,11 +591,11 @@ const mineList = computed(() =>
   padding: var(--s1);
   list-style: none;
   background: var(--raised);
-  border-radius: var(--radius-card);
+  border-radius: var(--card-radius);
   box-shadow: var(--shadow-pop);
 }
 .more-list .btn { width: 100%; justify-content: flex-start; }
-.mine { margin-bottom: var(--s4); max-width: var(--w-form); }
+.mine { margin-bottom: var(--gap-block); max-width: var(--w-form); }
 .mine h2 { margin-bottom: var(--s2); }
 .mine ul { margin: 0 0 var(--s3); padding-inline-start: var(--s5); }
 .save-bar {
@@ -610,7 +610,7 @@ const mineList = computed(() =>
   margin-top: var(--s4);
   padding: var(--s3) var(--s4);
   background: var(--raised);
-  border-radius: var(--radius-card);
+  border-radius: var(--card-radius);
 }
 .save-bar p { margin: 0; font-weight: var(--fw-label); }
 </style>

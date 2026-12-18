@@ -35,8 +35,8 @@ ul { display: flex; flex-wrap: wrap; gap: var(--s4); list-style: none; margin: 0
   color: var(--muted);
   font-weight: var(--fw-label);
   text-decoration: none;
-  border-bottom: 3px solid transparent;
+  border-bottom: var(--s1) solid transparent;
 }
 .tabs :deep(a:hover) { color: var(--ink); text-decoration: none; }
-.tabs :deep(a[aria-current='page']) { color: var(--primary-text); font-weight: 700; border-bottom-color: var(--primary); }
+.tabs :deep(a[aria-current='page']) { color: var(--primary-text); font-weight: var(--fw-strong); border-bottom-color: var(--primary); }
 </style>

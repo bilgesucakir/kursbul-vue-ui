@@ -6,8 +6,8 @@
  * results; below that it fills the screen when opened, and "Sonuçları göster" closes it again.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import FilterGroup from '@/components/ui/FilterGroup.vue'
 import FormField from '@/components/ui/FormField.vue'
-import AppIcon from '@/components/ui/AppIcon.vue'
 import DateRangeField from '@/components/ui/DateRangeField.vue'
 import type { DateRange } from '@/components/ui/DateRangeField.vue'
 import TimeField from '@/components/ui/TimeField.vue'
@@ -18,6 +18,8 @@ import NumberField from '@/components/search/NumberField.vue'
 import PickChips from '@/components/search/PickChips.vue'
 import RadioGroup from '@/components/search/RadioGroup.vue'
 import type { Choice } from '@/components/search/CheckGroup.vue'
+import { BREAKPOINT_WIDE } from '@/constants'
+import { formatLira } from '@/format'
 import { t } from '@/i18n'
 import {
   ACCESSIBILITY_FEATURES,
@@ -52,7 +54,7 @@ function onKey(e: KeyboardEvent): void {
 }
 
 onMounted(() => {
-  query = typeof window.matchMedia === 'function' ? window.matchMedia('(max-width: 959px)') : null
+  query = typeof window.matchMedia === 'function' ? window.matchMedia(`(max-width: ${BREAKPOINT_WIDE - 1}px)`) : null
   narrow.value = query?.matches ?? false
   query?.addEventListener('change', onQuery)
   document.addEventListener('keydown', onKey)
@@ -110,6 +112,35 @@ const approachChoices = computed<Choice[]>(() => [
 const featureChoices = computed<Choice[]>(() => ACCESSIBILITY_FEATURES.map((v) => ({ value: v, label: t.provider.locations.features[v] ?? v })))
 const gradeOptions = Array.from({ length: 13 }, (_, i) => i + 1)
 
+// ---- what each closed group shows: the current choice in a few words ----
+const join = (parts: (string | undefined | false)[]): string => parts.filter(Boolean).join(', ')
+const typeSummary = computed(() => join([...(f.value.types ?? []).map((v) => t.courses.types[v] ?? v), f.value.branchIds?.length ? t.search.tags.branches(f.value.branchIds.length) : '']))
+const ageSummary = computed(() => (f.value.age !== undefined ? t.search.tags.age(f.value.age) : f.value.grade !== undefined ? t.courses.grade(f.value.grade) : ''))
+const formatSummary = computed(() => join([...(f.value.deliveryModes ?? []).map((v) => t.search.delivery[v] ?? v), ...(f.value.lessonFormat ?? []).map((v) => t.courses.formats[v] ?? v)]))
+const daysSummary = computed(() => (f.value.days ?? []).map((d) => t.picker.weekdays[d - 1] ?? '').join(' '))
+const timeSummary = computed(() => (f.value.startAfter || f.value.endBefore ? `${f.value.startAfter ?? ''} – ${f.value.endBefore ?? ''}` : ''))
+const priceSummary = computed(() =>
+  join([
+    f.value.free === true ? t.search.priceFree : f.value.free === false ? t.search.pricePaid : '',
+    f.value.discounted && t.search.discounted,
+    f.value.freeTrial && t.search.freeTrial,
+    f.value.noExtraFees && t.search.noExtraFees,
+    f.value.minPrice !== undefined && t.search.tags.from(formatLira(f.value.minPrice)),
+    f.value.maxPrice !== undefined && t.search.tags.upTo(formatLira(f.value.maxPrice)),
+  ]),
+)
+const sportsSummary = computed(() => join([f.value.gender === 'MALE' ? t.search.genderMale : f.value.gender === 'FEMALE' ? t.search.genderFemale : '', f.value.tryoutRequired === true ? t.search.tryoutYes : f.value.tryoutRequired === false ? t.search.tryoutNo : '', f.value.para && t.search.para]))
+const selected = (n: number): string => (n > 0 ? t.filterUi.selected(n) : '')
+const moreSummary = computed(() => {
+  const x = f.value
+  const single = [x.acceptingApplications === true, x.minSessionsPerWeek !== undefined, x.maxSessionsPerWeek !== undefined, x.minHoursPerWeek !== undefined, x.maxHoursPerWeek !== undefined, !!x.dateFrom, !!x.dateTo]
+  return selected(single.filter(Boolean).length + (x.periodTypes?.length ?? 0) + (x.providerTypes?.length ?? 0) + (x.equipment?.length ?? 0))
+})
+const accessSummary = computed(() => {
+  const x = f.value
+  return selected([x.openToDisabilities, x.wheelchairAccessible, x.disabilityApproach].filter(Boolean).length + (x.disabilityTypes?.length ?? 0) + (x.accessibilityFeatures?.length ?? 0))
+})
+
 const priceMode = computed(() => (f.value.free === true ? 'free' : f.value.free === false ? 'paid' : ''))
 const tryoutMode = computed(() => (f.value.tryoutRequired === true ? 'yes' : f.value.tryoutRequired === false ? 'no' : ''))
 
@@ -144,15 +175,18 @@ const dates = computed<DateRange>({
   >
     <div class="head">
       <h2 id="filter-title" ref="heading" tabindex="-1">{{ t.search.filtersTitle }}</h2>
-      <button v-if="count > 0" type="button" class="btn quiet small" data-test="clear-filters" @click="emit('clear')">{{ t.search.clearFilters }}</button>
+      <button v-if="count > 0" type="button" class="btn quiet" data-test="clear-filters" @click="emit('clear')">{{ t.search.clearFilters }}</button>
     </div>
 
     <div class="box">
-      <div class="groups">
+      <div class="groups fgroups">
         <slot name="place" />
 
-        <TypeBranchFilter :types="f.types" :branch-ids="f.branchIds" @change="(types, ids) => emit('change', withTypesAndBranches(filters, types, ids))" />
+        <FilterGroup single :name="t.search.group.typeBranch" :value="typeSummary">
+          <TypeBranchFilter :types="f.types" :branch-ids="f.branchIds" @change="(types, ids) => emit('change', withTypesAndBranches(filters, types, ids))" />
+        </FilterGroup>
 
+        <FilterGroup :name="`${t.search.group.age} / ${t.search.group.grade}`" :value="ageSummary">
         <div class="row">
           <NumberField :label="t.search.ageLabel" :model-value="f.age" :min="0" :max="120" :disabled="f.grade !== undefined" @update:model-value="set('age', $event)" />
           <div class="grow">
@@ -164,8 +198,10 @@ const dates = computed<DateRange>({
             </FormField>
           </div>
         </div>
-        <p v-if="f.age !== undefined || f.grade !== undefined" class="muted small age-note" data-test="age-or-grade">{{ t.search.ageOrGrade }}</p>
+        <p v-if="f.age !== undefined || f.grade !== undefined" class="muted age-note" data-test="age-or-grade">{{ t.search.ageOrGrade }}</p>
+        </FilterGroup>
 
+        <FilterGroup single :name="t.search.group.format" :value="formatSummary">
         <fieldset class="group">
           <legend>{{ t.search.group.format }}</legend>
           <div class="chips">
@@ -189,9 +225,13 @@ const dates = computed<DateRange>({
             >{{ t.courses.formats[l] ?? l }}</button>
           </div>
         </fieldset>
+        </FilterGroup>
 
-        <CheckGroup compact :legend="t.search.group.days" :options="dayChoices" :model-value="f.days?.map(String)" @update:model-value="set('days', $event.map(Number))" />
+        <FilterGroup single :name="t.search.group.days" :value="daysSummary">
+          <CheckGroup compact :legend="t.search.group.days" :options="dayChoices" :model-value="f.days?.map(String)" @update:model-value="set('days', $event.map(Number))" />
+        </FilterGroup>
 
+        <FilterGroup single :name="t.search.time" :value="timeSummary">
         <fieldset class="group">
           <legend>{{ t.search.time }}</legend>
           <div class="pair one-row">
@@ -202,7 +242,9 @@ const dates = computed<DateRange>({
             <TimeField :id="endId" clearable :placeholder="t.search.timeEnd" :model-value="f.endBefore ?? ''" @update:model-value="set('endBefore', $event)" />
           </div>
         </fieldset>
+        </FilterGroup>
 
+        <FilterGroup single :name="t.search.group.price" :value="priceSummary">
         <PickChips :legend="t.search.group.price" :options="priceChoices" :model-value="priceMode" @update:model-value="onPriceMode">
           <FlagChip v-if="f.free !== true" :label="t.search.discounted" :model-value="f.discounted === true" @update:model-value="flag('discounted', $event)" />
           <FlagChip :label="t.search.freeTrial" :model-value="f.freeTrial === true" @update:model-value="flag('freeTrial', $event)" />
@@ -216,18 +258,18 @@ const dates = computed<DateRange>({
             <NumberField bare width="money" suffix="TL" :label="`${t.search.monthlyPrice}: ${t.search.maxPrice}`" :placeholder="t.search.maxPrice" :model-value="f.maxPrice" :min="0" :max="1000000" :whole="false" @update:model-value="set('maxPrice', $event)" />
           </div>
         </fieldset>
+        </FilterGroup>
 
-        <template v-if="hasSports">
+        <FilterGroup v-if="hasSports" :name="t.search.group.sports" :value="sportsSummary">
           <RadioGroup :legend="t.search.gender" :options="genderChoices" :model-value="f.gender ?? ''" @update:model-value="set('gender', ($event || null) as never)" />
           <RadioGroup :legend="t.search.tryout" :options="tryoutChoices" :model-value="tryoutMode" @update:model-value="onTryout" />
           <fieldset class="group">
             <legend>{{ t.search.group.sports }}</legend>
             <div class="chips"><FlagChip :label="t.search.para" :model-value="f.para === true" @update:model-value="flag('para', $event)" /></div>
           </fieldset>
-        </template>
+        </FilterGroup>
 
-        <details class="more">
-          <summary><span>{{ t.search.group.more }}</span><AppIcon name="chevron-down" /></summary>
+        <FilterGroup :name="t.search.group.more" :value="moreSummary">
           <div class="groups inner">
             <div class="chips"><FlagChip :label="t.search.accepting" :model-value="f.acceptingApplications === true" @update:model-value="flag('acceptingApplications', $event)" /></div>
 
@@ -256,10 +298,9 @@ const dates = computed<DateRange>({
             <CheckGroup :legend="t.search.providerType" :options="providerChoices" :model-value="f.providerTypes" @update:model-value="set('providerTypes', $event as never)" />
             <CheckGroup :legend="t.search.equipment" :options="equipmentChoices" :model-value="f.equipment" @update:model-value="set('equipment', $event as never)" />
           </div>
-        </details>
+        </FilterGroup>
 
-        <details class="more">
-          <summary><span>{{ t.search.group.accessibility }}</span><AppIcon name="chevron-down" /></summary>
+        <FilterGroup :name="t.search.group.accessibility" :value="accessSummary">
           <div class="groups inner">
             <div class="chips">
               <FlagChip :label="t.search.openToDisabilities" :model-value="f.openToDisabilities === true" @update:model-value="flag('openToDisabilities', $event)" />
@@ -269,7 +310,7 @@ const dates = computed<DateRange>({
             <RadioGroup :legend="t.search.approach" :options="approachChoices" :model-value="f.disabilityApproach ?? ''" @update:model-value="set('disabilityApproach', ($event || null) as never)" />
             <CheckGroup :legend="t.search.features" :options="featureChoices" :model-value="f.accessibilityFeatures" @update:model-value="set('accessibilityFeatures', $event as never)" />
           </div>
-        </details>
+        </FilterGroup>
       </div>
 
       <div class="actions">
@@ -287,6 +328,8 @@ const dates = computed<DateRange>({
 .head h2 { margin: 0; font-size: var(--fs-item); }
 .head h2:focus { outline: none; }
 .groups { display: flex; flex-direction: column; gap: var(--s5); }
+.groups.fgroups { display: grid; gap: var(--s3); } /* the groups of the panel: no box around them, space between them */
+.inner { display: flex; flex-direction: column; gap: var(--s5); }
 .groups :deep(.form-field) { margin-bottom: 0; }
 .group { border: 0; padding: 0; margin: 0; min-width: 0; }
 .group legend { padding: 0; font-weight: var(--fw-label); margin-bottom: var(--s2); }
@@ -295,25 +338,9 @@ const dates = computed<DateRange>({
 .row { display: flex; align-items: flex-end; gap: var(--s3); }
 .grow { flex: 1 1 0; min-width: 0; }
 .chip { position: relative; }
-.more > summary {
-  display: flex; align-items: center; gap: var(--s2); min-height: var(--target);
-  color: var(--primary-text); font-weight: var(--fw-label); cursor: pointer; list-style: none;
-}
-.more > summary::-webkit-details-marker { display: none; }
-.more > summary .icon { transition: transform 0.12s; }
-.more[open] > summary .icon { transform: rotate(180deg); }
-.inner { padding-top: var(--s3); }
 .actions { display: none; }
 
 /* From 960px the filters are a panel beside the results */
-@media (min-width: 960px) {
-  /* No scroll area of its own: the panel grows with its content and scrolls with the page. */
-  .box {
-    padding: var(--s4) var(--s4) var(--s5);
-    background: var(--surface); border-radius: var(--radius-card);
-  }
-}
-
 /* Narrower: the filters are a full-screen panel, closed until "Filtreler" is pressed */
 @media (max-width: 959px) {
   .panel { display: none; }

@@ -92,7 +92,6 @@ const venuePoints = computed<VenuePoint[]>(() =>
   (p.value?.venues ?? []).flatMap((v) => (v.exact && v.exact.latitude !== null && v.exact.longitude !== null ? [{ lat: v.exact.latitude, lng: v.exact.longitude, label: v.exact.label }] : [])),
 )
 const hasMap = computed(() => venuePoints.value.length > 0)
-const hasSide = computed(() => hasContact.value || !!website.value || social.value.length > 0 || hasMap.value)
 const hasContact = computed(() => !!p.value?.contact && !!(p.value.contact.phone || p.value.contact.email))
 const hasProfile = computed(() => !!p.value && (ages.value !== '' || !!p.value.activitiesText || p.value.activeAthleteCount !== null || !!p.value.staffExperienceText))
 </script>
@@ -111,25 +110,23 @@ const hasProfile = computed(() => !!p.value && (ages.value !== '' || !!p.value.a
       <header class="head">
         <img v-if="p.logo && !logoFailed" @error="logoFailed = true" :src="p.logo.urls.medium" :alt="t.providerPage.logoAlt(p.name)" :width="p.logo.width" :height="p.logo.height" class="logo" decoding="async" />
         <div class="who">
-          <!-- the name and "Mesaj gönder" share one line (the button at its right end); on a narrow screen the button wraps under the name -->
-          <div class="title-row">
-            <h1>{{ p.name }}</h1>
-            <div class="title-actions">
-              <MessageEntry :provider-id="p.id" icon class="msg" />
-              <ReportLink target-type="PROVIDER" :target-id="p.id" @sent="reported" />
-            </div>
-          </div>
+          <h1>{{ p.name }}</h1>
           <p class="muted kind">{{ t.provider.types[p.providerType] }}</p>
         </div>
       </header>
 
       <!-- Wide screens: the information and the course list in the main column on the left (same edges), contact and working hours at the top right; narrow screens: one column with them first, under the title -->
-      <div class="layout" :class="{ 'has-side': hasSide }">
-        <aside v-if="hasSide" class="side">
-          <section v-if="hasContact || website || social.length" class="block" aria-labelledby="contact-title">
-            <h2 id="contact-title">{{ t.providerPage.contact }}</h2>
-            <div class="box">
-              <dl class="facts">
+      <div class="layout has-side">
+        <!-- Pattern "Decision card" (as on the course page): the actions first (Mesaj gönder + Şikayet et side by side), then the contact details; sticky on wide screens -->
+        <aside class="side">
+          <div class="decide surface">
+            <div class="btn-row fill">
+              <MessageEntry :provider-id="p.id" icon />
+              <ReportLink target-type="PROVIDER" :target-id="p.id" @sent="reported" />
+            </div>
+            <section v-if="hasContact || website || social.length" class="contact-info" aria-labelledby="contact-title">
+              <h2 id="contact-title">{{ t.providerPage.contact }}</h2>
+              <dl class="facts grid">
                 <div v-if="p.contact?.phone" class="fact"><dt>{{ t.providerPage.phone }}</dt><dd><a :href="phoneHref" class="tap" data-test="phone">{{ formatPhone(p.contact.phone) }}</a></dd></div>
                 <div v-if="p.contact?.email" class="fact"><dt>{{ t.providerPage.email }}</dt><dd><a :href="emailHref" class="tap" data-test="email">{{ p.contact.email }}</a></dd></div>
                 <div v-if="website" class="fact"><dt>{{ t.providerPage.website }}</dt><dd><a :href="website" class="tap" rel="noopener noreferrer" target="_blank" data-test="website">{{ website }}</a></dd></div>
@@ -142,21 +139,21 @@ const hasProfile = computed(() => !!p.value && (ages.value !== '' || !!p.value.a
                   </dd>
                 </div>
               </dl>
-            </div>
-          </section>
+            </section>
+          </div>
           <VenueMap v-if="hasMap" :points="venuePoints" :title="t.providerPage.mapTitle" />
         </aside>
         <div class="main">
           <section v-if="p.description" class="block" aria-labelledby="about-title">
             <h2 id="about-title">{{ t.providerPage.about }}</h2>
-            <div class="box">
+            <div class="surface">
               <p class="text">{{ p.description }}</p>
             </div>
           </section>
 
           <section v-if="hours.length || p.workingHoursText" class="block" aria-labelledby="hours-title">
             <h2 id="hours-title">{{ t.providerPage.hours }}</h2>
-            <div class="box">
+            <div class="surface">
               <ul v-if="hours.length" class="plain">
                 <li v-for="h in hours" :key="h.key" class="day"><strong>{{ h.name }}</strong> <span>{{ h.open ? h.time : t.providerPage.closed }}</span></li>
               </ul>
@@ -167,7 +164,7 @@ const hasProfile = computed(() => !!p.value && (ages.value !== '' || !!p.value.a
 
           <section v-if="hasProfile" class="block" aria-labelledby="profile-title">
             <h2 id="profile-title">{{ t.providerPage.profileTitle }}</h2>
-            <div class="box">
+            <div class="surface">
               <dl class="facts">
                 <div v-if="ages" class="fact"><dt>{{ t.providerPage.ageRange }}</dt><dd>{{ ages }}</dd></div>
                 <div v-if="p.activitiesText" class="fact"><dt>{{ t.providerPage.activities }}</dt><dd class="text">{{ p.activitiesText }}</dd></div>
@@ -179,7 +176,7 @@ const hasProfile = computed(() => !!p.value && (ages.value !== '' || !!p.value.a
 
           <section v-if="p.worksWithDisabilities" class="block" aria-labelledby="dis-title">
             <h2 id="dis-title">{{ t.providerPage.disability }}</h2>
-            <div class="box">
+            <div class="surface">
               <p>{{ t.providerPage.disabilityYes }}</p>
               <p v-if="p.disabilityApproach" class="text">{{ t.provider.info.approaches[p.disabilityApproach] }}</p>
               <p v-if="disabilityTypes" class="text">{{ disabilityTypes }}</p>
@@ -189,7 +186,7 @@ const hasProfile = computed(() => !!p.value && (ages.value !== '' || !!p.value.a
 
           <section v-if="p.venues.length || p.serviceAreas.length" class="block" aria-labelledby="loc-title">
             <h2 id="loc-title">{{ t.providerPage.locations }}</h2>
-            <div class="box">
+            <div class="surface">
               <ul v-if="p.venues.length" class="plain">
                 <li v-for="(v, i) in p.venues" :key="i" class="venue">
                   <strong v-if="v.exact?.label" class="text">{{ v.exact.label }}</strong>
@@ -220,41 +217,34 @@ const hasProfile = computed(() => !!p.value && (ages.value !== '' || !!p.value.a
 </template>
 
 <style scoped>
-.provider { padding-bottom: var(--s6); }
-.head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); margin-bottom: var(--s5); }
-.who { flex: 1 1 16rem; min-width: 0; }
-.title-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); }
-.title-row h1 { margin: 0; min-width: 0; }
-.title-actions { flex: none; display: flex; align-items: center; gap: var(--s3); } /* Mesaj gönder and the flag: one row, one height */
-.msg { flex: none; }
+.provider { padding-bottom: var(--gap-section); }
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); margin-bottom: var(--gap-section); }
+.who { flex: 1 1 var(--w-col); min-width: 0; }
+.who h1 { margin: 0; min-width: 0; }
 .logo { display: block; width: var(--w-thumb); height: auto; border-radius: var(--radius); background: var(--sunk); }
 .kind { margin: 0; }
-.block { margin-bottom: var(--s4); }
-.box { padding: var(--s5); background: var(--surface); border-radius: var(--radius-card); }
-.block h2 { margin-bottom: var(--s3); }
+.block { margin-bottom: var(--gap-section); }
+.block h2 { margin-bottom: var(--gap-head); }
 .block h3 { margin-top: var(--s4); }
+.contact-info { margin-top: var(--s5); } /* not ".contact": that also hit the Mesaj gönder button root and pushed it down */
+.contact-info h2 { font-size: var(--fs-small); font-weight: var(--fw-label); color: var(--muted); margin-bottom: var(--s1); }
 .text { white-space: pre-line; overflow-wrap: anywhere; }
-.facts { margin: 0; }
-.fact { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: var(--s3); align-items: baseline; padding: var(--s1) 0; }
-.fact dt { color: var(--muted); }
-.fact dd { margin: 0; overflow-wrap: anywhere; }
 .links { display: flex; flex-wrap: wrap; gap: 0 var(--s5); margin: 0; font-size: inherit; justify-content: flex-start; } /* not the global .links (sign-in card links) */
 .social { gap: var(--s2); }
 .tap { display: inline-flex; align-items: center; min-height: var(--target); }
 .plain { list-style: none; margin: 0 0 var(--s2); padding: 0; }
 .day { display: flex; gap: var(--s4); padding: var(--s1) 0; }
-.day strong { min-width: 7rem; }
+.day strong { min-width: var(--w-day); }
 .venue { display: grid; gap: 0; padding: var(--s2) 0; }
-/* Two columns from 900px: the information on the left, contact and hours at the top right (they stay in view while scrolling). One column below, contact first. */
-.layout { display: grid; grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 900px) {
-  .layout.has-side { grid-template-columns: minmax(0, 1fr) 20rem; grid-template-areas: 'main side'; column-gap: var(--s5); align-items: start; }
+/* One column on phones (the card first); from 960px the page on the left, the card and the map sticky on the right */
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap-section); }
+.side { display: grid; gap: var(--gap-block); align-content: start; }
+@media (min-width: 960px) {
+  .layout.has-side { grid-template-columns: minmax(0, 1fr) var(--w-aside); grid-template-areas: 'main side'; column-gap: var(--s6); align-items: start; }
   .layout.has-side .main { grid-area: main; }
   .layout.has-side .side { grid-area: side; position: sticky; top: var(--s4); }
-  .side .fact { grid-template-columns: 1fr; gap: 0; }
 }
-.courses { margin-bottom: var(--s4); }
-.courses h2 { margin-bottom: var(--s2); }
+.courses { margin-bottom: var(--gap-block); }
+.courses h2 { margin-bottom: var(--gap-head); }
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s3); }
-@media (max-width: 599px) { .fact { grid-template-columns: 1fr; gap: 0; } .box { padding: var(--s4); } }
 </style>

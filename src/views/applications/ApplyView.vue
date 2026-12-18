@@ -470,7 +470,7 @@ async function showFailure(e: unknown, c: PublicCourse): Promise<void> {
             <p v-if="versionsState === 'loading'" class="muted">{{ t.apply.versionsLoading }}</p>
             <p v-else-if="versionsState === 'error'" class="alert error" role="alert">
               {{ t.apply.versionsFailed }}
-              <button type="button" class="btn secondary small" @click="loadVersions">{{ t.ui.retry }}</button>
+              <button type="button" class="btn secondary" @click="loadVersions">{{ t.ui.retry }}</button>
             </p>
           </div>
         </section>
@@ -484,7 +484,7 @@ async function showFailure(e: unknown, c: PublicCourse): Promise<void> {
 </template>
 
 <style scoped>
-.apply { padding-bottom: var(--s6); }
+.apply { padding-bottom: var(--gap-section); }
 /* One column of surfaces, separated by space */
 /* centred on the page; the text inside stays left-aligned */
 .form { max-width: var(--w-apply); margin-inline: auto; display: flex; flex-direction: column; gap: var(--s5); }
@@ -492,7 +492,7 @@ async function showFailure(e: unknown, c: PublicCourse): Promise<void> {
 .surface :deep(.form-field) { margin-bottom: var(--s5); }
 .surface :deep(.field-row) { margin-bottom: var(--s5); gap: var(--s5) var(--s4); }
 .surface :deep(.field-row > .form-field) { margin-bottom: 0; }
-.surface :deep(.consent) { margin-bottom: var(--s4); }
+.surface :deep(.consent) { margin-bottom: var(--gap-block); }
 .form > h1, .form > .by { margin: 0; }
 .form > :deep(.page-message:empty) { display: none; }
 .by { margin-bottom: var(--s1); }
@@ -506,7 +506,7 @@ async function showFailure(e: unknown, c: PublicCourse): Promise<void> {
 .label { font-weight: var(--fw-label); margin: 0 0 var(--s1); }
 .locked-value { margin: 0; min-height: var(--target); display: flex; align-items: center; }
 .err { margin: var(--s2) 0 0; color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); }
-.opt { font-weight: 400; color: var(--muted); font-size: var(--fs-base); }
+.opt { font-weight: var(--fw-regular); color: var(--muted); font-size: var(--fs-base); }
 .text { white-space: pre-line; overflow-wrap: anywhere; margin: 0; }
 .inline-link { margin-inline-start: var(--s2); }
 .submit { margin-top: var(--s2); }

@@ -128,6 +128,8 @@ function pinShape(count: number): SVGSVGElement {
 }
 
 /** The box opens above the pin: its height away from the point when it sits above, a little when it sits beside or below. */
+/** The popup's widest size, the same as --w-popup in tokens.css (MapLibre takes it as a string). */
+const POPUP_MAX_WIDTH = '18rem'
 const POPUP_OFFSET: Offset = {
   center: [0, 0],
   top: [0, 4], 'top-left': [0, 4], 'top-right': [0, 4], bottom: [0, -50], 'bottom-left': [0, -50], 'bottom-right': [0, -50], left: [8, -24], right: [-8, -24],
@@ -144,7 +146,7 @@ function openPopup(pin: MapPin, el: HTMLButtonElement): void {
   if (!map || !ml) return
   closePopup(false)
   popupFor = el
-  popup = new ml.Popup({ offset: POPUP_OFFSET, closeButton: true, closeOnClick: true, maxWidth: '18rem', className: 'kb-popup' })
+  popup = new ml.Popup({ offset: POPUP_OFFSET, closeButton: true, closeOnClick: true, maxWidth: POPUP_MAX_WIDTH, className: 'kb-popup' })
     .setLngLat([pin.lng, pin.lat])
     .setDOMContent(boxFor(pin))
     .addTo(map)
@@ -272,8 +274,8 @@ watch(
 </template>
 
 <style scoped>
-.pin-map { width: 100%; height: 26rem; border-radius: var(--radius-card); background: var(--sunk); }
-@media (max-width: 599px) { .pin-map { height: 20rem; } }
+.pin-map { width: 100%; height: var(--h-map-l); border-radius: var(--card-radius); background: var(--inset-bg); }
+@media (max-width: 599px) { .pin-map { height: var(--h-map); } }
 </style>
 
 <!-- The pins and the box are created by MapLibre outside this component, so their styles cannot be scoped. -->
@@ -291,17 +293,17 @@ watch(
 .kb-pin-body { fill: var(--primary); stroke: var(--bg); stroke-width: 1.5; }
 .kb-pin:hover .kb-pin-body { fill: var(--primary-hover); }
 .kb-pin-dot { fill: var(--on-primary); }
-.kb-pin-count { fill: var(--on-primary); font-family: var(--font); font-weight: 700; }
+.kb-pin-count { fill: var(--on-primary); font-family: var(--font); font-weight: var(--fw-strong); }
 .kb-cluster {
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0;
   font: inherit;
-  font-weight: 700;
+  font-weight: var(--fw-strong);
   color: var(--on-primary);
   background: var(--primary);
-  border: 2px solid var(--bg);
+  border: var(--s0) solid var(--bg);
   border-radius: var(--radius-pill);
   cursor: pointer;
 }
@@ -310,7 +312,7 @@ watch(
 .kb-cluster-m { width: calc(var(--target) * 1.25); height: calc(var(--target) * 1.25); }
 .kb-cluster-l { width: calc(var(--target) * 1.5); height: calc(var(--target) * 1.5); }
 .kb-popup .maplibregl-popup-content { background: var(--surface); color: var(--ink); border-radius: var(--radius); padding: var(--s3) var(--s4); font-family: var(--font); box-shadow: var(--shadow-dialog); }
-.kb-popup .maplibregl-popup-close-button { min-width: var(--target); min-height: var(--target); font-size: 1.4rem; color: var(--ink); }
+.kb-popup .maplibregl-popup-close-button { min-width: var(--target); min-height: var(--target); font-size: var(--fs-title); color: var(--ink); }
 .kb-popup.maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
 .kb-popup.maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
 .kb-popup.maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip { border-top-color: var(--surface); }
@@ -319,9 +321,9 @@ watch(
 .kb-popup.maplibregl-popup-anchor-top-right .maplibregl-popup-tip { border-bottom-color: var(--surface); }
 .kb-popup.maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: var(--surface); }
 .kb-popup.maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: var(--surface); }
-.kb-pin-box { max-width: 16rem; padding-inline-end: var(--s5); }
+.kb-pin-box { max-width: var(--w-col); padding-inline-end: var(--s5); }
 .kb-pin-course { margin-bottom: var(--s3); }
-.kb-pin-name { display: inline-block; min-height: var(--target); padding-block: var(--s2); font-weight: 700; }
+.kb-pin-name { display: inline-block; min-height: var(--target); padding-block: var(--s2); font-weight: var(--fw-strong); }
 .kb-pin-line { margin: 0; }
-.kb-pin-price { font-weight: 700; }
+.kb-pin-price { font-weight: var(--fw-strong); }
 </style>

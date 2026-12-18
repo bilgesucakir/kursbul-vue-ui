@@ -149,7 +149,7 @@ async function withdraw(): Promise<void> {
             <p class="line" data-test="pending-name">{{ t.myCourses.forOther(joinName(j)) }}</p>
             <p class="line actions">
               <span class="pill warn" data-test="pending-pill"><span class="dot" aria-hidden="true" />{{ t.myCourses.pendingPill }}</span>
-              <button type="button" class="btn quiet small" data-test="withdraw" @click="toWithdraw = j">{{ t.myCourses.withdraw }}</button>
+              <button type="button" class="btn quiet" data-test="withdraw" @click="toWithdraw = j">{{ t.myCourses.withdraw }}</button>
             </p>
           </li>
         </ul>
@@ -193,14 +193,14 @@ async function withdraw(): Promise<void> {
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); margin-top: var(--s2); }
 .upcoming { margin-bottom: var(--s5); }
 .upcoming h2 { margin-bottom: var(--s3); }
-.rows { list-style: none; margin: var(--s3) 0 var(--s4); padding: 0; display: grid; gap: var(--s3); }
+.rows { margin: var(--s3) 0 var(--s4); gap: var(--s3); }
 .upcoming .rows { margin-top: 0; }
 .row { padding: var(--s4) var(--s5); }
 .title { display: inline-flex; align-items: center; min-height: var(--target); margin: 0; font-size: var(--fs-item); font-weight: var(--fw-label); overflow-wrap: anywhere; }
 .upcoming .title { min-height: 0; }
 /* info at the left, "Kurs alanına git →" at the right, both centred vertically */
 .course-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); }
-.course-row .info { flex: 1 1 14rem; min-width: 0; }
+.course-row .info { flex: 1 1 var(--w-col-s); min-width: 0; }
 .space-link { display: inline-flex; align-items: center; gap: var(--s1); min-height: var(--target); font-weight: var(--fw-label); white-space: nowrap; }
 .line { margin: 0; overflow-wrap: anywhere; }
 </style>

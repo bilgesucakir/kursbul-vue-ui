@@ -185,7 +185,7 @@ async function confirmCancel(): Promise<void> {
       <DuesPlanNotice v-if="showPlanNotice" />
       <p v-if="cancelled" class="alert info" role="note" data-test="cancelled-note">{{ t.dues.record.cancelledNote }}</p>
 
-      <dl class="facts surface" data-test="facts">
+      <dl class="facts flat surface" data-test="facts">
         <dt>{{ t.dues.record.student }}</dt>
         <dd><RouterLink :to="`/panel/students/${encodeURIComponent(record.studentId)}`">{{ name }}</RouterLink></dd>
         <dt>{{ t.dues.record.course }}</dt>
@@ -258,14 +258,7 @@ async function confirmCancel(): Promise<void> {
 </template>
 
 <style scoped>
-.facts { display: grid; grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr); gap: var(--s1) var(--s4); margin: 0 0 var(--s4); }
-.facts dt { color: var(--muted); }
-.facts dd { margin: 0; overflow-wrap: anywhere; }
-.block { margin-bottom: var(--s4); }
+.block { margin-bottom: var(--gap-block); }
 .block h3 { font-size: var(--fs-section); margin-bottom: var(--s3); }
 .form { max-width: var(--w-form); }
-@media (max-width: 599px) {
-  .facts { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .facts dd { margin-bottom: var(--s2); }
-}
 </style>

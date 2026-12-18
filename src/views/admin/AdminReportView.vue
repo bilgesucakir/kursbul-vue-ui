@@ -304,7 +304,7 @@ function body(m: AdminMessageItem): string {
 </template>
 
 <style scoped>
-h2 { margin-top: var(--s6); }
+h2 { margin-top: var(--gap-section); }
 .block { padding: var(--s4); margin-top: var(--s3); }
 .close { max-width: var(--w-form); }
 .facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--w-field-short), 1fr)); gap: var(--s3) var(--s5); margin: 0; }
@@ -312,7 +312,7 @@ h2 { margin-top: var(--s6); }
 .facts dd { margin: 0; }
 .facts .wide { grid-column: 1 / -1; }
 .text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
-.sub { font-size: 1rem; color: var(--muted); margin: var(--s3) 0 var(--s2); }
+.sub { font-size: var(--fs-text); color: var(--muted); margin: var(--s3) 0 var(--s2); }
 .thread { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
 .msg { background: var(--sunk); border-radius: var(--radius); padding: var(--s3); }
 .msg .who { margin: 0 0 var(--s1); font-weight: var(--fw-label); }

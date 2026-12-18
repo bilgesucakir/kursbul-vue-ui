@@ -73,6 +73,6 @@ function apply(e: Event): void {
 .bare { position: relative; display: inline-block; width: var(--w-field-num); max-width: 100%; }
 .bare.w-money { width: var(--w-field-money); }
 .bare input { width: 100%; }
-.bare.with input { padding-inline-end: 2.5rem; }
+.bare.with input { padding-inline-end: var(--w-unit); }
 .bare em { position: absolute; inset-block: 0; inset-inline-end: var(--s3); display: flex; align-items: center; font-style: normal; color: var(--faint); pointer-events: none; }
 </style>

@@ -129,7 +129,7 @@ function countOf(type: CourseType): number {
           <button
             v-if="state === 'ready' && (byType[type]?.length ?? 0) > 0"
             type="button"
-            class="btn quiet small toggle"
+            class="btn quiet toggle"
             :aria-expanded="open.has(type) ? 'true' : 'false'"
             :aria-controls="`${baseId}-${type}`"
             :data-test="`open-${type}`"
@@ -161,10 +161,10 @@ function countOf(type: CourseType): number {
               />
               <span>{{ branchName(b, lang) }}</span>
             </label>
-            <button v-if="!expanded.has(type) && hiddenCount(type) > 0" type="button" class="btn quiet small" @click="expanded = toggleSet(expanded, type)">
+            <button v-if="!expanded.has(type) && hiddenCount(type) > 0" type="button" class="btn quiet" @click="expanded = toggleSet(expanded, type)">
               {{ t.search.branchMore(hiddenCount(type)) }}
             </button>
-            <button v-else-if="expanded.has(type)" type="button" class="btn quiet small" @click="((expanded = toggleSet(expanded, type)), (query[type] = ''))">
+            <button v-else-if="expanded.has(type)" type="button" class="btn quiet" @click="((expanded = toggleSet(expanded, type)), (query[type] = ''))">
               {{ t.search.branchLess }}
             </button>
           </div>
@@ -179,7 +179,7 @@ function countOf(type: CourseType): number {
 .tb legend { padding: 0; font-weight: var(--fw-label); margin-bottom: var(--s2); }
 .types { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
 .type-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
-.toggle { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); flex-shrink: 0; }
+.toggle { display: inline-flex; align-items: center; gap: var(--s1); color: var(--muted); flex-shrink: 0; }
 .branches { padding: var(--s2) 0 var(--s2) var(--s4); }
 .chip { position: relative; }
 .find { width: 100%; margin-bottom: var(--s2); }

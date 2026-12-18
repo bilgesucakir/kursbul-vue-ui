@@ -125,7 +125,7 @@ watch(
 </template>
 
 <style scoped>
-.thread { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; background: var(--sunk); border-radius: var(--radius-card); overflow: hidden; }
+.thread { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; background: var(--inset-bg); border-radius: var(--card-radius); overflow: hidden; }
 .head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s2) var(--s3); padding: var(--s3) var(--s4); background: var(--surface); }
 .who { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
 .who-text { min-width: 0; }
@@ -145,7 +145,7 @@ watch(
 .step-link:hover, .step-link:focus-visible { text-decoration: underline; }
 .msg { display: flex; }
 .msg.own { justify-content: flex-end; }
-.bubble { max-width: min(36rem, 85%); padding: var(--s2) var(--s3); border-radius: var(--radius-card); background: var(--surface); }
+.bubble { max-width: min(var(--w-bubble), 85%); padding: var(--s2) var(--s3); border-radius: var(--card-radius); background: var(--card-bg); }
 .own .bubble { background: var(--primary-soft); }
 .body { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .meta { display: flex; align-items: center; gap: var(--s2); margin: var(--s1) 0 0; }

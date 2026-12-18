@@ -127,6 +127,6 @@ async function submit(): Promise<void> {
 .edit { max-width: var(--w-form); margin-top: var(--s4); }
 .edit > .surface { padding: var(--s4); background: var(--sunk); }
 .edit h3 { margin-top: 0; }
-.sub { font-size: 1rem; color: var(--muted); margin: var(--s4) 0 var(--s2); }
+.sub { font-size: var(--fs-text); color: var(--muted); margin: var(--s4) 0 var(--s2); }
 .field-error { color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); margin: var(--s2) 0 var(--s3); }
 </style>

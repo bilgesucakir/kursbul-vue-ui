@@ -4,6 +4,7 @@
  * types with Toplam, Öğrencilerde and Depoda, a search (`?q=&page=` in the address), the way to Geciken iadeler, and Excel'e aktar at the
  * bottom. Reads and the Excel file are open on every plan; the write buttons need the plan feature EQUIPMENT.
  */
+import { vStack } from '@/components/ui/stack'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { equipmentApi } from '@/api/equipment'
@@ -13,6 +14,7 @@ import ExportForm from '@/components/panel/ExportForm.vue'
 import NoticeBar from '@/components/panel/NoticeBar.vue'
 import PageHeader from '@/components/panel/PageHeader.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import ActiveChips from '@/components/ui/ActiveChips.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import PagerNav from '@/components/ui/PagerNav.vue'
@@ -116,8 +118,8 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 <template>
   <PageHeader :title="t.equipment.title">
     <div v-if="canWrite" class="btn-row">
-      <RouterLink to="/panel/equipment/import" class="btn excel small" data-test="upload"><AppIcon name="upload" />{{ t.equipment.list.upload }}</RouterLink>
-      <RouterLink to="/panel/equipment/new" class="btn small" data-test="add"><AppIcon name="plus" />{{ t.equipment.list.add }}</RouterLink>
+      <RouterLink to="/panel/equipment/import" class="btn excel" data-test="upload"><AppIcon name="upload" />{{ t.equipment.list.upload }}</RouterLink>
+      <RouterLink to="/panel/equipment/new" class="btn" data-test="add"><AppIcon name="plus" />{{ t.equipment.list.add }}</RouterLink>
     </div>
   </PageHeader>
 
@@ -129,9 +131,9 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
     </p>
     <form class="search" role="search" novalidate @submit.prevent="search">
       <input id="eq-q" v-model="draft" type="search" maxlength="100" autocomplete="off" :placeholder="t.equipment.list.searchPlaceholder" :aria-label="t.equipment.list.searchLabel" data-test="q" />
-      <button type="submit" class="btn secondary">{{ t.equipment.list.search }}</button>
-      <button v-if="q" type="button" class="btn quiet" @click="clear">{{ t.equipment.list.clear }}</button>
+      <button type="submit" class="btn">{{ t.equipment.list.search }}</button>
     </form>
+    <ActiveChips :chips="q ? [{ key: 'q', label: q }] : []" @remove="clear" @clear="clear" />
   </div>
 
   <SkeletonRows v-if="state === 'loading'" :rows="4" />
@@ -139,8 +141,8 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
   <EmptyState v-else-if="empty && !q" :title="t.equipment.list.emptyTitle" :text="t.equipment.list.emptyText">
     <template v-if="canWrite">
       <div class="btn-row">
-        <RouterLink to="/panel/equipment/new" class="btn small"><AppIcon name="plus" />{{ t.equipment.list.add }}</RouterLink>
-        <RouterLink to="/panel/equipment/import" class="btn excel small"><AppIcon name="upload" />{{ t.equipment.list.upload }}</RouterLink>
+        <RouterLink to="/panel/equipment/new" class="btn"><AppIcon name="plus" />{{ t.equipment.list.add }}</RouterLink>
+        <RouterLink to="/panel/equipment/import" class="btn excel"><AppIcon name="upload" />{{ t.equipment.list.upload }}</RouterLink>
       </div>
     </template>
   </EmptyState>
@@ -149,7 +151,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
   </EmptyState>
   <template v-else>
     <div class="table-frame">
-    <table class="rows" data-test="items">
+    <table v-stack class="rows" data-test="items">
       <caption class="visually-hidden">{{ t.equipment.list.listLabel }}</caption>
       <thead>
         <tr>
@@ -168,16 +170,16 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
           <td class="num" :data-label="t.equipment.list.cols.available">{{ i.availableQuantity }}</td>
           <td v-if="canWrite" class="actions">
             <div class="btn-row">
-              <RouterLink v-if="i.availableQuantity > 0" :to="to(`${itemPath(i)}/give`)" class="btn secondary small" :aria-label="t.equipment.list.giveFor(i.name)" data-test="give">{{ t.equipment.list.give }}</RouterLink>
+              <RouterLink v-if="i.availableQuantity > 0" :to="to(`${itemPath(i)}/give`)" class="btn secondary" :aria-label="t.equipment.list.giveFor(i.name)" data-test="give">{{ t.equipment.list.give }}</RouterLink>
               <span v-else class="muted none" data-test="none-in-storage">{{ t.equipment.list.noneInStorage }}</span>
               <RouterLink
                 v-if="i.outQuantity > 0"
                 :to="{ path: itemPath(i), query: { from: here }, hash: '#open' }"
-                class="btn secondary small"
+                class="btn secondary"
                 :aria-label="t.equipment.list.takeBackFor(i.name)"
                 data-test="take-back"
               >{{ t.equipment.list.takeBack }}</RouterLink>
-              <RouterLink :to="to(`${itemPath(i)}/increase`)" class="btn secondary small" :aria-label="t.equipment.list.increaseFor(i.name)" data-test="increase">{{ t.equipment.list.increase }}</RouterLink>
+              <RouterLink :to="to(`${itemPath(i)}/increase`)" class="btn secondary" :aria-label="t.equipment.list.increaseFor(i.name)" data-test="increase">{{ t.equipment.list.increase }}</RouterLink>
             </div>
           </td>
         </tr>
@@ -191,7 +193,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 </template>
 
 <style scoped>
-.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3) var(--s4); margin-bottom: var(--s4); }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3) var(--s4); margin-bottom: var(--gap-block); }
 .overdue { margin: 0; }
 .overdue .pill:hover { text-decoration: none; }
 /* The box and Ara (and Temizle) stay on one line: the box shrinks, the buttons never wrap */
@@ -203,11 +205,11 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 .rows th.num { text-align: end; }
 .num { text-align: end; font-variant-numeric: tabular-nums; }
 .name { min-width: 0; }
-.link { font-weight: 600; }
+.link { font-weight: var(--fw-label); }
 .actions .btn-row { gap: var(--s2); justify-content: flex-end; }
 .rows th:last-child { text-align: end; }
 .none { display: inline-flex; align-items: center; min-height: var(--target); }
-@media (max-width: 699px) {
+@media (max-width: 599px) {
   .rows thead { display: none; }
   .rows, .rows tbody, .rows tr, .rows td { display: block; }
   .rows tr { padding: var(--s3) 0; }

@@ -108,6 +108,6 @@ function onDate(picked: string): void {
 .steps { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s2) var(--s3); }
 .date { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s2) var(--s4); }
 .date > :deep(.form-field) { margin-bottom: 0; }
-.current { margin: var(--s3) 0 0; font-size: var(--fs-item); font-weight: 600; }
-.problem { margin: var(--s2) 0 0; color: var(--error); font-weight: 600; font-size: var(--fs-small); }
+.current { margin: var(--s3) 0 0; font-size: var(--fs-item); font-weight: var(--fw-label); }
+.problem { margin: var(--s2) 0 0; color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); }
 </style>

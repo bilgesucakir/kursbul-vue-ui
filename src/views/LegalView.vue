@@ -67,5 +67,4 @@ onMounted(() => {
 
 <style scoped>
 .other-lang { margin: 0 0 var(--s3); }
-.other-lang .btn { padding-inline-start: 0; }
 </style>

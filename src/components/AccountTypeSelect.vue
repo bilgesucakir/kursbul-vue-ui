@@ -33,6 +33,6 @@ const model = defineModel<AccountType>({ required: true })
 }
 .tile:hover { background: var(--field-hover); color: var(--ink); }
 .tile:has(input:checked) { background: var(--primary-soft); color: var(--primary-text); }
-.tile:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.tile:has(input:focus-visible) { outline: var(--ring) solid var(--focus); outline-offset: var(--ring-offset); }
 .tile input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 </style>

@@ -116,7 +116,7 @@ async function download(): Promise<void> {
 </template>
 
 <style scoped>
-.export { max-width: var(--w-form); margin-bottom: var(--gap-section); }
+.export { margin-bottom: var(--gap-section); } /* full content width, like the table card above it (owner, 2026-12-18) */
 .export h2 { font-size: var(--fs-section); margin-bottom: var(--s4); }
 .notice { margin: 0 0 var(--s4); }
 .notice p { margin: 0 0 var(--s2); }

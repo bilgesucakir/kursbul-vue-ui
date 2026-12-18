@@ -141,13 +141,13 @@ function tick(i: number, on: boolean): void {
 .range .field-row { margin-bottom: var(--s2); }
 .days { display: grid; gap: var(--s2); margin: 0 0 var(--s3); }
 .day-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); }
-.day-chip { flex: none; min-width: 6.5rem; justify-content: center; }
+.day-chip { flex: none; min-width: var(--w-chip-day); justify-content: center; }
 .day-times { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
 .day-times .dash { color: var(--faint); }
 .holidays { margin: 0 0 var(--s3); align-items: center; min-height: var(--target); }
 .holidays input { margin-top: 0; }
-.preview { background: var(--sunk); border-radius: var(--radius-card); padding: var(--s3) var(--s4); margin: 0 0 var(--s3); }
+.preview { background: var(--inset-bg); border-radius: var(--card-radius); padding: var(--s3) var(--s4); margin: 0 0 var(--s3); }
 .preview p { margin: 0; }
 .preview-label { font-weight: var(--fw-label); margin: 0 0 var(--s1); }
-.field-error { color: var(--error); font-weight: 600; font-size: var(--fs-small); margin: var(--s2) 0 var(--s3); }
+.field-error { color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); margin: var(--s2) 0 var(--s3); }
 </style>

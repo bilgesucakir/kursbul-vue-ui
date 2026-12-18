@@ -138,8 +138,8 @@ const deleteTitle = computed(() => t.provider.locations.deleteTitle(toDelete.val
           <span class="muted line">{{ describe(l) }}</span>
         </div>
         <div class="btn-row">
-          <button type="button" class="btn quiet small" :aria-label="`${t.provider.edit}: ${l.label || t.provider.locations.unnamed}`" @click="openForm(l)">{{ t.provider.edit }}</button>
-          <button type="button" class="btn quiet small" :aria-label="`${t.dialog.delete}: ${l.label || t.provider.locations.unnamed}`" @click="toDelete = l">{{ t.dialog.delete }}</button>
+          <button type="button" class="btn quiet" :aria-label="`${t.provider.edit}: ${l.label || t.provider.locations.unnamed}`" @click="openForm(l)">{{ t.provider.edit }}</button>
+          <button type="button" class="btn quiet" :aria-label="`${t.dialog.delete}: ${l.label || t.provider.locations.unnamed}`" @click="toDelete = l">{{ t.dialog.delete }}</button>
         </div>
       </li>
     </ul>
@@ -156,10 +156,9 @@ const deleteTitle = computed(() => t.provider.locations.deleteTitle(toDelete.val
 </template>
 
 <style scoped>
-.rows { list-style: none; margin: 0; padding: var(--s2); }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); padding: var(--s3); border-radius: var(--radius); }
 .row:hover { background: var(--sunk); }
-.grow { flex: 1 1 16rem; min-width: 0; }
+.grow { flex: 1 1 var(--w-col); min-width: 0; }
 .name { overflow-wrap: anywhere; }
 .line { display: block; font-size: var(--fs-small); }
 </style>

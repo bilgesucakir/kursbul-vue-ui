@@ -4,6 +4,7 @@
  * demand. One period and one course for the page, both kept in the address. Every part loads on its own; every chart
  * has its numbers in text or in a table. People-describing numbers the API hides (fewer than 5) stay hidden.
  */
+import { vStack } from '@/components/ui/stack'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { courseApi } from '@/api/courses'
@@ -184,7 +185,7 @@ const cell = (c: { count: number | null; suppressed: boolean }): string => (isHi
           <template v-if="funnel.state.value === 'ready' && points.length">
             <BarChart :points="points" :label="chartLabel" :monthly="granularityFor(period) === 'MONTH'" />
             <div class="table-frame">
-              <table class="rows" data-test="weeks">
+              <table v-stack class="rows" data-test="weeks">
                 <caption class="visually-hidden">{{ t.stats.applications.weekCaption }}</caption>
                 <thead>
                   <tr>
@@ -202,7 +203,7 @@ const cell = (c: { count: number | null; suppressed: boolean }): string => (isHi
             </div>
           </template>
           <div v-if="statusRows.length" class="table-frame">
-            <table class="rows" data-test="statuses">
+            <table v-stack class="rows" data-test="statuses">
               <caption class="visually-hidden">{{ t.stats.applications.statusCaption }}</caption>
               <thead>
                 <tr>
@@ -269,7 +270,7 @@ const cell = (c: { count: number | null; suppressed: boolean }): string => (isHi
           <div v-if="unmet.length" class="group">
             <h3>{{ t.stats.demand.unmet }}</h3>
             <div class="table-frame">
-              <table class="rows" data-test="unmet">
+              <table v-stack class="rows" data-test="unmet">
                 <caption class="visually-hidden">{{ t.stats.demand.unmetCaption }}</caption>
                 <thead>
                   <tr>
@@ -299,13 +300,13 @@ const cell = (c: { count: number | null; suppressed: boolean }): string => (isHi
 
 <style scoped>
 .filters { margin-bottom: var(--s5); }
-.block { margin-bottom: var(--s6); }
+.block { margin-bottom: var(--gap-section); }
 .block h2 { margin-bottom: var(--s3); }
 .panel { padding: var(--s5); display: grid; gap: var(--s5); }
 .panel > p { margin: 0; }
 .total { font-weight: var(--fw-label); }
 .group h3 { font-size: var(--fs-base); margin: 0 0 var(--s3); }
-.table-frame { background: var(--sunk); max-width: 40rem; }
-table.rows th[scope='row'] { text-align: start; color: inherit; font-size: inherit; font-weight: 400; padding: 12px 14px; }
+.table-frame { background: var(--sunk); }
+table.rows th[scope='row'] { text-align: start; color: inherit; font-size: inherit; font-weight: var(--fw-regular); padding: var(--s3) var(--s4); }
 .num { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
 </style>

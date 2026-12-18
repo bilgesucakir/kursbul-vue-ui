@@ -104,7 +104,7 @@ const closedKind = (l: EquipmentLoan) => (l.status === 'GIVEN_AWAY' ? 'loanGiven
                 <span>{{ t.equipment.student.givenOn(formatDay(l.givenOn)) }}</span>
                 <span v-if="l.expectedBackOn">{{ t.equipment.student.expected(formatDay(l.expectedBackOn)) }}</span>
               </p>
-              <RouterLink v-if="canWrite" :to="returnTo(l)" class="btn secondary small" :aria-label="t.equipment.student.takeBackFor(l.itemName)" data-test="take-back">{{ t.equipment.student.takeBack }}</RouterLink>
+              <RouterLink v-if="canWrite" :to="returnTo(l)" class="btn secondary" :aria-label="t.equipment.student.takeBackFor(l.itemName)" data-test="take-back">{{ t.equipment.student.takeBack }}</RouterLink>
             </li>
           </ul>
         </template>
@@ -141,9 +141,7 @@ const closedKind = (l: EquipmentLoan) => (l.status === 'GIVEN_AWAY' ? 'loanGiven
 .block h2 { margin-bottom: var(--s3); }
 .block h3 { font-size: var(--fs-base); margin: var(--s4) 0 var(--s2); color: var(--muted); }
 .held { margin: 0 0 var(--s2); font-weight: var(--fw-strong); }
-.rows { list-style: none; margin: 0 0 var(--s3); padding: 0; display: grid; gap: var(--s1); }
-.rows li { padding: var(--s3) var(--s4); border-radius: var(--radius); }
-.rows li:hover { background: var(--sunk); }
+.rows { margin: 0 0 var(--s3); }
 .line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s4); }
 .what { font-weight: var(--fw-label); overflow-wrap: anywhere; }
 .qty { font-weight: var(--fw-label); }

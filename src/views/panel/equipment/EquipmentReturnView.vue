@@ -142,7 +142,7 @@ async function save(): Promise<void> {
     <NoticeBar :notice="notice" />
     <EquipmentPlanNotice v-if="plan.planBlocked.value" />
 
-    <dl class="facts" data-test="facts">
+    <dl class="facts flat" data-test="facts">
       <dt>{{ t.equipment.ret.student }}</dt>
       <dd><RouterLink :to="`/panel/students/${encodeURIComponent(loan.studentId)}`">{{ studentName }}</RouterLink></dd>
       <dt>{{ t.equipment.ret.item }}</dt>
@@ -186,13 +186,6 @@ async function save(): Promise<void> {
 <style scoped>
 .head { margin-bottom: var(--s3); }
 .head h1 { margin: 0; }
-.facts { display: grid; grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr); gap: var(--s2) var(--s5); margin: 0 0 var(--s4); padding: var(--s4) var(--s5); background: var(--surface); border-radius: var(--radius-card); max-width: var(--w-form); }
 .condition-hint { margin: 0 0 var(--s4); }
-.facts dt { color: var(--muted); }
-.facts dd { margin: 0; overflow-wrap: anywhere; }
 .form { max-width: var(--w-form); }
-@media (max-width: 599px) {
-  .facts { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .facts dd { margin-bottom: var(--s2); }
-}
 </style>

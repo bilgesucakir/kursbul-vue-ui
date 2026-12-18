@@ -99,7 +99,7 @@ const busy = computed(() => loading.value > 0)
   <div class="area">
     <p v-if="loadError" class="alert error" role="alert">
       {{ loadError }}
-      <button type="button" class="btn quiet small" @click="loadCities().then(() => loadDistricts(props.cityId))">{{ t.ui.retry }}</button>
+      <button type="button" class="btn quiet" @click="loadCities().then(() => loadDistricts(props.cityId))">{{ t.ui.retry }}</button>
     </p>
     <FormField :label="cityLabel" width="short" v-slot="f">
       <select :id="f.id" v-model="city" :aria-busy="busy" :aria-describedby="f.describedby">

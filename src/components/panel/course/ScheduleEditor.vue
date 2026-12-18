@@ -38,7 +38,7 @@ function remove(i: number): void {
         <TimeField v-model="s.end" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" />
       </FormField>
     </div>
-    <button type="button" class="btn quiet small" :disabled="form.slots.length <= 1" @click="remove(i)">
+    <button type="button" class="btn quiet" :disabled="form.slots.length <= 1" @click="remove(i)">
       {{ t.courses.removeSlot(i + 1) }}
     </button>
   </fieldset>

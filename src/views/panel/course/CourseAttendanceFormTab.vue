@@ -414,7 +414,7 @@ const who = (name: string | null) => name ?? t.attendance.list.deletedAccount
   margin-top: var(--s4);
   padding: var(--s3) var(--s4);
   background: var(--raised);
-  border-radius: var(--radius-card);
+  border-radius: var(--card-radius);
 }
 .counts { display: flex; flex-wrap: wrap; gap: 0 var(--s4); margin: 0; font-weight: var(--fw-label); font-size: var(--fs-item); }
 .remove { margin-top: var(--s5); }

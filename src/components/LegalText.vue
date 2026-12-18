@@ -68,14 +68,14 @@ defineProps<{
 .legal-text blockquote {
   margin: 0 0 var(--s4);
   padding: var(--s3) var(--s4);
-  border-radius: var(--radius-card);
+  border-radius: var(--card-radius);
   background: var(--primary-soft);
 }
 .legal-text blockquote :deep(p) { margin: 0; }
 
 /* Tables scroll sideways on phones; the region can be reached with the keyboard. On a surface, no lines. */
-.table-scroll { overflow-x: auto; margin: 0 0 var(--s5); background: var(--surface); border-radius: var(--radius-card); padding: 6px; }
-.table-scroll table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 36rem; font-size: 0.95rem; }
+.table-scroll { overflow-x: auto; margin: 0 0 var(--s5); background: var(--card-bg); border-radius: var(--card-radius); padding: var(--s2); }
+.table-scroll table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: var(--w-table-min); font-size: var(--fs-text); }
 .table-scroll th, .table-scroll td { text-align: left; vertical-align: top; padding: var(--s2) var(--s3); }
 .table-scroll tbody tr:nth-child(even) td { background: var(--sunk); }
 .table-scroll tbody td:first-child { border-radius: var(--radius) 0 0 var(--radius); }

@@ -28,14 +28,14 @@ const widths = computed(() => barWidths(props.rows))
 
 <style scoped>
 .bars { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); }
-li { display: grid; grid-template-columns: minmax(6rem, 11rem) 1fr 4rem; align-items: center; gap: var(--s3); }
+li { display: grid; grid-template-columns: minmax(var(--w-day), var(--w-bar-label)) 1fr var(--w-bar-value); align-items: center; gap: var(--s3); }
 .name { overflow-wrap: anywhere; }
-.track { height: 0.5rem; background: var(--field); border-radius: var(--radius-pill); overflow: hidden; }
+.track { height: var(--h-track); background: var(--field); border-radius: var(--radius-pill); overflow: hidden; }
 .fill { display: block; height: 100%; background: var(--primary); border-radius: var(--radius-pill); }
 .num { text-align: end; font-variant-numeric: tabular-nums; font-weight: var(--fw-label); }
 .hidden-note { grid-column: 2 / 4; color: var(--muted); font-size: var(--fs-small); }
-@media (max-width: 36rem) {
-  li { grid-template-columns: 1fr 4rem; }
+@media (max-width: 599px) {
+  li { grid-template-columns: 1fr var(--w-bar-value); }
   .track { grid-column: 1 / 3; grid-row: 2; }
   .hidden-note { grid-column: 2; text-align: end; }
 }

@@ -94,7 +94,7 @@ async function submit(): Promise<void> {
 
 <style scoped>
 /* Ad / Soyad and Telefon: the same air between all rows */
-.field-row { margin-bottom: var(--s4); }
+.field-row { margin-bottom: var(--gap-block); }
 .email-line { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); align-items: center; margin: 0 0 var(--s3); }
 .email-value { overflow-wrap: anywhere; font-weight: var(--fw-label); }
 </style>

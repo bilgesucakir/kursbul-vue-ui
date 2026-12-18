@@ -143,6 +143,6 @@ async function send(): Promise<void> {
 <style scoped>
 .form { max-width: var(--w-form); }
 .to { display: flex; gap: var(--s3); margin: 0 0 var(--s2); align-items: baseline; }
-.to span { min-width: 3rem; }
+.to span { min-width: var(--s7); }
 .form .field { margin-top: var(--s4); }
 </style>

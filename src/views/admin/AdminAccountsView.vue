@@ -134,7 +134,7 @@ async function lookup(): Promise<void> {
         <option v-for="s in ACCOUNT_STATUSES" :key="s" :value="s">{{ t.admin.overview.statuses[s] }}</option>
       </select>
     </div>
-    <button type="submit" class="btn secondary" data-test="search-submit">{{ t.adminRecords.accounts.search }}</button>
+    <button type="submit" class="btn" data-test="search-submit">{{ t.adminRecords.accounts.search }}</button>
   </form>
   <p class="muted">{{ t.adminRecords.accounts.listLogged }}</p>
 
