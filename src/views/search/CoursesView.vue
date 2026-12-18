@@ -356,7 +356,7 @@ function closePanel(): void {
 <style scoped>
 .search { padding-bottom: var(--s6); }
 h1 { font-size: var(--fs-title); margin-bottom: var(--s4); }
-.bar { display: flex; gap: var(--s3); max-width: calc(var(--w-field-search) + var(--s7) + var(--s6)); margin-bottom: var(--s6); }
+.bar { display: flex; align-items: stretch; gap: var(--s3); margin-bottom: var(--s6); } /* full content width: the input grows, Ara stays at the right edge */
 .field-big { position: relative; flex: 1 1 auto; min-width: 0; }
 .field-big .icon { position: absolute; inset-inline-start: var(--s4); top: 50%; translate: 0 -50%; color: var(--faint); pointer-events: none; }
 .field-big input { width: 100%; padding-inline-start: calc(var(--s4) + var(--icon) + var(--s3)); }

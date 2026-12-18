@@ -185,7 +185,7 @@ async function confirmRemove(): Promise<void> {
 <template>
   <PageHeader :title="t.pages.panelTeam">
     <button v-if="isOwner && status === 'ready' && !inviteOpen" type="button" class="btn" :disabled="limit.full" @click="openInvite">
-      {{ t.provider.team.invite }}
+      <AppIcon name="send" />{{ t.provider.team.invite }}
     </button>
   </PageHeader>
 
@@ -280,10 +280,11 @@ async function confirmRemove(): Promise<void> {
 </template>
 
 <style scoped>
-.limit { margin: 0 0 var(--s4); }
-.invite { max-width: var(--w-form); margin-bottom: var(--s5); }
+.limit { margin: 0 0 var(--gap-block); }
+.invite { max-width: var(--w-form); margin-bottom: var(--gap-section); }
 .invite h2 { margin-bottom: var(--s3); }
-.sec { margin-top: var(--s5); }
+.sec { margin-bottom: var(--gap-section); }
+.sec:last-child { margin-bottom: 0; }
 .people { list-style: none; margin: 0; padding: var(--s2); }
 ul.people.surface { padding: var(--s2); }
 .person { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); padding: var(--s3); border-radius: var(--radius); }
@@ -292,5 +293,5 @@ ul.people.surface { padding: var(--s2); }
 .line { display: block; font-size: var(--fs-small); }
 .you { margin-inline-start: var(--s2); font-size: var(--fs-small); }
 .mail { overflow-wrap: anywhere; }
-.none { margin: 0; padding: var(--s4) var(--s5); }
+.none { margin: 0; padding: var(--s4) var(--s5); max-width: none; } /* the same width as the Ekip card above (a paragraph is otherwise capped at --w-text) */
 </style>

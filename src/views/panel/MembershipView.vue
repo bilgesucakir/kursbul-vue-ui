@@ -154,15 +154,16 @@ const isOwner = computed(() => canManageTeam(currentProvider.role.value))
 
 <style scoped>
 /* The plan: a tinted card, the name large, the end date as its own clear line (no gradient, no shadow) */
-.plan-card { max-width: var(--w-text); background: var(--primary-soft); border-radius: var(--radius-card); padding: var(--s5) var(--s5) var(--s4); }
+.plan-card { background: var(--primary-soft); border-radius: var(--radius-card); padding: var(--s5) var(--s5) var(--s4); }
 .plan-card p { margin: 0; }
 .plan-label { color: var(--primary-text); font-size: var(--fs-small); font-weight: var(--fw-label); }
 .plan-name { margin-top: var(--s1); font-size: var(--fs-display); font-weight: var(--fw-title); line-height: 1.2; }
 .plan-state { margin-top: var(--s2); }
 .plan-end { margin-top: var(--s3); font-size: var(--fs-section); font-weight: var(--fw-label); }
 .plan-more { margin-top: var(--s2); color: var(--muted); }
-.sec { margin-top: var(--s5); }
-.compare { max-width: var(--w-text); }
+.plan-card { margin-bottom: var(--gap-section); }
+.sec { margin-bottom: var(--gap-section); }
+.sec:last-child { margin-bottom: 0; }
 .compare th.feat { font-weight: normal; font-size: inherit; color: var(--ink); white-space: normal; }
 .off { color: var(--muted); }
 /* Profesyonel is the plan to look at: tinted, the name bold; Başlangıç stays plain and quiet */
@@ -176,7 +177,7 @@ const isOwner = computed(() => canManageTeam(currentProvider.role.value))
 .compare tbody tr:hover td.pro-col { background: var(--primary-soft); }
 .compare td.pro-col.off { color: var(--muted); }
 .own, .mine { color: var(--primary-text); }
-.limit-rows { list-style: none; margin: 0 0 var(--s4); padding: var(--s2); max-width: var(--w-text); }
+.limit-rows { list-style: none; margin: 0; padding: var(--s2); }
 .row { display: flex; justify-content: space-between; gap: var(--s4); padding: var(--s3); border-radius: var(--radius); }
 .row:hover { background: var(--sunk); }
 </style>

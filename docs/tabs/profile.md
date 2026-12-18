@@ -20,3 +20,5 @@ Route `/account` with sub-pages. API: doc 17 (accounts), doc 13 (auth).
 
 ## Engellenen kurumlar (UI 9)
 `/account/blocked` (route `accountBlocked`, tab shown for USER accounts only): the kurums this account blocked in chat (`GET /accounts/{id}/blocks`), each with its name, the date and **Engeli kaldır** (`POST /accounts/{id}/conversations/{conversationId}/unblock`; no confirmation, the row leaves the list and a message at the top says so). Empty: "Engellediğiniz bir kurum yok." A kurum account has no such tab.
+
+**İlgi alanları (2026-12-18):** the chosen interests are shown first as one comma separated line (or "Henüz ilgi alanı seçmediniz."), with an "İlgi alanları ekle" button. The picker (search, counter, grouped chips, "+ Daha fazla") opens from that button and "Bitti" closes it again; saving is unchanged (one PUT of the whole set), and the picker closes after a successful save. A change that is not saved yet keeps a Kaydet button under the text. **Verilerim:** "Verilerimi indir" has the download icon before the text.

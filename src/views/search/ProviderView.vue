@@ -227,7 +227,6 @@ const hasProfile = computed(() => !!p.value && (ages.value !== '' || !!p.value.a
 .title-row h1 { margin: 0; min-width: 0; }
 .title-actions { flex: none; display: flex; align-items: center; gap: var(--s3); } /* Mesaj gönder and the flag: one row, one height */
 .msg { flex: none; }
-.title-actions :deep(.btn) { height: var(--target); min-height: var(--target); box-sizing: border-box; padding-block: 0; line-height: 1; }
 .logo { display: block; width: var(--w-thumb); height: auto; border-radius: var(--radius); background: var(--sunk); }
 .kind { margin: 0; }
 .block { margin-bottom: var(--s4); }

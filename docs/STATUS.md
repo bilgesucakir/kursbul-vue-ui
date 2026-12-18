@@ -125,3 +125,5 @@ Mobile apps (Swift iOS, Kotlin + Jetpack Compose Android) start after the web ap
 2. `npm ci`, copy `.env.example` to `.env.local`, run the API with the `local` profile, `npm run dev`.
 3. Work on a feature branch, small steps. Ask before commit / push. Open a PR.
 4. Before the PR: `npm run typecheck`, `npm test`, `npm run build`, `npm audit`. Update the docs in the same change.
+
+**2026-12-18, owner UI fixes (web batch 3):** Kurum logo in Mesajlar (user side; API `providerLogo`); İlgi alanları as text first with an add button; Kurs ara search row full width; Ekip invitations card width and "Davet gönder" icon; Üyelik and Aidat full panel width; STATS_FUNNEL renamed; one thin button size app-wide (`.btn`, `.small` is an alias); page headers centred; "Ad soyad" column; Excel'e aktar in the header row; one vertical rhythm (`--gap-section`, `--gap-block`, `--gap-head`); Verilerimi indir icon; course space header buttons aligned. See DESIGN.md sections 4 and 5.

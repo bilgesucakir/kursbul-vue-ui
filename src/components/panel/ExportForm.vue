@@ -116,7 +116,7 @@ async function download(): Promise<void> {
 </template>
 
 <style scoped>
-.export { max-width: var(--w-form); margin-bottom: var(--s5); }
+.export { max-width: var(--w-form); margin-bottom: var(--gap-section); }
 .export h2 { font-size: var(--fs-section); margin-bottom: var(--s4); }
 .notice { margin: 0 0 var(--s4); }
 .notice p { margin: 0 0 var(--s2); }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The left pane of Mesajlar: one row per conversation, newest first. The other side's name (the kurum for a user, the
+ * The left pane of Mesajlar: one row per conversation, newest first. The other side's name (the kurum for a user, with its logo or initials before the name, the
  * account holder for a kurum), the course, the last line ("Siz: " when we wrote it), a short time and the unread count as a
  * small number. The kurum side can sort (kept in the address by the parent). "Daha fazla göster" loads the next page.
  */
@@ -11,6 +11,7 @@ import { SORTS, otherName, previewLine, shortTime } from '@/chat/helpers'
 import type { AnyConversation } from '@/chat/helpers'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
+import ProviderLogo from '@/components/ui/ProviderLogo.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import { t } from '@/i18n'
 
@@ -56,7 +57,10 @@ function onSort(e: Event): void {
         <li v-for="c in items" :key="c.id" data-test="conversation">
           <RouterLink class="row" :class="{ active: c.id === activeId, unread: c.unreadCount > 0 }" :to="to(c)" :aria-current="c.id === activeId ? 'page' : undefined">
             <span class="top">
-              <span class="name" data-test="name">{{ otherName(c) }}</span>
+              <span class="who">
+                <ProviderLogo v-if="'providerName' in c" :name="c.providerName" :logo="c.providerLogo" />
+                <span class="name" data-test="name">{{ otherName(c) }}</span>
+              </span>
               <span class="time muted" data-test="time">{{ shortTime(c.lastMessageAt) }}</span>
             </span>
             <span v-if="c.courseName" class="course muted" data-test="course">{{ c.courseName }}</span>
@@ -85,6 +89,7 @@ function onSort(e: Event): void {
 .row:hover { background: var(--sunk); text-decoration: none; }
 .row.active { background: var(--primary-soft); }
 .top, .bottom { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); min-width: 0; }
+.who { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
 .name { font-weight: var(--fw-label); overflow-wrap: anywhere; }
 .unread .name, .unread .preview { font-weight: var(--fw-strong); }
 .time { flex: none; white-space: nowrap; }

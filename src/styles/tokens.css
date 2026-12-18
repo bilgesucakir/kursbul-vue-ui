@@ -64,6 +64,11 @@
   --s6: 30px;
   --s7: 44px;
 
+  /* Vertical rhythm (DESIGN.md 4): one gap between sections, one between the parts of a section, one from a heading to its content */
+  --gap-section: var(--s6);  /* header to content, section to section, a pager's section to the next */
+  --gap-block: var(--s4);    /* filter row, table, pager, notes: parts inside one section */
+  --gap-head: var(--s2);     /* a heading to what it introduces */
+
   /* Shape: three corner sizes by what the thing is */
   --radius: 7px;           /* fields, buttons, menu items, rows */
   --radius-card: 11px;     /* panels, cards, messages, dialogs */
@@ -71,6 +76,7 @@
 
   /* Sizes */
   --target: 40px;          /* height of buttons and fields; 44px on touch screens (see the end of this file) */
+  --size-logo-s: 32px;     /* a kurum's logo in a list or a thread header */
   --chip-h: 32px;          /* chip height (36px on touch screens) */
   --pad-field: 8px 12px;   /* padding of an input, select or textarea */
   --w-site: 1200px;        /* one frame for header, page and footer */

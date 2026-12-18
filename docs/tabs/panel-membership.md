@@ -14,3 +14,5 @@ Links here: the four plan notices (Yoklama, Aidat, Malzeme, Öğrenciler: "Üyel
 Strings: top-level `membership` in `src/i18n` (the older plan words stay in `provider.membership`). Tests: `src/views/panel/membershipView.test.ts`.
 
 **Review fixes (2026-12-12):** the plan card and "Planınızın izin verdikleri" are as wide as the Plan detayları table (`--w-text`); the tinted Profesyonel column is one straight block (only its two outer ends are rounded). The Kurum pages in the left menu sit on a slightly greyer block.
+
+**Owner UI fixes (2026-12-18):** the plan card, the limits and the plan comparison use the full panel content width like the other panel pages (they were capped at 680px). The plan feature STATS_FUNNEL reads "İstatistiklerde görüntülenmeden başvuruya adımlar" (EN "Steps from views to applications in statistics"); the stats section is headed "Görüntülenmeden başvuruya".
