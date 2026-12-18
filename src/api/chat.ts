@@ -4,7 +4,7 @@
  * Message bodies are personal data: never put them in an address, a log or storage.
  */
 import { api } from './client'
-import type { Paged } from './types'
+import type { ImageResponse, Paged } from './types'
 
 const enc = encodeURIComponent
 
@@ -57,6 +57,8 @@ interface ConversationBase {
 export interface UserConversation extends ConversationBase {
   providerId: string
   providerName: string
+  /** The kurum's logo (null when it has none). */
+  providerLogo?: ImageResponse | null
 }
 
 /** The kurum's view: the other side is the account holder's first and last name, nothing else. */

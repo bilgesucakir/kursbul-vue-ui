@@ -24,7 +24,7 @@ h2 { font-size: var(--fs-section); }
 h3 { font-size: var(--fs-item); }
 /* A section title sits above its coloured box, never inside it (DESIGN.md 5): the title, then a .surface (or a box of the page's own).
    !important because pages once set their own title margins; one rule keeps the gap the same everywhere. */
-:is(h2, h3):has(+ .surface) { margin: 0 0 var(--s2) !important; }
+:is(h2, h3):has(+ .surface) { margin: 0 0 var(--gap-head) !important; }
 button, input, select, textarea { font: inherit; color: inherit; }
 
 a { color: var(--primary); text-decoration: none; }
@@ -147,15 +147,17 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--primary); widt
 .checks { display: flex; flex-direction: column; gap: var(--s2); margin-bottom: var(--s4); }
 .checks > .check { margin-bottom: 0; }
 
-/* Buttons: one filled primary per screen; secondary is a soft tint; quiet is plain text; red only for deleting. No outlines. */
+/* Buttons: one size everywhere (the thin "Kurs ekle" size, decided 2026-12-18); .small is kept as an alias. One filled primary per screen; secondary is a soft tint; quiet is plain text; red only for deleting. No outlines. */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--s2);
-  min-height: var(--target);
-  padding: var(--s2) 16px;
+  min-height: var(--chip-h);
+  padding: var(--s1) var(--s3);
   font: inherit;
+  font-size: var(--fs-small);
+  line-height: var(--lh);
   font-weight: 650;
   border: 0;
   border-radius: var(--radius);
@@ -194,7 +196,7 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--primary); widt
 .btn.block + .btn.block { margin-top: var(--s3); }
 .btn.quiet { background: transparent; color: var(--primary-text); padding-inline: var(--s2); }
 .btn.quiet:hover:not(:disabled) { background: var(--primary-soft); color: var(--primary-text); }
-.btn.small { min-height: var(--chip-h); padding: var(--s1) var(--s3); font-size: var(--fs-small); }
+.btn.small { min-height: var(--chip-h); padding: var(--s1) var(--s3); font-size: var(--fs-small); } /* same as .btn */
 .btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
 
 /* Chips: multi-select filters and choices (aria-pressed on a button, or a checkbox inside a label) */

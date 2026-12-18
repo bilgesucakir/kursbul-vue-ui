@@ -392,8 +392,6 @@ function photoSrc(p: PublicCourse['photos'][number], i: number): string {
 .by { margin: var(--s1) 0 0; }
 .provider { display: inline-flex; align-items: center; min-height: var(--target); font-weight: 700; }
 .actions { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); } /* Başvur, Mesaj gönder and the flag: one row, one height */
-/* Başvur and Mesaj gönder are one height (the normal button height): the soft one is .small elsewhere */
-.actions :deep(.btn) { height: var(--target); min-height: var(--target); box-sizing: border-box; padding: 0 16px; font-size: inherit; line-height: 1; }
 .sessions { margin: 0 0 var(--s2); }
 .closed { margin: var(--s3) 0 0; }
 .gallery-block { margin-bottom: var(--s4); }

@@ -39,3 +39,5 @@ Talep
 - **Support needs** (counts only, in the API) is not shown yet; the response/tryout/retention numbers and the per-course overview table, `priceContext` are in the API but not on the page yet. The funnel shows the previous period's number under each step.
 - **Hours of peak demand** and **grade demand for Eğitim:** not in `demand_daily` (doc 22 section 7).
 - "Dışa aktar" (export) comes with doc 24 later.
+
+**Wording (2026-12-18):** the first section is headed "Görüntülenmeden başvuruya" (was "Görünürlük"); the plan feature STATS_FUNNEL is "İstatistiklerde görüntülenmeden başvuruya adımlar", because "başvuru hunisi" is not meaningful in Turkish.

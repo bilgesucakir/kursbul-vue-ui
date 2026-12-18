@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** The page title (and an optional one-line lead) on the left and the page's actions (the default slot: one filled primary, secondary tints) on the right, aligned to the title's bottom. */
+/** The page title (and an optional one-line lead) on the left and the page's actions (the default slot: one filled primary, secondary tints) on the right, centred on the title's line (DESIGN.md 4, page headers). */
 defineProps<{ title: string; lead?: string }>()
 </script>
 
@@ -14,7 +14,7 @@ defineProps<{ title: string; lead?: string }>()
 </template>
 
 <style scoped>
-.page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s3) var(--s4); margin-bottom: var(--s5); }
+.page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3) var(--s4); margin-bottom: var(--gap-section); }
 .page-title { min-width: 0; }
 .page-head h1 { margin: 0; }
 .page-action { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }

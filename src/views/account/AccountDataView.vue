@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { accountApi } from '@/api/auth'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import DeleteAccountSection from '@/components/account/DeleteAccountSection.vue'
 import { useAccountContext } from '@/account/context'
 import { exportFileName, saveBlob } from '@/account/download'
@@ -34,7 +35,7 @@ async function download(): Promise<void> {
       <div class="surface">
         <p>{{ t.account.data.downloadText }}</p>
         <button class="btn" type="button" :disabled="busy" @click="download">
-          {{ busy ? t.account.data.downloading : t.account.data.download }}
+          <AppIcon name="download" />{{ busy ? t.account.data.downloading : t.account.data.download }}
         </button>
       </div>
     </section>

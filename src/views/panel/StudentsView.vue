@@ -155,10 +155,16 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
 
 <template>
   <PageHeader :title="t.pages.panelStudents">
+    <button type="button" class="btn excel" :aria-expanded="exportOpen" aria-controls="att-export-all" data-test="export-toggle" @click="exportOpen = !exportOpen">
+      <AppIcon name="download" />{{ t.attendance.exportAll.open }}
+    </button>
     <RouterLink v-if="canAdd" to="/panel/students/new" class="btn small"><AppIcon name="plus" />{{ t.students.add }}</RouterLink>
   </PageHeader>
 
   <NoticeBar :notice="notice" />
+  <div id="att-export-all">
+    <AttendanceExportAll v-if="exportOpen && pid" :provider-id="pid" :courses="courses" @notice="onExportNotice" />
+  </div>
   <StudentPlanNotice v-if="showPlanNotice" />
   <p v-if="pendingJoins > 0" class="alert info" role="note" data-test="pending-joins">{{ t.students.pendingJoins(pendingJoins) }}</p>
 
@@ -233,22 +239,12 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
     </div>
     <PagerNav :total-pages="totalPages" />
   </template>
-
-  <div class="excel-row">
-    <button type="button" class="btn excel" :aria-expanded="exportOpen" aria-controls="att-export-all" data-test="export-toggle" @click="exportOpen = !exportOpen">
-      <AppIcon name="download" />{{ t.attendance.exportAll.open }}
-    </button>
-  </div>
-  <div id="att-export-all">
-    <AttendanceExportAll v-if="exportOpen && pid" :provider-id="pid" :courses="courses" @notice="onExportNotice" />
-  </div>
 </template>
 
 <style scoped>
 /* Four fields share the row and "Ara" follows Durum, bottom-aligned; two columns on a narrow screen */
-.search { display: grid; grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 1fr)) auto; gap: var(--s3) var(--s4); margin-bottom: var(--s4); align-items: end; }
+.search { display: grid; grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 1fr)) auto; gap: var(--s3) var(--s4); margin-bottom: var(--gap-block); align-items: end; }
 .search .f { min-width: 0; }
-.excel-row { margin: var(--s4) 0; }
 .search .f label { display: block; font-weight: var(--fw-label); margin-bottom: var(--s1); }
 .search .f input, .search .f select { width: 100%; max-width: 100%; }
 .search .actions { min-height: var(--target); flex-wrap: nowrap; }

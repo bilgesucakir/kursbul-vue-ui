@@ -24,7 +24,7 @@ Tümü  Aktif  Pasif
 Ayşe Yılmaz      12   Kız Voleybol Okulu          Kurum tarafından eklendi  Hayır       Aktif
 Can Demir        9    Kursu yok                   Kodla katıldı             Evet        Pasif
 
-[Yoklamayı Excel'e aktar]   (under the table)
+[Yoklamayı Excel'e aktar]   (page header, right; 2026-12-18)
 ```
 
 - `GET /providers/{id}/students?courseId=&status=&source=&q=&sort=&page=&size=20`. Everything is kept in the address: `?q=&course=&status=&source=&sort=&page=`. Defaults are left out.
@@ -115,3 +115,5 @@ Yoklama           Kız Voleybol Okulu   [Yoklama]   (one link per course)
 **Review fixes (2026-12-11):** the inline **Sırala** select is gone (the list is always by name, A–Z; the API still takes `sort`, the page no longer sends anything else). **Pasif** is its own column, **Durum** (Aktif / Pasif). `MANUAL` reads "Kurum tarafından eklendi". The search row's **Ara** button lines up with the bottom of the fields. **Öğrenci ekle** is a small button with a + icon; **Yoklamayı Excel'e aktar** is a green Excel button with the download icon, under the table.
 
 **Review fixes (2026-12-12):** **Durum** is a select (Tümü, Aktif, Pasif with the counts in the option text, "Aktif (5)") between Kaynak and the Ara button, applied with Ara (the chip row is gone). The export button reads **Excel'e aktar**.
+
+**Owner UI fixes (2026-12-18):** the name column is "Ad soyad" (was "Öğrenci"); "Yoklamayı Excel'e aktar" moved into the page header, at the right before "Öğrenci ekle", and its form opens under the header (DESIGN.md section 4, Excel'e aktar). The pager has space only above it.

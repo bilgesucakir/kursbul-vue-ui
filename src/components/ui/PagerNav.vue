@@ -82,7 +82,8 @@ const items = computed<(number | null)[]>(() => {
 </template>
 
 <style scoped>
-.pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--s1); padding: var(--s5) 0; }
+/* Space only above (the list-to-pager gap); what follows brings its own section gap */
+.pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--s1); padding: var(--gap-block) 0 0; }
 .pager a, .pager button, .pager .off, .pager .gap {
   display: inline-flex;
   align-items: center;

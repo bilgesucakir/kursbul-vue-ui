@@ -61,3 +61,5 @@ Steps of an application (sent, in review, tryout, accepted, rejected, withdrawn,
 Built: "Konuşmayı aç" on both application pages.
 
 **Review fixes (2026-12-12):** the kurum's Mesajlar list has no visible "Sırala" word, only the select (its name stays for screen readers). The send icon has no border and no background and is centred in the box (the keyboard focus ring stays); the box is one growing row, so the placeholder and the text are centred top to bottom.
+
+**Kurum logo (2026-12-18):** on the user side the conversation list shows the kurum's logo as a small rounded square before the kurum name, and the thread header shows it before the name (API: `providerLogo`, an image object or null; the logos of a page are read in one query). Without a logo the initials of the kurum's name sit in a tinted square (`ProviderLogo.vue`). The kurum side lists people and is unchanged.

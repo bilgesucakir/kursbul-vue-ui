@@ -16,6 +16,7 @@ import { duesApi } from '@/api/dues'
 import type { CourseSummary, DuesStatusRow, DuesTotals } from '@/api/types'
 import ExportForm from '@/components/panel/ExportForm.vue'
 import NoticeBar from '@/components/panel/NoticeBar.vue'
+import PageHeader from '@/components/panel/PageHeader.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import DateRangeField from '@/components/ui/DateRangeField.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
@@ -204,11 +205,16 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 
 <template>
   <div class="dues-page">
-    <header class="head">
-      <h1>{{ t.dues.page.title }}</h1>
-    </header>
+    <PageHeader :title="t.dues.page.title">
+      <button type="button" class="btn excel" :aria-expanded="exportOpen" aria-controls="dues-all-export" data-test="export-toggle" @click="exportOpen = !exportOpen">
+        <AppIcon name="download" />{{ t.dues.export.open }}
+      </button>
+    </PageHeader>
 
     <NoticeBar :notice="notice" />
+    <div id="dues-all-export">
+      <ExportForm v-if="exportOpen && pid" :texts="texts" :run="runExport" @notice="onExportNotice" />
+    </div>
 
     <form class="dues-range field-row" role="search" novalidate data-test="totals-form" @submit.prevent="apply">
       <FormField width="range" :label="t.dues.page.range" :error="rangeError" v-slot="f">
@@ -284,15 +290,6 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
       </div>
     </section>
 
-    <div class="excel-row">
-      <button type="button" class="btn excel" :aria-expanded="exportOpen" aria-controls="dues-all-export" data-test="export-toggle" @click="exportOpen = !exportOpen">
-        <AppIcon name="download" />{{ t.dues.export.open }}
-      </button>
-    </div>
-    <div id="dues-all-export">
-      <ExportForm v-if="exportOpen && pid" :texts="texts" :run="runExport" @notice="onExportNotice" />
-    </div>
-
     <section aria-labelledby="dues-status" class="block">
       <h2 id="dues-status">{{ t.dues.page.status.title }}</h2>
       <div class="field-row status-filters">
@@ -339,7 +336,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
             </tbody>
           </table>
         </div>
-                <PagerNav :total-pages="statusPages" />
+        <PagerNav :total-pages="statusPages" />
       </template>
     </section>
 
@@ -359,11 +356,11 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 </template>
 
 <style scoped>
-.head { margin-bottom: var(--s5); }
-.head h1 { margin: 0; }
-.excel-row { margin: 0 0 var(--s5); }
-.block { margin-bottom: var(--s6); }
-.dues-range { margin-bottom: var(--s5); align-items: flex-end; } /* the Göster button lines up with the bottom of the boxes, not the label row; not .range: DateRangeField's root is also .range */
+.dues-page { width: 100%; } /* the whole panel content width, like the other panel pages */
+.block { margin-bottom: var(--gap-section); }
+.block:last-child { margin-bottom: 0; }
+.block > h2 { margin: 0 0 var(--gap-head); }
+.dues-range { margin-bottom: var(--gap-block); align-items: flex-end; } /* the Göster button lines up with the bottom of the boxes, not the label row; not .range: DateRangeField's root is also .range */
 .range-actions { margin-bottom: 0; }
 .totals { padding: var(--s4); }
 .stats { display: flex; flex-wrap: wrap; gap: var(--s4) var(--s6); margin: 0; padding: var(--s2) var(--s3) var(--s4); }
@@ -372,9 +369,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 .totals .muted { margin: 0; padding: var(--s2) var(--s3); }
 table.rows th[scope='row'] { text-align: start; color: inherit; font-size: inherit; font-weight: 400; padding: var(--s3); }
 .num { text-align: end; white-space: nowrap; }
-/* The heading sits close to its filters: a small gap under the title, no extra margin on the row */
-#dues-status { margin-bottom: var(--s2); }
-.status-filters { margin-bottom: var(--s4); }
+.status-filters { margin-bottom: var(--gap-block); }
 table.rows tbody td, table.rows th[scope='row'] { white-space: nowrap; }
 .courses { list-style: none; margin: 0; padding: 0; }
 .courses { display: grid; gap: var(--s2); }

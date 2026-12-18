@@ -281,6 +281,9 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
   <div v-if="course && pid" class="dues">
     <div class="head">
       <h2>{{ t.dues.title }}</h2>
+      <button type="button" class="btn excel" :aria-expanded="exportOpen" aria-controls="dues-export-box" data-test="export-toggle" @click="exportOpen = !exportOpen">
+        <AppIcon name="download" />{{ t.dues.export.open }}
+      </button>
     </div>
 
     <NoticeBar :notice="notice" />
@@ -417,11 +420,6 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
       </template>
     </div>
 
-    <div class="excel-row">
-      <button type="button" class="btn excel" :aria-expanded="exportOpen" aria-controls="dues-export-box" data-test="export-toggle" @click="exportOpen = !exportOpen">
-        <AppIcon name="download" />{{ t.dues.export.open }}
-      </button>
-    </div>
     <div id="dues-export-box">
       <ExportForm v-if="exportOpen" :texts="t.dues.export" :run="runExport" @notice="onExportNotice" />
     </div>
@@ -449,7 +447,6 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 .rows li { padding: var(--s3) var(--s4); border-radius: var(--radius); }
 .rows li + li { border-top: 1px solid var(--line); }
 .rows li:hover { background: var(--sunk); }
-.excel-row { margin: var(--s4) 0; }
 .rows li.cancelled .name, .rows li.cancelled .amount { color: var(--muted); }
 .line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s4); }
 .name { font-size: var(--fs-item); font-weight: var(--fw-label); overflow-wrap: anywhere; min-width: 0; }

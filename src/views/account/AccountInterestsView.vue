@@ -2,11 +2,14 @@
 /**
  * İlgi alanlarım (doc 17 "Branch interests"): the branches a USER account follows, as checkboxes grouped by course type.
  * PUT replaces the whole set. A provider manager gets a calm note and no API call (the API would answer 403).
+ * The chosen ones are shown first as one line of text with an "İlgi alanları ekle" button; the picker (search, counter, chips) opens
+ * from that button and "Bitti" closes it again. A change that is not saved yet keeps its Kaydet button under the text.
  */
 import { computed, onMounted, ref } from 'vue'
 import { accountApi } from '@/api/auth'
 import { referenceApi } from '@/api/reference'
 import type { Branch, CourseType } from '@/api/types'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import FormField from '@/components/ui/FormField.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
@@ -28,8 +31,17 @@ const selected = ref<number[]>([])
 const query = ref('')
 const limitHit = ref(false)
 const busy = ref(false)
+/** The big picker is closed until "İlgi alanları ekle" is pressed. */
+const editing = ref(false)
 
 const changed = computed(() => !sameSelection(saved.value, selected.value))
+
+/** The chosen branches by name, as one comma separated line. */
+const selectedText = computed(() =>
+  sortByName(branches.value.filter((b) => selected.value.includes(b.id)), lang.value)
+    .map((b) => branchName(b, lang.value))
+    .join(', '),
+)
 
 /** The five course types in the app's order; a type with no branch (or none matching the search) is left out. */
 const groups = computed(() =>
@@ -97,6 +109,7 @@ async function submit(): Promise<void> {
     saved.value = list.map((x) => x.id)
     selected.value = [...saved.value]
     limitHit.value = false
+    editing.value = false
     ctx.notify({ kind: 'success', text: t.account.interests.saved })
   } catch (e) {
     ctx.notify({ kind: 'error', text: errorMessage(e) })
@@ -119,6 +132,18 @@ onMounted(load)
         <ErrorState v-if="loadError" :message="loadError" @retry="load" />
         <SkeletonRows v-else-if="!loaded" :rows="6" />
         <template v-else>
+          <template v-if="!editing">
+            <p v-if="selected.length" class="chosen" data-test="chosen">{{ selectedText }}</p>
+            <p v-else class="chosen" data-test="none">{{ t.account.interests.none }}</p>
+            <div class="btn-row">
+              <button type="button" class="btn secondary" data-test="add" @click="editing = true"><AppIcon name="plus" />{{ t.account.interests.add }}</button>
+              <button v-if="changed" type="button" class="btn" :disabled="busy" data-test="save-text" @click="submit">
+                {{ busy ? t.account.interests.saving : t.account.interests.save }}
+              </button>
+            </div>
+          </template>
+
+          <template v-else>
           <FormField :label="t.account.interests.filterLabel" width="short" v-slot="f">
             <input :id="f.id" v-model="query" type="search" autocomplete="off" maxlength="60"
               :aria-describedby="f.describedby" />
@@ -144,10 +169,14 @@ onMounted(load)
               </div>
             </fieldset>
 
-            <button class="btn" type="submit" :disabled="busy || !changed">
-              {{ busy ? t.account.interests.saving : t.account.interests.save }}
-            </button>
+            <div class="btn-row">
+              <button class="btn" type="submit" :disabled="busy || !changed">
+                {{ busy ? t.account.interests.saving : t.account.interests.save }}
+              </button>
+              <button type="button" class="btn quiet" data-test="done" @click="editing = false">{{ t.account.interests.done }}</button>
+            </div>
           </form>
+          </template>
         </template>
       </template>
     </div>
@@ -156,6 +185,7 @@ onMounted(load)
 
 <style scoped>
 .interests { max-width: var(--w-panel); }
+.chosen { margin: 0 0 var(--s4); }
 .count { margin: 0 0 var(--s3); font-weight: var(--fw-label); }
 .group { border: 0; margin: 0 0 var(--s5); padding: 0; min-width: 0; }
 .group legend { padding: 0; margin-bottom: var(--s2); font-size: var(--fs-item); font-weight: var(--fw-label); }

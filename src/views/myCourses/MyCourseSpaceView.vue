@@ -303,7 +303,6 @@ const rowLabel = (r: MyCourse): string => personName(r.applicantFirstName, r.app
 .title-link { color: inherit; text-decoration: none; }
 .title-link:hover { color: var(--primary-text); text-decoration: underline; }
 .head-actions { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
-.head-actions :deep(.btn) { height: var(--target); min-height: var(--target); box-sizing: border-box; padding: 0 16px; font-size: inherit; line-height: 1; }
 .meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); margin: 0; }
 .tap { display: inline-flex; align-items: center; min-height: var(--target); }
 .switches { display: flex; flex-wrap: wrap; gap: var(--s3); margin-bottom: var(--s4); }

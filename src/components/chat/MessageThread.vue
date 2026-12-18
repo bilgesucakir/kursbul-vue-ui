@@ -12,6 +12,7 @@ import type { ChatMessage, ChatSide } from '@/api/chat'
 import { clockTime, isStepLine, otherName, stepLink, stepText, withDayLines } from '@/chat/helpers'
 import type { AnyConversation } from '@/chat/helpers'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import ProviderLogo from '@/components/ui/ProviderLogo.vue'
 import { t } from '@/i18n'
 
 const props = defineProps<{
@@ -75,6 +76,8 @@ watch(
   <section class="thread" :aria-label="t.chat.threadLabel">
     <header class="head">
       <div class="who">
+        <ProviderLogo v-if="'providerName' in conversation" :name="conversation.providerName" :logo="conversation.providerLogo" />
+        <div class="who-text">
         <h2 class="title" data-test="thread-name">
           <RouterLink v-if="providerLink" :to="providerLink" class="head-link" data-test="thread-provider-link">{{ otherName(conversation) }}</RouterLink>
           <template v-else>{{ otherName(conversation) }}</template>
@@ -83,6 +86,7 @@ watch(
           <RouterLink v-if="courseLink" :to="courseLink" class="head-link" data-test="thread-course-link">{{ conversation.courseName }}</RouterLink>
           <template v-else>{{ conversation.courseName }}</template>
         </p>
+        </div>
       </div>
       <div v-if="$slots.actions" class="actions"><slot name="actions" /></div>
     </header>
@@ -123,6 +127,8 @@ watch(
 <style scoped>
 .thread { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; background: var(--sunk); border-radius: var(--radius-card); overflow: hidden; }
 .head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s2) var(--s3); padding: var(--s3) var(--s4); background: var(--surface); }
+.who { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
+.who-text { min-width: 0; }
 .title { margin: 0; font-size: var(--fs-item); overflow-wrap: anywhere; }
 .course { margin: 0; overflow-wrap: anywhere; }
 .head-link { color: inherit; }
