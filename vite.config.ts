@@ -16,7 +16,14 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     proxy: {
-      '/api': { target: 'http://localhost:8080', changeOrigin: true },
+      // The dev server talks to the real API (owner, 2026-12-18). KURSBUL_API=http://localhost:8080 npm run dev uses a local one.
+      '/api': {
+        target: process.env.KURSBUL_API ?? 'https://api.kursbul.app',
+        changeOrigin: true,
+        secure: true,
+        // Same-origin for the API: drop the localhost Origin so its CORS check does not refuse the dev server
+        configure: (proxy) => proxy.on('proxyReq', (req) => req.removeHeader('origin')),
+      },
     },
   },
   // Unit tests (npm test): components in a simulated browser, never the real API.
