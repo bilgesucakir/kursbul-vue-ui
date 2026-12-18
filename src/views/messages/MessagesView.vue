@@ -211,7 +211,7 @@ function reported(): void {
   /* the list is beside the thread, so a link back to it is not needed */
   .back :deep(.to-list) { display: none; }
   .back:not(:has(> :not(.to-list))) { display: none; }
-  .panes { grid-template-columns: var(--w-filters) minmax(0, 1fr); align-items: stretch; height: calc(100dvh - 14rem); min-height: 24rem; }
+  .panes { grid-template-columns: var(--w-chat-list) minmax(0, 1fr); align-items: stretch; height: calc(100dvh - 14rem); min-height: 24rem; }
   .panes .pane-list { display: block; }
   .pane-list { height: 100%; overflow-y: auto; }
   .panes .pane-thread { display: flex; height: 100%; }

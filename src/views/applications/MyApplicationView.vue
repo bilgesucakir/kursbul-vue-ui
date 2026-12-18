@@ -5,6 +5,7 @@
  * withdraw, leave, withdraw the health consent (the health answers are deleted, the application stays). Each asks "are you sure".
  */
 import BackLink from '@/components/ui/BackLink.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { applicationApi } from '@/api/applications'
@@ -151,7 +152,7 @@ const dialog = computed(() => {
       <div class="surface">
         <div class="btn-row">
           <button v-if="actions.withdraw" type="button" class="btn secondary" :disabled="busy" data-test="withdraw" @click="confirm = 'withdraw'">{{ t.myApps.withdraw }}</button>
-          <button v-if="actions.leave" type="button" class="btn secondary" :disabled="busy" data-test="leave" @click="confirm = 'leave'">{{ t.myApps.leave }}</button>
+          <button v-if="actions.leave" type="button" class="btn secondary" :disabled="busy" data-test="leave" @click="confirm = 'leave'"><AppIcon name="leave" />{{ t.myApps.leave }}</button>
           <button v-if="canHealth" type="button" class="btn secondary" :disabled="busy" data-test="health-withdraw" @click="confirm = 'health'">{{ t.myApps.healthWithdraw }}</button>
         </div>
       </div>

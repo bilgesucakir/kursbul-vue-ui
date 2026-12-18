@@ -3222,6 +3222,7 @@ export const en: Strings = {
     accessTypes: 'Disability types supported',
     accessAdaptations: 'Adaptations and equipment',
     accessCompanion: 'Companion',
+    accessCompanionTitle: 'Companion',
     companionYes: 'A companion can join the lessons',
     companionNo: 'A companion cannot join the lessons',
     accessVenue: 'Venue',

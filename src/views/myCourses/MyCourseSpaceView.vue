@@ -13,6 +13,7 @@ import { searchApi } from '@/api/search'
 import { spaceMemberApi } from '@/api/courseSpace'
 import type { Announcement, CourseEvent, MyCourse } from '@/api/courseSpace'
 import MessageEntry from '@/components/entry/MessageEntry.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
@@ -231,7 +232,7 @@ const rowLabel = (r: MyCourse): string => personName(r.applicantFirstName, r.app
       </div>
       <div class="head-actions">
         <MessageEntry :course-id="courseId" icon />
-        <button v-if="leavable.length" type="button" class="btn danger small" :disabled="busy" data-test="leave" @click="openLeave">{{ t.myApps.leave }}</button>
+        <button v-if="leavable.length" type="button" class="btn danger small" :disabled="busy" data-test="leave" @click="openLeave"><AppIcon name="leave" />{{ t.myApps.leave }}</button>
       </div>
     </header>
 
@@ -274,7 +275,7 @@ const rowLabel = (r: MyCourse): string => personName(r.applicantFirstName, r.app
       </p>
     </template>
 
-    <p v-if="hasEnrolment" class="muted contact" data-test="leave-contact">{{ t.myCourses.leaveContact }}</p>
+    <p v-if="hasEnrolment" class="muted leave-note" data-test="leave-contact">{{ t.myCourses.leaveContact }}</p>
 
     <ConfirmDialog
       :open="confirm"
@@ -315,7 +316,7 @@ const rowLabel = (r: MyCourse): string => personName(r.applicantFirstName, r.app
 .body { white-space: pre-line; overflow-wrap: anywhere; }
 .when { font-weight: var(--fw-label); }
 .more { margin: 0 0 var(--s4); }
-.contact { margin: var(--s4) 0 0; }
+.leave-note { margin: var(--s4) 0 0; } /* not ".contact": a scoped .contact also hit the Mesaj gönder button (its root has that class) and pushed it 16px down */
 .who { border: 0; margin: 0 0 var(--s3); padding: 0; min-width: 0; }
 .who legend { padding: 0; margin-bottom: var(--s2); font-weight: var(--fw-label); }
 </style>
