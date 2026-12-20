@@ -347,13 +347,13 @@ onBeforeUnmount(() => seen?.disconnect())
             </section>
 
             <section v-if="c.description" class="pane" aria-labelledby="about-title">
-              <h2 id="about-title" class="h">{{ t.course.about }}</h2>
+              <h2 id="about-title" class="h c1">{{ t.course.about }}</h2>
               <p class="text about">{{ c.description }}</p>
             </section>
 
             <!-- Program, price and equipment are one question ("what will it ask of me?"): one card, quiet sub-headings -->
             <section class="pane" aria-labelledby="plan-title">
-              <h2 id="plan-title" class="h">{{ t.course.planTitle }}</h2>
+              <h2 id="plan-title" class="h c2">{{ t.course.planTitle }}</h2>
               <div class="parts">
                 <section aria-labelledby="schedule-title">
                   <h3 id="schedule-title" class="sub">{{ t.course.schedule }}</h3>
@@ -392,7 +392,7 @@ onBeforeUnmount(() => seen?.disconnect())
             </section>
 
             <section class="pane" aria-labelledby="facts-title">
-              <h2 id="facts-title" class="h">{{ t.course.facts }}</h2>
+              <h2 id="facts-title" class="h c3">{{ t.course.facts }}</h2>
               <dl class="infos">
                 <div v-for="row in kindFacts" :key="row.label" class="info">
                   <dt>{{ row.label }}</dt>
@@ -402,7 +402,7 @@ onBeforeUnmount(() => seen?.disconnect())
             </section>
 
             <section class="pane" aria-labelledby="place-title">
-              <h2 id="place-title" class="h">{{ t.course.place }}</h2>
+              <h2 id="place-title" class="h c4">{{ t.course.place }}</h2>
               <!-- the venue name as a small heading, the address lines under it as one tight, quieter block -->
               <p v-if="c.exactVenue?.label" class="venue-name"><strong>{{ c.exactVenue.label }}</strong></p>
               <div v-if="c.exactVenue?.addressLine || placeLines.length" class="address">
@@ -440,7 +440,7 @@ onBeforeUnmount(() => seen?.disconnect())
 
             <!-- Access and health sit together as "know before you come": two columns on wide screens -->
             <section v-if="hasAccess || hasHealth" class="pane" aria-labelledby="know-title">
-              <h2 id="know-title" class="h">{{ t.course.know }}</h2>
+              <h2 id="know-title" class="h c5">{{ t.course.know }}</h2>
               <div class="two">
                 <div v-if="hasAccess" class="panel access-box" aria-labelledby="access-title" role="group">
                   <h3 id="access-title" class="sub">{{ t.course.access }}</h3>
@@ -532,6 +532,12 @@ h1 { margin: 0; font-size: var(--d3-fs-h1); font-weight: 900; letter-spacing: va
 .content { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); min-width: 0; }
 .h { display: flex; align-items: center; gap: var(--s3); margin: 0 0 var(--s4); font-size: var(--d3-fs-h2); font-weight: 900; letter-spacing: -0.025em; }
 .h::before { content: ''; width: var(--s2); height: 1.3em; border-radius: var(--s1); background: var(--c, var(--d3-action)); }
+/* One colour per section, the five type colours in turn (owner 2026-12-20: a page all in one colour was too much) */
+.h.c1::before { background: var(--d3-type-sports); }
+.h.c2::before { background: var(--d3-type-art); }
+.h.c3::before { background: var(--d3-type-music); }
+.h.c4::before { background: var(--d3-type-crafts); }
+.h.c5::before { background: var(--d3-type-education); }
 .sub { margin: 0 0 var(--s2); font-size: var(--fs-item); font-weight: 800; }
 .sub-s { margin: var(--s4) 0 var(--s2); font-size: var(--fs-text); font-weight: 800; }
 .parts > section + section { margin-top: var(--s5); }
