@@ -189,12 +189,12 @@ const hasProfile = computed(() => !!p.value && (ages.value !== '' || !!p.value.a
 
           <div class="content main">
             <section v-if="p.description" class="pane" aria-labelledby="about-title">
-              <h2 id="about-title" class="h">{{ t.providerPage.about }}</h2>
+              <h2 id="about-title" class="h c1">{{ t.providerPage.about }}</h2>
               <p class="text about">{{ p.description }}</p>
             </section>
 
             <section class="pane courses" aria-labelledby="courses-title">
-              <h2 id="courses-title" ref="coursesTitle" class="h">{{ t.providerPage.courses }}</h2>
+              <h2 id="courses-title" ref="coursesTitle" class="h c2">{{ t.providerPage.courses }}</h2>
               <p v-if="p.courses.length === 0" data-test="no-courses">{{ t.providerPage.noCourses }}</p>
               <ul v-else class="list">
                 <CourseRowD3 v-for="c in pageCourses" :key="c.id" :card="c" :level="3" @failed="show('error', $event)" @changed="clear" />
@@ -204,7 +204,7 @@ const hasProfile = computed(() => !!p.value && (ages.value !== '' || !!p.value.a
             </section>
 
             <section v-if="hasProfile" class="pane" aria-labelledby="profile-title">
-              <h2 id="profile-title" class="h">{{ t.providerPage.profileTitle }}</h2>
+              <h2 id="profile-title" class="h c3">{{ t.providerPage.profileTitle }}</h2>
               <dl class="infos">
                 <div v-if="ages" class="info"><dt>{{ t.providerPage.ageRange }}</dt><dd>{{ ages }}</dd></div>
                 <div v-if="p.activitiesText" class="info wide"><dt>{{ t.providerPage.activities }}</dt><dd class="text">{{ p.activitiesText }}</dd></div>
@@ -214,7 +214,7 @@ const hasProfile = computed(() => !!p.value && (ages.value !== '' || !!p.value.a
             </section>
 
             <section v-if="p.venues.length || p.serviceAreas.length" class="pane" aria-labelledby="loc-title">
-              <h2 id="loc-title" class="h">{{ t.providerPage.locations }}</h2>
+              <h2 id="loc-title" class="h c4">{{ t.providerPage.locations }}</h2>
               <ul v-if="p.venues.length" class="plain venues">
                 <li v-for="(v, i) in p.venues" :key="i" class="venue">
                   <span class="dot" aria-hidden="true"><AppIcon name="map-pin" /></span>
@@ -241,7 +241,7 @@ const hasProfile = computed(() => !!p.value && (ages.value !== '' || !!p.value.a
             </section>
 
             <section v-if="hours.length || p.workingHoursText" class="pane" aria-labelledby="hours-title">
-              <h2 id="hours-title" class="h">{{ t.providerPage.hours }}</h2>
+              <h2 id="hours-title" class="h c5">{{ t.providerPage.hours }}</h2>
               <ul v-if="hours.length" class="plain days">
                 <li v-for="h in hours" :key="h.key"><span class="day">{{ h.name }}</span> <span :class="{ closed: !h.open }">{{ h.open ? h.time : t.providerPage.closed }}</span></li>
               </ul>
@@ -250,7 +250,7 @@ const hasProfile = computed(() => !!p.value && (ages.value !== '' || !!p.value.a
             </section>
 
             <section v-if="p.worksWithDisabilities" class="pane" aria-labelledby="dis-title">
-              <h2 id="dis-title" class="h">{{ t.providerPage.disability }}</h2>
+              <h2 id="dis-title" class="h c1">{{ t.providerPage.disability }}</h2>
               <p>{{ t.providerPage.disabilityYes }}</p>
               <p v-if="p.disabilityApproach" class="text">{{ t.provider.info.approaches[p.disabilityApproach] }}</p>
               <p v-if="disabilityTypes" class="text">{{ disabilityTypes }}</p>
@@ -291,6 +291,12 @@ h1 { margin: 0; font-size: var(--d3-fs-h1); font-weight: 900; letter-spacing: va
 .content { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); min-width: 0; }
 .h { display: flex; align-items: center; gap: var(--s3); margin: 0 0 var(--s4); font-size: var(--d3-fs-h2); font-weight: 900; letter-spacing: -0.025em; }
 .h::before { content: ''; width: var(--s2); height: 1.3em; border-radius: var(--s1); background: var(--d3-action); }
+/* One colour per section, the five type colours in turn (owner 2026-12-20: a page all in one colour was too much) */
+.h.c1::before { background: var(--d3-type-sports); }
+.h.c2::before { background: var(--d3-type-art); }
+.h.c3::before { background: var(--d3-type-music); }
+.h.c4::before { background: var(--d3-type-crafts); }
+.h.c5::before { background: var(--d3-type-education); }
 .sub { margin: var(--s4) 0 var(--s2); font-size: var(--fs-item); font-weight: 800; }
 .text { white-space: pre-line; overflow-wrap: anywhere; }
 .about { max-width: var(--w-text); line-height: var(--lh-text); font-size: var(--fs-item); margin: 0; }
