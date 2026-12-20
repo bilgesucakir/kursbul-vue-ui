@@ -152,3 +152,10 @@ export function isSendKey(e: { key: string; shiftKey: boolean; isComposing?: boo
 export function bumpToTop<T extends { id: string }>(items: T[], row: T): T[] {
   return [row, ...items.filter((c) => c.id !== row.id)]
 }
+
+/** Design 3.0: a kurum's accent among the five type colours, the same every time (a stable hash of its id): the class sets --hue. */
+export function hueClass(id: string): string {
+  let h = 0
+  for (const ch of id) h = (h * 31 + ch.codePointAt(0)!) >>> 0
+  return `hue-${h % 5}`
+}

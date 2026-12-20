@@ -110,4 +110,11 @@ defineExpose({
 .note { margin: 0; font-size: var(--fs-small); }
 .note.error { color: var(--error); font-weight: var(--fw-label); }
 .note.over { color: var(--error); }
+
+/* Design 3.0 (the user's Mesajlar, under .d3-theme): a pill field, the send button a round blue icon button */
+.d3-theme .composer textarea { border-radius: var(--d3-radius-control); padding-inline: var(--s4); padding-right: calc(var(--d3-h-send) + var(--s3)); }
+.d3-theme .send { right: var(--s1); width: var(--d3-h-send); height: var(--d3-h-send); border-radius: 50%; background: var(--d3-type-sports); color: var(--d3-on-type); }
+.d3-theme .send:hover:not(:disabled) { background: color-mix(in srgb, var(--d3-type-sports), black 12%); filter: none; }
+.d3-theme .send:disabled { background: var(--d3-field-hover); color: var(--faint); opacity: 1; }
+.d3-theme .note { padding-inline: var(--s4); }
 </style>

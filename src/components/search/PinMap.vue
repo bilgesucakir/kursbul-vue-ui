@@ -326,4 +326,24 @@ watch(
 .kb-pin-name { display: inline-block; min-height: var(--target); padding-block: var(--s2); font-weight: var(--fw-strong); }
 .kb-pin-line { margin: 0; }
 .kb-pin-price { font-weight: var(--fw-strong); }
+/* Design 3.0 map (inside .d3-theme only): blue pins with a navy ring, round blue clusters, a rounded pop-up */
+.d3-theme .pin-map { border-radius: var(--d3-radius-card); }
+.d3-theme .kb-pin-body { fill: var(--d3-action); stroke: var(--d3-on-action); stroke-width: 2; }
+.d3-theme .kb-pin:hover .kb-pin-body { fill: var(--d3-action-hover); }
+.d3-theme .kb-cluster { background: var(--d3-action); color: var(--d3-on-action); border: var(--s1) solid var(--d3-on-action); font-weight: 900; box-shadow: 0 0 0 var(--s1) var(--d3-band); }
+.d3-theme .kb-cluster:hover { background: var(--d3-action-hover); }
+.d3-theme .kb-popup .maplibregl-popup-content { background: var(--d3-surface); color: var(--ink); border-radius: var(--d3-radius-card); padding: var(--s4) var(--s5); border-top: var(--d3-h-bar) solid var(--d3-action); }
+.d3-theme .kb-popup .maplibregl-popup-close-button { color: var(--muted); border-radius: var(--radius-pill); }
+.d3-theme .kb-popup .maplibregl-popup-close-button:hover { background: var(--d3-field); color: var(--ink); }
+.d3-theme .kb-popup.maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+.d3-theme .kb-popup.maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+.d3-theme .kb-popup.maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip { border-top-color: var(--d3-surface); }
+.d3-theme .kb-popup.maplibregl-popup-anchor-top .maplibregl-popup-tip,
+.d3-theme .kb-popup.maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+.d3-theme .kb-popup.maplibregl-popup-anchor-top-right .maplibregl-popup-tip { border-bottom-color: var(--d3-action); }
+.d3-theme .kb-pin-course + .kb-pin-course { padding-top: var(--s3); }
+.d3-theme .kb-pin-name { min-height: 0; padding-block: 0 var(--s1); color: var(--ink); font-size: var(--d3-fs-row); font-weight: 900; text-decoration: none; }
+.d3-theme .kb-pin-name:hover { color: var(--primary-text); }
+.d3-theme .kb-pin-line { color: var(--muted); font-size: var(--fs-small); }
+.d3-theme .kb-pin-price { display: inline-block; margin-top: var(--s2); padding: var(--s1) var(--s3); border-radius: var(--radius-pill); background: var(--d3-action-soft); color: var(--primary-text); font-size: var(--fs-small); font-weight: 900; }
 </style>

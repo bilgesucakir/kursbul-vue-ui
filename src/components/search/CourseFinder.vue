@@ -13,9 +13,11 @@ import type { Branch, City, CourseCard, CourseType, District, LessonFormat } fro
 import { branchName, sortByName } from '@/account/interests'
 import CourseRow from '@/components/search/CourseRow.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import { formatLira } from '@/format'
 import { lang, t } from '@/i18n'
 import { COURSE_TYPES, LESSON_FORMATS, serializeSearch } from '@/search/filters'
 import {
+  BUDGET_STEPS,
   CHILD_AGES,
   FINDER_RESULTS,
   FINDER_STEPS,
@@ -24,9 +26,15 @@ import {
   nextStep,
   parseAgeInput,
   previousStep,
+  WEEKDAYS,
+  WEEKEND,
+  hasAllDays,
   stepNumber,
   widen,
   widenOptions,
+  withBranchToggled,
+  withDayToggled,
+  withDaysToggled,
   withType,
   withWho,
 } from '@/search/finder'
@@ -43,6 +51,11 @@ const picking = ref<'type' | 'branch'>('type')
 const answers = ref<FinderAnswers>({})
 
 // ---- Opening and closing ----
+/** `card`: Design 3.0 (Kurs ara): the entry is the yellow card of the side column instead of a small button. The dialog is the same. */
+const props = defineProps<{ card?: boolean; d3?: boolean }>()
+/** `d3`: the Design 3.0 dialog (navy band, arrow steps) without the yellow card, for a page that opens the finder from a button (Home). */
+const themed = computed(() => props.card || props.d3)
+
 function open(): void {
   isOpen.value = true
   void nextTick(() => {
@@ -73,6 +86,7 @@ function focusHeading(): void {
 
 // ---- Steps ----
 const total = FINDER_STEPS.length
+const ALL_WEEK = [0, 1, 2, 3, 4, 5, 6]
 const number = computed(() => (step.value === 'results' ? total : stepNumber(step.value)))
 const percent = computed(() => (step.value === 'results' ? 100 : Math.round((number.value / total) * 100)))
 const showBack = computed(() => step.value !== 'who')
@@ -104,9 +118,14 @@ function skip(): void {
   if (step.value === 'age') delete a.age
   else if (step.value === 'interest') {
     delete a.type
-    delete a.branchId
+    delete a.branchIds
   } else if (step.value === 'place') delete a.place
+  else if (step.value === 'days') delete a.days
   else if (step.value === 'format') delete a.format
+  else if (step.value === 'budget') {
+    delete a.budget
+    delete a.freeTrial
+  }
   answers.value = a
   advance()
 }
@@ -163,13 +182,16 @@ async function pickType(type: CourseType): Promise<void> {
   }
 }
 const shownBranches = computed(() => (showAllBranches.value ? branches.value : branches.value.slice(0, FEW_BRANCHES)))
-function pickBranch(id: number | undefined): void {
-  const a = { ...answers.value }
-  if (id === undefined) delete a.branchId
-  else a.branchId = id
-  answers.value = a
-  advance()
+/** Branches are chips that switch on and off; "Hepsi" clears them. The person moves on with "Devam". */
+function toggleBranch(id: number): void {
+  answers.value = withBranchToggled(answers.value, id, !(answers.value.branchIds ?? []).includes(id))
 }
+function anyBranch(): void {
+  const a = { ...answers.value }
+  delete a.branchIds
+  answers.value = a
+}
+const branchOn = (id: number): boolean => (answers.value.branchIds ?? []).includes(id)
 const typeLabel = (type: CourseType): string => t.courses.types[type] ?? type
 /** The type in lower case inside a sentence ("Hangi spor branşı?"); Turkish lower-casing keeps İ / ı right */
 const typeWord = (type: CourseType): string => lowerFor(typeLabel(type), lang.value)
@@ -239,12 +261,39 @@ function locate(): void {
   )
 }
 
-// ---- 5 Format ----
+// ---- 5 Days ----
+const dayName = (i: number): string => t.finder.days.names[i] ?? String(i + 1)
+const dayFull = (i: number): string => t.finder.days.fullNames[i] ?? String(i + 1)
+/** The shortcuts add or remove their days; both on = every day */
+const pickDays = (days: readonly number[]): void => {
+  answers.value = withDaysToggled(answers.value, days)
+}
+const dayOn = (n: number): boolean => (answers.value.days ?? []).includes(n)
+function toggleDay(n: number): void {
+  answers.value = withDayToggled(answers.value, n, !dayOn(n))
+}
+
+// ---- 6 Format ----
 function pickFormat(format: LessonFormat): void {
   answers.value = { ...answers.value, format }
   advance()
 }
 const formatLabel = (f: LessonFormat): string => (f === 'GROUP' ? t.finder.format.group : t.finder.format.oneToOne)
+
+// ---- 7 Budget (the monthly price) ----
+/** One choice; tapping the chosen one again takes it back. */
+function pickBudget(b: 'FREE' | number): void {
+  const a = { ...answers.value }
+  if (a.budget === b) delete a.budget
+  else a.budget = b
+  answers.value = a
+}
+function toggleTrial(): void {
+  const a = { ...answers.value }
+  if (a.freeTrial) delete a.freeTrial
+  else a.freeTrial = true
+  answers.value = a
+}
 
 // ---- Results ----
 const status = ref<'loading' | 'ready' | 'error'>('loading')
@@ -283,18 +332,33 @@ function seeAll(): void {
 </script>
 
 <template>
-  <button type="button" class="btn secondary finder-open" data-test="finder-open" @click="open">
+  <section v-if="card" class="entry-card" aria-labelledby="finder-card-title" data-test="finder-card">
+    <h2 id="finder-card-title">{{ t.finder.cardTitle }}</h2>
+    <p>{{ t.finder.cardText }}</p>
+    <p class="time">{{ t.finder.cardTime }}</p>
+    <ol class="steps" aria-hidden="true"><li v-for="n in total" :key="n" /></ol>
+    <button type="button" class="go" data-test="finder-open" @click="open">{{ t.finder.cardStart }}<AppIcon name="chevron-right" /></button>
+  </section>
+  <button v-else type="button" class="btn secondary finder-open" data-test="finder-open" @click="open">
     <AppIcon name="search" />{{ t.finder.open }}
   </button>
 
-  <dialog ref="dialog" class="finder" :aria-labelledby="'finder-heading'" data-test="finder" @close="onClosed" @click="onBackdrop">
+  <dialog ref="dialog" :class="['finder', { d3: themed }]" :aria-labelledby="'finder-heading'" data-test="finder" @close="onClosed" @click="onBackdrop">
     <div v-if="isOpen" class="finder-inner">
       <header class="top">
         <button v-if="showBack" type="button" class="btn quiet" data-test="back" @click="back"><AppIcon name="chevron-left" />{{ t.finder.back }}</button>
         <p v-if="step !== 'results'" class="progress" :aria-label="t.finder.progressLabel(number, total)" data-test="progress">{{ t.finder.progress(number, total) }}</p>
         <button type="button" class="btn quiet icon" :aria-label="t.finder.close" data-test="close" @click="close"><AppIcon name="close" /></button>
       </header>
-      <div class="track" aria-hidden="true"><div class="bar" :style="{ inlineSize: `${percent}%` }" /></div>
+      <!-- Design 3.0: arrow-shaped steps with their names; done steps green, the current one blue -->
+      <ol v-if="themed" class="chev" aria-hidden="true" data-test="finder-steps">
+        <li
+          v-for="(s, i) in FINDER_STEPS"
+          :key="s"
+          :class="{ done: step === 'results' || i < number - 1, now: step !== 'results' && i === number - 1 }"
+        ><span>{{ t.finder.stepNames[s] }}</span></li>
+      </ol>
+      <div v-else class="track" aria-hidden="true"><div class="bar" :style="{ inlineSize: `${percent}%` }" /></div>
 
       <div class="body">
         <!-- 1 Who -->
@@ -333,10 +397,11 @@ function seeAll(): void {
           <h2 id="finder-heading" ref="heading" tabindex="-1">{{ t.finder.interest.branchQuestion(typeWord(answers.type!)) }}</h2>
           <p v-if="branchesState === 'loading'" class="muted" role="status">{{ t.finder.results.loading }}</p>
           <p v-else-if="branchesState === 'error'" class="muted" role="alert">{{ t.finder.interest.failed }}</p>
+          <p class="muted">{{ t.finder.interest.branchHint }}</p>
           <div class="chips">
-            <button type="button" class="chip big" :aria-pressed="answers.branchId === undefined" data-test="branch-any" @click="pickBranch(undefined)">{{ t.finder.interest.anyBranch }}</button>
-            <button v-for="b in shownBranches" :key="b.id" type="button" class="chip big" :aria-pressed="answers.branchId === b.id" data-test="branch" @click="pickBranch(b.id)">{{ branchName(b, lang) }}</button>
-            <button v-if="!showAllBranches && branches.length > FEW_BRANCHES" type="button" class="chip big" data-test="branch-more" @click="showAllBranches = true">{{ t.finder.interest.more }}</button>
+            <button type="button" class="chip big" :aria-pressed="(answers.branchIds ?? []).length === 0" data-test="branch-any" @click="anyBranch">{{ t.finder.interest.anyBranch }}</button>
+            <button v-for="b in shownBranches" :key="b.id" type="button" class="chip big" :aria-pressed="branchOn(b.id)" data-test="branch" @click="toggleBranch(b.id)"><AppIcon v-if="branchOn(b.id)" name="check" />{{ branchName(b, lang) }}</button>
+            <button v-if="!showAllBranches && branches.length > FEW_BRANCHES" type="button" class="chip big more" :aria-label="t.finder.interest.more" :title="t.finder.interest.more" data-test="branch-more" @click="showAllBranches = true"><AppIcon name="plus" /></button>
           </div>
         </section>
 
@@ -364,11 +429,37 @@ function seeAll(): void {
           </div>
         </section>
 
-        <!-- 5 Format -->
+        <!-- 5 Days -->
+        <section v-else-if="step === 'days'" aria-labelledby="finder-heading">
+          <h2 id="finder-heading" ref="heading" tabindex="-1">{{ t.finder.days.question }}</h2>
+          <p class="muted">{{ t.finder.days.hint }}</p>
+          <div class="chips shortcuts">
+            <button type="button" class="chip big" :aria-pressed="hasAllDays(answers, WEEKDAYS)" data-test="days-weekdays" @click="pickDays(WEEKDAYS)">{{ t.finder.days.weekdays }}</button>
+            <button type="button" class="chip big" :aria-pressed="hasAllDays(answers, WEEKEND)" data-test="days-weekend" @click="pickDays(WEEKEND)">{{ t.finder.days.weekend }}</button>
+          </div>
+          <div class="chips" role="group" :aria-label="t.finder.days.group">
+            <button v-for="(_, i) in ALL_WEEK" :key="i" type="button" class="chip big" :aria-pressed="dayOn(i + 1)" :aria-label="dayFull(i)" :data-test="`day-${i + 1}`" @click="toggleDay(i + 1)"><AppIcon v-if="dayOn(i + 1)" name="check" />{{ dayName(i) }}</button>
+          </div>
+        </section>
+
+        <!-- 6 Format -->
         <section v-else-if="step === 'format'" aria-labelledby="finder-heading">
           <h2 id="finder-heading" ref="heading" tabindex="-1">{{ t.finder.format.question }}</h2>
           <div class="options">
             <button v-for="f in LESSON_FORMATS" :key="f" type="button" class="opt" :data-test="`format-${f}`" @click="pickFormat(f)">{{ formatLabel(f) }}</button>
+          </div>
+        </section>
+
+        <!-- 7 Budget: one choice (the monthly price), and the free trial on top -->
+        <section v-else-if="step === 'budget'" aria-labelledby="finder-heading">
+          <h2 id="finder-heading" ref="heading" tabindex="-1">{{ t.finder.budget.question }}</h2>
+          <p class="muted">{{ t.finder.budget.hint }}</p>
+          <div class="chips" role="group" :aria-label="t.finder.budget.question">
+            <button type="button" class="chip big" :aria-pressed="answers.budget === 'FREE'" data-test="budget-free" @click="pickBudget('FREE')">{{ t.finder.budget.free }}</button>
+            <button v-for="b in BUDGET_STEPS" :key="b" type="button" class="chip big" :aria-pressed="answers.budget === b" :data-test="`budget-${b}`" @click="pickBudget(b)">{{ t.finder.budget.upTo(formatLira(b)) }}</button>
+          </div>
+          <div class="chips shortcuts">
+            <button type="button" class="chip big" :aria-pressed="answers.freeTrial === true" data-test="free-trial" @click="toggleTrial"><AppIcon v-if="answers.freeTrial" name="check" />{{ t.finder.budget.freeTrial }}</button>
           </div>
         </section>
 
@@ -406,6 +497,9 @@ function seeAll(): void {
       <footer v-if="step !== 'results'" class="foot">
         <template v-if="step !== 'who'">
           <button v-if="step === 'place'" type="button" class="btn" :disabled="answers.place === undefined" data-test="place-next" @click="advance">{{ t.finder.next }}</button>
+          <button v-else-if="step === 'interest' && picking === 'branch'" type="button" class="btn" data-test="branch-next" @click="advance">{{ t.finder.next }}</button>
+          <button v-else-if="step === 'days'" type="button" class="btn" :disabled="(answers.days ?? []).length === 0" data-test="days-next" @click="advance">{{ t.finder.next }}</button>
+          <button v-else-if="step === 'budget'" type="button" class="btn" data-test="budget-next" @click="advance">{{ t.finder.next }}</button>
           <button type="button" class="btn quiet" data-test="skip" @click="skip">{{ t.finder.skip }}</button>
         </template>
         <button v-else type="button" class="btn quiet" data-test="skip" @click="advance">{{ t.finder.skip }}</button>
@@ -416,6 +510,17 @@ function seeAll(): void {
 
 <style scoped>
 .finder-open { gap: var(--s2); }
+/* Design 3.0: the yellow card; dark text on it, the "Başla" pill in the band colour */
+.entry-card { padding: var(--s5); border-radius: var(--card-radius); background: var(--d3-type-music); color: var(--d3-on-type); }
+.entry-card h2 { margin: 0; font-size: var(--d3-fs-h2); font-weight: 900; letter-spacing: var(--tracking-title); line-height: 1.1; }
+.entry-card p { margin: var(--s2) 0 0; font-weight: 500; }
+.entry-card p.time { margin-top: var(--s2); font-size: var(--fs-small); opacity: 0.8; }
+.steps { display: flex; list-style: none; margin: var(--s4) 0 0; padding: 0; }
+.steps li { flex: 1; height: var(--d3-h-bar); background: var(--d3-on-type); opacity: 0.2; clip-path: polygon(0 0, calc(100% - var(--s1)) 0, 100% 50%, calc(100% - var(--s1)) 100%, 0 100%, var(--s1) 50%); }
+.steps li:first-child { opacity: 1; }
+.go { display: inline-flex; align-items: center; gap: var(--s2); min-height: calc(var(--target) + var(--s2)); margin-top: var(--s4); padding: 0 var(--s5); border: 0; border-radius: var(--radius-pill); background: var(--d3-band); color: var(--d3-on-band); font: inherit; font-weight: 800; cursor: pointer; }
+.go:hover { background: var(--d3-band-2); }
+.go:focus-visible { outline: var(--ring) solid var(--d3-band); outline-offset: var(--ring-offset); }
 .finder {
   width: min(var(--w-dialog), calc(100% - 2 * var(--s4)));
   max-height: calc(100dvh - 2 * var(--s5));
@@ -453,6 +558,9 @@ h2:focus-visible { outline: var(--ring) solid var(--focus); outline-offset: var(
 .ages { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s2); }
 .opt.age { justify-content: center; padding-inline: 0; }
 .chip.big { min-height: var(--target); }
+.chips.shortcuts { margin-bottom: var(--s3); }
+.chips.shortcuts + .chips { margin-top: 0; }
+.chip.big.more { aspect-ratio: 1; justify-content: center; padding-inline: 0; }
 .age-form { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s3); }
 .age-form .field { margin-bottom: 0; }
 .age-form input { width: var(--w-field-num); }
@@ -472,4 +580,40 @@ h2:focus-visible { outline: var(--ring) solid var(--focus); outline-offset: var(
   .foot { padding: var(--s3) var(--s4) var(--s4); }
   .foot.after-results { padding: var(--s3) 0 0; }
 }
+
+/* Design 3.0 finder (Kurs ara): a navy head with arrow-shaped steps, the question with a colour bar, options as rounded rows with an arrow */
+.finder.d3 { width: min(var(--d3-w-finder), calc(100% - 2 * var(--s4))); background: var(--surface); border-radius: var(--d3-radius-card); }
+.finder.d3::backdrop { background: var(--d3-scrim); }
+.finder.d3 .top { padding: var(--s3) var(--s3) var(--s2) var(--s5); background: var(--d3-band); color: var(--d3-on-band); }
+.finder.d3 .top .btn.quiet { color: var(--d3-on-band); border-radius: var(--radius-pill); }
+.finder.d3 .top .btn.quiet:hover { background: var(--d3-glass-hover); }
+.finder.d3 .progress { color: var(--d3-on-band-soft); }
+.chev { display: flex; gap: 0; list-style: none; margin: 0; padding: var(--s2) var(--s5) var(--s4); background: var(--d3-band); box-shadow: inset 0 calc(-1 * var(--d3-h-stripe)) 0 var(--d3-type-sports); padding-bottom: calc(var(--s4) + var(--d3-h-stripe)); }
+.chev li {
+  flex: 1 1 auto; min-width: 0; display: grid; place-items: center;
+  min-height: var(--s6); margin-inline-start: calc(-1 * var(--s2)); padding: 0 var(--s3) 0 var(--s4);
+  background: var(--d3-glass-strong); color: var(--d3-on-band-soft); font-size: var(--fs-small); font-weight: var(--fw-brand);
+  clip-path: polygon(0 0, calc(100% - var(--s3)) 0, 100% 50%, calc(100% - var(--s3)) 100%, 0 100%, var(--s3) 50%);
+}
+.chev li:first-child { margin-inline-start: 0; padding-inline-start: var(--s3); clip-path: polygon(0 0, calc(100% - var(--s3)) 0, 100% 50%, calc(100% - var(--s3)) 100%, 0 100%); border-radius: var(--radius-pill) 0 0 var(--radius-pill); }
+.chev li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.chev li.done { background: var(--d3-type-sports); color: var(--d3-on-type); }
+.chev li.now { flex-grow: 1.4; background: var(--d3-action); color: var(--d3-on-action); }
+.finder.d3 h2 { display: flex; align-items: center; gap: var(--s3); font-size: var(--fs-title); font-weight: var(--fw-brand); letter-spacing: -0.02em; }
+.finder.d3 h2::before { content: ''; flex: none; width: var(--s2); height: 1.2em; border-radius: var(--s1); background: var(--d3-action); }
+.finder.d3 .opt { border-radius: var(--radius-pill); padding-inline: var(--s5); font-weight: var(--fw-strong); }
+.finder.d3 .options .opt::after { content: ''; margin-inline-start: auto; width: 0.55em; height: 0.55em; border: solid currentColor; border-width: var(--d3-line-arrow) var(--d3-line-arrow) 0 0; transform: rotate(45deg); opacity: 0.6; }
+.finder.d3 .opt:hover:not(:disabled) { background: var(--d3-action); color: var(--d3-on-action); }
+.finder.d3 .opt:hover:not(:disabled)::after { opacity: 1; }
+@media (max-width: 599px) {
+  .chev { padding-inline: var(--s4); }
+  .chev li { flex: 1 1 0; padding-inline: var(--s3) var(--s2); }
+  .chev li:not(.now) span { visibility: hidden; } /* phones: only the current step's name; the others are coloured arrows */
+  .chev li.now { flex-grow: 3; }
+  /* phone: the dialog is only as tall as its content (the viewport at most, the answers scroll inside), not the whole screen */
+  .finder.d3 { inset: 0; width: calc(100% - 2 * var(--s4)); height: fit-content; max-height: calc(100dvh - 2 * var(--s4)); border-radius: var(--d3-radius-card); }
+  .finder.d3 .finder-inner { max-height: calc(100dvh - 2 * var(--s4)); }
+}
+/* the heading takes focus by code (tabindex -1) when a step opens: no ring on it, only on the controls */
+.finder.d3 h2:focus, .finder.d3 h2:focus-visible { outline: none; }
 </style>

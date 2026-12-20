@@ -126,3 +126,48 @@ export function notificationLink(n: AppNotification, manager: boolean): string |
       return null
   }
 }
+
+/** What a notification is about, for the colour of its badge (Design 3.0). Anything unknown is "other" (soft grey). */
+export type NotificationKind = 'application' | 'message' | 'space' | 'dues' | 'cancel' | 'match' | 'other'
+
+const ENDED_STATUSES = new Set(['REJECTED', 'REMOVED', 'WITHDRAWN', 'LEFT', 'COURSE_UNAVAILABLE', 'HEALTH_CONSENT_WITHDRAWN'])
+
+export function notificationKind(n: AppNotification): NotificationKind {
+  const status = n.payload.status ?? ''
+  if (n.payload.kind === 'COURSE_JOIN') return ENDED_STATUSES.has(status) ? 'cancel' : 'application'
+  switch (n.type) {
+    case 'NEW_MESSAGE':
+      return 'message'
+    case 'NEW_ANNOUNCEMENT':
+    case 'NEW_EVENT':
+      return 'space'
+    case 'DUES_REMINDER':
+      return 'dues'
+    case 'NEW_COURSE_MATCH':
+      return 'match'
+    case 'APPLICATION_STATUS':
+      return ENDED_STATUSES.has(status) ? 'cancel' : 'application'
+    case 'NEW_APPLICATION':
+    case 'TRYOUT_INVITE':
+      return 'application'
+    default:
+      return 'other'
+  }
+}
+
+/** The Istanbul calendar day of a notification, as a sortable key (notifications of one day share it). Empty for an unreadable value. */
+export function notificationDayKey(iso: string): string {
+  const d = new Date(iso)
+  return Number.isNaN(d.getTime()) ? '' : dayKey(d)
+}
+
+/** "Bugün", "Dün", or the day and month ("9 Aralık", with the year when it is not this year), in Istanbul time. */
+export function notificationDayLabel(iso: string, now: Date = new Date()): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  const key = dayKey(d)
+  if (key === dayKey(now)) return t.notifications.today
+  if (key === dayKey(new Date(now.getTime() - 24 * 60 * 60 * 1000))) return t.notifications.yesterday
+  const sameYear = key.slice(0, 4) === dayKey(now).slice(0, 4)
+  return new Intl.DateTimeFormat(locale(), sameYear ? { day: 'numeric', month: 'long', timeZone: ZONE } : { day: 'numeric', month: 'long', year: 'numeric', timeZone: ZONE }).format(d)
+}

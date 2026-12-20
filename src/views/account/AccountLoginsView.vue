@@ -115,7 +115,7 @@ onMounted(load)
 
 <style scoped>
 .rows { gap: var(--s3); }
-.row { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: center; justify-content: space-between; padding: var(--s3) var(--s4); background: var(--sunk); border-radius: var(--radius); }
+.row { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: center; justify-content: space-between; padding: var(--s3) var(--s4); background: var(--field); border-radius: var(--d3-radius-card); }
 .row-main { min-width: 0; }
 .row p { margin: 0; overflow-wrap: anywhere; }
 /* "E-posta ve şifre" is a normal line of text, not a big headline */

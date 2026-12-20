@@ -43,6 +43,15 @@ export type IconName =
   | 'transit-train'
   | 'transit-ferry'
   | 'transit-other'
+  | 'tag'
+  | 'access'
+  | 'type-sports'
+  | 'type-art'
+  | 'type-music'
+  | 'type-crafts'
+  | 'type-education'
+  | 'list'
+  | 'map'
 
 const props = defineProps<{ name: IconName; label?: string }>()
 
@@ -93,6 +102,16 @@ const PATHS: Record<IconName, string[]> = {
   'transit-bus': ['M3 17V8a2 2 0 0 1 2-2h13.5a2 2 0 0 1 1.9 1.4L21 10v7z', 'M3 11h18M8 6v5M13 6v5', 'M3 17h1.5M9.5 17h5M19.5 17H21', circle(7, 17.5, 2), circle(17, 17.5, 2)],
   'transit-train': ['M7 17V8a5 5 0 0 1 10 0v9z', 'M7 11h10', circle(12, 14.5, 0.6), 'M9 17l-3 4M15 17l3 4M7.5 19.5h9'],
   'transit-ferry': ['M10 5h2v4', rect(7, 9, 9, 5, 1), 'M3 14h18l-2.5 4h-13z', 'M3 21c1.5 0 1.5-1 3-1s1.5 1 3 1 1.5-1 3-1 1.5 1 3 1 1.5-1 3-1 1.5 1 3 1'],
+  // Design 3.0: one shape per course type (ball, brush, note, scissors, book) and the Liste / Harita pair
+  'type-sports': [circle(12, 12, 8), 'M4.5 9.5c4 1 11 1 15 0M4.5 14.5c4-1 11-1 15 0M12 4v16'],
+  'type-art': ['M14 4l6 6-8 8-6-6z', 'M6 12c-2 1-2 4-3 7 3-1 6-1 7-3'],
+  'type-music': ['M9 18V6l10-2v12', circle(6.5, 18, 2.5), circle(16.5, 16, 2.5)],
+  'type-crafts': [circle(12, 12, 9), circle(9.5, 9.5, 1), circle(14.5, 9.5, 1), circle(9.5, 14.5, 1), circle(14.5, 14.5, 1)],
+  'type-education': ['M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z'],
+  list: ['M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01'],
+  map: ['M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z', 'M9 4v14M15 6v14'],
+  tag: ['M3.5 12.5V4.5a1 1 0 0 1 1-1h8l8 8-9 9z', circle(8, 8, 1.5)],
+  access: [circle(12, 4.5, 1.8), 'M5.5 8.5h13M12 8.5v5M12 13.5l-3.5 7M12 13.5l3.5 7'],
   'transit-other': ['M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z', circle(12, 10, 2.3)],
 }
 

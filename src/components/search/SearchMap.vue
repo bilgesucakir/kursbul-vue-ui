@@ -227,4 +227,17 @@ const status = computed(() => {
 .pinlist > .pinrow { padding: var(--s2) var(--s3); border-radius: var(--radius); }
 .pinlist > .pinrow:hover { background: var(--sunk); }
 .name { display: inline-flex; align-items: center; min-height: var(--target); font-weight: var(--fw-strong); }
+/* Design 3.0 (inside .d3-theme only; owner 2026-12-18 "apply the theme into the map part") */
+.d3-theme .status { display: inline-flex; align-items: center; min-height: var(--d3-h-seg); margin: var(--s3) 0; padding-inline: var(--s4); border-radius: var(--radius-pill); background: var(--d3-action-soft); color: var(--primary-text); font-weight: 800; }
+.d3-theme .status:empty { display: none; }
+.d3-theme .pinned { margin-top: var(--s4); }
+.d3-theme .pinned h2 { display: flex; align-items: center; gap: var(--s3); margin: 0 0 var(--s4); font-size: var(--d3-fs-h2); font-weight: 900; }
+.d3-theme .pinned h2::before { content: ''; width: var(--s2); height: 1.3em; border-radius: var(--s1); background: var(--d3-type-education); }
+.d3-theme .pinlist { gap: var(--s2); padding: 0; background: none; border-radius: 0; }
+.d3-theme .pinlist > .pinrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 var(--s4); padding: var(--s3) var(--s4); background: var(--d3-field); border-radius: var(--d3-radius-control); }
+.d3-theme .pinlist > .pinrow:hover { background: var(--d3-action-soft); }
+.d3-theme .pinrow .name { grid-column: 1; min-height: 0; color: var(--ink); font-size: var(--d3-fs-row); font-weight: 900; text-decoration: none; }
+.d3-theme .pinrow .name:hover { color: var(--primary-text); }
+.d3-theme .pinrow .muted { grid-column: 1; font-size: var(--fs-small); }
+.d3-theme .pinrow > span:last-child:not(.muted) { grid-column: 2; grid-row: 1 / span 2; font-weight: 900; white-space: nowrap; }
 </style>

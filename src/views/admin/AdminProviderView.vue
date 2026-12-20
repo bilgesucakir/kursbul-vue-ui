@@ -29,6 +29,7 @@ import { fullName, setNotice, useActionDialog } from '@/admin/records'
 import { usePageTitle } from '@/composables/usePageTitle'
 import { formatDate, formatDateTime, formatPhone } from '@/format'
 import { t } from '@/i18n'
+import { sortStopsClosestFirst } from '@/components/map/nearbyStops'
 import { placeLine } from '@/panel/locationForm'
 import { hoursSummaryText } from '@/panel/workingHours'
 
@@ -150,7 +151,7 @@ function locationFacts(l: ProviderLocation): [string, string][] {
     [loc.pinLabel, yn(l.hasCoordinates)],
     ...Object.entries(loc.features).map(([k, label]) => [label, yn((l.accessibility as Record<string, boolean | undefined>)[k])] as [string, string]),
     [loc.otherAccessibility, text(l.otherAccessibilityText)],
-    [loc.transit, l.transitStops.length ? l.transitStops.map((s) => `${s.stopName} (${loc.modes[s.mode] ?? s.mode})`).join('; ') : t.admin.none],
+    [loc.transit, l.transitStops.length ? sortStopsClosestFirst(l.transitStops).map((s) => `${s.stopName} (${loc.modes[s.mode] ?? s.mode})`).join('; ') : t.admin.none],
     [L.value.photos, String(l.photos.length)],
   ]
 }

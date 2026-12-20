@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /**
  * The public course page (docs/tabs/course-search.md section 4, API doc 18 `GET /courses/{id}/public`): open to everyone.
- * Everything the kurum wrote is shown as text (line breaks kept with CSS), never as markup. Layout: pattern "Decision card" (DESIGN.md 5): price + heart, days, place, who, Başvur, Mesaj gönder + Şikayet et, the kurum's contact; sticky on the right, a bottom bar on phones. Main action: Başvur (users and signed-out
+ * Everything the kurum wrote is shown as text (line breaks kept with CSS), never as markup. Design 3.0 (docs/STATUS.md): navy band head, white cards over it, a price card on the right (sticky), a bottom bar on phones. Pattern "Decision card" (DESIGN.md 5): price, days, place, who, Başvur, Mesaj gönder + Şikayet et, the kurum's contact; sticky on the right, a bottom bar on phones. Main action: Başvur (users and signed-out
  * people; managers see none). A course that is not public is a calm 404 with "Kurs ara".
  */
-import { computed, ref, watch } from 'vue'
+import CourtLines from '@/components/ui/CourtLines.vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ApiError } from '@/api/client'
 import { searchApi } from '@/api/search'
@@ -29,6 +30,7 @@ import { errorMessage, lang, t } from '@/i18n'
 import { agesText, branchText, placeText, priceView, waitInWords } from '@/search/courseText'
 import { ACCESSIBILITY_FEATURES } from '@/search/filters'
 import type { VenuePoint } from '@/components/map/VenueMap.vue'
+import type { IconName } from '@/components/ui/AppIcon.vue'
 
 const route = useRoute()
 const mode = useSaveSide()
@@ -201,148 +203,206 @@ const venuePoints = computed<VenuePoint[]>(() => {
 })
 const hasMap = computed(() => venuePoints.value.length > 0)
 const hasTransit = computed(() => (c.value?.transitStops.length ?? 0) > 0)
+/** The address in two pieces, so a long one breaks before the @ and never inside a name (owner, 2026-12-18) */
+const emailParts = computed(() => { const e = c.value?.providerContact?.email ?? ''; const at = e.lastIndexOf('@'); return at > 0 ? [e.slice(0, at), e.slice(at + 1)] : [e] })
 const emailHref = computed(() => `mailto:${encodeURI(c.value?.providerContact?.email ?? '')}`)
 
 function photoSrc(p: PublicCourse['photos'][number], i: number): string {
   return i === 0 ? p.urls.large : p.urls.medium
 }
+
+/** Design 3.0: the course type gives the page its colour (the pill, the initials square, the heading bars, the key facts' circles). */
+const typeClass = computed(() => (c.value ? `type-${c.value.type.toLowerCase()}` : ''))
+const ICONS: Record<string, IconName> = { SPORTS: 'type-sports', ART: 'type-art', MUSIC: 'type-music', CRAFTS_HOBBIES: 'type-crafts', EDUCATION: 'type-education' }
+const typeIcon = computed<IconName>(() => (c.value ? (ICONS[c.value.type] ?? 'tag') : 'tag'))
+/** The branch tag on the band: blue on every page (owner, 2026-12-18). */
+const branch = computed(() => (c.value ? branchText(c.value) : ''))
+/** The kurum's square: initials (TODO: the kurum logo when the course page's API sends it). */
+const initials = computed(() =>
+  (c.value?.provider.name ?? '')
+    .trim()
+    .split(/\s+/)
+    .filter((w) => /^\p{L}/u.test(w))
+    .slice(0, 2)
+    .map((w) => Array.from(w)[0])
+    .join('')
+    .toLocaleUpperCase('tr-TR'),
+)
+/** When it starts (or the whole date range), for the price card's key facts. */
+const startText = computed(() => {
+  const x = c.value
+  if (!x?.startDate) return ''
+  return x.endDate ? t.course.datesRange(formatDay(x.startDate), formatDay(x.endDate)) : formatDay(x.startDate)
+})
+
+// Phones: the bottom Başvur bar shows only once the price card's own Başvur has scrolled away, so price and Başvur are never on screen twice (owner, 2026-12-19)
+const actsEl = ref<HTMLElement | null>(null)
+const actsInView = ref(true)
+let seen: IntersectionObserver | null = null
+watch(actsEl, (el) => {
+  seen?.disconnect()
+  seen = null
+  if (!el || typeof IntersectionObserver === 'undefined') return
+  seen = new IntersectionObserver(([e]) => (actsInView.value = !!e?.isIntersecting || (e?.boundingClientRect.top ?? 0) > 0))
+  seen.observe(el)
+})
+onBeforeUnmount(() => seen?.disconnect())
 </script>
 
 <template>
-  <section class="course">
-    <PageMessage :kind="notice?.kind ?? 'info'" :message="notice?.text ?? null" />
+  <div class="d3-theme d3-page">
+    <div class="band d3-band">
+      <!-- faint court lines, drawn: decoration only -->
+      <CourtLines class="court" />
+      <div class="wrap">
+        <RouterLink to="/courses" class="back" data-test="back"><AppIcon name="chevron-left" />{{ t.course.findCourses }}</RouterLink>
 
-    <SkeletonRows v-if="status === 'loading'" :rows="5" />
-    <ErrorState v-else-if="status === 'error'" :message="loadError" @retry="load" />
-    <EmptyState v-else-if="status === 'notfound'" :title="t.course.notFoundTitle" :text="t.course.notFoundText" :level="1">
-      <RouterLink to="/courses" class="btn" data-test="find-courses">{{ t.course.findCourses }}</RouterLink>
-    </EmptyState>
-
-    <article v-else-if="c">
-      <header class="hero">
-        <h1>{{ c.name }}</h1>
-        <p class="by">
-          <RouterLink :to="`/providers/${c.provider.id}`" class="provider" data-test="provider-link"><span class="visually-hidden">{{ t.course.provider }}: </span>{{ c.provider.name }}</RouterLink>
-        </p>
-        <ul v-if="badges.length || !c.acceptingApplications" class="tags" :aria-label="t.course.badgesLabel">
-          <li v-for="b in badges" :key="b" class="pill info"><span class="dot" aria-hidden="true" /><span>{{ b }}</span></li>
-          <li v-if="!c.acceptingApplications" class="closed" data-test="not-accepting"><span class="pill"><span class="dot" aria-hidden="true" /><span>{{ t.course.notAccepting }}</span></span></li>
-        </ul>
-      </header>
-
-      <!-- Pattern "Decision card" (DESIGN.md 5): what a parent needs first. Wide screens: right column, sticky; phones: first, with the bottom bar below. -->
-      <div class="layout">
-        <aside class="decide surface" :aria-label="t.course.summaryLabel">
-          <div class="price-row">
-            <PriceText :price="c" large />
-            <SaveButton square :course-id="c.id" :course-name="c.name" @failed="show('error', $event)" @changed="clear" />
+        <header v-if="c" :class="['hero', typeClass]">
+          <div class="chips">
+            <span class="typepill"><span class="dot" aria-hidden="true"><AppIcon :name="typeIcon" /></span>{{ t.courses.types[c.type] }}</span>
+            <span v-if="branch" class="tag" data-test="branch">{{ branch }}</span>
           </div>
-          <p v-if="monthly" class="muted monthly">{{ monthly }}</p>
-          <ul class="key">
-            <li v-if="lessonSummary.length">
-              <AppIcon name="clock" />
-              <span>
-                <span v-for="l in lessonSummary" :key="l.key" class="line">{{ l.text }}</span>
-                <small>{{ t.course.sessions(c.sessionsPerWeek, hoursText) }}</small>
-              </span>
-            </li>
-            <li v-if="placeMain">
-              <AppIcon name="map-pin" />
-              <span>{{ placeMain }}<small v-if="placeSub">{{ placeSub }}</small></span>
-            </li>
-            <li v-if="audience">
-              <AppIcon name="user" />
-              <span>{{ audience }}<small v-if="c.capacity !== null">{{ t.course.capacityValue(c.capacity) }}</small></span>
-            </li>
+          <!-- the heart sits right after the name, on its line, on every width (owner, 2026-12-18) -->
+          <div class="title-row">
+            <h1>{{ c.name }}</h1>
+            <div class="heart-slot"><SaveButton square :course-id="c.id" :course-name="c.name" @failed="show('error', $event)" @changed="clear" /></div>
+          </div>
+          <p class="by">
+            <span class="logo" aria-hidden="true">{{ initials }}</span>
+            <RouterLink :to="`/providers/${c.provider.id}`" class="provider" data-test="provider-link"><span class="visually-hidden">{{ t.course.provider }}: </span>{{ c.provider.name }}</RouterLink>
+          </p>
+          <ul v-if="badges.length || !c.acceptingApplications" class="tags" :aria-label="t.course.badgesLabel">
+            <li v-for="b in badges" :key="b" class="glass"><AppIcon name="check" />{{ b }}</li>
+            <li v-if="!c.acceptingApplications" class="glass closed" data-test="not-accepting">{{ t.course.notAccepting }}</li>
           </ul>
-          <div class="acts">
-            <button v-if="applyVisible && mode === 'login'" type="button" class="btn block apply-main" aria-haspopup="dialog" data-test="apply" @click="applyPrompt = true"><AppIcon name="apply" />{{ t.course.apply }}</button>
-            <RouterLink v-else-if="applyVisible" :to="applyPath" class="btn block apply-main" data-test="apply"><AppIcon name="apply" />{{ t.course.apply }}</RouterLink>
-            <SignInPrompt :open="applyPrompt" action="apply" :return-to="applyPath" @close="applyPrompt = false" />
-            <div class="btn-row fill">
-              <MessageEntry :provider-id="c.provider.id" :course-id="c.id" icon />
-              <ReportLink target-type="COURSE" :target-id="c.id" @sent="reported" />
-            </div>
-          </div>
-          <div v-if="hasContact" class="reach" aria-labelledby="contact-title" role="group">
-            <h2 id="contact-title">{{ t.course.contact }}</h2>
-            <a v-if="c.providerContact?.phone" :href="phoneHref" class="tap" data-test="phone" @click="count('PHONE')"><AppIcon name="phone" />{{ formatPhone(c.providerContact.phone) }}</a>
-            <a v-if="c.providerContact?.email" :href="emailHref" class="tap" data-test="email" @click="count('EMAIL')">{{ c.providerContact.email }}</a>
-          </div>
-        </aside>
+        </header>
+      </div>
+    </div>
 
-        <div class="content">
-          <!-- TODO: courses have no photos or logos of their own (owner, 2026-12-10); kurums get a logo and photos later. This block only shows photos the API still sends. -->
-          <section v-if="c.photos.length" aria-labelledby="photos-title">
-            <h2 id="photos-title" class="visually-hidden">{{ t.course.photos }}</h2>
-            <ul class="gallery">
-              <li v-for="(p, i) in c.photos" :key="p.id" :class="{ first: i === 0 }">
-                <img :src="photoSrc(p, i)" :alt="t.course.photoAlt(i + 1, c.name)" :width="p.width" :height="p.height" :loading="i === 0 ? undefined : 'lazy'" decoding="async" />
+    <div class="wrap">
+      <PageMessage :kind="notice?.kind ?? 'info'" :message="notice?.text ?? null" />
+
+      <div v-if="status !== 'ready'" class="state pane">
+        <SkeletonRows v-if="status === 'loading'" :rows="5" />
+        <ErrorState v-else-if="status === 'error'" :message="loadError" @retry="load" />
+        <EmptyState v-else-if="status === 'notfound'" :title="t.course.notFoundTitle" :text="t.course.notFoundText" :level="1">
+          <RouterLink to="/courses" class="btn" data-test="find-courses">{{ t.course.findCourses }}</RouterLink>
+        </EmptyState>
+      </div>
+
+      <article v-else-if="c" :class="typeClass">
+        <div class="layout">
+          <!-- The price card (Decision card pattern, DESIGN.md 5): what a parent needs first. Wide screens: right column, sticky; phones: first. -->
+          <aside class="decide pane" :aria-label="t.course.summaryLabel">
+            <div class="price-row">
+              <PriceText :price="c" large />
+            </div>
+            <p v-if="monthly" class="muted monthly">{{ monthly }}</p>
+            <div ref="actsEl" class="acts">
+              <button v-if="applyVisible && mode === 'login'" type="button" class="btn block apply-main" aria-haspopup="dialog" data-test="apply" @click="applyPrompt = true"><AppIcon name="apply" />{{ t.course.apply }}</button>
+              <RouterLink v-else-if="applyVisible" :to="applyPath" class="btn block apply-main" data-test="apply"><AppIcon name="apply" />{{ t.course.apply }}</RouterLink>
+              <SignInPrompt :open="applyPrompt" action="apply" :return-to="applyPath" @close="applyPrompt = false" />
+              <div class="btn-row fill">
+                <MessageEntry :provider-id="c.provider.id" :course-id="c.id" icon />
+                <ReportLink target-type="COURSE" :target-id="c.id" @sent="reported" />
+              </div>
+            </div>
+            <div v-if="hasContact" class="reach" aria-labelledby="contact-title" role="group">
+              <h2 id="contact-title">{{ t.course.contact }}</h2>
+              <a v-if="c.providerContact?.phone" :href="phoneHref" class="tap" data-test="phone" @click="count('PHONE')"><span class="dot" aria-hidden="true"><AppIcon name="phone" /></span>{{ formatPhone(c.providerContact.phone) }}</a>
+              <a v-if="c.providerContact?.email" :href="emailHref" class="tap" data-test="email" @click="count('EMAIL')"><span class="dot" aria-hidden="true"><AppIcon name="send" /></span><span class="addr"><span>{{ emailParts[0] }}</span><span v-if="emailParts[1]">@{{ emailParts[1] }}</span></span></a>
+            </div>
+            <ul class="key">
+              <li v-if="lessonSummary.length" class="k-time">
+                <span class="dot" aria-hidden="true"><AppIcon name="clock" /></span>
+                <span>
+                  <strong v-for="l in lessonSummary" :key="l.key" class="line">{{ l.text }}</strong>
+                  <small>{{ t.course.sessions(c.sessionsPerWeek, hoursText) }}</small>
+                </span>
+              </li>
+              <li v-if="placeMain" class="k-place">
+                <span class="dot" aria-hidden="true"><AppIcon name="map-pin" /></span>
+                <span><strong class="line">{{ placeMain }}</strong><small v-if="placeSub">{{ placeSub }}</small></span>
+              </li>
+              <li v-if="audience" class="k-who">
+                <span class="dot" aria-hidden="true"><AppIcon name="user" /></span>
+                <span><strong class="line">{{ audience }}</strong><small v-if="c.capacity !== null">{{ t.course.capacityValue(c.capacity) }}</small></span>
+              </li>
+              <li v-if="startText" class="k-start" data-test="start">
+                <span class="dot" aria-hidden="true"><AppIcon name="calendar" /></span>
+                <span><strong class="line">{{ startText }}</strong></span>
               </li>
             </ul>
-          </section>
+          </aside>
 
-          <!-- the words sit on the page, not in a box -->
-          <section v-if="c.description" aria-labelledby="about-title">
-            <h2 id="about-title">{{ t.course.about }}</h2>
-            <p class="text about">{{ c.description }}</p>
-          </section>
+          <div class="content">
+            <!-- TODO: courses have no photos or logos of their own (owner, 2026-12-10); kurums get a logo and photos later. This block only shows photos the API still sends. -->
+            <section v-if="c.photos.length" class="pane photos" aria-labelledby="photos-title">
+              <h2 id="photos-title" class="visually-hidden">{{ t.course.photos }}</h2>
+              <ul class="gallery">
+                <li v-for="(p, i) in c.photos" :key="p.id" :class="{ first: i === 0 }">
+                  <img :src="photoSrc(p, i)" :alt="t.course.photoAlt(i + 1, c.name)" :width="p.width" :height="p.height" :loading="i === 0 ? undefined : 'lazy'" decoding="async" />
+                </li>
+              </ul>
+            </section>
 
-          <!-- Program, price and equipment are one question ("what will it ask of me?"): one surface, quiet sub-headings -->
-          <section aria-labelledby="plan-title">
-            <h2 id="plan-title">{{ t.course.planTitle }}</h2>
-            <div class="surface">
-              <section aria-labelledby="schedule-title">
-                <h3 id="schedule-title" class="sub">{{ t.course.schedule }}</h3>
-                <p v-if="lessons.length === 0" class="muted">{{ t.course.scheduleNone }}</p>
-                <template v-else>
-                  <p class="muted sessions">{{ t.course.sessions(c.sessionsPerWeek, hoursText) }}</p>
-                  <ul class="lessons">
-                    <li v-for="l in lessons" :key="l.key"><strong>{{ l.day }}</strong> <span>{{ l.time }}</span></li>
-                  </ul>
-                </template>
-              </section>
+            <section v-if="c.description" class="pane" aria-labelledby="about-title">
+              <h2 id="about-title" class="h">{{ t.course.about }}</h2>
+              <p class="text about">{{ c.description }}</p>
+            </section>
 
-              <section aria-labelledby="price-title">
-                <h3 id="price-title" class="sub">{{ t.course.price }}</h3>
-                <p v-if="monthly" class="muted">{{ monthly }}</p>
-                <p v-if="c.priceNotes" class="text"><strong>{{ t.course.priceNotes }}:</strong> {{ c.priceNotes }}</p>
-                <template v-if="c.hasOtherFees && c.otherFees.length">
-                  <h4 class="sub-s">{{ t.course.fees }}</h4>
-                  <ul class="plain">
-                    <li v-for="fee in c.otherFees" :key="fee" class="text">{{ fee }}</li>
-                  </ul>
-                  <p class="muted">{{ t.course.feesNote }}</p>
-                </template>
-              </section>
+            <!-- Program, price and equipment are one question ("what will it ask of me?"): one card, quiet sub-headings -->
+            <section class="pane" aria-labelledby="plan-title">
+              <h2 id="plan-title" class="h">{{ t.course.planTitle }}</h2>
+              <div class="parts">
+                <section aria-labelledby="schedule-title">
+                  <h3 id="schedule-title" class="sub">{{ t.course.schedule }}</h3>
+                  <p v-if="lessons.length === 0" class="muted">{{ t.course.scheduleNone }}</p>
+                  <template v-else>
+                    <p class="muted sessions">{{ t.course.sessions(c.sessionsPerWeek, hoursText) }}</p>
+                    <ul class="lessons">
+                      <li v-for="l in lessons" :key="l.key"><span class="day">{{ l.day }}</span> <strong class="time">{{ l.time }}</strong></li>
+                    </ul>
+                  </template>
+                </section>
 
-              <section aria-labelledby="equipment-title">
-                <h3 id="equipment-title" class="sub">{{ t.course.equipment }}</h3>
-                <p v-if="!equipment.needed">{{ t.course.equipmentNone }}</p>
-                <template v-else>
-                  <p>{{ t.course.equipmentNeeded }} <span v-if="equipment.how.length">{{ equipment.how.join(', ') }}.</span></p>
-                  <p v-if="c.equipmentDescription" class="text"><strong>{{ t.course.equipmentWhat }}:</strong> {{ c.equipmentDescription }}</p>
-                  <p v-if="c.equipmentCostNote" class="text"><strong>{{ t.course.equipmentCost }}:</strong> {{ c.equipmentCostNote }}</p>
-                </template>
-              </section>
-            </div>
-          </section>
+                <section v-if="monthly || c.priceNotes || (c.hasOtherFees && c.otherFees.length)" aria-labelledby="price-title"><!-- no empty "Ücret" heading: the price itself is in the price card -->
+                  <h3 id="price-title" class="sub">{{ t.course.price }}</h3>
+                  <p v-if="monthly" class="muted">{{ monthly }}</p>
+                  <p v-if="c.priceNotes" class="text"><strong>{{ t.course.priceNotes }}:</strong> {{ c.priceNotes }}</p>
+                  <template v-if="c.hasOtherFees && c.otherFees.length">
+                    <h4 class="sub-s">{{ t.course.fees }}</h4>
+                    <ul class="plain">
+                      <li v-for="fee in c.otherFees" :key="fee" class="text">{{ fee }}</li>
+                    </ul>
+                    <p class="muted">{{ t.course.feesNote }}</p>
+                  </template>
+                </section>
 
-          <section aria-labelledby="facts-title">
-            <h2 id="facts-title">{{ t.course.facts }}</h2>
-            <div class="surface">
-              <dl class="facts grid">
-                <div v-for="row in kindFacts" :key="row.label" class="fact">
+                <section aria-labelledby="equipment-title">
+                  <h3 id="equipment-title" class="sub">{{ t.course.equipment }}</h3>
+                  <p v-if="!equipment.needed">{{ t.course.equipmentNone }}</p>
+                  <template v-else>
+                    <p>{{ t.course.equipmentNeeded }} <span v-if="equipment.how.length">{{ equipment.how.join(', ') }}.</span></p>
+                    <p v-if="c.equipmentDescription" class="text"><strong>{{ t.course.equipmentWhat }}:</strong> {{ c.equipmentDescription }}</p>
+                    <p v-if="c.equipmentCostNote" class="text"><strong>{{ t.course.equipmentCost }}:</strong> {{ c.equipmentCostNote }}</p>
+                  </template>
+                </section>
+              </div>
+            </section>
+
+            <section class="pane" aria-labelledby="facts-title">
+              <h2 id="facts-title" class="h">{{ t.course.facts }}</h2>
+              <dl class="infos">
+                <div v-for="row in kindFacts" :key="row.label" class="info">
                   <dt>{{ row.label }}</dt>
                   <dd class="text">{{ row.value }}</dd>
                 </div>
               </dl>
-            </div>
-          </section>
+            </section>
 
-          <section aria-labelledby="place-title">
-            <h2 id="place-title">{{ t.course.place }}</h2>
-            <div class="surface">
+            <section class="pane" aria-labelledby="place-title">
+              <h2 id="place-title" class="h">{{ t.course.place }}</h2>
               <!-- the venue name as a small heading, the address lines under it as one tight, quieter block -->
               <p v-if="c.exactVenue?.label" class="venue-name"><strong>{{ c.exactVenue.label }}</strong></p>
               <div v-if="c.exactVenue?.addressLine || placeLines.length" class="address">
@@ -376,122 +436,198 @@ function photoSrc(p: PublicCourse['photos'][number], i: number): string {
                   </li>
                 </ul>
               </template>
-            </div>
-          </section>
+            </section>
 
-          <!-- Access and health sit together as "know before you come": two columns on wide screens -->
-          <section v-if="hasAccess || hasHealth" aria-labelledby="know-title">
-            <h2 id="know-title">{{ t.course.know }}</h2>
-            <div class="two">
-              <div v-if="hasAccess" class="surface access-box" aria-labelledby="access-title" role="group">
-                <h3 id="access-title" class="sub">{{ t.course.access }}</h3>
-                <p v-if="approach" class="text"><strong>{{ t.course.accessApproach }}:</strong> {{ approach }}</p>
-                <p v-if="disabilityTypes" class="text"><strong>{{ t.course.accessTypes }}:</strong> {{ disabilityTypes }}</p>
-                <p v-if="c.adaptationsText" class="text"><strong>{{ t.course.accessAdaptations }}:</strong> {{ c.adaptationsText }}</p>
-                <template v-if="c.companionAllowed !== null">
-                  <h4 class="sub-s" data-test="companion-title">{{ t.course.accessCompanionTitle }}</h4>
-                  <p>{{ c.companionAllowed ? t.course.companionYes : t.course.companionNo }}</p>
-                </template>
-                <template v-if="venueAccess.length">
-                  <h4 class="sub-s">{{ t.course.accessVenue }}</h4>
-                  <ul class="plain">
-                    <li v-for="a in venueAccess" :key="a.key" class="access"><span>{{ a.label }}</span> <span class="pill">{{ a.yes ? t.course.accessYes : t.course.accessNo }}</span></li>
-                  </ul>
-                </template>
-                <p v-if="c.otherAccessibilityText" class="text"><strong>{{ t.course.accessOther }}:</strong> {{ c.otherAccessibilityText }}</p>
-              </div>
-              <div v-if="hasHealth" class="surface" aria-labelledby="health-title" role="group">
-                <h3 id="health-title" class="sub">{{ t.course.health }}</h3>
-                <div v-if="c.healthWarnings" class="alert warning" role="note" data-test="health-warnings">
-                  <strong>{{ t.course.healthWarnings }}</strong>
-                  <p class="text">{{ c.healthWarnings }}</p>
+            <!-- Access and health sit together as "know before you come": two columns on wide screens -->
+            <section v-if="hasAccess || hasHealth" class="pane" aria-labelledby="know-title">
+              <h2 id="know-title" class="h">{{ t.course.know }}</h2>
+              <div class="two">
+                <div v-if="hasAccess" class="panel access-box" aria-labelledby="access-title" role="group">
+                  <h3 id="access-title" class="sub">{{ t.course.access }}</h3>
+                  <p v-if="approach" class="text"><strong>{{ t.course.accessApproach }}:</strong> {{ approach }}</p>
+                  <p v-if="disabilityTypes" class="text"><strong>{{ t.course.accessTypes }}:</strong> {{ disabilityTypes }}</p>
+                  <p v-if="c.adaptationsText" class="text"><strong>{{ t.course.accessAdaptations }}:</strong> {{ c.adaptationsText }}</p>
+                  <template v-if="c.companionAllowed !== null">
+                    <h4 class="sub-s" data-test="companion-title">{{ t.course.accessCompanionTitle }}</h4>
+                    <p>{{ c.companionAllowed ? t.course.companionYes : t.course.companionNo }}</p>
+                  </template>
+                  <template v-if="venueAccess.length">
+                    <h4 class="sub-s">{{ t.course.accessVenue }}</h4>
+                    <ul class="plain">
+                      <li v-for="a in venueAccess" :key="a.key" class="access"><span>{{ a.label }}</span> <span :class="['yn', { yes: a.yes }]">{{ a.yes ? t.course.accessYes : t.course.accessNo }}</span></li>
+                    </ul>
+                  </template>
+                  <p v-if="c.otherAccessibilityText" class="text"><strong>{{ t.course.accessOther }}:</strong> {{ c.otherAccessibilityText }}</p>
                 </div>
-                <p v-if="c.healthReportRequired">{{ t.course.healthReport }}</p>
+                <div v-if="hasHealth" class="panel" aria-labelledby="health-title" role="group">
+                  <h3 id="health-title" class="sub">{{ t.course.health }}</h3>
+                  <div v-if="c.healthWarnings" class="alert warning" role="note" data-test="health-warnings">
+                    <strong>{{ t.course.healthWarnings }}</strong>
+                    <p class="text">{{ c.healthWarnings }}</p>
+                  </div>
+                  <p v-if="c.healthReportRequired">{{ t.course.healthReport }}</p>
+                </div>
               </div>
-            </div>
-          </section>
+            </section>
+          </div>
         </div>
-      </div>
 
-      <!-- phones: the price and Başvur stay in reach (the page's one filled button) -->
-      <div v-if="applyVisible" class="bar" role="region" :aria-label="t.course.quickApply">
-        <p class="bar-price">{{ barPrice }}</p>
-        <button v-if="mode === 'login'" type="button" class="btn" aria-haspopup="dialog" data-test="apply-bar" @click="applyPrompt = true"><AppIcon name="apply" />{{ t.course.apply }}</button>
-        <RouterLink v-else :to="applyPath" class="btn" data-test="apply-bar"><AppIcon name="apply" />{{ t.course.apply }}</RouterLink>
-      </div>
-    </article>
-  </section>
+        <!-- phones: the price and Başvur stay in reach (the page's one filled button) -->
+        <div v-if="applyVisible" :class="['bar', { hidden: actsInView }]" :aria-hidden="actsInView ? 'true' : undefined" role="region" :aria-label="t.course.quickApply">
+          <p class="bar-price">{{ barPrice }}</p>
+          <button v-if="mode === 'login'" type="button" class="btn" aria-haspopup="dialog" data-test="apply-bar" @click="applyPrompt = true"><AppIcon name="apply" />{{ t.course.apply }}</button>
+          <RouterLink v-else :to="applyPath" class="btn" data-test="apply-bar"><AppIcon name="apply" />{{ t.course.apply }}</RouterLink>
+        </div>
+      </article>
+    </div>
+  </div>
 </template>
 
 <style scoped>
-.course { padding-bottom: var(--gap-section); }
-.hero { margin-bottom: var(--gap-section); }
-.hero h1 { margin: 0; font-size: var(--fs-display); }
-.by { margin: var(--gap-head) 0 0; font-size: var(--fs-item); }
-.provider { display: inline-flex; align-items: center; min-height: var(--target); font-weight: var(--fw-strong); }
-.tags { list-style: none; display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s3) 0 0; padding: 0; }
-.closed { display: contents; }
-/* Pattern "Decision card": one column on phones (card first); from 960px the page on the left, the card sticky on the right */
-.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap-section); }
-.content > section { margin-bottom: var(--gap-section); }
-.content > section:last-child { margin-bottom: 0; }
-.content h2 { margin-bottom: var(--gap-head); }
-.decide { display: block; }
-.price-row { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s3); }
-.monthly { margin: var(--s1) 0 0; }
-.key { list-style: none; margin: var(--s4) 0 var(--s5); padding: 0; display: grid; gap: var(--s3); }
-.key li { display: grid; grid-template-columns: var(--icon) minmax(0, 1fr); gap: var(--s3); align-items: start; }
-.key li > :deep(.icon) { margin-top: var(--s1); color: var(--faint); }
-.key .line { display: block; }
-.key small { display: block; color: var(--muted); font-size: var(--fs-small); }
-.acts { display: grid; gap: var(--s3); }
-.reach { margin-top: var(--s5); display: grid; gap: var(--s1); font-size: var(--fs-small); color: var(--muted); }
-.reach h2 { margin: 0; font-size: var(--fs-small); font-weight: var(--fw-label); color: var(--muted); }
-.tap { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--target); overflow-wrap: anywhere; }
-.about { max-width: var(--w-text); line-height: var(--lh-text); font-size: var(--fs-item); margin: 0; }
-.sub { margin: 0 0 var(--s2); }
-.surface > section + section { margin-top: var(--s5); }
-.sub-s { margin: var(--s4) 0 var(--s2); font-size: var(--fs-text); }
-.sessions { margin: 0 0 var(--s2); }
+/* Design 3.0 (tokens.css --d3-*): values come from tokens; the shared pieces inside follow .d3-theme. */
+.d3-page { background: var(--d3-page); color: var(--ink); padding-bottom: var(--gap-section); }
+.wrap { max-width: var(--w-site); margin: 0 auto; padding-inline: var(--s4); }
+.type-sports { --c: var(--d3-type-sports); }
+.type-art { --c: var(--d3-type-art); }
+.type-music { --c: var(--d3-type-music); }
+.type-crafts_hobbies { --c: var(--d3-type-crafts); }
+.type-education { --c: var(--d3-type-education); }
+
+/* ---- the navy band ---- */
+.band { position: relative; overflow: hidden; background: var(--d3-band); color: var(--d3-on-band); padding-bottom: var(--d3-band-bottom); }
+.band::after { content: ''; position: absolute; inset-inline: 0; bottom: 0; height: var(--d3-h-stripe); background: linear-gradient(90deg, var(--d3-type-sports) 0 20%, var(--d3-type-art) 0 40%, var(--d3-type-music) 0 60%, var(--d3-type-crafts) 0 80%, var(--d3-type-education) 0); }
+.court { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.08; pointer-events: none; color: var(--d3-on-band); }
+.band .wrap { position: relative; }
+.band :deep(a:focus-visible), .band :deep(button:focus-visible) { outline: var(--ring) solid var(--d3-type-music); outline-offset: var(--ring-offset); }
+.back { display: inline-flex; align-items: center; gap: var(--s1); margin-top: var(--s4); min-height: var(--target); color: var(--d3-on-band); font-weight: 700; }
+.back:hover { color: var(--d3-on-band); text-decoration: underline; }
+.hero { position: relative; margin: var(--s3) 0 0; }
+.title-row { display: flex; align-items: center; gap: var(--s3); margin-top: var(--s4); }
+.title-row h1 { flex: 0 1 auto; min-width: 0; margin: 0; } /* the margin sits on the row, so the heart centres on the name itself */
+/* heart right after the name, not at the far edge (owner, 2026-12-18) */
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.typepill { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--d3-h-type); padding: 0 var(--s4) 0 var(--s2); border-radius: var(--radius-pill); background: var(--c); color: var(--d3-on-type); font-weight: 800; }
+.dot { display: grid; place-items: center; flex: none; width: var(--d3-size-dot); height: var(--d3-size-dot); border-radius: 50%; background: var(--d3-on-type); color: var(--c); }
+.dot :deep(.icon) { width: var(--d3-size-dot-icon); height: var(--d3-size-dot-icon); stroke-width: 2.2; }
+/* the branch: blue on every page (owner, 2026-12-18) */
+.tag { display: inline-flex; align-items: center; min-height: var(--d3-h-type); padding: 0 var(--s4); border-radius: var(--radius-pill); background: var(--d3-action); color: var(--d3-on-action); font-weight: 800; }
+h1 { margin: 0; font-size: var(--d3-fs-h1); font-weight: 900; letter-spacing: var(--d3-ls-h1); line-height: 1; color: var(--d3-on-band); overflow-wrap: anywhere; }
+.by { display: flex; align-items: center; gap: var(--s3); margin: var(--s5) 0 0; }
+.logo { display: grid; place-items: center; flex: none; width: var(--d3-size-logo-band); height: var(--d3-size-logo-band); border-radius: var(--d3-radius-logo); background: var(--c); color: var(--d3-on-type); font-weight: 900; font-size: var(--d3-fs-lead); }
+.provider { display: inline-flex; align-items: center; min-height: var(--target); color: var(--d3-on-band); font-size: var(--d3-fs-lead); font-weight: 800; }
+.provider:hover { color: var(--d3-on-band); text-decoration: underline; }
+.tags { list-style: none; display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s4) 0 0; padding: 0; }
+.glass { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--s6); padding: 0 var(--s3); border-radius: var(--radius-pill); background: var(--d3-glass-strong); color: var(--d3-on-band); font-weight: 700; font-size: var(--fs-small); }
+.glass.closed { background: var(--d3-on-band); color: var(--d3-band); }
+.heart-slot { flex: none; }
+.heart-slot :deep(.btn.heart) { width: var(--d3-h-field); height: var(--d3-h-field); min-height: var(--d3-h-field); padding: 0; border-radius: 50%; background: var(--d3-glass-strong); color: var(--d3-on-band); }
+.heart-slot :deep(.btn.heart:hover:not(:disabled)) { background: var(--d3-glass-hover); color: var(--d3-on-band); }
+.heart-slot :deep(.btn.heart.on) { background: var(--d3-on-band); color: var(--saved); }
+.heart-slot :deep(.btn.heart.on:hover:not(:disabled)) { background: var(--d3-on-band); color: var(--saved); }
+
+/* ---- the body: cards rising over the band ---- */
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); align-items: start; margin-top: calc(-1 * var(--d3-overlap-phone)); position: relative; }
+.state { margin-top: calc(-1 * var(--d3-overlap-phone)); position: relative; }
+.pane { min-width: 0; padding: var(--s5); border-radius: var(--d3-radius-card); background: var(--surface); }
+.content { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); min-width: 0; }
+.h { display: flex; align-items: center; gap: var(--s3); margin: 0 0 var(--s4); font-size: var(--d3-fs-h2); font-weight: 900; letter-spacing: -0.025em; }
+.h::before { content: ''; width: var(--s2); height: 1.3em; border-radius: var(--s1); background: var(--c, var(--d3-action)); }
+.sub { margin: 0 0 var(--s2); font-size: var(--fs-item); font-weight: 800; }
+.sub-s { margin: var(--s4) 0 var(--s2); font-size: var(--fs-text); font-weight: 800; }
+.parts > section + section { margin-top: var(--s5); }
 .text { white-space: pre-line; overflow-wrap: anywhere; }
+.about { max-width: var(--w-text); line-height: var(--lh-text); font-size: var(--fs-item); margin: 0; }
+.sessions { margin: 0 0 var(--s3); }
+.lessons, .plain { list-style: none; margin: 0 0 var(--s2); padding: 0; }
+.lessons { display: grid; gap: var(--s2); }
+.lessons li { display: flex; align-items: center; gap: var(--s3); }
+.day { display: inline-flex; align-items: center; justify-content: center; min-width: var(--w-day); min-height: var(--d3-h-seg); padding: 0 var(--s4); border-radius: var(--radius-pill); background: var(--d3-action-soft); color: var(--primary-text); font-weight: 800; }
+.time { font-size: var(--fs-item); font-weight: 900; }
+.infos { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--d3-w-card-head), 1fr)); gap: var(--s3); margin: 0; }
+.info { padding: var(--s3) var(--s4); border-radius: var(--d3-radius-card); background: var(--field); min-width: 0; }
+.info dt { color: var(--muted); font-size: var(--fs-small); }
+.info dd { margin: 0; font-weight: 700; }
 .venue-name { margin: 0 0 var(--s1); font-size: var(--fs-item); }
 .address { display: grid; gap: 0; color: var(--muted); }
 .address .text { margin: 0; }
-.venue-map { margin-top: var(--s4); }
+.venue-map { margin-top: var(--s4); border-radius: var(--d3-radius-card); overflow: hidden; }
 .transit { margin-top: var(--s4); }
-.two { display: grid; gap: var(--gap-block); grid-template-columns: minmax(0, 1fr); }
-.access-box p, .two .surface p { margin: 0 0 var(--s1); }
-.lessons, .plain { list-style: none; margin: 0 0 var(--s2); padding: 0; }
-.lessons li { display: flex; gap: var(--s4); padding: var(--s1) 0; }
-.lessons strong { min-width: var(--w-day); }
 .stop { display: grid; gap: 0; padding: var(--s1) 0; }
 .stop-main { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
 .stop-icon { flex: none; }
 .stop-name { flex: 1; min-width: 0; }
 .stop-dist { flex: none; white-space: nowrap; text-align: end; }
 .stop-note { padding-inline-start: calc(var(--icon) + var(--s2)); font-size: var(--fs-small); }
-.access { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s4); padding: var(--s1) 0; }
-.access .pill { flex: none; }
+.two { display: grid; gap: var(--s3); grid-template-columns: minmax(0, 1fr); }
+.panel { padding: var(--s4); border-radius: var(--d3-radius-card); background: var(--field); min-width: 0; }
+.panel p { margin: 0 0 var(--s1); }
+.access { display: flex; justify-content: space-between; align-items: center; gap: var(--s4); padding: var(--s1) 0; }
+.yn { flex: none; padding: 0 var(--s3); border-radius: var(--radius-pill); background: var(--neutral-soft); font-size: var(--fs-small); font-weight: 700; }
+.yn.yes { background: var(--success-soft); color: var(--success); }
 .gallery { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s3); }
 .gallery li { flex: 0 1 calc(50% - var(--s3)); min-width: 0; }
 .gallery li.first { flex-basis: 100%; }
-.gallery img { display: block; width: 100%; height: auto; border-radius: var(--card-radius); background: var(--inset-bg); }
+.gallery img { display: block; width: 100%; height: auto; border-radius: var(--d3-radius-card); background: var(--inset-bg); }
 .gallery.small li { flex-basis: calc(50% - var(--s3)); }
-/* The bottom bar: phones only */
+.photos { padding: var(--s3); }
+
+/* ---- the price card ---- */
+.decide { display: block; }
+.price-row { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s3); }
+.decide :deep(.price .now) { font-size: var(--d3-fs-price-big); font-weight: 900; letter-spacing: -0.03em; line-height: 1; }
+.decide :deep(.price .unit) { font-size: var(--fs-item); font-weight: 700; }
+.decide :deep(.price .discount) { margin-top: var(--s1); font-weight: 800; }
+.monthly { margin: var(--s1) 0 0; }
+.acts { display: grid; gap: var(--s2); margin-top: var(--s5); }
+.acts :deep(.btn) { min-height: var(--d3-h-seg); font-weight: 800; }
+.acts :deep(.btn.apply-main) { min-height: var(--d3-h-field); font-size: var(--fs-item); font-weight: 900; }
+/* "Mesaj gönder" (green) and "Şikayet et" side by side, not bold, so both fit (owner, 2026-12-18) */
+.acts :deep(.btn.contact) { width: 100%; background: var(--d3-type-sports); color: var(--d3-on-type); }
+.acts :deep(.btn.contact:hover:not(:disabled)) { background: color-mix(in srgb, var(--d3-type-sports) 85%, var(--d3-on-type)); color: var(--d3-on-type); }
+.acts .btn-row.fill { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s2); }
+.acts .btn-row.fill :deep(.btn) { font-weight: var(--fw-regular); padding-inline: var(--s2); gap: var(--s1); white-space: nowrap; }
+.reach { margin-top: var(--s5); display: grid; gap: var(--s2); }
+.reach h2 { margin: 0; font-size: var(--fs-small); font-weight: 800; color: var(--muted); }
+.tap { display: flex; align-items: center; gap: var(--s3); min-height: var(--target); padding: var(--s1) var(--s3) var(--s1) var(--s1); border-radius: var(--radius-pill); background: var(--field); color: var(--ink); font-weight: 700; overflow-wrap: anywhere; }
+.tap .addr { min-width: 0; font-size: var(--fs-small); font-weight: var(--fw-label); }
+.tap .addr > span { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
+.tap:hover { background: var(--d3-field-hover); color: var(--ink); text-decoration: none; }
+.tap .dot { background: var(--d3-action); color: var(--d3-on-action); }
+.key { list-style: none; margin: var(--s5) 0 0; padding: 0; display: grid; gap: var(--s3); }
+.key li { display: grid; grid-template-columns: var(--d3-size-fact) minmax(0, 1fr); gap: var(--s3); align-items: center; }
+.key .dot { width: var(--d3-size-fact); height: var(--d3-size-fact); background: var(--k); color: var(--d3-on-type); }
+.key .dot :deep(.icon) { width: var(--icon); height: var(--icon); }
+.k-time { --k: var(--d3-type-music); }
+.k-place { --k: var(--d3-type-education); }
+.k-who { --k: var(--d3-type-sports); }
+.k-start { --k: var(--d3-type-crafts); }
+.key .line { display: block; font-weight: 800; }
+.key small { display: block; color: var(--muted); font-size: var(--fs-small); }
+
+/* ---- the bottom bar: phones only ---- */
 .bar { display: none; }
 @media (min-width: 960px) {
-  .layout { grid-template-columns: minmax(0, 1fr) var(--w-aside); column-gap: var(--s6); align-items: start; }
+  .layout { grid-template-columns: minmax(0, 1fr) var(--d3-w-aside); column-gap: var(--s5); margin-top: calc(-1 * var(--d3-overlap)); }
+  .state { margin-top: calc(-1 * var(--d3-overlap)); }
   .decide { position: sticky; top: var(--s4); order: 2; }
   .content { order: 1; }
   .two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 959px) {
-  .course { padding-bottom: calc(var(--btn-h) + var(--s6) * 2); }
-  .apply-main { display: none; }
+@media (max-width: 599px) {
+  .band { padding-bottom: calc(var(--d3-overlap-phone) + var(--s4)); }
+  h1 { font-size: var(--d3-fs-h1-phone); }
+  .hero { padding-inline-end: 0; }
+  .pane { padding: var(--s4); }
+  .gallery li { flex-basis: 100%; }
+  .d3-page { padding-bottom: calc(var(--d3-h-field) + var(--s6) * 2); }
   .bar {
     display: flex; position: fixed; inset: auto 0 0 0; z-index: 20; align-items: center; justify-content: space-between; gap: var(--s3);
     padding: var(--s3) var(--s4) calc(var(--s3) + env(safe-area-inset-bottom)); background: var(--raised); box-shadow: var(--shadow-bar);
   }
-  .bar-price { margin: 0; font-size: var(--fs-section); font-weight: var(--fw-brand); }
+  .bar.hidden { transform: translateY(100%); visibility: hidden; }
+  .bar { transition: transform 0.2s ease, visibility 0.2s; }
+  @media (prefers-reduced-motion: reduce) { .bar { transition: none; } }
+  .bar-price { margin: 0; font-size: var(--fs-section); font-weight: 900; }
+  .bar :deep(.btn), .bar .btn { min-height: var(--d3-h-field); padding-inline: var(--s6); font-weight: 900; }
 }
 </style>

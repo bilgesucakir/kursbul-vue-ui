@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { classifyPoi, distanceMetres, groupStops, normalizeName, stopKey, stopsFromFeatures } from './nearbyStops'
+import { classifyPoi, distanceMetres, groupStops, normalizeName, sortStopsClosestFirst, stopKey, stopsFromFeatures } from './nearbyStops'
 import type { PoiFeature } from './nearbyStops'
 
 const pin = { lat: 41, lng: 29 }
@@ -76,5 +76,28 @@ describe('stopsFromFeatures', () => {
     ])
     expect(r[0].distanceM).toBeGreaterThan(100)
     expect(r[0].distanceM).toBeLessThan(120)
+  })
+})
+
+describe('sortStopsClosestFirst', () => {
+  it('orders by distance, unknown distance last, ties by name, and does not change the input', () => {
+    const input = [
+      { stopName: 'Zeytin', distanceM: 90 },
+      { stopName: 'Belirsiz', distanceM: null },
+      { stopName: 'Uzak', distanceM: 700 },
+      { stopName: 'Çınar', distanceM: 90 },
+      { stopName: 'Bilinmeyen' },
+      { stopName: 'Yakın', distanceM: 0 },
+    ]
+    const copy = [...input]
+    expect(sortStopsClosestFirst(input).map((s) => s.stopName)).toEqual(['Yakın', 'Çınar', 'Zeytin', 'Uzak', 'Belirsiz', 'Bilinmeyen'])
+    expect(input).toEqual(copy)
+  })
+})
+
+describe('stopsFromFeatures order', () => {
+  it('returns the stops closest first', () => {
+    const r = stopsFromFeatures([poi('Uzak', 'bus', 'bus_stop', 0.005), poi('Yakın', 'bus', 'bus_stop', 0.001), poi('Orta', 'bus', 'bus_stop', 0.003)], pin)
+    expect(r.map((s) => s.name)).toEqual(['Yakın', 'Orta', 'Uzak'])
   })
 })

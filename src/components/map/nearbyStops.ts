@@ -83,6 +83,20 @@ export function groupStops(stops: NearbyStop[], max = MAX_STOPS): NearbyStop[] {
   return [...best.values()].sort((a, b) => a.distanceM - b.distanceM || a.name.localeCompare(b.name, 'tr')).slice(0, max)
 }
 
+/** Closest first; a stop without a distance goes last; ties by name (Turkish order). The same order as the public pages and the API. */
+export function sortClosestFirst<T extends { distanceM?: number | null }>(items: readonly T[], nameOf: (item: T) => string): T[] {
+  return [...items].sort((a, b) => {
+    const da = a.distanceM ?? Number.POSITIVE_INFINITY
+    const db = b.distanceM ?? Number.POSITIVE_INFINITY
+    if (da !== db) return da < db ? -1 : 1
+    return nameOf(a).localeCompare(nameOf(b), 'tr')
+  })
+}
+
+/** Saved stops (TransitStop or TransitStopRequest) closest first. */
+export const sortStopsClosestFirst = <T extends { stopName: string; distanceM?: number | null }>(stops: readonly T[]): T[] =>
+  sortClosestFirst(stops, (s) => s.stopName)
+
 function pointOf(f: PoiFeature): LatLngLike | null {
   const g = f.geometry
   if (!g || g.type !== 'Point' || !Array.isArray(g.coordinates)) return null

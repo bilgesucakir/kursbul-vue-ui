@@ -81,6 +81,7 @@ async function unblock(row: BlockedProvider): Promise<void> {
 
 <style scoped>
 .empty { margin: 0; }
-.row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); padding: var(--s3) 0; }
+.rows { gap: var(--s2); }
+.row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); padding: var(--s3) var(--s4); border-radius: var(--d3-radius-card); background: var(--field); }
 .who { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 </style>

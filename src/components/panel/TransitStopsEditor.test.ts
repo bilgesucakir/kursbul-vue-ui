@@ -101,3 +101,36 @@ describe('TransitStopsEditor paging of the suggestions', () => {
     expect(w.find('nav.pager').exists()).toBe(false)
   })
 })
+
+describe('TransitStopsEditor order: closest first', () => {
+  const mk = (id: string, stopName: string, distanceM: number | null): TransitStop => ({ ...saved, id, stopName, distanceM })
+  const names = (w: ReturnType<typeof mountEditor>, sel: string) => w.findAll(`${sel} strong`).map((n) => n.text())
+
+  it('shows saved stops closest first with unknown distance last', () => {
+    const w = mountEditor(null, [mk('a', 'Uzak', 600), mk('b', 'Bilinmeyen', null), mk('c', 'Yakın', 80)])
+    expect(names(w, 'ul.rows')).toEqual(['Yakın', 'Uzak', 'Bilinmeyen'])
+  })
+
+  it('pages the sorted suggestions (5 per page) with the distance on every row', async () => {
+    const stops = [900, 50, 700, 300, 120, 640, 10].map((d, i) => ({ name: `Durak ${i}`, mode: 'BUS' as const, distanceM: d }))
+    const w = mountEditor(vi.fn().mockResolvedValue({ ok: true, stops }))
+    await w.find('button.secondary').trigger('click')
+    await flushPromises()
+    const rows = () => w.findAll('.suggestions li.row')
+    expect(rows().map((r) => r.find('strong').text())).toEqual(['Durak 6', 'Durak 1', 'Durak 4', 'Durak 3', 'Durak 5'])
+    for (const [i, r] of rows().entries()) expect(r.find('.dist').text()).toContain(String([10, 50, 120, 300, 640][i]))
+    await w.findAll('.suggestions button').find((b) => /2|sonraki|next/i.test(b.text()))?.trigger('click')
+    expect(rows().map((r) => r.find('strong').text())).toEqual(['Durak 2', 'Durak 0'])
+  })
+
+  it('puts a newly kept stop in its place by distance', async () => {
+    vi.mocked(providerApi.addTransitStop).mockResolvedValue(mk('n', 'Ara', 200))
+    const w = mountEditor(vi.fn().mockResolvedValue({ ok: true, stops: [{ name: 'Ara', mode: 'BUS', distanceM: 200 }] }), [mk('a', 'Yakın', 80), mk('b', 'Uzak', 600)])
+    await w.find('button.secondary').trigger('click')
+    await flushPromises()
+    await w.find('.suggestions input[type="checkbox"]').setValue(true)
+    await w.findAll('button').find((b) => b.text() === t.provider.locations.transitKeep)!.trigger('click')
+    await flushPromises()
+    expect(names(w, 'ul.rows').slice(0, 3)).toEqual(['Yakın', 'Ara', 'Uzak'])
+  })
+})

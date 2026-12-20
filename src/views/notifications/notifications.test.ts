@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -10,7 +12,7 @@ import type { AppNotification } from '@/api/courseSpace'
 import { unread } from '@/composables/useUnreadNotifications'
 import { currentProvider } from '@/panel/currentProvider'
 import { session } from '@/auth/session'
-import { formatNotificationTime, notificationLink, notificationText } from '@/space/display'
+import { formatNotificationTime, notificationDayLabel, notificationKind, notificationLink, notificationText } from '@/space/display'
 import { setLang } from '@/i18n'
 import NotificationsView from './NotificationsView.vue'
 
@@ -145,18 +147,16 @@ describe('Bildirimler (user)', () => {
     expect(w.find('[data-test=mark-all]').exists()).toBe(false)
   })
 
-  it('"Tümünü okundu işaretle" is a small double-tick icon button on the title row, only while something is unread', async () => {
+  it('"Tümünü okundu işaretle" is a light pill with a double tick at the right of the Tümü / Okunmamış row, only while something is unread', async () => {
     vi.mocked(notificationApi.list).mockResolvedValueOnce(paged([note({ type: 'NEW_ANNOUNCEMENT', payload: { courseId: 'c1', announcementId: 'x' } })]) as never)
     const { w } = await mountAt('/notifications')
     const b = w.get('[data-test=mark-all]')
-    expect(b.element.closest('.page-head')).not.toBeNull()
-    expect(b.classes()).toContain('icon')
-    expect(b.text()).toBe('')
-    expect(b.attributes('aria-label')).toBe('Tümünü okundu işaretle')
-    expect(b.attributes('title')).toBe('Tümünü okundu işaretle')
+    expect(b.element.closest('.bar')).not.toBeNull()
+    expect(b.classes()).toContain('mark-all')
+    expect(b.text()).toBe('Tümünü okundu işaretle')
     expect(b.find('svg').exists()).toBe(true)
     // the Tümü / Okunmamış switch is alone under the title
-    expect(w.get('.bar').find('button').exists()).toBe(false)
+    expect(w.get('.bar nav').find('button').exists()).toBe(false)
   })
 
   it('shows no mark-all button when everything is read', async () => {
@@ -314,5 +314,108 @@ describe('the sentence and the link of a notice', () => {
     expect(formatNotificationTime('2026-12-09T10:00:00Z', now)).toBe('2 saat önce')
     // 11:05 UTC on 9 December is 14:05 in Istanbul
     expect(formatNotificationTime('2026-12-08T11:05:00Z', now)).toBe('8 Ara 14:05')
+  })
+})
+
+describe('Design 3.0 (the user page only)', () => {
+  const n = (type: AppNotification['type'], payload: AppNotification['payload'] = {}) => note({ type, payload })
+
+  it('the user route opts in with design3 and the page wears .d3-theme with the navy band', async () => {
+    const src = readFileSync(resolve(__dirname, '../../router/index.ts'), 'utf8')
+    const line = (name: string) => src.split(/\r?\n/).find((l) => l.includes(`name: '${name}'`)) ?? ''
+    expect(line('notifications')).toContain('design3: true')
+    expect(line('panelNotifications')).not.toContain('design3')
+    const { w } = await mountAt('/notifications')
+    expect(w.find('.d3-theme.d3-page').exists()).toBe(true)
+    expect(w.find('.band h1').text()).toBe('Bildirimler')
+    w.unmount()
+  })
+
+  it('the kurum panel renders without .d3-theme, without the band and without badges', async () => {
+    session.state.accountType = 'PROVIDER_MANAGER'
+    currentProvider.state.status = 'ready'
+    currentProvider.state.selectedId = 'p1'
+    vi.mocked(notificationApi.list).mockResolvedValueOnce(paged([n('NEW_APPLICATION', { applicationId: 'ap1', courseId: 'c1' })]) as never)
+    const { w } = await mountAt('/panel/notifications')
+    expect(w.find('.d3-theme').exists()).toBe(false)
+    expect(w.find('.band').exists()).toBe(false)
+    expect(w.find('[data-test=kind]').exists()).toBe(false)
+    expect(w.find('[data-test=day]').exists()).toBe(false)
+    expect(w.find('[data-test=row]').exists()).toBe(true)
+    w.unmount()
+  })
+
+  it('an unread row has the unread classes and a coral dot slot; a read row is plain; rows with a link have a chevron', async () => {
+    vi.mocked(notificationApi.list).mockResolvedValueOnce(
+      paged([
+        note({ id: 'a', type: 'NEW_ANNOUNCEMENT', payload: { courseId: 'c1', announcementId: 'x' } }),
+        note({ id: 'b', type: 'NEW_ANNOUNCEMENT', payload: { courseId: 'c1', announcementId: 'y' }, read: true, readAt: new Date().toISOString() }),
+        note({ id: 'c', type: 'NEW_COURSE_MATCH', payload: {}, read: true }),
+      ]) as never,
+    )
+    const { w } = await mountAt('/notifications')
+    const rows = w.findAll('[data-test=row]')
+    expect(rows[0]!.classes()).toContain('unread')
+    expect(rows[0]!.find('[data-test=row-open]').classes()).toContain('row-unread')
+    expect(rows[1]!.classes()).not.toContain('unread')
+    expect(rows[1]!.find('[data-test=row-open]').classes()).not.toContain('row-unread')
+    expect(rows[0]!.find('.go').exists()).toBe(true)
+    expect(rows[2]!.find('.go').exists()).toBe(false)
+    w.unmount()
+  })
+
+  it('the badge colour class follows the kind of the notice, with a grey fallback', async () => {
+    expect(notificationKind(n('APPLICATION_STATUS', { applicationId: 'a', status: 'ACCEPTED' }))).toBe('application')
+    expect(notificationKind(n('APPLICATION_STATUS', { applicationId: 'a', status: 'REJECTED' }))).toBe('cancel')
+    expect(notificationKind(n('APPLICATION_STATUS', { applicationId: 'a', status: 'WITHDRAWN' }))).toBe('cancel')
+    expect(notificationKind(n('TRYOUT_INVITE'))).toBe('application')
+    expect(notificationKind(n('NEW_MESSAGE'))).toBe('message')
+    expect(notificationKind(n('NEW_ANNOUNCEMENT'))).toBe('space')
+    expect(notificationKind(n('NEW_EVENT'))).toBe('space')
+    expect(notificationKind(n('DUES_REMINDER'))).toBe('dues')
+    expect(notificationKind(n('NEW_COURSE_MATCH'))).toBe('match')
+    expect(notificationKind(note({ type: 'SOMETHING_NEW' as AppNotification['type'], payload: {} }))).toBe('other')
+    vi.mocked(notificationApi.list).mockResolvedValueOnce(
+      paged([
+        note({ id: 'a', type: 'NEW_MESSAGE', payload: { conversationId: 'cv1' } }),
+        note({ id: 'b', type: 'DUES_REMINDER', payload: { kind: 'LAST', courseName: 'Voleybol', dueDay: 5 } }),
+        note({ id: 'c', type: 'APPLICATION_STATUS', payload: { applicationId: 'ap1', status: 'REJECTED' } }),
+      ]) as never,
+    )
+    const { w } = await mountAt('/notifications')
+    const kinds = w.findAll('[data-test=kind]')
+    expect(kinds.map((k) => k.attributes('data-kind'))).toEqual(['message', 'dues', 'cancel'])
+    expect(kinds[0]!.classes()).toContain('kind-message')
+    w.unmount()
+  })
+
+  it('groups the rows by day with quiet labels: Bugün, Dün, then the date', async () => {
+    const now = new Date('2026-12-19T12:00:00Z')
+    expect(notificationDayLabel('2026-12-19T09:00:00Z', now)).toBe('Bugün')
+    expect(notificationDayLabel('2026-12-18T09:00:00Z', now)).toBe('Dün')
+    expect(notificationDayLabel('2026-12-10T09:00:00Z', now)).toBe('10 Aralık')
+    expect(notificationDayLabel('2025-12-10T09:00:00Z', now)).toBe('10 Aralık 2025')
+    const day = 24 * 60 * 60 * 1000
+    vi.mocked(notificationApi.list).mockResolvedValueOnce(
+      paged([
+        note({ id: 'a', type: 'NEW_EVENT', payload: { courseId: 'c1' } }),
+        note({ id: 'b', type: 'NEW_EVENT', payload: { courseId: 'c1' }, createdAt: new Date(Date.now() - 1000).toISOString() }),
+        note({ id: 'c', type: 'NEW_EVENT', payload: { courseId: 'c1' }, createdAt: new Date(Date.now() - 40 * day).toISOString() }),
+      ]) as never,
+    )
+    const { w } = await mountAt('/notifications')
+    const labels = w.findAll('[data-test=day]')
+    expect(labels.length).toBe(2)
+    expect(labels[0]!.text()).toBe('Bugün')
+    expect(w.findAll('[data-test=row]').length).toBe(3)
+    w.unmount()
+  })
+
+  it('the empty state has a bell and a friendly line', async () => {
+    vi.mocked(notificationApi.list).mockResolvedValueOnce(paged([]) as never)
+    const { w } = await mountAt('/notifications')
+    expect(w.find('.empty-icon svg').exists()).toBe(true)
+    expect(w.find('[data-test=empty]').text()).toContain('Henüz bildiriminiz yok.')
+    w.unmount()
   })
 })

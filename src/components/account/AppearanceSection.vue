@@ -37,7 +37,17 @@ const themeLabel = (c: ThemeChoice): string => (c === 'device' ? t.appearance.th
 </template>
 
 <style scoped>
+/* two rows (Dil, then Tema); in each the label is at the left and its switch right after it, the switches on one vertical line (also on phones) */
 .appearance { display: grid; gap: var(--s4); }
-.choice { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); }
-.label { flex: 0 0 var(--w-label-s); font-weight: var(--fw-label); }
+.choice { display: grid; grid-template-columns: var(--d3-w-appearance-label) minmax(0, 1fr); align-items: center; gap: var(--s3); }
+.label { font-weight: 800; }
+/* ONE rounded track per setting (as Yaklaşan / Geçmiş on Kurs alanı): the chosen option is filled blue */
+.seg { display: inline-flex; justify-self: start; max-width: 100%; gap: 0; padding: var(--s1); border-radius: var(--radius-pill); background: var(--field); }
+.seg button { min-height: var(--s6); padding: 0 var(--s4); border-radius: var(--radius-pill); background: transparent; color: var(--muted); font-size: var(--fs-small); font-weight: 700; }
+.seg button:hover { background: var(--field-hover); color: var(--ink); }
+.seg button[aria-pressed='true'] { background: var(--d3-action); color: var(--d3-on-action); }
+@media (max-width: 599px) {
+  .choice { gap: var(--s2); }
+  .seg button { padding: 0 var(--s3); }
+}
 </style>

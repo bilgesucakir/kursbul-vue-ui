@@ -81,6 +81,24 @@ describe('Başvurularım', () => {
     expect(link?.attributes('href')).toContain('status=LEFT')
   })
 
+  it('phone filter: the funnel opens the status pills, is filled with a status and a chip takes it back to Tümü', async () => {
+    vi.mocked(applicationApi.list).mockResolvedValue(paged([row({ status: 'WITHDRAWN' })]) as never)
+    const { w } = await mountList()
+    const toggle = w.get('[data-test=filter-toggle]')
+    expect(toggle.attributes('data-filled')).toBe('false')
+    expect(w.find('[data-test=status-chip]').exists()).toBe(false)
+    expect(w.get('#app-status-pills').classes()).not.toContain('pills-open')
+    await toggle.trigger('click')
+    expect(w.get('#app-status-pills').classes()).toContain('pills-open')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+
+    const { w: w2 } = await mountList('/applications?status=WITHDRAWN')
+    expect(w2.get('[data-test=filter-toggle]').attributes('data-filled')).toBe('true')
+    const chip = w2.get('[data-test=status-chip]')
+    expect(chip.text()).toContain(t.status.withdrawn)
+    expect(chip.attributes('href')).not.toContain('status=')
+  })
+
   it('reads the tryout date and place for a row that waits for one', async () => {
     vi.mocked(applicationApi.list).mockResolvedValue(paged([row({ status: 'TRYOUT_PENDING' })]) as never)
     vi.mocked(applicationApi.get).mockResolvedValue(detail({ status: 'TRYOUT_PENDING', tryout: { at: '2026-12-20T14:00:00Z', place: 'Spor salonu', notes: null } }) as never)
@@ -105,7 +123,10 @@ describe('Başvurum', () => {
   it('shows "Başvurunuz gönderildi." once after sending', async () => {
     setFlash('applicationSent')
     const w = await mountDetail()
-    expect(w.text()).toContain('Başvurunuz gönderildi.')
+    // Design 3.0: a green card with a title and what happens next
+    expect(w.get('[data-test="sent"]').text()).toContain('Başvurunuz gönderildi')
+    await w.get('[data-test="sent-close"]').trigger('click')
+    expect(w.find('[data-test="sent"]').exists()).toBe(false)
   })
 
   it('withdraws after the question', async () => {

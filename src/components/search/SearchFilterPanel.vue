@@ -5,9 +5,10 @@
  * The place (Konum) comes in through the `place` slot: the page owns the reference lists. From 960px the panel is a column beside the
  * results; below that it fills the screen when opened, and "Sonuçları göster" closes it again.
  */
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, useId, watch } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import FilterGroup from '@/components/ui/FilterGroup.vue'
+import { FILTER_TABS } from '@/components/ui/filterTabs'
 import FormField from '@/components/ui/FormField.vue'
 import DateRangeField from '@/components/ui/DateRangeField.vue'
 import type { DateRange } from '@/components/ui/DateRangeField.vue'
@@ -40,14 +41,38 @@ import {
 } from '@/search/filters'
 import type { SearchFilters } from '@/search/filters'
 
-const props = defineProps<{ filters: SearchFilters; total: number | null; open: boolean }>()
+/** `sheet`: Design 3.0 (Kurs ara): the filters are a full-screen sheet at every width, opened by the funnel in the search bar. */
+const props = defineProps<{ filters: SearchFilters; total: number | null; open: boolean; sheet?: boolean }>()
 const emit = defineEmits<{ change: [filters: SearchFilters]; clear: []; close: [] }>()
 
 const heading = ref<HTMLElement | null>(null)
-const narrow = ref(false)
+
+/** Design 3.0 window: the groups are tabs (list at the left, the chosen group at the right) */
+const activeTab = ref<string | null>(null)
+const tabsEl = ref<HTMLElement | null>(null)
+provide(FILTER_TABS, props.sheet ? { active: activeTab, select: (key) => (activeTab.value = key), target: tabsEl } : null)
+// The chosen tab stays in view (the list scrolls sideways on phones)
+watch(activeTab, async () => {
+  await nextTick()
+  tabsEl.value?.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+})
+/** Up/Down (Left/Right on phones), Home, End move between the tabs and choose them */
+function onTabKey(e: KeyboardEvent): void {
+  const list = [...(e.currentTarget as HTMLElement).querySelectorAll<HTMLButtonElement>('[role="tab"]')]
+  const i = list.indexOf(document.activeElement as HTMLButtonElement)
+  if (i < 0) return
+  const next = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: list.length - 1 }[e.key]
+  if (next === undefined) return
+  e.preventDefault()
+  const tab = list[(next + list.length) % list.length]
+  tab.focus()
+  tab.click()
+}
+const narrowQuery = ref(false)
+const narrow = computed(() => props.sheet === true || narrowQuery.value)
 let query: MediaQueryList | null = null
 const onQuery = (e: MediaQueryListEvent): void => {
-  narrow.value = e.matches
+  narrowQuery.value = e.matches
 }
 
 function onKey(e: KeyboardEvent): void {
@@ -56,14 +81,21 @@ function onKey(e: KeyboardEvent): void {
 
 onMounted(() => {
   query = typeof window.matchMedia === 'function' ? window.matchMedia(`(max-width: ${BREAKPOINT_WIDE - 1}px)`) : null
-  narrow.value = query?.matches ?? false
+  narrowQuery.value = query?.matches ?? false
   query?.addEventListener('change', onQuery)
   document.addEventListener('keydown', onKey)
 })
 onBeforeUnmount(() => {
   query?.removeEventListener('change', onQuery)
   document.removeEventListener('keydown', onKey)
+  lockPage(false)
 })
+
+// While the filters cover the page, the page behind does not scroll: one scrollbar, the filters' own (owner, 2026-12-18)
+function lockPage(on: boolean): void {
+  document.documentElement.classList.toggle('scroll-locked', on)
+}
+watch(() => props.open && (props.sheet || narrow.value), lockPage, { immediate: true })
 
 // When the phone panel opens, the reader starts at its title.
 watch(
@@ -167,12 +199,13 @@ const dates = computed<DateRange>({
 <template>
   <aside
     id="filter-panel"
-    :class="['panel', { open }]"
+    :class="['panel', { open, sheet }]"
     :role="narrow ? 'dialog' : undefined"
     :aria-modal="narrow && open ? 'true' : undefined"
     :aria-labelledby="narrow ? 'filter-title' : undefined"
     :aria-label="narrow ? undefined : t.search.filtersTitle"
     data-test="filter-panel"
+    @click.self="sheet && emit('close')"
   >
     <div class="head">
       <h2 id="filter-title" ref="heading" tabindex="-1">{{ t.search.filtersTitle }}</h2>
@@ -182,14 +215,15 @@ const dates = computed<DateRange>({
     </div>
 
     <div class="box">
+      <div v-if="sheet" id="filter-tabs" ref="tabsEl" class="tabs" role="tablist" aria-orientation="vertical" :aria-label="t.search.filtersTitle" @keydown="onTabKey" />
       <div class="groups fgroups">
         <slot name="place" />
 
-        <FilterGroup single :name="t.search.group.typeBranch" :value="typeSummary">
+        <FilterGroup single icon="type-sports" tone="--d3-type-sports" :name="t.search.group.typeBranch" :value="typeSummary">
           <TypeBranchFilter :types="f.types" :branch-ids="f.branchIds" @change="(types, ids) => emit('change', withTypesAndBranches(filters, types, ids))" />
         </FilterGroup>
 
-        <FilterGroup :name="`${t.search.group.age} / ${t.search.group.grade}`" :value="ageSummary">
+        <FilterGroup icon="user" tone="--d3-type-music" :name="`${t.search.group.age} / ${t.search.group.grade}`" :value="ageSummary">
         <div class="row">
           <NumberField :label="t.search.ageLabel" :model-value="f.age" :min="0" :max="120" :disabled="f.grade !== undefined" @update:model-value="set('age', $event)" />
           <div class="grow">
@@ -204,7 +238,7 @@ const dates = computed<DateRange>({
         <p v-if="f.age !== undefined || f.grade !== undefined" class="muted age-note" data-test="age-or-grade">{{ t.search.ageOrGrade }}</p>
         </FilterGroup>
 
-        <FilterGroup single :name="t.search.group.format" :value="formatSummary">
+        <FilterGroup single icon="circle-dot" tone="--d3-type-crafts" :name="t.search.group.format" :value="formatSummary">
         <fieldset class="group">
           <legend>{{ t.search.group.format }}</legend>
           <div class="chips">
@@ -230,11 +264,11 @@ const dates = computed<DateRange>({
         </fieldset>
         </FilterGroup>
 
-        <FilterGroup single :name="t.search.group.days" :value="daysSummary">
+        <FilterGroup single icon="calendar" tone="--d3-type-art" :name="t.search.group.days" :value="daysSummary">
           <CheckGroup compact :legend="t.search.group.days" :options="dayChoices" :model-value="f.days?.map(String)" @update:model-value="set('days', $event.map(Number))" />
         </FilterGroup>
 
-        <FilterGroup single :name="t.search.time" :value="timeSummary">
+        <FilterGroup single icon="clock" tone="--d3-type-education" :name="t.search.time" :value="timeSummary">
         <fieldset class="group">
           <legend>{{ t.search.time }}</legend>
           <div class="pair one-row">
@@ -247,7 +281,7 @@ const dates = computed<DateRange>({
         </fieldset>
         </FilterGroup>
 
-        <FilterGroup single :name="t.search.group.price" :value="priceSummary">
+        <FilterGroup single icon="tag" tone="--d3-type-sports" :name="t.search.group.price" :value="priceSummary">
         <PickChips :legend="t.search.group.price" :options="priceChoices" :model-value="priceMode" @update:model-value="onPriceMode">
           <FlagChip v-if="f.free !== true" :label="t.search.discounted" :model-value="f.discounted === true" @update:model-value="flag('discounted', $event)" />
           <FlagChip :label="t.search.freeTrial" :model-value="f.freeTrial === true" @update:model-value="flag('freeTrial', $event)" />
@@ -263,7 +297,7 @@ const dates = computed<DateRange>({
         </fieldset>
         </FilterGroup>
 
-        <FilterGroup v-if="hasSports" :name="t.search.group.sports" :value="sportsSummary">
+        <FilterGroup v-if="hasSports" icon="type-sports" tone="--d3-type-sports" :name="t.search.group.sports" :value="sportsSummary">
           <RadioGroup :legend="t.search.gender" :options="genderChoices" :model-value="f.gender ?? ''" @update:model-value="set('gender', ($event || null) as never)" />
           <RadioGroup :legend="t.search.tryout" :options="tryoutChoices" :model-value="tryoutMode" @update:model-value="onTryout" />
           <fieldset class="group">
@@ -272,7 +306,7 @@ const dates = computed<DateRange>({
           </fieldset>
         </FilterGroup>
 
-        <FilterGroup :name="t.search.group.more" :value="moreSummary">
+        <FilterGroup icon="filter" tone="--d3-type-music" :name="t.search.group.more" :value="moreSummary">
           <div class="groups inner">
             <div class="chips"><FlagChip :label="t.search.accepting" :model-value="f.acceptingApplications === true" @update:model-value="flag('acceptingApplications', $event)" /></div>
 
@@ -303,7 +337,7 @@ const dates = computed<DateRange>({
           </div>
         </FilterGroup>
 
-        <FilterGroup :name="t.search.group.accessibility" :value="accessSummary">
+        <FilterGroup icon="access" tone="--d3-type-education" :name="t.search.group.accessibility" :value="accessSummary">
           <div class="groups inner">
             <div class="chips">
               <FlagChip :label="t.search.openToDisabilities" :model-value="f.openToDisabilities === true" @update:model-value="flag('openToDisabilities', $event)" />
@@ -343,6 +377,42 @@ const dates = computed<DateRange>({
 .grow { flex: 1 1 0; min-width: 0; }
 .chip { position: relative; }
 .actions { display: none; }
+
+/* Design 3.0: the filters are a window in the middle of a dimmed page (full screen on phones), opened by the funnel.
+   A navy head like the page band; at the left the list of filters (coloured icon, the set value under the name), at the right the chosen one, always open. */
+.panel.sheet { display: none; }
+.panel.sheet.open { display: grid; place-content: center; grid-template-columns: min(100%, var(--d3-w-dialog)); position: fixed; inset: 0; z-index: 20; padding: var(--s4); background: var(--d3-scrim); }
+.panel.sheet > .head { margin: 0; padding: var(--s3) var(--s3) var(--s3) var(--s5); border-radius: var(--d3-radius-card) var(--d3-radius-card) 0 0; background: var(--d3-band); color: var(--d3-on-band); box-shadow: inset 0 calc(-1 * var(--d3-h-stripe)) 0 var(--d3-type-sports); padding-bottom: calc(var(--s3) + var(--d3-h-stripe)); }
+.panel.sheet > .head h2 { font-size: var(--fs-title); font-weight: var(--fw-brand); letter-spacing: -0.02em; color: var(--d3-on-band); }
+.panel.sheet > .head .btn.quiet { color: var(--d3-on-band); border-radius: var(--radius-pill); }
+.panel.sheet > .head .btn.quiet:hover { background: var(--d3-glass-hover); }
+.panel.sheet .box { display: grid; grid-template-columns: var(--d3-w-tabs) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; height: min(var(--d3-h-dialog), 100dvh - var(--d3-dialog-margin)); border-radius: 0 0 var(--d3-radius-card) var(--d3-radius-card); overflow: hidden; background: var(--surface); }
+.panel.sheet .tabs { grid-row: 1; display: flex; flex-direction: column; gap: var(--s1); padding: var(--s2); overflow-y: auto; overscroll-behavior: contain; background: var(--bg); }
+.panel.sheet .groups.fgroups { grid-row: 1; display: block; padding: var(--s5); overflow-y: auto; overscroll-behavior: contain; }
+.panel.sheet .actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; padding: var(--s3) var(--s5); background: var(--surface); box-shadow: 0 -1px 0 var(--field); }
+.panel.sheet .show { flex: 0 0 auto; min-height: var(--d3-h-field); padding-inline: var(--s6); border-radius: var(--radius-pill); font-weight: var(--fw-brand); }
+.panel.sheet :deep(.fg-tab) { display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: var(--target); padding: var(--s2) var(--s3); border: 0; border-radius: var(--s3); background: none; color: var(--ink); font: inherit; font-weight: var(--fw-strong); text-align: start; cursor: pointer; }
+.panel.sheet :deep(.fg-tab:hover) { background: var(--field); }
+.panel.sheet :deep(.fg-tab[aria-selected='true']) { background: var(--surface); box-shadow: inset var(--s1) 0 0 var(--c, var(--d3-action)); }
+.panel.sheet :deep(.fg-icon) { flex: none; display: grid; place-items: center; width: var(--d3-size-fg-icon); height: var(--d3-size-fg-icon); border-radius: 50%; background: var(--c, var(--d3-action)); color: var(--d3-on-type); }
+.panel.sheet :deep(.fg-icon svg) { width: var(--d3-size-fg-glyph); height: var(--d3-size-fg-glyph); }
+.panel.sheet :deep(.fg-text) { display: flex; flex-direction: column; min-width: 0; }
+.panel.sheet :deep(.fg-tab .fg-value) { font-size: var(--fs-small); font-weight: var(--fw-label); color: var(--primary-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.panel.sheet :deep(.fg-title) { display: flex; align-items: center; gap: var(--s3); margin: 0 0 var(--s4); font-size: var(--fs-title); font-weight: var(--fw-brand); letter-spacing: -0.02em; }
+.panel.sheet :deep(.fg-title)::before { content: ''; width: var(--s2); height: 1.2em; border-radius: var(--s1); background: var(--c, var(--d3-action)); }
+.panel.sheet :deep(.fg-pane > .fg-body) { display: flex; flex-direction: column; gap: var(--s5); padding: 0; }
+@media (max-width: 599px) {
+  .panel.sheet.open { padding: 0; place-content: stretch; grid-template-columns: 100%; grid-template-rows: auto minmax(0, 1fr); }
+  .panel.sheet > .head { border-radius: 0; }
+  .panel.sheet .box { height: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; border-radius: 0; }
+  .panel.sheet .tabs { flex-direction: row; overflow: auto hidden; }
+  .panel.sheet :deep(.fg-tab) { width: auto; flex: none; white-space: nowrap; }
+  .panel.sheet :deep(.fg-tab[aria-selected='true']) { box-shadow: inset 0 calc(-1 * var(--s1)) 0 var(--c, var(--d3-action)); }
+  .panel.sheet :deep(.fg-tab .fg-value) { display: none; }
+  .panel.sheet .groups.fgroups { grid-row: 2; padding: var(--s4); }
+  .panel.sheet .actions { grid-row: 3; }
+  .panel.sheet .show { flex: 1 1 auto; }
+}
 
 /* From 960px the filters are a panel beside the results */
 /* Narrower: the filters are a full-screen panel, closed until "Filtreler" is pressed */

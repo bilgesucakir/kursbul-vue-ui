@@ -114,8 +114,13 @@ onMounted(load)
 </template>
 
 <style scoped>
-.prefs { max-width: var(--w-form); }
 .group { border: 0; margin: 0 0 var(--s4); padding: 0; min-width: 0; }
-.group legend { padding: 0; margin-bottom: var(--s2); font-weight: var(--fw-label); }
+.group legend { padding: 0; margin-bottom: var(--s3); font-weight: 800; }
+/* each switch is a rounded row, the whole row is the tick target */
+.checks { gap: var(--s2); }
+.check { align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); border-radius: var(--d3-radius-card); background: var(--field); cursor: pointer; }
+.check:hover { background: var(--field-hover); }
+.check input { margin-top: 0; }
+.check:has(input:focus-visible) { outline: var(--ring) solid var(--focus); outline-offset: var(--ring-offset); }
 .notes { margin: var(--s5) 0 0; padding-inline-start: var(--s5); display: grid; gap: var(--s1); }
 </style>

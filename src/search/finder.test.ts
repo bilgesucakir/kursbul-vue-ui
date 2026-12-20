@@ -3,6 +3,7 @@ import { serializeFilters } from '@/search/filters'
 import {
   FINDER_STEPS,
   buildFilters,
+  type FinderAnswers,
   hasAnswers,
   lowerFor,
   nextStep,
@@ -10,18 +11,25 @@ import {
   previousStep,
   stepNumber,
   validAge,
+  hasAllDays,
   widen,
   widenOptions,
+  withBranchToggled,
+  withDayToggled,
+  withDaysToggled,
   withType,
   withWho,
+  WEEKDAYS,
+  WEEKEND,
 } from '@/search/finder'
 
 describe('finder steps', () => {
-  it('goes through the five steps in order and ends after the last', () => {
-    expect(FINDER_STEPS).toEqual(['who', 'age', 'interest', 'place', 'format'])
+  it('goes through the seven steps in order and ends after the last', () => {
+    expect(FINDER_STEPS).toEqual(['who', 'age', 'interest', 'place', 'days', 'format', 'budget'])
     expect(nextStep('who')).toBe('age')
-    expect(nextStep('place')).toBe('format')
-    expect(nextStep('format')).toBeUndefined()
+    expect(nextStep('place')).toBe('days')
+    expect(nextStep('days')).toBe('format')
+    expect(nextStep('budget')).toBeUndefined()
     expect(previousStep('age')).toBe('who')
     expect(previousStep('who')).toBeUndefined()
     expect(stepNumber('interest')).toBe(3)
@@ -84,8 +92,8 @@ describe('finder filters', () => {
   })
 
   it('maps the answers to the API filters', () => {
-    const f = buildFilters({ who: 'CHILD', age: 9, type: 'SPORTS', branchId: 12, place: { kind: 'area', cityId: 34, districtId: 2 }, format: 'GROUP' })
-    expect(serializeFilters(f)).toEqual({ types: 'SPORTS', branchIds: '12', lessonFormat: 'GROUP', age: '9', cityId: '34', districtId: '2' })
+    const f = buildFilters({ who: 'CHILD', age: 9, type: 'SPORTS', branchIds: [12, 14], place: { kind: 'area', cityId: 34, districtId: 2 }, format: 'GROUP' })
+    expect(serializeFilters(f)).toEqual({ types: 'SPORTS', branchIds: '12,14', lessonFormat: 'GROUP', age: '9', cityId: '34', districtId: '2' })
   })
 
   it('a type alone is the whole type; a city alone has no district', () => {
@@ -98,18 +106,47 @@ describe('finder filters', () => {
     expect(serializeFilters(f)).toEqual({ lat: '41.01', lng: '28.98' })
   })
 
-  it('another type forgets the branch', () => {
-    expect(withType({ type: 'SPORTS', branchId: 5 }, 'ART')).toEqual({ type: 'ART' })
-    expect(withType({ type: 'SPORTS', branchId: 5 }, undefined)).toEqual({})
+  it('another type forgets the branches', () => {
+    expect(withType({ type: 'SPORTS', branchIds: [5, 6] }, 'ART')).toEqual({ type: 'ART' })
+    expect(withType({ type: 'SPORTS', branchIds: [5] }, undefined)).toEqual({})
+  })
+
+  it('branches switch on and off, and the last one off leaves none', () => {
+    const a = withBranchToggled(withBranchToggled({ type: 'SPORTS' }, 9, true), 3, true)
+    expect(a.branchIds).toEqual([3, 9])
+    expect(withBranchToggled(a, 3, false).branchIds).toEqual([9])
+    expect(withBranchToggled({ branchIds: [9] }, 9, false)).toEqual({})
+  })
+
+  it('days: toggled in order, shortcuts, and sent as 1 = Monday ... 7 = Sunday', () => {
+    const a = withDayToggled(withDayToggled({}, 6, true), 2, true)
+    expect(a.days).toEqual([2, 6])
+    expect(withDayToggled({ days: [2] }, 2, false)).toEqual({})
+    const both = withDaysToggled(withDaysToggled({}, WEEKDAYS), WEEKEND)
+    expect(both.days).toEqual([1, 2, 3, 4, 5, 6, 7])
+    expect(hasAllDays(both, WEEKEND)).toBe(true)
+    expect(withDaysToggled(both, WEEKDAYS).days).toEqual([6, 7])
+    expect(hasAllDays({ days: [6] }, WEEKEND)).toBe(false)
+    expect(withDaysToggled({ days: [6] }, WEEKEND).days).toEqual([6, 7])
+    expect(serializeFilters(buildFilters({ days: [6, 7] }))).toEqual({ days: '6,7' })
+  })
+
+  it('budget: free, or the most the monthly price may be; the free trial is its own flag', () => {
+    expect(serializeFilters(buildFilters({ budget: 'FREE' }))).toEqual({ free: 'true' })
+    expect(serializeFilters(buildFilters({ budget: 1000 }))).toEqual({ maxPrice: '1000' })
+    expect(serializeFilters(buildFilters({ budget: 500, freeTrial: true }))).toEqual({ maxPrice: '500', freeTrial: 'true' })
+    expect(buildFilters({ freeTrial: false })).toEqual({})
+    expect(hasAnswers({ budget: 500 })).toBe(true)
+    expect(hasAnswers({ freeTrial: true })).toBe(true)
   })
 
   it('a branch without a type is not sent', () => {
-    expect(buildFilters({ branchId: 5 })).toEqual({})
+    expect(buildFilters({ branchIds: [5] })).toEqual({})
   })
 })
 
 describe('finder widening', () => {
-  const all = { age: 9, type: 'SPORTS', branchId: 12, place: { kind: 'point', lat: 1, lng: 2 }, format: 'GROUP' } as const
+  const all: FinderAnswers = { age: 9, type: 'SPORTS', branchIds: [12], place: { kind: 'point', lat: 1, lng: 2 }, format: 'GROUP' }
 
   it('offers the narrowest answers first', () => {
     expect(widenOptions(all)).toEqual(['branch', 'format', 'place', 'age'])
@@ -117,10 +154,19 @@ describe('finder widening', () => {
   })
 
   it('removes one answer and keeps the rest', () => {
-    expect(widen(all, 'branch').branchId).toBeUndefined()
+    expect(widen(all, 'branch').branchIds).toBeUndefined()
     expect(widen(all, 'branch').type).toBe('SPORTS')
     expect(widen(all, 'place').place).toBeUndefined()
     expect(widen(all, 'format').format).toBeUndefined()
     expect(widen(all, 'age').age).toBeUndefined()
+  })
+
+  it('also offers the days, the budget and the free trial, and removes them', () => {
+    const more = { ...all, days: [6], budget: 500, freeTrial: true }
+    expect(widenOptions(more)).toEqual(['branch', 'days', 'budget', 'trial', 'format', 'place', 'age'])
+    expect(widen(more, 'days').days).toBeUndefined()
+    expect(widen(more, 'budget').budget).toBeUndefined()
+    expect(widen(more, 'trial').freeTrial).toBeUndefined()
+    expect(widen(more, 'trial').budget).toBe(500)
   })
 })

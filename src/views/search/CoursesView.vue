@@ -3,16 +3,20 @@
  * Kurs ara (docs/tabs/course-search.md, API doc 18): open to everyone. Text, place, the side-panel filters, sort, the list / map switch
  * and the page all live in the address (?types=SPORTS&districtId=12&page=2), so back and shared links work; a bad value in the
  * address is ignored. The address is the only state: every control writes to it, and the results follow it.
+ * Design 3.0 (docs/STATUS.md, first page of the page-by-page redesign): the navy band with the search and the five type pills, the results on a card
+ * over the band, the filters in a sheet behind the funnel, and the yellow course-finder card as the only side box.
  */
+import CourtLines from '@/components/ui/CourtLines.vue'
 import { computed, defineAsyncComponent, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { accountApi } from '@/api/auth'
 import { ApiError } from '@/api/client'
 import { referenceApi } from '@/api/reference'
 import { searchApi } from '@/api/search'
-import type { CourseCard, District, City, Neighborhood, Paged } from '@/api/types'
+import type { CourseCard, CourseType, District, City, Neighborhood, Paged } from '@/api/types'
 import ActiveFilters from '@/components/search/ActiveFilters.vue'
-import CourseRow from '@/components/search/CourseRow.vue'
+import CourseRowD3 from '@/components/search/CourseRowD3.vue'
+import TypePills from '@/components/search/TypePills.vue'
 import CourseFinder from '@/components/search/CourseFinder.vue'
 import SearchFilterPanel from '@/components/search/SearchFilterPanel.vue'
 import FilterGroup from '@/components/ui/FilterGroup.vue'
@@ -41,6 +45,7 @@ import {
   parseSearchQuery,
   serializeSearch,
   widerRadius,
+  withTypes,
   withCity,
   withDistrict,
   withPoint,
@@ -63,7 +68,8 @@ const parsed = computed(() => parseSearchQuery(route.query))
 const filters = computed(() => parsed.value.filters)
 const view = computed(() => parsed.value.view)
 const page = computed(() => parsed.value.page)
-const filterCount = computed(() => activeFilterCount(filters.value))
+/** The course types show on the type pills, so they do not fill the funnel (owner, 2026-12-18: "Spor is twice selected") */
+const filterCount = computed(() => activeFilterCount({ ...filters.value, types: undefined }))
 const onlyOnline = computed(() => onlineOnly(filters.value))
 
 /** Writes the search into the address. A new search starts at page 1; changing only the page keeps the rest. */
@@ -240,6 +246,14 @@ const context = computed(() => {
   return ''
 })
 
+/** Design 3.0: the heading over the results names the type when exactly one is chosen ("Spor kursları"), with a short bar in its colour. */
+const chosenType = computed<CourseType | null>(() => (filters.value.types?.length === 1 ? (filters.value.types[0] ?? null) : null))
+const heading = computed(() => (chosenType.value ? t.search.typeHeading(t.courses.types[chosenType.value] ?? '') : t.search.headingAll))
+function onTypes(types: CourseType[]): void {
+  clear()
+  change(withTypes(filters.value, types))
+}
+
 function setView(v: SearchView): void {
   if (v !== view.value) void go({ view: v, page: 1 })
 }
@@ -256,26 +270,35 @@ useBackToClose(panelOpen, closePanel)
 </script>
 
 <template>
-  <section class="search">
-    <h1>{{ t.search.title }}</h1>
-    <PageMessage :kind="notice?.kind ?? 'info'" :message="notice?.text ?? null" />
-
-    <div class="bar-area">
-    <form class="bar" role="search" @submit.prevent="submitQuery">
-      <div class="field-big">
-        <AppIcon name="search" />
-        <label for="search-q" class="visually-hidden">{{ t.search.queryLabel }}</label>
-        <input id="search-q" v-model="qDraft" type="search" :maxlength="MAX_QUERY_LENGTH" autocomplete="off" :placeholder="t.search.queryPlaceholder" />
+  <div class="d3-theme d3-page">
+    <div class="band d3-band">
+      <!-- faint court lines, drawn: decoration only -->
+      <CourtLines class="court" />
+      <div class="wrap">
+        <section class="hero">
+          <p class="hello">{{ t.search.hello }}</p>
+          <h1>{{ t.search.title }}</h1>
+          <form class="searchbar" role="search" @submit.prevent="submitQuery">
+            <div class="field-big">
+              <button type="submit" class="field-icon" :aria-label="t.search.submit" data-test="submit-icon"><AppIcon name="search" /></button>
+              <label for="search-q" class="visually-hidden">{{ t.search.queryLabel }}</label>
+              <input id="search-q" v-model="qDraft" type="search" :maxlength="MAX_QUERY_LENGTH" autocomplete="off" :placeholder="t.search.queryPlaceholder" />
+            </div>
+            <!-- The funnel opens the filters sheet; it is filled while any filter is set -->
+            <FilterToggle ref="opener" until="always" :filled="filterCount > 0" :expanded="panelOpen" controls="filter-panel" data-test="filters-open" @click="panelOpen = true" />
+            <button type="submit" class="ara" data-test="submit">{{ t.search.submit }}</button>
+          </form>
+        </section>
+        <TypePills class="type-row" :types="filters.types" @change="onTypes" />
       </div>
-      <button type="submit" class="btn" data-test="submit">{{ t.search.submit }}</button>
-    </form>
-    <CourseFinder />
     </div>
 
-    <div class="layout">
-      <SearchFilterPanel :filters="filters" :total="total" :open="panelOpen" @change="change" @clear="change(clearPanelFilters(filters))" @close="closePanel">
+    <div class="wrap">
+      <PageMessage :kind="notice?.kind ?? 'info'" :message="notice?.text ?? null" />
+
+      <SearchFilterPanel sheet :filters="filters" :total="total" :open="panelOpen" @change="change" @clear="change(clearPanelFilters(filters))" @close="closePanel">
         <template #place>
-          <FilterGroup single :name="t.search.place" :value="context">
+          <FilterGroup single icon="map-pin" tone="--d3-type-education" :name="t.search.place" :value="context">
           <fieldset class="place">
             <legend>{{ t.search.place }}</legend>
             <p v-if="placesFailed" class="muted" role="alert">{{ t.search.placesFailed }}</p>
@@ -314,59 +337,121 @@ useBackToClose(panelOpen, closePanel)
         </template>
       </SearchFilterPanel>
 
-      <div class="results">
-        <div class="head">
-          <p class="count" aria-live="polite">
-            <template v-if="total !== null"><strong data-test="count">{{ t.search.resultCount(total) }}</strong><span v-if="context" class="muted ctx">{{ context }}</span></template>
-          </p>
-          <div class="tools">
-            <!-- A funnel button: outline while no filter is set, filled when any is -->
-            <FilterToggle ref="opener" until="wide" :filled="filterCount > 0" :expanded="panelOpen" controls="filter-panel" data-test="filters-open" @click="panelOpen = true" />
-            <select v-if="view === 'list'" class="sort" :value="effectiveSort(filters)" :aria-label="t.search.sortLabel" data-test="sort" @change="onSort">
-              <option v-for="s in sortOptions" :key="s" :value="s">{{ t.search.sorts[s] }}</option>
-            </select>
-            <div class="seg" role="group" :aria-label="t.search.viewLabel">
-              <button type="button" :aria-pressed="view === 'list'" data-test="view-list" @click="setView('list')">{{ t.search.viewList }}</button>
-              <button type="button" :aria-pressed="view === 'map'" data-test="view-map" @click="setView('map')">{{ t.search.viewMap }}</button>
-            </div>
-          </div>
-        </div>
-
-        <ActiveFilters :filters="filters" @change="change" />
-
-        <SearchMap v-if="view === 'map'" :filters="filters" />
-
-        <template v-else>
-          <ErrorState v-if="status === 'error'" :message="loadError" @retry="load" />
-          <SkeletonRows v-else-if="status === 'loading' && !result" :rows="6" />
-          <template v-else-if="result">
-            <EmptyState v-if="result.items.length === 0" :title="t.search.emptyTitle" :text="t.search.emptyText">
-              <div class="btn-row">
-                <button type="button" class="btn secondary" data-test="clear-all" @click="change({})">{{ t.search.clearAll }}</button>
-                <button v-if="wider !== null" type="button" class="btn secondary" data-test="wider" @click="change(withValue(filters, 'radiusKm', wider))">{{ t.search.widerDistance }}</button>
+      <div class="layout">
+        <section class="results" :aria-label="t.search.resultsLabel">
+          <div class="top">
+            <div class="bar">
+              <div>
+                <h2 :class="['h', chosenType ? `type-${chosenType.toLowerCase()}` : '']" data-test="results-heading">{{ heading }}</h2>
+                <p class="count" aria-live="polite">
+                  <template v-if="total !== null"><strong data-test="count">{{ t.search.foundCount(total) }}</strong><span v-if="context" class="ctx">{{ context }}</span></template>
+                </p>
               </div>
-            </EmptyState>
-            <ul v-else class="list" :aria-label="t.search.resultsLabel" :aria-busy="status === 'loading'">
-              <CourseRow v-for="c in result.items" :key="c.id" :card="c" @failed="show('error', $event)" @changed="clear" />
-            </ul>
-            <PagerNav :total-pages="result.totalPages" />
-          </template>
-        </template>
+              <div class="tools">
+                <div class="seg view" role="group" :aria-label="t.search.viewLabel">
+                  <button type="button" :aria-pressed="view === 'list'" data-test="view-list" @click="setView('list')"><AppIcon name="list" />{{ t.search.viewList }}</button>
+                  <button type="button" :aria-pressed="view === 'map'" data-test="view-map" @click="setView('map')"><AppIcon name="map" />{{ t.search.viewMap }}</button>
+                </div>
+                <select v-if="view === 'list'" class="sort" :value="effectiveSort(filters)" :aria-label="t.search.sortLabel" data-test="sort" @change="onSort">
+                  <option v-for="s in sortOptions" :key="s" :value="s">{{ t.search.sorts[s] }}</option>
+                </select>
+              </div>
+            </div>
+            <ActiveFilters hide-types :filters="filters" @change="change" />
+          </div>
+
+          <div class="body">
+            <SearchMap v-if="view === 'map'" :filters="filters" />
+
+            <template v-else>
+              <ErrorState v-if="status === 'error'" :message="loadError" @retry="load" />
+              <SkeletonRows v-else-if="status === 'loading' && !result" :rows="6" />
+              <template v-else-if="result">
+                <EmptyState v-if="result.items.length === 0" :title="t.search.emptyTitle" :text="t.search.emptyText">
+                  <div class="btn-row">
+                    <button type="button" class="btn secondary" data-test="clear-all" @click="change({})">{{ t.search.clearAll }}</button>
+                    <button v-if="wider !== null" type="button" class="btn secondary" data-test="wider" @click="change(withValue(filters, 'radiusKm', wider))">{{ t.search.widerDistance }}</button>
+                  </div>
+                </EmptyState>
+                <ul v-else class="list" :aria-label="t.search.resultsLabel" :aria-busy="status === 'loading'">
+                  <CourseRowD3 v-for="c in result.items" :key="c.id" :card="c" @failed="show('error', $event)" @changed="clear" />
+                </ul>
+                <PagerNav :total-pages="result.totalPages" />
+              </template>
+            </template>
+          </div>
+        </section>
+
+        <aside class="side" :aria-label="t.finder.title">
+          <CourseFinder card />
+        </aside>
       </div>
     </div>
-  </section>
+  </div>
 </template>
 
 <style scoped>
-.search { padding-bottom: var(--gap-section); }
-h1 { font-size: var(--fs-title); margin-bottom: var(--gap-block); }
-.bar-area { display: grid; justify-items: start; gap: var(--s3); margin-bottom: var(--gap-section); }
-.bar { display: flex; align-items: stretch; gap: var(--s3); justify-self: stretch; } /* full content width: the input grows, Ara stays at the right edge */
-.field-big { position: relative; flex: 1 1 auto; min-width: 0; }
-.field-big .icon { position: absolute; inset-inline-start: var(--s4); top: 50%; translate: 0 -50%; color: var(--faint); pointer-events: none; }
-.field-big input { width: 100%; padding-inline-start: calc(var(--s4) + var(--icon) + var(--s3)); }
+/* Design 3.0 (tokens.css --d3-*): everything here takes its values from tokens; the shared pieces inside follow .d3-theme. */
+.d3-page { background: var(--d3-page); color: var(--ink); }
+.wrap { max-width: var(--w-site); margin: 0 auto; padding-inline: var(--s4); }
 
-.layout { display: block; }
+/* ---- the navy band: it continues the site header above it ---- */
+.band { position: relative; overflow: hidden; background: var(--d3-band); color: var(--d3-on-band); padding-bottom: var(--d3-band-bottom); }
+.band::after { content: ''; position: absolute; inset-inline: 0; bottom: 0; height: var(--d3-h-stripe); background: linear-gradient(90deg, var(--d3-type-sports) 0 20%, var(--d3-type-art) 0 40%, var(--d3-type-music) 0 60%, var(--d3-type-crafts) 0 80%, var(--d3-type-education) 0); }
+.court { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.08; pointer-events: none; color: var(--d3-on-band); }
+.band .wrap { position: relative; }
+.hero { position: relative; padding: var(--s6) 0 0 var(--s6); margin: var(--s4) 0 var(--s5); }
+.hero::before, .hero::after { content: ''; position: absolute; left: 0; width: var(--d3-frame); border-left: var(--d3-frame-line) solid var(--d3-type-art); pointer-events: none; }
+.hero::before { top: 0; height: var(--d3-frame); border-top: var(--d3-frame-line) solid var(--d3-type-art); }
+.hero::after { bottom: calc(-1 * var(--s2)); /* ends above the type pills */ height: calc(var(--d3-frame) / 2.5); border-bottom: var(--d3-frame-line) solid var(--d3-type-art); }
+/* type pills start where the search bar starts (inside the coral bracket) */
+.band .type-row { padding-inline-start: var(--s6); }
+.hello { margin: 0; font-size: var(--d3-fs-lead); font-weight: 600; color: var(--d3-on-band-soft); }
+h1 { margin: var(--s2) 0 0; font-size: var(--d3-fs-h1); font-weight: 900; letter-spacing: var(--d3-ls-h1); line-height: 1; color: var(--d3-on-band); }
+.searchbar { display: flex; gap: var(--s2); margin-top: var(--s5); max-width: var(--d3-w-search); }
+.field-big { position: relative; flex: 1 1 auto; min-width: 0; }
+.field-big input { width: 100%; min-height: var(--d3-h-field); padding-inline: calc(var(--s5) + var(--icon) + var(--s3)) var(--s5); border-radius: var(--radius-pill); background: var(--d3-field-light); color: var(--d3-ink-light); font-size: var(--fs-text); }
+.field-big input::placeholder { color: var(--d3-faint-light); }
+.field-big input:hover:not(:focus) { background: var(--d3-field-light); }
+.field-icon { position: absolute; inset-inline-start: var(--s4); top: 50%; translate: 0 -50%; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--d3-ink-light); cursor: pointer; border-radius: 50%; }
+.ara { min-height: var(--d3-h-field); padding: 0 var(--s6); border: 0; border-radius: var(--radius-pill); background: var(--d3-action); color: var(--d3-on-action); font: inherit; font-weight: 800; white-space: nowrap; cursor: pointer; }
+.ara:hover { background: var(--d3-action-hover); }
+/* the funnel is a round glass button next to the field */
+.searchbar :deep(.filter-toggle.btn) { width: var(--d3-h-field); min-height: var(--d3-h-field); background: var(--d3-glass-strong); color: var(--d3-on-band); border-radius: 50%; }
+.searchbar :deep(.filter-toggle.btn:hover:not(:disabled)) { background: var(--d3-glass-hover); color: var(--d3-on-band); }
+.searchbar :deep(.filter-toggle.btn.filled) { background: var(--d3-on-band); color: var(--d3-band); }
+.band :deep(button:focus-visible), .band :deep(input:focus-visible) { outline: var(--ring) solid var(--d3-type-music); outline-offset: var(--ring-offset); }
+.band :deep(input:focus) { border-color: transparent; }
+
+/* ---- the results card, rising over the band ---- */
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) var(--d3-w-aside); gap: var(--s5); align-items: start; margin-top: calc(-1 * var(--d3-overlap)); position: relative; }
+.results { min-width: 0; background: var(--surface); border-radius: var(--d3-radius-card); overflow: hidden; }
+.top { padding: var(--s5) var(--s5) var(--s3); }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
+.h { display: flex; align-items: center; gap: var(--s3); margin: 0; font-size: var(--d3-fs-h2); font-weight: 900; letter-spacing: -0.025em; }
+.h::before { content: ''; width: var(--s2); height: 1.3em; border-radius: var(--s1); background: var(--c, var(--d3-action)); }
+.type-sports { --c: var(--d3-type-sports); }
+.type-art { --c: var(--d3-type-art); }
+.type-music { --c: var(--d3-type-music); }
+.type-crafts_hobbies { --c: var(--d3-type-crafts); }
+.type-education { --c: var(--d3-type-education); }
+.count { display: flex; align-items: baseline; gap: var(--s2); margin: var(--s1) 0 0; color: var(--muted); font-weight: 700; }
+.count:empty { display: none; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--s2); }
+.view { padding: var(--s1); border-radius: var(--radius-pill); }
+.view button { gap: var(--s2); min-height: var(--d3-h-seg); padding: 0 var(--s4); border-radius: var(--radius-pill); font-weight: 800; }
+.view button:hover { color: var(--ink); }
+.view [aria-pressed='true'] { background: var(--d3-action); color: var(--d3-on-action); }
+.view [aria-pressed='true']:hover { color: var(--d3-on-action); }
+.sort { min-height: var(--target); font-weight: 700; }
+.body { padding: 0 var(--s3) var(--s5); }
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s1); }
+.body :deep(.pager) { padding-top: var(--s4); }
+
+/* ---- the side: only the course finder ---- */
+.side { display: grid; gap: var(--s4); }
+
+/* ---- the filters sheet content (place group) ---- */
 .place { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; flex-direction: column; gap: var(--s2); }
 .place legend { padding: 0; font-weight: var(--fw-label); margin-bottom: var(--s2); }
 .place select { width: 100%; }
@@ -376,22 +461,22 @@ h1 { font-size: var(--fs-title); margin-bottom: var(--gap-block); }
 .locate { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1); }
 .locate p { margin: 0; }
 
-.results { min-width: 0; }
-.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); margin-bottom: var(--gap-block); }
-.count { margin: 0; display: flex; align-items: baseline; gap: var(--s2); }
-.ctx { font-size: var(--fs-base); }
-.tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
-/* with no count on the left (map view), the funnel and sort start at the left and Liste / Harita stays at the right (owner, 2026-12-18) */
-.head:has(> .count:empty) { justify-content: flex-start; }
-.head:has(> .count:empty) > .count { display: none; }
-.head:has(> .count:empty) > .tools { flex: 1; }
-.head:has(> .count:empty) .seg { margin-inline-start: auto; }
-.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s3); } /* result rows are cards with space between them */
-
-@media (min-width: 960px) {
-  .layout { display: grid; grid-template-columns: var(--w-filters) minmax(0, 1fr); gap: var(--gap-section); align-items: start; }
+@media (max-width: 959px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 599px) {
-  .bar-area { margin-bottom: var(--s5); }
+  .hero { padding: var(--s5) 0 0 var(--s4); }
+  .hero::before, .hero::after { width: var(--d3-frame-phone); border-left-width: var(--d3-frame-line-phone); }
+  .hero::before { height: var(--d3-frame-phone); border-top-width: var(--d3-frame-line-phone); }
+  .hero::after { height: calc(var(--d3-frame-phone) / 2.2); border-bottom-width: var(--d3-frame-line-phone); bottom: calc(-1 * var(--s2)); }
+  /* the pills scroll edge to edge (negative margin + s4 padding); add the hero's s4 inset */
+  .band .type-row { padding-inline-start: calc(var(--s4) * 2); }
+  .band { padding-bottom: calc(var(--d3-overlap-phone) + var(--s4)); }
+  .layout { margin-top: calc(-1 * var(--d3-overlap-phone)); }
+  .ara { display: none; } /* a phone submits with Enter or the search icon */
+  .bar { flex-wrap: wrap; }
+  .tools { width: 100%; justify-content: space-between; }
+  .top { padding: var(--s4) var(--s4) var(--s2); }
+  .body { padding-inline: var(--s1); }
 }
 </style>
