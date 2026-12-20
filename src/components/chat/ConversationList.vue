@@ -7,8 +7,9 @@
 import { computed } from 'vue'
 import type { LocationQueryRaw } from 'vue-router'
 import type { ChatSide, ConversationSort } from '@/api/chat'
-import { SORTS, otherName, previewLine, shortTime } from '@/chat/helpers'
+import { SORTS, hueClass, otherName, previewLine, shortTime } from '@/chat/helpers'
 import type { AnyConversation } from '@/chat/helpers'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import ProviderLogo from '@/components/ui/ProviderLogo.vue'
@@ -39,6 +40,7 @@ function onSort(e: Event): void {
 
 <template>
   <section class="list" :aria-label="t.chat.listLabel">
+    <h2 class="list-title">{{ t.chat.listLabel }}</h2>
     <!-- no visible "Sırala": the select says it by its options; the name stays for screen readers -->
     <div v-if="isProvider" class="sort">
       <select :value="sort" :aria-label="t.chat.sortLabel" data-test="sort" @change="onSort">
@@ -55,7 +57,7 @@ function onSort(e: Event): void {
     <template v-else>
       <ul class="rows plain">
         <li v-for="c in items" :key="c.id" data-test="conversation">
-          <RouterLink class="row" :class="{ active: c.id === activeId, unread: c.unreadCount > 0 }" :to="to(c)" :aria-current="c.id === activeId ? 'page' : undefined">
+          <RouterLink class="row" :class="[{ active: c.id === activeId, unread: c.unreadCount > 0 }, 'providerId' in c ? hueClass(c.providerId) : '']" :to="to(c)" :aria-current="c.id === activeId ? 'page' : undefined">
             <span class="top">
               <span class="who">
                 <ProviderLogo v-if="'providerName' in c" :name="c.providerName" :logo="c.providerLogo" />
@@ -68,6 +70,7 @@ function onSort(e: Event): void {
               <span class="preview" data-test="preview">{{ previewLine(c, viewer) }}</span>
               <span v-if="c.unreadCount > 0" class="count-badge" data-test="unread" :aria-label="t.chat.unread(c.unreadCount)">{{ c.unreadCount }}</span>
             </span>
+            <AppIcon class="go" name="chevron-right" aria-hidden="true" />
           </RouterLink>
         </li>
       </ul>
@@ -97,4 +100,36 @@ function onSort(e: Event): void {
 .preview { min-width: 0; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .unread .preview { color: var(--ink); }
 .more { margin-top: var(--s3); }
+.list-title, .go { display: none; }
+
+/* Design 3.0 (the user's Mesajlar; the kurum panel has no .d3-theme and keeps its look). The row is a grid: logo | name, course, last line | time, count | chevron. */
+.hue-0 { --hue: var(--d3-type-sports); }
+.hue-1 { --hue: var(--d3-type-art); }
+.hue-2 { --hue: var(--d3-type-music); }
+.hue-3 { --hue: var(--d3-type-crafts); }
+.hue-4 { --hue: var(--d3-type-education); }
+.d3-theme .list-title { display: block; margin: 0 0 var(--s3); padding-left: var(--s3); border-left: var(--d3-bar) solid var(--d3-type-music); font-size: var(--d3-fs-row); font-weight: 900; line-height: 1.2; }
+.d3-theme .rows { gap: var(--s2); }
+.d3-theme .row {
+  grid-template-columns: var(--d3-size-chat-logo) minmax(0, 1fr) auto auto; column-gap: var(--s3); row-gap: 0; align-items: center;
+  padding: var(--s3); border-radius: var(--d3-radius-card);
+}
+.d3-theme .top, .d3-theme .who, .d3-theme .bottom { display: contents; }
+.d3-theme .row :deep(.provider-logo) { grid-column: 1; grid-row: 1 / span 3; width: var(--d3-size-chat-logo); height: var(--d3-size-chat-logo); border-radius: var(--d3-radius-logo); }
+.d3-theme .row :deep(.provider-logo.initials) { background: var(--hue, var(--d3-action)); color: var(--d3-on-type); font-weight: 900; }
+.d3-theme .name { grid-column: 2; grid-row: 1; min-width: 0; font-weight: 900; display: flex; align-items: center; gap: var(--s2); }
+.d3-theme .time { grid-column: 3; grid-row: 1; font-size: var(--fs-small); }
+.d3-theme .course {
+  grid-column: 2 / span 2; grid-row: 2; justify-self: start; max-width: 100%; margin: var(--s1) 0; padding: 0 var(--s3); border-radius: var(--radius-pill);
+  background: var(--d3-action-soft); color: var(--ink); font-size: var(--fs-small); font-weight: 700; overflow-wrap: anywhere;
+}
+.d3-theme .preview { grid-column: 2; grid-row: 3; }
+.d3-theme .count-badge { grid-column: 3; grid-row: 3; justify-self: end; min-width: var(--d3-size-unread-dot); padding: 0 var(--s2); border-radius: var(--radius-pill); background: var(--d3-type-art); color: var(--d3-on-type); font-size: var(--fs-small); font-weight: 800; text-align: center; }
+.d3-theme .unread .name::before { content: ''; flex: none; width: var(--d3-size-unread-dot); height: var(--d3-size-unread-dot); border-radius: 50%; background: var(--d3-type-art); }
+.d3-theme .unread .time { color: var(--ink); font-weight: 700; }
+.d3-theme .go { display: block; grid-column: 4; grid-row: 1 / span 3; color: var(--muted); }
+.d3-theme .row.active .go { color: var(--d3-link); }
+.d3-theme .row:hover { background: var(--d3-field); }
+.d3-theme .row.active { background: var(--d3-field-hover); box-shadow: inset var(--d3-bar) 0 0 var(--d3-action); }
+.d3-theme .sort select { border-radius: var(--radius-pill); }
 </style>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Mesajlar (docs/tabs/messages.md, API doc 21): one screen for both sides. /messages and /messages/:id are the user's,
- * /panel/messages and /panel/messages/:id the kurum's (panel frame). From 900px wide there are two panes (the list, the open
+ * /panel/messages and /panel/messages/:id the kurum's (panel frame). From 960px wide there are two panes (the list, the open
  * thread); below that the list and the thread are separate screens (the :id address shows only the thread, with a way back).
  * The thread is read with the newest 30 messages, marked read, and polled every 10 s while open and visible; the list every 30 s.
  * Message bodies live in memory only: never in an address, a log or storage.
@@ -19,6 +19,7 @@ import MessageThread from '@/components/chat/MessageThread.vue'
 import ReportDialog from '@/components/chat/ReportDialog.vue'
 import PageHeader from '@/components/panel/PageHeader.vue'
 import BackLink from '@/components/ui/BackLink.vue'
+import CourtLines from '@/components/ui/CourtLines.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
@@ -115,8 +116,18 @@ function reported(): void {
 </script>
 
 <template>
-  <div class="messages">
-    <PageHeader :title="t.chat.title" :class="{ 'thread-open': activeId !== null }" />
+  <!-- Design 3.0 (route meta design3) for the user's pages only; the kurum panel (/panel/messages) keeps its old look -->
+  <div class="messages" :class="{ 'd3-theme d3-page': !providerSide }">
+    <div v-if="!providerSide" class="band d3-band" :class="{ 'band-open': activeId !== null }">
+      <CourtLines class="court" />
+      <div class="wrap">
+        <BackLink v-if="activeId !== null && cameFrom" :to="cameFrom" :label="t.chat.backTo" />
+        <BackLink v-else-if="activeId !== null" class="to-list" :to="listLink" :label="t.chat.backToList" />
+        <h1 :class="{ 'visually-hidden-open': activeId !== null }">{{ t.chat.title }}</h1>
+      </div>
+    </div>
+    <PageHeader v-else :title="t.chat.title" :class="{ 'thread-open': activeId !== null }" />
+    <div :class="providerSide ? 'panel-body' : 'wrap body'">
     <PageMessage :kind="notice?.kind ?? 'info'" :message="notice?.text ?? null" />
 
     <div class="panes" :class="{ 'has-thread': activeId !== null }">
@@ -139,14 +150,14 @@ function reported(): void {
       </div>
 
       <div class="pane-thread">
-        <div v-if="activeId !== null" class="back">
+        <div v-if="activeId !== null && providerSide" class="back">
           <BackLink v-if="cameFrom" :to="cameFrom" :label="t.chat.backTo" />
           <BackLink v-else class="to-list" :to="listLink" :label="t.chat.backToList" />
         </div>
-        <p v-if="activeId === null" class="muted pick" data-test="pick">{{ t.chat.pickOne }}</p>
-        <SkeletonRows v-else-if="status === 'loading' || status === 'idle'" :rows="4" />
-        <ErrorState v-else-if="status === 'error'" :message="loadError" @retry="thread.open(activeId)" />
-        <EmptyState v-else-if="status === 'notfound'" :title="t.chat.notFound" data-test="notfound">
+        <p v-if="activeId === null" class="muted pick state" data-test="pick">{{ t.chat.pickOne }}</p>
+        <SkeletonRows v-else-if="status === 'loading' || status === 'idle'" class="state" :rows="4" />
+        <ErrorState v-else-if="status === 'error'" class="state" :message="loadError" @retry="thread.open(activeId)" />
+        <EmptyState v-else-if="status === 'notfound'" class="state" :title="t.chat.notFound" data-test="notfound">
           <RouterLink class="btn secondary" :to="listLink">{{ t.chat.backToList }}</RouterLink>
         </EmptyState>
         <MessageThread
@@ -176,6 +187,7 @@ function reported(): void {
           </template>
         </MessageThread>
       </div>
+    </div>
     </div>
 
     <ConfirmDialog
@@ -220,5 +232,36 @@ function reported(): void {
   .panes .pane-list { display: block; }
   .pane-list { height: 100%; overflow-y: auto; }
   .panes .pane-thread { display: flex; height: 100%; }
+}
+
+/* ---- Design 3.0 (the user's pages only: everything below sits under .d3-theme, so the kurum panel is untouched) ---- */
+.d3-theme.d3-page { background: var(--d3-page); color: var(--ink); padding-bottom: var(--gap-section); }
+.d3-theme .wrap { max-width: var(--w-site); margin: 0 auto; padding-inline: var(--s4); }
+.d3-theme .band { position: relative; overflow: hidden; background: var(--d3-band); color: var(--d3-on-band); padding: var(--s6) 0 var(--d3-band-bottom); }
+.d3-theme .band::after { content: ''; position: absolute; inset-inline: 0; bottom: 0; height: var(--d3-h-stripe); background: linear-gradient(90deg, var(--d3-type-sports) 0 20%, var(--d3-type-art) 0 40%, var(--d3-type-music) 0 60%, var(--d3-type-crafts) 0 80%, var(--d3-type-education) 0); }
+.d3-theme .court { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.08; pointer-events: none; color: var(--d3-on-band); }
+.d3-theme .band .wrap { position: relative; }
+.d3-theme .band :deep(a:focus-visible) { outline: var(--ring) solid var(--d3-type-music); outline-offset: var(--ring-offset); }
+.d3-theme .band :deep(.back-link a) { color: var(--d3-on-band); font-weight: 700; }
+.d3-theme h1 { margin: 0; font-size: var(--d3-fs-h1); font-weight: 900; letter-spacing: var(--d3-ls-h1); line-height: 1; color: var(--d3-on-band); }
+.d3-theme .body { position: relative; margin-top: calc(-1 * var(--d3-overlap-phone)); }
+.d3-theme .pane-list { padding: var(--s3); border-radius: var(--d3-radius-card); background: var(--surface); }
+.d3-theme .pane-thread { height: var(--d3-h-pane); min-height: var(--d3-h-pane-min); }
+.d3-theme .state { padding: var(--s5); border-radius: var(--d3-radius-card); background: var(--surface); }
+.d3-theme .pick { flex: 1; display: grid; place-items: center; margin: 0; color: var(--muted); }
+.d3-theme .blocked { padding: var(--s2) var(--s3); border-radius: var(--radius-pill); background: var(--d3-field); }
+.d3-theme .blocked p { margin: 0; }
+@media (min-width: 960px) {
+  .d3-theme .body { margin-top: calc(-1 * var(--d3-overlap)); }
+  .d3-theme .panes { grid-template-columns: var(--d3-w-chat-list) minmax(0, 1fr); height: var(--d3-h-pane); min-height: var(--d3-h-pane-min); }
+  .d3-theme .pane-thread { height: 100%; }
+  .d3-theme .band .to-list { display: none; }
+}
+@media (max-width: 599px) {
+  .d3-theme h1 { font-size: var(--d3-fs-h1-phone); }
+  /* an open conversation: a short band with just the way back; the name is in the thread's head; the title stays for screen readers */
+  .d3-theme .band-open { padding: var(--s2) 0 calc(var(--d3-overlap-phone) - var(--s2)); }
+  .d3-theme .visually-hidden-open { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .d3-theme .has-thread .pane-thread { height: var(--d3-h-pane-open); }
 }
 </style>

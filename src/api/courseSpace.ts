@@ -78,9 +78,67 @@ export interface MyCourse {
   courseType: CourseType
   lessonFormat: LessonFormat
   courseName: string
+  providerId: string
   providerName: string
   applicantFirstName: string
   applicantLastName: string
+}
+
+/** Attendance of the account's own students in one course (newest session first). `heldTime` is "HH:mm:ss". */
+export interface AttendanceSession {
+  sessionId: string
+  heldAt: string
+  heldDate: string
+  heldTime: string
+  present: boolean
+}
+export interface StudentAttendance {
+  studentId: string
+  firstName: string
+  lastName: string
+  summary: { sessionCount: number; presentCount: number; absentCount: number }
+  sessions: AttendanceSession[]
+}
+export interface CourseAttendance {
+  courseId: string
+  courseName: string
+  students: StudentAttendance[]
+}
+
+export type DuesBilling = 'MONTHLY' | 'YEARLY' | 'PER_TERM' | 'PER_SESSION' | 'ONE_TIME'
+export interface DuesPayment {
+  id: string
+  billingPeriod: DuesBilling | null
+  periodStart: string | null
+  periodEnd: string | null
+  periodLabel: string | null
+  amount: number
+  paidOn: string
+}
+export interface DuesDue {
+  periodStart: string | null
+  periodEnd: string | null
+  dueDate: string | null
+  amount: number
+  overdue: boolean
+}
+export interface StudentDues {
+  studentId: string
+  firstName: string
+  lastName: string
+  paidUntil: string | null
+  payments: DuesPayment[]
+  due: DuesDue[]
+}
+export interface CourseDues {
+  courseId: string
+  courseName: string
+  billingPeriod: DuesBilling | null
+  priceAmount: number | null
+  currency: string | null
+  courseFree: boolean
+  reminder: { enabled: boolean; startDay: number | null; endDay: number | null }
+  students: StudentDues[]
 }
 
 export type NotificationType =
@@ -191,6 +249,10 @@ export const spaceMemberApi = {
     api<void>(`${memberCourse(accountId, courseId)}/events/${enc(id)}/read`, { method: 'POST' }),
   /** Upcoming events of every course the account is in, soonest first, each with its course name. */
   upcomingEvents: (accountId: string, p: PageParams = {}) => api<Paged<CourseEvent>>(`${account(accountId)}/events?${pageQuery(p)}`),
+  /** The account's own students' attendance in the course, newest first; `students` is empty when none is linked. */
+  attendance: (accountId: string, courseId: string, size = 50) => api<CourseAttendance>(`${memberCourse(accountId, courseId)}/attendance?size=${size}`),
+  /** Dues: the period, what is due and what was paid, per linked student. The kurum records payments; Kursbul takes none. */
+  dues: (accountId: string, courseId: string) => api<CourseDues>(`${memberCourse(accountId, courseId)}/dues`),
 }
 
 /** Any account, self only. */

@@ -183,6 +183,149 @@
   --shadow-pop: 0 12px 32px rgb(15 22 38 / 0.16); /* popovers, menus and dialogs only */
   --shadow-dialog: var(--shadow-pop);
   --shadow-bar: 0 -10px 30px rgb(15 22 38 / 0.18); /* the bottom bar on a phone */
+
+  /* Design 3.0 (palette "Arena", owner decision 2026-12-18; guide: kursbul-vue-ui/design-proposals/DESIGN-3.0.md).
+     Only pages that opt in use these (route meta `design3`, class .d3-theme below); every other page keeps Grafit. */
+  --d3-band: #002a5e;              /* the navy head band, dark sections, "Başla" button */
+  --d3-band-2: #0a3772;            /* band hover */
+  --d3-on-band: #ffffff;           /* text and icons on the band */
+  --d3-on-band-soft: rgb(255 255 255 / 0.85);
+  --d3-glass: rgb(255 255 255 / 0.1);        /* a pill on the band */
+  --d3-glass-hover: rgb(255 255 255 / 0.18);
+  --d3-glass-strong: rgb(255 255 255 / 0.14);
+  --d3-action: #0067e6;            /* buttons, current page, selected chips; the same in both themes */
+  --d3-action-hover: #0056c2;
+  --d3-on-action: #ffffff;
+  --d3-action-soft: rgb(0 103 230 / 0.1);
+  --d3-action-soft-hover: rgb(0 103 230 / 0.17);
+  --d3-link: #0060d6;              /* text links and text on a tinted button (5aa6ff in dark) */
+  --d3-focus: #0067e6;             /* focus ring on the page (yellow on the band) */
+  --d3-page: #eef2f7;
+  --d3-surface: #ffffff;
+  --d3-raised: #ffffff;
+  --d3-field: #e6ebf2;
+  --d3-field-hover: #dae1eb;
+  --d3-ink: #0d1726;
+  --d3-muted: #46536a;
+  --d3-faint: #66728a;
+  /* Course types: the full colour as a fill, always with the dark text --d3-on-type on it (never white). Colour is never the only signal: the type's name is written. */
+  --d3-type-sports: #2ee88f;
+  --d3-type-art: #ff5a5a;
+  --d3-saved: #d92d3a;             /* the saved heart: a deeper coral on white (4.9:1); dark uses --d3-type-art */
+  --d3-type-music: #ffdd00;        /* also the course-finder card */
+  --d3-type-crafts: #ff9f1c;
+  --d3-type-education: #5ab8ff;    /* also "bul" in the wordmark on the band */
+  --d3-on-type: #001a3d;
+  --d3-field-light: #ffffff;       /* the search field on the band: white with dark text in both themes */
+  --d3-ink-light: #0d1726;
+  --d3-faint-light: #66728a;
+  /* Shapes and sizes of Design 3.0 */
+  --d3-radius-card: 16px;
+  --d3-radius-logo: 14px;
+  --d3-radius-control: 24px;       /* buttons, fields, chips: half a control's height, so they read as pills */
+  --d3-brand: 2.2rem;              /* the wordmark on the band (1.9rem on phones) */
+  --d3-brand-phone: 1.9rem;
+  --d3-fs-h1: clamp(2.2rem, 6vw, 4rem);
+  --d3-fs-lead: 1.15rem;
+  --d3-fs-h2: 1.5rem;
+  --d3-fs-row: 1.2rem;
+  --d3-fs-price: 1.25rem;
+  --d3-ls-h1: -0.04em;
+  --d3-h-field: 56px;              /* the round search field and its buttons */
+  --d3-h-type: 46px;               /* a course-type pill */
+  --d3-size-dot: 30px;             /* the coloured circle with a type icon */
+  --d3-size-dot-icon: 16px;
+  --d3-size-logo: 64px;            /* the kurum square on a result row (52px on phones) */
+  --d3-size-logo-phone: 52px;
+  --d3-h-seg: 36px;
+  --d3-h-stripe: 6px;              /* the five-colour stripe under the band */
+  --d3-overlap: 72px;              /* how far the results card rises over the band (44px on phones) */
+  --d3-overlap-phone: 44px;
+  --d3-band-bottom: 88px;
+  --d3-band-bottom-phone: 60px;    /* the band's bottom padding on phones: just over the 44px overlap, so the card starts close under the header */
+  --d3-frame: 150px;               /* the coral corner frame: size and line (smaller on phones) */
+  --d3-frame-line: 8px;
+  --d3-frame-phone: 90px;
+  --d3-frame-line-phone: 6px;
+  --d3-w-aside: 20rem;
+  --d3-w-apply-aside: 26rem;      /* the apply side column: course summary fits without breaking names */
+  --d3-w-search: 780px;
+  --d3-w-sheet: 40rem;             /* the filters sheet's content column */
+  --d3-w-dialog: 56rem;            /* the filters window */
+  --d3-w-finder: 46rem;            /* the course finder window: wide enough for the seven step names in full */
+  --d3-w-tabs: 15rem;              /* the filters window's list of filters, at its left */
+  --d3-h-dialog: 36rem;            /* the filters window's height (less on short screens) */
+  --d3-scrim: rgb(0 18 45 / 0.55); /* the dimmed page behind the window */
+  --d3-size-fg-icon: 32px;         /* the coloured circle before a filter's name */
+  --d3-size-fg-glyph: 18px;        /* the icon inside that circle */
+  --d3-dialog-margin: 12rem;       /* room the filters window leaves above and below on short screens */
+  /* Mesajlar (/messages): the two panes, the chat rows, the bubbles and the send button */
+  --d3-h-pane: calc(100dvh - 17rem);       /* the list and the thread side by side (wide screens) */
+  --d3-h-pane-min: 26rem;
+  --d3-h-pane-open: calc(100dvh - 11rem);  /* an open conversation on a phone: the band is short */
+  --d3-w-chat-list: 24rem;
+  --d3-size-chat-logo: 44px;               /* the kurum square on a conversation row and in the thread head */
+  --d3-size-unread-dot: 10px;
+  --d3-size-kind: 40px;                    /* the round badge before a notification: its colour says the kind */
+  --d3-size-kind-icon: 20px;
+  --d3-size-empty-icon: 56px;              /* the round bell above an empty inbox */
+  --d3-bar: 4px;                           /* the blue bar at the left of the open conversation */
+  --d3-h-send: 44px;                       /* the round send button */
+  --d3-w-new-message: 40rem;
+  --d3-radius-bubble-corner: 4px;          /* the corner of a bubble nearest its sender */
+  --d3-line-arrow: 2px;            /* the small arrow drawn at the end of a finder option */
+  /* The course page (/courses/:id) */
+  --d3-fs-h1-phone: 2.1rem;        /* the course name on the band, on phones */
+  --d3-fs-price-big: 2.6rem;       /* the price on the price card */
+  --d3-size-logo-band: 52px;       /* the kurum's initials square on the band */
+  --d3-size-fact: 38px;            /* the small coloured circle before a key fact */
+  --d3-size-logo-hero: 96px;       /* the kurum logo on its own page band (72px on phones, below) */
+  --d3-size-logo-hero-phone: 72px;
+  --d3-w-card-head: 14rem;         /* the narrowest column of a fact grid in a card */
+  --d3-h-bar: 8px;                 /* a step of the finder card's progress strip */
+  /* The apply page (/courses/:id/apply) */
+  --d3-h-choice: 4.5rem;           /* a "Kim için" choice row */
+  --d3-h-chev: 46px;               /* an arrow step on the band */
+  /* The course space (/my-courses/:courseId) */
+  --d3-h-hour-pad: 0.75rem;        /* room above the first and below the last hour line, so their labels (centred on the line) are not cut or hidden under the day header */
+  --d3-h-hour: 3.5rem;
+  --d3-w-hours: 3.5rem;             /* the hour-label column of the weekly time sheet ("08:00") */             /* one hour on the weekly time sheet */
+  --d3-size-mark: 20px;            /* the present (tick) / absent (cross) mark on a past lesson */
+  --d3-h-meter: 10px;              /* the attendance bar */
+  /* Davet kodu ile katıl (/my-courses/join) */
+  --d3-w-join: 40rem;              /* the code form card (about the width of the apply form) */
+  --d3-w-join-aside: 22rem;        /* the info box beside it */
+  --d3-w-account: 44rem;           /* the Profilim column under the band: forms and lists keep a readable width */
+  --d3-w-appearance-label: 5rem;   /* the Dil / Tema label column, so both switches start on one line */
+  --d3-h-code: 72px;               /* the code field */
+  --d3-fs-code: 2rem;
+  --d3-ls-code: 0.25em;
+  /* The home page (/) */
+  --d3-fs-home-h1: clamp(2.8rem, 8vw, 6rem);
+  --d3-fs-home-h1-phone: 2.7rem;
+  --d3-fs-home-h2: clamp(2rem, 5vw, 3.2rem);
+  --d3-fs-home-h2-phone: 1.9rem;
+  --d3-fs-home-lead: 1.25rem;
+  --d3-fs-home-tile: 2rem;         /* a course-type block's name (1.45rem on phones) */
+  --d3-fs-home-tile-phone: 1.45rem;
+  --d3-fs-home-feat: 1.7rem;       /* a big feature block's heading */
+  --d3-w-home-text: 40rem;         /* the hero text and section sentences */
+  --d3-w-home-art: 30rem;          /* the drawn shapes beside the hero (a strip under it below 960px) */
+  --d3-w-home-art-strip: 18rem;
+  --d3-h-home-tile: 17rem;         /* a course-type block (11rem on phones) */
+  --d3-h-home-tile-phone: 11rem;
+  --d3-size-home-badge: 64px;      /* the round icon on a course-type block (48px on phones) */
+  --d3-size-home-badge-phone: 48px;
+  --d3-size-home-badge-icon: 32px;
+  --d3-size-home-badge-icon-phone: 24px;
+  --d3-size-home-orb: 14rem;       /* the big flat circle behind a course-type block's corner */
+  --d3-size-home-num: 60px;        /* the numbered circle of an application step */
+  --d3-size-home-dot: 44px;        /* the coloured circle before a feature */
+  --d3-size-home-dot-icon: 22px;
+  --d3-home-line: 4px;             /* the line joining the application steps */
+  --d3-dur-hover: 220ms;           /* the hover motion of the type blocks on the home page */
+  --d3-shadow-lift: 0 14px 28px rgb(0 18 45 / 0.28);
+  --d3-ink-on-type-soft: rgb(0 26 61 / 0.14);   /* a quiet shape on a type colour */
 }
 
 /* Dark follows the device unless the person chose Açık in Profilim (data-theme="light" on <html>); Koyu (data-theme="dark") forces it.
@@ -190,6 +333,7 @@
 @media (prefers-color-scheme: dark) {
   /* Grafit: neutral charcoal, one blue */
   :root:not([data-theme='light']) {
+    --d3-saved: #ff5a5a;
     --bg: #0e0f12;
     --surface: #17191e;
     --raised: #1f2228;
@@ -222,11 +366,24 @@
     --excel-soft-hover: rgb(79 191 134 / 0.23);
     --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.45);
     --shadow-bar: 0 -10px 30px rgb(0 0 0 / 0.35);
+    --d3-page: #07111f;
+    --d3-surface: #0f1c30;
+    --d3-raised: #162640;
+    --d3-field: #1a2a42;
+    --d3-field-hover: #243857;
+    --d3-ink: #eef3fa;
+    --d3-muted: #a9b6c8;
+    --d3-faint: #8494aa;
+    --d3-link: #5aa6ff;
+    --d3-focus: #5aa6ff;
+    --d3-action-soft: rgb(90 166 255 / 0.14);
+    --d3-action-soft-hover: rgb(90 166 255 / 0.22);
   }
 }
 :root[data-theme='light'] { color-scheme: light; }
 :root[data-theme='dark'] {
   color-scheme: dark;
+  --d3-saved: #ff5a5a;
   --bg: #0e0f12;
   --surface: #17191e;
   --raised: #1f2228;
@@ -259,7 +416,49 @@
   --excel-soft-hover: rgb(79 191 134 / 0.23);
   --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.45);
   --shadow-bar: 0 -10px 30px rgb(0 0 0 / 0.35);
+  --d3-page: #07111f;
+  --d3-surface: #0f1c30;
+  --d3-raised: #162640;
+  --d3-field: #1a2a42;
+  --d3-field-hover: #243857;
+  --d3-ink: #eef3fa;
+  --d3-muted: #a9b6c8;
+  --d3-faint: #8494aa;
+  --d3-link: #5aa6ff;
+  --d3-focus: #5aa6ff;
+  --d3-action-soft: rgb(90 166 255 / 0.14);
+  --d3-action-soft-hover: rgb(90 166 255 / 0.22);
 }
+
+/* Design 3.0: a page that opts in wraps itself in .d3-theme. The shared tokens are re-pointed to the Design 3.0 values, so every shared piece inside
+   (buttons, chips, fields, the pager, the filters sheet, the course finder dialog) changes with it and nothing outside is touched. */
+.d3-theme {
+  --bg: var(--d3-page);
+  --surface: var(--d3-surface);
+  --raised: var(--d3-raised);
+  --sunk: var(--d3-field);
+  --field: var(--d3-field);
+  --field-hover: var(--d3-field-hover);
+  --ink: var(--d3-ink);
+  --muted: var(--d3-muted);
+  --faint: var(--d3-faint);
+  --card-bg: var(--d3-surface);
+  --inset-bg: var(--d3-field);
+  --primary: var(--d3-action);
+  --primary-hover: var(--d3-action-hover);
+  --on-primary: var(--d3-on-action);
+  --primary-text: var(--d3-link);
+  --primary-soft: var(--d3-action-soft);
+  --primary-soft-hover: var(--d3-action-soft-hover);
+  --focus: var(--d3-focus);
+  --radius: var(--d3-radius-control);
+  --radius-card: var(--d3-radius-card);
+  --card-radius: var(--d3-radius-card);
+  --saved: var(--d3-saved);
+  color: var(--ink);
+}
+/* On the navy band the focus ring is yellow */
+.d3-band { --focus: var(--d3-type-music); }
 
 /* Touch screens: anything you tap stays at least 44px tall (DESIGN.md 4) */
 @media (pointer: coarse) {

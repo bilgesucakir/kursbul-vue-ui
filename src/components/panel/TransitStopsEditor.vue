@@ -11,7 +11,7 @@ import PagerNav from '@/components/ui/PagerNav.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { transitIcon } from '@/components/map/transitIcon'
 import type { ProviderLocation, TransitStop } from '@/api/types'
-import { stopKey } from '@/components/map/nearbyStops'
+import { sortClosestFirst, sortStopsClosestFirst, stopKey } from '@/components/map/nearbyStops'
 import type { NearbyStop, StopsAroundResult } from '@/components/map/nearbyStops'
 import { errorMessage, t } from '@/i18n'
 
@@ -26,7 +26,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ notify: [kind: 'success' | 'error', text: string]; changed: [stops: TransitStop[]] }>()
 
-const stops = ref<TransitStop[]>([...props.location.transitStops])
+const stops = ref<TransitStop[]>(sortStopsClosestFirst(props.location.transitStops))
 const suggestions = ref<NearbyStop[] | null>(null)
 const suggestNote = ref('')
 const ticked = ref<Set<string>>(new Set())
@@ -62,7 +62,7 @@ async function suggest(): Promise<void> {
   try {
     const r = await props.findStops(RADIUS_M)
     if (r.ok) {
-      suggestions.value = r.stops
+      suggestions.value = sortClosestFirst(r.stops, (s) => s.name)
       ticked.value = new Set()
     } else {
       suggestNote.value = r.reason === 'no-pin' ? L.value.transitNeedsPin : L.value.transitMapFailed
@@ -95,7 +95,7 @@ async function keep(): Promise<void> {
         wheelchair: 'UNKNOWN',
         source: 'OSM',
       })
-      stops.value = [...stops.value, saved]
+      stops.value = sortStopsClosestFirst([...stops.value, saved])
     }
     ticked.value = new Set()
     emit('changed', stops.value)

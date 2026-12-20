@@ -1,14 +1,14 @@
 /**
  * "Kurs bulmama yardım et" (docs/tabs/course-finder.md): the step logic of the guided course finder and the search filters
  * its answers make. No Vue here, so it can be tested alone. Only filters the search API has are used (doc 18):
- * `age`, `types`, `branchIds`, `cityId`, `districtId`, `lat` / `lng`, `lessonFormat`. Every answer is optional ("Fark etmez").
+ * `age`, `types`, `branchIds`, `cityId`, `districtId`, `lat` / `lng`, `days`, `lessonFormat`, `free`, `maxPrice` (the monthly price), `freeTrial`. Every answer is optional ("Fark etmez").
  */
 import type { CourseType, LessonFormat } from '@/api/types'
-import { withCity, withDistrict, withLessonFormat, withPoint, withTypesAndBranches, withValue } from '@/search/filters'
+import { toggleIn, withCity, withDistrict, withLessonFormat, withPoint, withTypesAndBranches, withValue } from '@/search/filters'
 import type { SearchFilters } from '@/search/filters'
 
-export type FinderStep = 'who' | 'age' | 'interest' | 'place' | 'format'
-export const FINDER_STEPS: readonly FinderStep[] = ['who', 'age', 'interest', 'place', 'format']
+export type FinderStep = 'who' | 'age' | 'interest' | 'place' | 'days' | 'format' | 'budget'
+export const FINDER_STEPS: readonly FinderStep[] = ['who', 'age', 'interest', 'place', 'days', 'format', 'budget']
 /** A word in lower case inside a sentence. Turkish has its own rules (İ → i, I → ı), so the language decides the locale: "Spor" → "spor", "İş" → "iş". */
 export function lowerFor(text: string, language: 'tr' | 'en'): string {
   return text.toLocaleLowerCase(language === 'tr' ? 'tr-TR' : 'en-US')
@@ -25,9 +25,50 @@ export interface FinderAnswers {
   who?: FinderWho
   age?: number
   type?: CourseType
-  branchId?: number
+  /** Several branches of the type can be picked. */
+  branchIds?: number[]
   place?: FinderPlace
+  /** Weekdays, 1 = Monday ... 7 = Sunday (the `days` filter). */
+  days?: number[]
   format?: LessonFormat
+  /** 'FREE' = free courses only; a number = the most the monthly price may be (TL). */
+  budget?: 'FREE' | number
+  freeTrial?: boolean
+}
+
+/** The monthly budgets offered, in TL. */
+export const BUDGET_STEPS: readonly number[] = [500, 1000, 2000]
+export const WEEKDAYS: readonly number[] = [1, 2, 3, 4, 5]
+export const WEEKEND: readonly number[] = [6, 7]
+export const ALL_DAYS: readonly number[] = [1, 2, 3, 4, 5, 6, 7]
+
+/** One weekday on or off, kept in order. */
+export function withDayToggled(a: FinderAnswers, day: number, on: boolean): FinderAnswers {
+  const days = toggleIn(a.days, day, on)
+  const next: FinderAnswers = { ...a }
+  if (days.length === 0) delete next.days
+  else next.days = days
+  return next
+}
+
+/** Are all of these days chosen? (a shortcut like "Hafta içi" shows as chosen then) */
+export function hasAllDays(a: FinderAnswers, days: readonly number[]): boolean {
+  return days.every((d) => (a.days ?? []).includes(d))
+}
+
+/** "Hafta içi" / "Hafta sonu": switches its days on, or off when all of them are already on. Both shortcuts can be on (every day). */
+export function withDaysToggled(a: FinderAnswers, days: readonly number[]): FinderAnswers {
+  const on = !hasAllDays(a, days)
+  return days.reduce<FinderAnswers>((acc, d) => withDayToggled(acc, d, on), a)
+}
+
+/** One branch on or off. */
+export function withBranchToggled(a: FinderAnswers, id: number, on: boolean): FinderAnswers {
+  const ids = toggleIn(a.branchIds, id, on)
+  const next: FinderAnswers = { ...a }
+  if (ids.length === 0) delete next.branchIds
+  else next.branchIds = ids
+  return next
 }
 
 /** The ages offered as taps for a child (the API takes 0 to 120). */
@@ -79,7 +120,7 @@ export function withWho(a: FinderAnswers, who: FinderWho | undefined): FinderAns
 /** Another course type makes the branch of the old one meaningless. */
 export function withType(a: FinderAnswers, type: CourseType | undefined): FinderAnswers {
   const next: FinderAnswers = { ...a }
-  delete next.branchId
+  delete next.branchIds
   if (type === undefined) delete next.type
   else next.type = type
   return next
@@ -89,22 +130,29 @@ export function withType(a: FinderAnswers, type: CourseType | undefined): Finder
 export function buildFilters(a: FinderAnswers): SearchFilters {
   let f: SearchFilters = {}
   if (a.age !== undefined) f = withValue(f, 'age', a.age)
-  if (a.type !== undefined) f = withTypesAndBranches(f, [a.type], a.branchId !== undefined ? [a.branchId] : [])
+  if (a.type !== undefined) f = withTypesAndBranches(f, [a.type], a.branchIds ?? [])
   if (a.place?.kind === 'area') {
     f = withCity(f, a.place.cityId)
     if (a.place.districtId !== undefined) f = withDistrict(f, a.place.districtId)
   } else if (a.place?.kind === 'point') {
     f = withPoint(f, a.place.lat, a.place.lng)
   }
+  if (a.days !== undefined && a.days.length > 0) f = withValue(f, 'days', a.days)
   if (a.format !== undefined) f = withLessonFormat(f, a.format, true)
+  if (a.budget === 'FREE') f = withValue(f, 'free', true)
+  else if (a.budget !== undefined) f = withValue(f, 'maxPrice', a.budget)
+  if (a.freeTrial) f = withValue(f, 'freeTrial', true)
   return f
 }
 
-/** What can be left out to widen the search, narrowest answer first: the branch, the format, the place, the age. */
-export type Widen = 'branch' | 'format' | 'place' | 'age'
+/** What can be left out to widen the search, narrowest answer first: the branches, the days, the budget, the free trial, the format, the place, the age. */
+export type Widen = 'branch' | 'days' | 'budget' | 'trial' | 'format' | 'place' | 'age'
 export function widenOptions(a: FinderAnswers): Widen[] {
   const out: Widen[] = []
-  if (a.branchId !== undefined) out.push('branch')
+  if (a.branchIds !== undefined && a.branchIds.length > 0) out.push('branch')
+  if (a.days !== undefined && a.days.length > 0) out.push('days')
+  if (a.budget !== undefined) out.push('budget')
+  if (a.freeTrial) out.push('trial')
   if (a.format !== undefined) out.push('format')
   if (a.place !== undefined) out.push('place')
   if (a.age !== undefined) out.push('age')
@@ -113,7 +161,10 @@ export function widenOptions(a: FinderAnswers): Widen[] {
 
 export function widen(a: FinderAnswers, what: Widen): FinderAnswers {
   const next: FinderAnswers = { ...a }
-  if (what === 'branch') delete next.branchId
+  if (what === 'branch') delete next.branchIds
+  else if (what === 'days') delete next.days
+  else if (what === 'budget') delete next.budget
+  else if (what === 'trial') delete next.freeTrial
   else if (what === 'format') delete next.format
   else if (what === 'place') delete next.place
   else delete next.age
@@ -122,5 +173,5 @@ export function widen(a: FinderAnswers, what: Widen): FinderAnswers {
 
 /** Has the person answered anything at all? (Everything skipped: the results are simply the newest courses.) */
 export function hasAnswers(a: FinderAnswers): boolean {
-  return a.age !== undefined || a.type !== undefined || a.place !== undefined || a.format !== undefined
+  return a.age !== undefined || a.type !== undefined || a.place !== undefined || a.format !== undefined || (a.days?.length ?? 0) > 0 || a.budget !== undefined || a.freeTrial === true
 }

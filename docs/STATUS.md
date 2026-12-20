@@ -16,6 +16,7 @@ _Last updated: 2026-12-18_
 | Apple sign-in | Built, only works on `kursbul.app` | Disabled on localhost |
 | Live site | **Deployed 2026-12-03** at https://kursbul.app (Cloudflare Worker `kursbul-vue-ui`) | Google and Apple sign-up + login tested by the owner on 2026-12-03 and checked in the database; email sign-up with code still to test |
 | Feature screens | Built; see section 3. | |
+| Design 3.0 (palette "Arena", guide `kursbul-vue-ui/design-proposals/DESIGN-3.0.md`) | **In progress, page by page**: Kurs ara done (first page of the page-by-page redesign, 2026-12-18) | Opt-in per route (`meta.design3`) and per page (`.d3-theme`, tokens `--d3-*` in `src/styles/tokens.css`); every other page is still Grafit. To revert, remove `design3` from the route. Kurs ara: navy band with the header on it, type pills, results card, filters sheet behind the funnel, yellow course-finder card. Not done there: "Popüler branşlar" (the API has no such answer), kurum logos on rows (the search answer has none, initials shown) |
 
 ## 2. Done so far
 

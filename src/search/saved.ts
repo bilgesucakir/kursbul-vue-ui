@@ -76,6 +76,15 @@ export const savedCourses = {
     state.ids = state.ids.filter((x) => x !== courseId)
   },
 
+  /** The Kaydettiklerim page knows these courses are saved (the server just said so): the hearts show filled even before the id list arrived. */
+  markSaved(courseIds: string[]): void {
+    const id = session.state.accountId
+    if (!id) return
+    adopt(id)
+    const missing = courseIds.filter((x) => !state.ids.includes(x))
+    if (missing.length > 0) state.ids = [...state.ids, ...missing]
+  },
+
   /** For tests. */
   reset(): void {
     state.ownerId = null

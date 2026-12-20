@@ -22,6 +22,8 @@ const initials = session.initials
 const isManager = computed(() => loggedIn.value && session.isProviderManager.value)
 // Admins get the entry "Yönetim paneli" in the account menu and a small "Admin" label next to the wordmark inside the admin panel.
 const isAdmin = computed(() => loggedIn.value && session.isAdmin.value)
+/** Design 3.0 (route meta design3): the header sits on the navy band, white on navy, with the bigger wordmark. */
+const d3 = computed(() => route.meta.design3 === true)
 const inAdmin = computed(() => route.path === '/admin' || route.path.startsWith('/admin/'))
 // The bell: any signed-in, verified account; its count is kept by the composable (sign-in, route change, every 60 s).
 const showBell = computed(() => loggedIn.value && session.isVerified.value)
@@ -90,7 +92,7 @@ async function logout(): Promise<void> {
 </script>
 
 <template>
-<header class="site-header">
+<header :class="['site-header', { d3, 'd3-band': d3 }]" :data-design3="d3 ? 'true' : undefined">
   <div class="header-inner">
     <!-- For a provider manager the wordmark carries "Kurumlar / için" on two lines: one lockup -->
     <RouterLink to="/" class="brand">
@@ -332,5 +334,47 @@ async function logout(): Promise<void> {
   }
   .account-list :deep(a:hover), .account-list button:hover { background: var(--sunk); }
   .account-list :deep(a[aria-current='page']) { background: var(--primary-soft); color: var(--primary-text); }
+}
+/* Design 3.0, the folded phone menu: a rounded card with a blue bar on top, pill rows, the current page blue, Çıkış yap in red (owner, 2026-12-19) */
+@media (max-width: 959px) {
+  .d3 .site-menu.open { padding: var(--s2); background: var(--d3-surface); color: var(--ink); border-radius: var(--d3-radius-card); border-top: var(--d3-h-bar) solid var(--d3-action); }
+  .d3 .site-menu.open .main-nav :deep(a), .d3 .site-menu.open .account-list :deep(a), .d3 .site-menu.open .account-list button { border-radius: var(--radius-pill); color: var(--ink); font-weight: 700; }
+  .d3 .site-menu.open .main-nav :deep(a:hover), .d3 .site-menu.open .account-list :deep(a:hover), .d3 .site-menu.open .account-list button:hover { background: var(--d3-action-soft); color: var(--primary-text); }
+  .d3 .site-menu.open .main-nav :deep(a[aria-current='page']), .d3 .site-menu.open .account-list :deep(a[aria-current='page']) { background: var(--d3-action); color: var(--d3-on-action); }
+  .d3 .site-menu.open .account-list li:last-child button { color: var(--d3-saved); }
+  .d3 .site-menu.open .account-list li:last-child button:hover { background: color-mix(in srgb, var(--d3-saved) 14%, transparent); color: var(--d3-saved); }
+}
+/* Design 3.0: on the navy band. White links, a bigger two-colour wordmark ("kurs" white, "bul" sky blue). Values: tokens.css --d3-*. */
+.d3 { background: var(--d3-band); color: var(--d3-on-band); }
+.d3 .brand { font-size: var(--d3-brand); font-weight: 900; line-height: 1; letter-spacing: var(--d3-ls-h1); color: var(--d3-on-band); }
+.d3 .brand:hover { color: var(--d3-on-band); }
+.d3 .brand-accent { color: var(--d3-type-education); }
+.d3 .side-tag { color: var(--d3-on-band-soft); }
+.d3 .bell { color: var(--d3-on-band); }
+.d3 .bell:hover { background: var(--d3-glass-hover); color: var(--d3-on-band); }
+.d3 .bell[aria-current='page'] { background: var(--d3-on-band); color: var(--d3-band); }
+.d3 .badge { background: var(--d3-type-art); color: var(--d3-on-type); }
+.d3 .menu-toggle { background: var(--d3-glass); color: var(--d3-on-band); border-radius: var(--radius-pill); }
+.d3 .menu-toggle:hover { background: var(--d3-glass-hover); }
+@media (max-width: 599px) {
+  .d3 .brand { font-size: var(--d3-brand-phone); }
+}
+@media (min-width: 960px) {
+  .d3 .main-nav :deep(a) { color: var(--d3-on-band); font-weight: 700; border-radius: var(--radius-pill); }
+  .d3 .main-nav :deep(a:hover) { background: var(--d3-glass-hover); color: var(--d3-on-band); }
+  .d3 .main-nav :deep(a[aria-current='page']) { background: var(--d3-on-band); color: var(--d3-band); }
+  .d3 .actions > .btn.quiet { color: var(--d3-on-band); }
+  .d3 .actions > .btn.quiet:hover { background: var(--d3-glass-hover); color: var(--d3-on-band); }
+  .d3 .actions > .btn:not(.quiet), .d3 .actions > .btn:not(.quiet):hover { background: var(--d3-on-band); color: var(--d3-band); }
+  .d3 .account summary { background: var(--d3-glass); color: var(--d3-on-band); }
+  .d3 .account summary:hover, .d3 .account[open] summary { background: var(--d3-glass-hover); }
+  .d3 .avatar { background: var(--d3-on-band); color: var(--d3-band); }
+  /* the Hesap drop-down: a Design 3.0 card, pill rows, blue when hovered or current, Çıkış yap in red (owner, 2026-12-18) */
+  .d3 .account-list { top: calc(100% + var(--s2)); padding: var(--s2); background: var(--d3-surface); color: var(--ink); border-radius: var(--d3-radius-card); border-top: var(--d3-h-bar) solid var(--d3-action); }
+  .d3 .account-list :deep(a), .d3 .account-list button { border-radius: var(--radius-pill); color: var(--ink); font-weight: 700; }
+  .d3 .account-list :deep(a:hover), .d3 .account-list button:hover { background: var(--d3-action-soft); color: var(--primary-text); }
+  .d3 .account-list :deep(a[aria-current='page']) { background: var(--d3-action); color: var(--d3-on-action); }
+  .d3 .account-list li:last-child button { color: var(--d3-saved); }
+  .d3 .account-list li:last-child button:hover { background: color-mix(in srgb, var(--d3-saved) 14%, transparent); color: var(--d3-saved); }
 }
 </style>

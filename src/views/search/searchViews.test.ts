@@ -352,25 +352,28 @@ describe('Kurs ara: filters live in the address', () => {
     expect(router.currentRoute.value.query).toEqual({ days: '3', startAfter: '17:00' })
   })
 
-  it('shows the filters that are on as removable tags', async () => {
+  it('shows the filters that are on as removable tags (not the course types: the type pills show those)', async () => {
     const { w, router } = await mountSearch('/courses?types=ART&age=9')
     const tags = w.get('[data-test="active-filters"]')
-    expect(tags.text()).toContain('Sanat')
+    expect(tags.text()).not.toContain('Sanat')
     expect(tags.text()).toContain('9 yaş')
     await tags.get('button[aria-label="9 yaş filtresini kaldır"]').trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ types: 'ART' })
   })
 
-  it('each filter group is a closed line that shows its current choice ("Fark etmez" when nothing is set)', async () => {
+  it('each filter group is a tab that shows its current choice; one group is open at a time (Design 3.0 window)', async () => {
     const { w } = await mountSearch('/courses?types=ART&age=9')
-    const groups = w.findAll('details.fgroup')
-    expect(groups.length).toBeGreaterThan(6)
-    expect(groups.every((g) => g.attributes('open') === undefined)).toBe(true)
-    const byName = (name: string) => groups.find((g) => g.get('.fg-name').text() === name)!
+    const tabs = w.findAll('#filter-tabs [role="tab"]')
+    expect(tabs.length).toBeGreaterThan(6)
+    expect(tabs.filter((tab) => tab.attributes('aria-selected') === 'true')).toHaveLength(1)
+    const byName = (name: string) => tabs.find((tab) => tab.get('.fg-name').text() === name)!
     expect(byName(t.search.group.typeBranch).get('.fg-value').text()).toContain('Sanat')
     expect(byName(`${t.search.group.age} / ${t.search.group.grade}`).get('.fg-value').text()).toBe('9 yaş')
-    expect(byName(t.search.group.format).get('.fg-value').text()).toBe(t.filterUi.any)
+    expect(byName(t.search.group.format).find('.fg-value').exists()).toBe(false)
+    await byName(t.search.group.format).trigger('click')
+    expect(byName(t.search.group.format).attributes('aria-selected')).toBe('true')
+    expect(w.findAll('.fg-pane').filter((p) => (p.element as HTMLElement).style.display !== 'none')).toHaveLength(1)
   })
 
   it('clears every filter with the one Temizle button but keeps the text and the place', async () => {
@@ -409,10 +412,10 @@ describe('Kurs ara: filters live in the address', () => {
 
 describe('Kurs ara: the phone filter panel', () => {
   it('opens full width with the filters button and closes with "Sonuçları göster"', async () => {
-    const { w } = await mountSearch('/courses?types=ART')
+    const { w } = await mountSearch('/courses?types=ART&age=9')
     const panel = w.get('[data-test="filter-panel"]')
     expect(panel.classes()).not.toContain('open')
-    // a funnel icon button named "Filtreler"; painted in (filled) because a filter is set
+    // a funnel icon button named "Filtreler"; painted in (filled) because a filter is set (the age; a course type alone does not fill it)
     const opener = w.get('[data-test="filters-open"]')
     expect(opener.attributes('aria-label')).toBe(t.filterUi.toggle)
     expect(opener.attributes('data-filled')).toBe('true')
@@ -440,11 +443,11 @@ describe('Kurs ara: results and states', () => {
     expect(row.get('h2 a').attributes('href')).toBe('/courses/c1')
     expect(row.text()).toContain('Kadıköy Voleybol Kulübü')
     expect(row.text()).toContain('Kadıköy')
-    expect(row.get('.branch').text()).toBe('Voleybol')
-    // the place and the people are two meta rows; the time is its own lower row
-    const facts = row.findAll('.row-fact').map((f) => f.text())
-    expect(facts).toEqual(['Kadıköy', '8–12 yaş, Grup', 'Salı, Perşembe 17:00–18:00'])
-    expect(row.get('.row-fact.time').text()).toBe('Salı, Perşembe 17:00–18:00')
+    expect(row.get('.tag').text()).toBe('Voleybol')
+    // Design 3.0 row: the days and times in bold, then the place; the people on their own line
+    expect(row.get('[data-test="fact-time"]').text()).toBe('Salı, Perşembe 17:00–18:00')
+    expect(row.get('[data-test="fact-place"]').text()).toBe('Kadıköy')
+    expect(row.get('[data-test="fact-people"]').text()).toBe('8–12 yaş, Grup')
     expect(row.get('[data-test="now-price"]').text()).toBe('1.200 TL')
   })
 
@@ -639,7 +642,7 @@ describe('the course page', () => {
     const { w } = await mountCourse()
     const card = w.get('aside.decide')
     expect(card.find('[data-test="apply"]').exists()).toBe(true)
-    expect(card.find('[data-test="heart"]').exists()).toBe(true)
+    expect(w.get('header.hero').find('[data-test="heart"]').exists()).toBe(true) // Design 3.0: the heart sits on the band
     expect(card.find('[data-test="message-entry"]').exists()).toBe(true)
     expect(card.find('[data-test="report-open"]').exists()).toBe(true)
     expect(w.findAll('aside.decide')).toHaveLength(1)
@@ -649,7 +652,8 @@ describe('the course page', () => {
     expect(before).toBeLessThan(schedule.html().indexOf('lessons'))
     const equipment = w.get('section[aria-labelledby="equipment-title"]')
     expect(equipment.get('h3').text()).toBe('Ekipman')
-    expect(w.get('section[aria-labelledby="price-title"]').text()).not.toContain('Ekipman')
+    // the Ücret part shows only when there is something to say beyond the price (the price is in the price card)
+    expect(w.find('section[aria-labelledby="price-title"]').exists() ? w.get('section[aria-labelledby="price-title"]').text() : '').not.toContain('Ekipman')
   })
 
   it('the health report text is short and kind', async () => {
@@ -794,7 +798,7 @@ describe('the provider page', () => {
   it('Mesaj gönder (paper plane, soft green) and Şikayet et (red flag with its word) sit side by side at the top of the contact card', async () => {
     signIn('USER', true)
     const { w } = await mountProvider()
-    const row = w.get('aside.side .decide .btn-row.fill')
+    const row = w.get('aside.side .btn-row.fill')
     const message = row.get('[data-test="message-entry"]')
     expect(message.find('svg[aria-hidden="true"]').exists()).toBe(true)
     expect(message.classes()).toContain('contact')
@@ -806,17 +810,17 @@ describe('the provider page', () => {
     expect(w.get('header.head').find('[data-test="message-entry"]').exists()).toBe(false)
   })
 
-  it('course decision card: the heart (a square icon button, named Kaydet) sits on the price row; Başvur, then Mesaj gönder and Şikayet et side by side', async () => {
+  it('course price card (Design 3.0): the heart (a round icon button, named Kaydet) sits on the band; the price, then Başvur, then Mesaj gönder and Şikayet et side by side', async () => {
     signIn('USER', true)
     const { w } = await mountCourse()
     const card = w.get('aside.decide')
-    const priceRow = card.get('.price-row')
-    expect(priceRow.find('[data-test="now-price"]').exists()).toBe(true)
-    const heart = priceRow.get('[data-test="heart"]')
+    expect(card.get('.price-row').find('[data-test="now-price"]').exists()).toBe(true)
+    const heart = w.get('header.hero [data-test="heart"]')
     expect(heart.attributes('aria-pressed')).toBe('false')
     expect(heart.classes()).toContain('icon')
     expect(heart.text()).toContain(t.saved.save) // the word stays for screen readers
     expect(heart.get('span').classes()).toContain('visually-hidden')
+    expect(w.findAll('[data-test="heart"]')).toHaveLength(1)
     expect(w.get('header h1').text()).toBe('Kız Voleybol Okulu')
     expect(card.get('[data-test="apply"]').classes()).toContain('block')
     const row = card.get('.btn-row.fill')
@@ -826,6 +830,35 @@ describe('the provider page', () => {
     expect(report.text()).toBe(t.report.action)
     expect(card.find('[data-test="phone"]').exists()).toBe(true)
     expect(card.find('[data-test="phone"]').attributes('href')).toBe('tel:+902125550000')
+  })
+
+  it('Design 3.0: the page wraps itself in .d3-theme, the band carries the back link, the type pill, the blue branch tag and the kurum initials', async () => {
+    const { w } = await mountCourse()
+    expect(w.classes()).toContain('d3-theme')
+    const band = w.get('.band')
+    expect(band.get('[data-test="back"]').attributes('href')).toBe('/courses')
+    expect(band.get('.typepill').text()).toContain(t.courses.types.SPORTS)
+    expect(band.get('header.hero').classes()).toContain('type-sports')
+    expect(band.get('.tag').text()).toBe('Voleybol')
+    expect(band.get('.logo').text()).not.toBe('')
+    expect(band.get('[data-test="provider-link"]').attributes('href')).toBe('/providers/p1')
+  })
+
+  it('Design 3.0: Başvur sits in the price card and the days are chips with the times in bold', async () => {
+    signIn('USER', true)
+    const { w } = await mountCourse()
+    expect(w.get('aside.decide [data-test="apply"]').text()).toContain(t.course.apply)
+    const lessons = w.get('ul.lessons')
+    expect(lessons.find('.day').exists()).toBe(true)
+    expect(lessons.get('strong.time').text()).toMatch(/^\d\d:\d\d–\d\d:\d\d$/)
+    expect(w.find('article b').exists()).toBe(false)
+  })
+
+  it('Design 3.0: the course route opts in with design3 (and Kurs ara still does)', async () => {
+    const { router } = await import('@/router')
+    const meta = (name: string) => router.getRoutes().find((r) => r.name === name)?.meta
+    expect(meta('course')?.design3).toBe(true)
+    expect(meta('courses')?.design3).toBe(true)
   })
 
   it('on phones a bottom bar holds the price and Başvur (CSS shows it below 960px; it is always in the page)', async () => {
@@ -851,7 +884,7 @@ describe('the provider page', () => {
     expect(w.findAll('section[aria-labelledby="courses-title"]')).toHaveLength(1)
   })
 
-  it('Çalışma saatleri is in the left column; the map takes the right column under the contact card', async () => {
+  it('Çalışma saatleri is in the main column; the map sits inside the Konumlar card', async () => {
     {
       const venue = { place: { cityId: 34, cityName: 'İstanbul', districtId: 2, districtName: 'Kadıköy', neighborhoodName: null }, exact: { label: 'Ana salon', addressLine: 'Moda Cd. 5', latitude: 40.98, longitude: 29.03 }, primary: true, accessibility: {}, otherAccessibilityText: null, transitStops: [], photos: [] }
       const hiddenVenue = { ...venue, exact: null, primary: false }
@@ -862,10 +895,46 @@ describe('the provider page', () => {
       const { w } = await mountProvider()
       expect(w.get('.main').find('section[aria-labelledby="hours-title"]').exists()).toBe(true)
       expect(w.get('aside.side').find('section[aria-labelledby="hours-title"]').exists()).toBe(false)
-      const map = w.get('aside.side').findComponent(VenueMap)
+      const map = w.get('section[aria-labelledby="loc-title"]').findComponent(VenueMap)
       expect(map.exists()).toBe(true)
       expect(map.props('points')).toEqual([{ lat: 40.98, lng: 29.03, label: 'Ana salon' }]) // the district-only venue has no point
     }
+  })
+
+  it('Design 3.0: the provider route opts in with design3, the page wraps itself in .d3-theme and the band has the back link, the logo, the name and the pills', async () => {
+    const { router } = await import('@/router')
+    expect(router.getRoutes().find((r) => r.name === 'provider')?.meta.design3).toBe(true)
+    const { w } = await mountProvider()
+    expect(w.classes()).toContain('d3-theme')
+    const band = w.get('.band')
+    expect(band.get('[data-test="back"]').attributes('href')).toBe('/courses')
+    expect(band.find('img.logo').exists()).toBe(true)
+    expect(band.get('h1').text()).toBe('Kadıköy Voleybol Kulübü')
+    expect(band.get('[data-test="course-count-pill"]').text()).toBe(t.providerPage.courseCount(provider().publishedCourseCount))
+  })
+
+  it('Design 3.0: the kurum without a logo gets its initials in the square', async () => {
+    vi.mocked(searchApi.provider).mockResolvedValue(provider({ logo: null }))
+    const { w } = await mountProvider()
+    expect(w.get('.band .logo.initials').text()).toBe('KV')
+  })
+
+  it('Design 3.0: the course list uses the Design 3.0 rows', async () => {
+    const { w } = await mountProvider()
+    const list = w.get('section[aria-labelledby="courses-title"]')
+    expect(list.findAll('[data-test="d3-row"]').length).toBeGreaterThan(0)
+    expect(list.find('[data-course="c1"]').exists()).toBe(true)
+  })
+
+  it('Design 3.0: Mesaj gönder is the green main button of the side card and the email is split before the @', async () => {
+    signIn('USER', true)
+    const { w } = await mountProvider()
+    const side = w.get('aside.decide')
+    expect(side.get('[data-test="message-entry"]').classes()).toContain('contact')
+    const email = side.get('[data-test="email"]')
+    expect(email.get('.addr').findAll('span').length).toBe(2)
+    expect(email.get('.addr').text()).toContain('@')
+    expect(side.get('[data-test="phone"]').classes()).toContain('tap')
   })
 
   it('makes links only of http and https addresses', async () => {
@@ -873,6 +942,26 @@ describe('the provider page', () => {
     expect(w.get('[data-test="website"]').attributes('href')).toBe('https://kulup.example.test/')
     expect(w.find('a[href^="javascript"]').exists()).toBe(false)
     expect(w.findAll('a[target="_blank"]').every((a) => a.attributes('rel') === 'noopener noreferrer')).toBe(true)
+  })
+
+  it('shows the courses 10 at a time with page numbers, and no pager for 10 or fewer', async () => {
+    const many = Array.from({ length: 23 }, (_, i) => card({ id: `c${i + 1}`, name: `Kurs ${i + 1}` }))
+    vi.mocked(searchApi.provider).mockResolvedValue(provider({ courses: many, publishedCourseCount: 23 }))
+    const { w } = await mountProvider()
+    const names = () => w.findAll('.courses .list [data-course]').map((r) => r.attributes('data-course'))
+    expect(names()).toHaveLength(10)
+    expect(names()[0]).toBe('c1')
+    expect(w.find('[data-test="course-pager"]').exists()).toBe(true)
+    await w.get('[data-test="pager-next"]').trigger('click')
+    await flushPromises()
+    expect(names()[0]).toBe('c11')
+    await w.get('[data-test="pager-next"]').trigger('click')
+    await flushPromises()
+    expect(names()).toHaveLength(3)
+
+    vi.mocked(searchApi.provider).mockResolvedValue(provider({ courses: many.slice(0, 10), publishedCourseCount: 10 }))
+    const second = await mountProvider()
+    expect(second.w.find('[data-test="course-pager"]').exists()).toBe(false)
   })
 
   it('says a kurum with no courses has none', async () => {
@@ -911,7 +1000,7 @@ describe('Kaydettiklerim', () => {
 
   it('removes a course, and the message at the top offers "Geri al" and stays', async () => {
     const { w } = await mountSaved()
-    await w.get('[data-course="c1"] [data-test="remove"]').trigger('click')
+    await w.get('[data-course="c1"] [data-test="heart"]').trigger('click')
     await flushPromises()
     expect(accountApi.unsaveCourse).toHaveBeenCalledWith('acc-1', 'c1')
     expect(w.find('[data-course="c1"]').exists()).toBe(false)
@@ -926,7 +1015,7 @@ describe('Kaydettiklerim', () => {
 
   it('"Geri al" saves the course again and brings the row back', async () => {
     const { w } = await mountSaved()
-    await w.get('[data-course="c1"] [data-test="remove"]').trigger('click')
+    await w.get('[data-course="c1"] [data-test="heart"]').trigger('click')
     await flushPromises()
     await w.get('[data-test="undo"]').trigger('click')
     await flushPromises()
@@ -938,9 +1027,9 @@ describe('Kaydettiklerim', () => {
 
   it('the next removal replaces the message (only the last removal can be undone)', async () => {
     const { w } = await mountSaved()
-    await w.get('[data-course="c1"] [data-test="remove"]').trigger('click')
+    await w.get('[data-course="c1"] [data-test="heart"]').trigger('click')
     await flushPromises()
-    await w.get('[data-course="c2"] [data-test="remove"]').trigger('click')
+    await w.get('[data-course="c2"] [data-test="heart"]').trigger('click')
     await flushPromises()
     expect(w.get('[data-test="removed"]').text()).toBe(t.saved.removed('Piyano 1'))
   })
@@ -948,7 +1037,7 @@ describe('Kaydettiklerim', () => {
   it('says a failed removal in words and keeps the row', async () => {
     vi.mocked(accountApi.unsaveCourse).mockRejectedValue(new ApiError(429, 'TOO_MANY_REQUESTS', 'x'))
     const { w } = await mountSaved()
-    await w.get('[data-course="c1"] [data-test="remove"]').trigger('click')
+    await w.get('[data-course="c1"] [data-test="heart"]').trigger('click')
     await flushPromises()
     expect(w.get('.alert.error').text()).toBe(t.errors.byCode.TOO_MANY_REQUESTS)
     expect(w.find('[data-course="c1"]').exists()).toBe(true)
@@ -959,6 +1048,20 @@ describe('Kaydettiklerim', () => {
     const { w } = await mountSaved()
     expect(w.text()).toContain(t.saved.emptyTitle)
     expect(w.get('[data-test="find-courses"]').attributes('href')).toBe('/courses')
+  })
+
+  it('is a Design 3.0 page: band with the count, rows are CourseRowD3 with filled hearts', async () => {
+    const { w } = await mountSaved()
+    expect(w.find('.d3-theme.d3-page').exists()).toBe(true)
+    expect(w.get('.band h1').text()).toContain(t.saved.title)
+    expect(w.get('.band h1 [data-test="count"]').text()).toBe('(' + t.saved.savedCount(2) + ')')
+    expect(w.findAll('[data-test="d3-row"]')).toHaveLength(2)
+    expect(w.get('[data-course="c1"] [data-test="heart"]').attributes('aria-pressed')).toBe('true')
+  })
+
+  it('the real route is marked design3', async () => {
+    const { router: real } = await import('@/router')
+    expect(real.getRoutes().find((r) => r.name === 'saved')?.meta.design3).toBe(true)
   })
 
   it('shows an error with "Tekrar dene"', async () => {

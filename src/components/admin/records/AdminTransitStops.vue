@@ -8,6 +8,7 @@
 import { computed, reactive, ref } from 'vue'
 import { adminApi } from '@/api/admin'
 import type { ProviderLocation, TransitMode, TransitStopRequest, Wheelchair } from '@/api/types'
+import { sortStopsClosestFirst } from '@/components/map/nearbyStops'
 import NoteField from '@/components/admin/NoteField.vue'
 import FormField from '@/components/ui/FormField.vue'
 import PageMessage from '@/components/ui/PageMessage.vue'
@@ -26,7 +27,7 @@ const L = computed(() => t.adminRecords.provider.transit)
 
 // GTFS stops are not accepted by the API as a source (INVALID_TRANSIT_SOURCE): they go back as OSM.
 const stops = ref<TransitStopRequest[]>(
-  props.location.transitStops.map((s) => ({
+  sortStopsClosestFirst(props.location.transitStops).map((s) => ({
     stopName: s.stopName,
     mode: s.mode,
     lineRefs: [...s.lineRefs],
@@ -50,7 +51,7 @@ function addStop(): void {
   if (lines.length > MAX_LINES || lines.some((x) => x.length > 20)) e.lines = L.value.linesInvalid
   errors.value = e
   if (Object.keys(e).length) return
-  stops.value = [
+  stops.value = sortStopsClosestFirst([
     ...stops.value,
     {
       stopName: draft.stopName.trim(),
@@ -60,7 +61,7 @@ function addStop(): void {
       wheelchair: draft.wheelchair,
       source: 'MANUAL',
     },
-  ]
+  ])
   draft.stopName = ''
   draft.lines = ''
   draft.distance = ''

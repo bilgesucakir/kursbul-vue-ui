@@ -1,26 +1,27 @@
 <script setup lang="ts">
 /**
  * Kaydettiklerim (docs/tabs/saved.md, API doc 17): the courses a USER saved, newest first, paged in the address (?page=2).
- * The heart on a row removes the course; the message at the top then offers "Geri al" and stays until the next action (nothing disappears
- * by itself). The API leaves out a saved course that is not public now, so every row here can be opened.
+ * Design 3.0: the navy band with the title and the count, the rows are the same CourseRowD3 as in Kurs ara. The heart on a row removes the
+ * course; the message at the top then offers "Geri al" and stays until the next action (nothing disappears by itself). The API leaves out a
+ * saved course that is not public now, so every row here can be opened. (No type filter: it would fight the paging, which the server does.)
  */
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { accountApi } from '@/api/auth'
 import { ApiError } from '@/api/client'
 import type { Paged, SavedCourse } from '@/api/types'
-import CourseRow from '@/components/search/CourseRow.vue'
-import EmptyState from '@/components/ui/EmptyState.vue'
+import CourseRowD3 from '@/components/search/CourseRowD3.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import PageMessage from '@/components/ui/PageMessage.vue'
 import PagerNav from '@/components/ui/PagerNav.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import CourtLines from '@/components/ui/CourtLines.vue'
 import { session } from '@/auth/session'
 import { useNotice } from '@/composables/useNotice'
 import { usePage } from '@/composables/usePage'
+import { useSaveSide } from '@/composables/useSaveSide'
 import { usePageTitle } from '@/composables/usePageTitle'
-import { formatDate } from '@/format'
 import { errorMessage, t } from '@/i18n'
 import { waitInWords } from '@/search/courseText'
 import { savedCourses } from '@/search/saved'
@@ -30,6 +31,7 @@ const router = useRouter()
 const page = usePage()
 const { notice, show, clear } = useNotice()
 usePageTitle(() => t.saved.title)
+useSaveSide()
 
 const result = ref<Paged<SavedCourse> | null>(null)
 const status = ref<'loading' | 'ready' | 'error'>('loading')
@@ -53,6 +55,8 @@ async function load(): Promise<void> {
       return
     }
     result.value = res
+    // Every row here is saved: the hearts must show it even before the id list has arrived
+    savedCourses.markSaved(res.items.map((x) => x.card.id))
     status.value = 'ready'
   } catch (e) {
     if (mine !== token) return
@@ -64,24 +68,20 @@ watch(() => route.fullPath, () => void load(), { immediate: true })
 
 const items = computed(() => result.value?.items ?? [])
 
-async function remove(entry: SavedCourse): Promise<void> {
-  if (busy.value) return
+/** The heart of a row already took the course off the server (or failed, then `failed` shows the words): the row goes and "Geri al" appears. */
+function onHeart(entry: SavedCourse, saved: boolean): void {
+  if (saved) return
   clear()
-  undoable.value = null
-  busy.value = entry.card.id
-  try {
-    await savedCourses.unsave(entry.card.id)
-    if (result.value) {
-      result.value = { ...result.value, items: result.value.items.filter((x) => x.card.id !== entry.card.id), totalElements: Math.max(0, result.value.totalElements - 1) }
-    }
-    undoable.value = { id: entry.card.id, name: entry.card.name }
-    // The page emptied but more pages exist: show what is there now
-    if (result.value && result.value.items.length === 0 && result.value.totalElements > 0) void load()
-  } catch (e) {
-    show('error', errorMessage(e))
-  } finally {
-    busy.value = null
+  if (result.value) {
+    result.value = { ...result.value, items: result.value.items.filter((x) => x.card.id !== entry.card.id), totalElements: Math.max(0, result.value.totalElements - 1) }
   }
+  undoable.value = { id: entry.card.id, name: entry.card.name }
+  // The page emptied but more pages exist: show what is there now
+  if (result.value && result.value.items.length === 0 && result.value.totalElements > 0) void load()
+}
+
+function onFailed(text: string): void {
+  show('error', text)
 }
 
 async function undo(): Promise<void> {
@@ -105,44 +105,72 @@ const removedMessage = computed(() => (undoable.value ? t.saved.removed(undoable
 </script>
 
 <template>
-  <section class="saved">
-    <h1>{{ t.saved.title }}</h1>
-    <PageMessage :kind="notice?.kind ?? 'info'" :message="notice?.text ?? null" />
-    <PageMessage v-if="undoable" kind="info" sticky>
-      <span data-test="removed">{{ removedMessage }}</span>
-      <button type="button" class="btn quiet undo" :disabled="busy !== null" data-test="undo" @click="undo">{{ t.saved.undo }}</button>
-    </PageMessage>
+  <div class="d3-theme d3-page">
+    <div class="band d3-band">
+      <CourtLines class="court" />
+      <div class="wrap band-row">
+        <h1>
+          {{ t.saved.title }}
+          <span v-if="result && result.totalElements > 0" class="count" data-test="count">({{ t.saved.savedCount(result.totalElements) }})</span>
+        </h1>
+      </div>
+    </div>
 
-    <ErrorState v-if="status === 'error'" :message="loadError" @retry="load" />
-    <SkeletonRows v-else-if="status === 'loading' && !result" :rows="5" />
-    <template v-else-if="result">
-      <EmptyState v-if="items.length === 0 && result.totalElements === 0" :title="t.saved.emptyTitle" :text="t.saved.emptyText">
-        <RouterLink to="/courses" class="btn" data-test="find-courses">{{ t.saved.findCourses }}</RouterLink>
-      </EmptyState>
-      <template v-else>
-        <p class="count" aria-live="polite">{{ t.saved.savedCount(result.totalElements) }}</p>
-        <ul class="list" :aria-busy="status === 'loading'">
-          <CourseRow v-for="entry in items" :key="entry.card.id" :card="entry.card" :show-heart="false">
-            <template #action>
-              <button type="button" class="btn secondary remove" :disabled="busy !== null" data-test="remove" @click="remove(entry)">
-                <AppIcon name="heart-filled" /><span>{{ busy === entry.card.id ? t.saved.removing : t.saved.remove }}</span>
-                <span class="visually-hidden">: {{ entry.card.name }}</span>
-              </button>
-            </template>
-            <template #note><span class="muted">{{ t.saved.savedAt(formatDate(entry.savedAt)) }}</span></template>
-          </CourseRow>
-        </ul>
-        <PagerNav :total-pages="result.totalPages" />
+    <div class="wrap body">
+      <PageMessage :kind="notice?.kind ?? 'info'" :message="notice?.text ?? null" />
+      <PageMessage v-if="undoable" kind="info" sticky>
+        <span data-test="removed">{{ removedMessage }}</span>
+        <button type="button" class="btn quiet undo" :disabled="busy !== null" data-test="undo" @click="undo">{{ t.saved.undo }}</button>
+      </PageMessage>
+
+      <ErrorState v-if="status === 'error'" :message="loadError" @retry="load" />
+      <SkeletonRows v-else-if="status === 'loading' && !result" :rows="5" />
+      <template v-else-if="result">
+        <div v-if="items.length === 0 && result.totalElements === 0" class="empty-wrap" data-test="empty">
+          <span class="empty-icon" aria-hidden="true"><AppIcon name="heart-filled" /></span>
+          <p class="empty-title">{{ t.saved.emptyTitle }}</p>
+          <p class="empty-text">{{ t.saved.emptyText }}</p>
+          <RouterLink to="/courses" class="btn" data-test="find-courses">{{ t.saved.findCourses }}</RouterLink>
+        </div>
+        <div v-else class="results">
+          <ul class="list" :aria-busy="status === 'loading'">
+            <CourseRowD3 v-for="entry in items" :key="entry.card.id" :card="entry.card" @failed="onFailed" @changed="onHeart(entry, $event)" />
+          </ul>
+          <PagerNav :total-pages="result.totalPages" />
+        </div>
       </template>
-    </template>
-  </section>
+    </div>
+  </div>
 </template>
 
 <style scoped>
-.saved { padding-bottom: var(--gap-section); }
-.count { margin: 0 0 var(--s3); font-weight: var(--fw-label); }
-.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s3); }
-.remove { white-space: nowrap; }
-.remove :deep(.icon) { color: var(--primary); }
+/* Design 3.0 (tokens.css --d3-*): the band and the card over it are the same as on the other finished pages */
+.d3-theme.d3-page { background: var(--d3-page); color: var(--ink); padding-bottom: var(--gap-section); min-height: 100%; }
+.wrap { max-width: var(--w-site); margin: 0 auto; padding-inline: var(--s4); }
+.band { position: relative; overflow: hidden; background: var(--d3-band); color: var(--d3-on-band); padding: var(--s6) 0 calc(var(--d3-band-bottom) + var(--s4)); }
+.band::after { content: ''; position: absolute; inset-inline: 0; bottom: 0; height: var(--d3-h-stripe); background: linear-gradient(90deg, var(--d3-type-sports) 0 20%, var(--d3-type-art) 0 40%, var(--d3-type-music) 0 60%, var(--d3-type-crafts) 0 80%, var(--d3-type-education) 0); }
+.court { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.08; pointer-events: none; color: var(--d3-on-band); }
+.band .wrap { position: relative; }
+.band-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s2) var(--s4); }
+h1 { margin: 0; font-size: var(--d3-fs-h1); font-weight: 900; letter-spacing: var(--d3-ls-h1); line-height: 1; color: var(--d3-on-band); }
+.count { font-size: var(--fs-text); font-weight: 400; letter-spacing: normal; color: var(--d3-on-band); opacity: 0.7; }
+.body { position: relative; margin-top: calc(-1 * var(--d3-overlap-phone)); }
+.results { min-width: 0; background: var(--surface); border-radius: var(--d3-radius-card); padding: var(--s3) var(--s3) var(--s5); }
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s1); }
+.results :deep(.pager) { padding-top: var(--s4); }
 .undo { margin-inline-start: var(--s3); }
+.empty-wrap { display: grid; justify-items: center; gap: var(--s3); padding: var(--s6) var(--s4); border-radius: var(--d3-radius-card); background: var(--surface); text-align: center; }
+.empty-icon { display: grid; place-items: center; width: var(--d3-size-empty-icon); height: var(--d3-size-empty-icon); border-radius: 50%; background: color-mix(in srgb, var(--d3-saved) 14%, transparent); color: var(--d3-saved); }
+.empty-icon :deep(svg) { width: var(--d3-size-kind-icon); height: var(--d3-size-kind-icon); }
+.empty-title { margin: 0; font-size: var(--d3-fs-lead); font-weight: 800; }
+.empty-text { margin: 0; color: var(--muted); }
+
+@media (min-width: 960px) {
+  .body { margin-top: calc(-1 * var(--d3-overlap)); }
+  .results { padding-inline: var(--s4); }
+}
+@media (max-width: 599px) {
+  h1 { font-size: var(--d3-fs-h1-phone); }
+  .band-row { align-items: flex-start; }
+}
 </style>

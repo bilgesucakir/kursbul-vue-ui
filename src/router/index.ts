@@ -24,6 +24,8 @@ declare module 'vue-router' {
     providerOnly?: boolean
     /** The user side only (Kurslarım, Başvurularım...): a provider manager is sent to the panel instead. */
     userOnly?: boolean
+    /** Design 3.0 (docs/STATUS.md): the page has the navy band, so the site header sits on it in white. Page by page. */
+    design3?: boolean
   }
 }
 
@@ -70,26 +72,27 @@ const routes: RouteRecordRaw[] = [
   { path: '/auth/apple/android', name: 'appleAndroidReturn', component: () => import('@/views/AppleAndroidReturnView.vue'), meta: open },
 
   // Public site
-  { path: '/', name: 'home', component: () => import('@/views/HomeView.vue'), meta: open },
-  { path: '/courses', name: 'courses', component: () => import('@/views/search/CoursesView.vue'), meta: open },
-  { path: '/courses/:id', name: 'course', component: () => import('@/views/search/CourseView.vue'), meta: open },
+  { path: '/', name: 'home', component: () => import('@/views/HomeView.vue'), meta: { ...open, design3: true } },
+  { path: '/courses', name: 'courses', component: () => import('@/views/search/CoursesView.vue'), meta: { ...open, design3: true } },
+  { path: '/courses/:id', name: 'course', component: () => import('@/views/search/CourseView.vue'), meta: { ...open, design3: true } },
   // Başvur: signed-out people go to sign-in and come back (the guard); a manager gets a calm note instead of the form (the view)
-  { path: '/courses/:id/apply', name: 'courseApply', component: () => import('@/views/applications/ApplyView.vue'), meta: signedIn },
-  { path: '/providers/:id', name: 'provider', component: () => import('@/views/search/ProviderView.vue'), meta: open },
-  { path: '/my-courses', name: 'myCourses', component: () => import('@/views/myCourses/MyCoursesView.vue'), meta: userSide },
-  { path: '/my-courses/join', name: 'myCourseJoin', component: () => import('@/views/myCourses/JoinCourseView.vue'), meta: userSide },
-  { path: '/my-courses/:courseId', name: 'myCourse', component: () => import('@/views/myCourses/MyCourseSpaceView.vue'), meta: userSide },
-  { path: '/notifications', name: 'notifications', component: () => import('@/views/notifications/NotificationsView.vue'), meta: userSide },
-  { path: '/saved', name: 'saved', component: () => import('@/views/search/SavedView.vue'), meta: userSide },
-  { path: '/applications', name: 'applications', component: () => import('@/views/applications/MyApplicationsView.vue'), meta: userSide },
-  { path: '/applications/:id', name: 'application', component: () => import('@/views/applications/MyApplicationView.vue'), meta: userSide },
-  { path: '/messages', name: 'messages', component: () => import('@/views/messages/MessagesView.vue'), meta: userSide },
-  { path: '/messages/new', name: 'messageNew', component: () => import('@/views/messages/NewMessageView.vue'), meta: userSide },
-  { path: '/messages/:id', name: 'message', component: () => import('@/views/messages/MessagesView.vue'), meta: userSide },
+  { path: '/courses/:id/apply', name: 'courseApply', component: () => import('@/views/applications/ApplyView.vue'), meta: { ...signedIn, design3: true } },
+  { path: '/providers/:id', name: 'provider', component: () => import('@/views/search/ProviderView.vue'), meta: { ...open, design3: true } },
+  { path: '/my-courses', name: 'myCourses', component: () => import('@/views/myCourses/MyCoursesView.vue'), meta: { ...userSide, design3: true } },
+  { path: '/my-courses/join', name: 'myCourseJoin', component: () => import('@/views/myCourses/JoinCourseView.vue'), meta: { ...userSide, design3: true } },
+  { path: '/my-courses/:courseId', name: 'myCourse', component: () => import('@/views/myCourses/MyCourseSpaceView.vue'), meta: { ...userSide, design3: true } },
+  { path: '/notifications', name: 'notifications', component: () => import('@/views/notifications/NotificationsView.vue'), meta: { ...userSide, design3: true } },
+  { path: '/saved', name: 'saved', component: () => import('@/views/search/SavedView.vue'), meta: { ...userSide, design3: true } },
+  { path: '/applications', name: 'applications', component: () => import('@/views/applications/MyApplicationsView.vue'), meta: { ...userSide, design3: true } },
+  { path: '/applications/:id', name: 'application', component: () => import('@/views/applications/MyApplicationView.vue'), meta: { ...userSide, design3: true } },
+  { path: '/messages', name: 'messages', component: () => import('@/views/messages/MessagesView.vue'), meta: { ...userSide, design3: true } },
+  { path: '/messages/new', name: 'messageNew', component: () => import('@/views/messages/NewMessageView.vue'), meta: { ...userSide, design3: true } },
+  { path: '/messages/:id', name: 'message', component: () => import('@/views/messages/MessagesView.vue'), meta: { ...userSide, design3: true } },
   {
     path: '/account',
     component: () => import('@/views/account/AccountShellView.vue'),
-    meta: signedIn,
+    // Design 3.0: the children inherit design3 (vue-router merges the parents' meta into route.meta)
+    meta: { ...signedIn, design3: true },
     children: [
       { path: '', name: 'account', component: () => import('@/views/account/AccountProfileView.vue') },
       { path: 'notifications', name: 'accountNotifications', component: () => import('@/views/account/AccountNotificationsView.vue') },
@@ -211,7 +214,7 @@ routes.push({
   path: '/:pathMatch(.*)*',
   name: 'notFound',
   component: () => import('@/views/NotFoundView.vue'),
-  meta: open,
+  meta: { ...open, design3: true },
 })
 
 export const router = createRouter({

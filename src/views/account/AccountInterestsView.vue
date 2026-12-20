@@ -158,7 +158,7 @@ onMounted(load)
             <p v-if="branches.length === 0">{{ t.account.interests.empty }}</p>
             <p v-else-if="groups.length === 0" data-test="no-match">{{ t.account.interests.noMatch }}</p>
 
-            <fieldset v-for="g in groups" :key="g.type" class="group" :data-test="`group-${g.type}`">
+            <fieldset v-for="g in groups" :key="g.type" :class="['group', `type-${g.type.toLowerCase()}`]" :data-test="`group-${g.type}`">
               <legend>{{ t.courses.types[g.type] }}</legend>
               <div class="chips">
                 <label v-for="b in shown(g.type, g.items)" :key="b.id" class="chip">
@@ -184,9 +184,15 @@ onMounted(load)
 </template>
 
 <style scoped>
-.interests { max-width: var(--w-panel); }
 .chosen { margin: 0 0 var(--s4); }
 .count { margin: 0 0 var(--s3); font-weight: var(--fw-label); }
 .group { border: 0; margin: 0 0 var(--s5); padding: 0; min-width: 0; }
-.group legend { padding: 0; margin-bottom: var(--s2); font-size: var(--fs-item); font-weight: var(--fw-label); }
+.group legend { display: flex; align-items: center; gap: var(--s2); padding: 0; margin-bottom: var(--s2); font-size: var(--fs-item); font-weight: 800; }
+/* each course type keeps its colour as a dot before its name */
+.group legend::before { content: ''; flex: none; width: var(--size-dot-s); height: var(--size-dot-s); border-radius: 50%; background: var(--c, var(--d3-action)); }
+.type-sports { --c: var(--d3-type-sports); }
+.type-art { --c: var(--d3-type-art); }
+.type-music { --c: var(--d3-type-music); }
+.type-crafts_hobbies { --c: var(--d3-type-crafts); }
+.type-education { --c: var(--d3-type-education); }
 </style>

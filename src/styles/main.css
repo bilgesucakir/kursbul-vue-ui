@@ -2,7 +2,7 @@
 /* Group with space and surfaces, not lines: no outlined boxes, no outlined buttons, no row dividers. */
 @import './tokens.css';
 
-html { font-size: var(--fs-base); }
+html { font-size: var(--fs-base); scrollbar-gutter: stable; } /* the scrollbar's room is always kept, so a page that scrolls and one that does not sit at the same place */
 * { box-sizing: border-box; }
 body {
   margin: 0;
@@ -18,6 +18,8 @@ body {
 /* The footer sits at the bottom of short pages: the page is a column and main takes the free height */
 #app { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
 #app > main { flex: 1; }
+/* Design 3.0 pages (.d3-page, tokens.css) have their own page colour under header, band and footer */
+body:has(.d3-page) { background: var(--d3-page); color: var(--d3-ink); }
 
 h1, h2, h3, h4 { line-height: var(--lh-heading); font-weight: var(--fw-strong); margin: 0 0 0.4em; text-wrap: balance; }
 h1 { font-size: var(--fs-title); font-weight: var(--fw-title); letter-spacing: var(--tracking-title); }
@@ -448,3 +450,20 @@ main:focus { outline: none; }
 @media (pointer: coarse) {
   .seg button, .seg a { min-height: var(--target); }
 }
+
+/* A full-screen panel (the filters) is open: the page behind keeps still, so only the panel scrolls */
+:root.scroll-locked { overflow: hidden; }
+
+/* Design 3.0 status pills: filled with the theme colours, dark text on the bright ones (owner, 2026-12-19). Only inside .d3-theme. */
+.d3-theme .pill { font-weight: 800; }
+.d3-theme .pill.ok { background: var(--d3-type-sports); color: var(--d3-on-type); }
+.d3-theme .pill.warn { background: var(--d3-type-music); color: var(--d3-on-type); }
+.d3-theme .pill.bad { background: var(--d3-type-art); color: var(--d3-on-type); }
+.d3-theme .pill.info { background: var(--d3-action); color: var(--d3-on-action); }
+.d3-theme .pill.submitted { background: var(--d3-type-education); color: var(--d3-on-type); }  /* sent: sky */
+.d3-theme .pill.inReview { background: var(--d3-action); color: var(--d3-on-action); }        /* being read: blue */
+.d3-theme .pill.tryout { background: var(--d3-type-music); color: var(--d3-on-type); }        /* tryout: yellow */
+.d3-theme .pill.accepted { background: var(--d3-type-sports); color: var(--d3-on-type); }     /* yes: green */
+.d3-theme .pill.notAccepted, .d3-theme .pill.removed, .d3-theme .pill.courseGone { background: var(--d3-type-art); color: var(--d3-on-type); } /* no: coral */
+.d3-theme .pill.left { background: var(--d3-type-crafts); color: var(--d3-on-type); }        /* left: orange */
+.d3-theme .pill.withdrawn { background: var(--field); color: var(--muted); }                  /* withdrawn by the applicant: quiet */

@@ -9,7 +9,7 @@
  */
 import { computed, nextTick, ref, watch } from 'vue'
 import type { ChatMessage, ChatSide } from '@/api/chat'
-import { clockTime, isStepLine, otherName, stepLink, stepText, withDayLines } from '@/chat/helpers'
+import { clockTime, hueClass, isStepLine, otherName, stepLink, stepText, withDayLines } from '@/chat/helpers'
 import type { AnyConversation } from '@/chat/helpers'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import ProviderLogo from '@/components/ui/ProviderLogo.vue'
@@ -73,7 +73,7 @@ watch(
 </script>
 
 <template>
-  <section class="thread" :aria-label="t.chat.threadLabel">
+  <section class="thread" :class="'providerId' in conversation ? hueClass(conversation.providerId) : ''" :aria-label="t.chat.threadLabel">
     <header class="head">
       <div class="who">
         <ProviderLogo v-if="'providerName' in conversation" :name="conversation.providerName" :logo="conversation.providerLogo" />
@@ -98,8 +98,9 @@ watch(
       <p v-if="messages.length === 0" class="muted empty" data-test="no-messages">{{ t.chat.noMessages }}</p>
       <ul class="messages">
         <template v-for="it in items" :key="it.key">
-          <li v-if="it.kind === 'day'" class="day muted" data-test="day">{{ it.label }}</li>
+          <li v-if="it.kind === 'day'" class="day muted" :class="{ today: it.label === t.chat.today }" data-test="day">{{ it.label }}</li>
           <li v-else-if="isStepLine(it.message) && it.message.event" class="step muted" data-test="step">
+            <AppIcon class="step-icon" name="info" aria-hidden="true" />
             <RouterLink class="step-link" :to="stepLink(it.message.event.applicationId, viewer ?? 'USER')" data-test="step-link">
               <span data-test="step-text">{{ stepText(it.message.event, viewer ?? 'USER') }}</span>
               <span data-test="msg-time">{{ clockTime(it.message.createdAt) }}</span>
@@ -163,4 +164,36 @@ watch(
 .report:hover, .report:focus-visible { color: var(--error); filter: brightness(1.25); }
 .foot { padding: var(--s3) var(--s4); background: var(--surface); }
 .foot:empty { display: none; }
+
+/* Design 3.0 (the user's Mesajlar; every rule is under .d3-theme, so the kurum panel keeps its look): a surface pane, a head with the logo, bubbles in action blue and surface */
+.hue-0 { --hue: var(--d3-type-sports); }
+.hue-1 { --hue: var(--d3-type-art); }
+.hue-2 { --hue: var(--d3-type-music); }
+.hue-3 { --hue: var(--d3-type-crafts); }
+.hue-4 { --hue: var(--d3-type-education); }
+.step-icon { display: none; }
+.d3-theme .thread { background: var(--surface); border-radius: var(--d3-radius-card); }
+.d3-theme .head { padding: var(--s3) var(--s4); background: var(--surface); box-shadow: inset 0 var(--d3-bar) 0 var(--hue, var(--d3-type-sports)); }
+.d3-theme .head :deep(.provider-logo) { width: var(--d3-size-chat-logo); height: var(--d3-size-chat-logo); border-radius: var(--d3-radius-logo); }
+.d3-theme .head :deep(.provider-logo.initials) { background: var(--hue, var(--d3-action)); color: var(--d3-on-type); font-weight: 900; }
+.d3-theme .title { font-size: var(--d3-fs-row); font-weight: 900; }
+.d3-theme .head-link:hover { color: var(--d3-link); }
+.d3-theme .course { display: inline-block; margin-top: var(--s1); padding: 0 var(--s3); border-radius: var(--radius-pill); background: var(--d3-action-soft); font-size: var(--fs-small); font-weight: 700; }
+.d3-theme .course, .d3-theme .course .head-link { color: var(--ink); }
+.d3-theme .actions :deep(.btn) { border-radius: var(--radius-pill); font-weight: 700; }
+.d3-theme .scroll { background: var(--d3-field); padding: var(--s4); }
+.d3-theme .older { border-radius: var(--radius-pill); }
+.d3-theme .messages { gap: var(--s2); }
+.d3-theme .day { padding: var(--s1) var(--s3); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--d3-type-music) 22%, var(--surface)); color: var(--ink); font-size: var(--fs-small); font-weight: 700; }
+.d3-theme .day.today { background: var(--d3-action-soft-hover); }
+.d3-theme .step { display: inline-flex; align-items: center; gap: var(--s2); color: var(--muted); font-weight: 600; }
+.d3-theme .step .step-icon { display: block; flex: none; }
+.d3-theme .bubble { padding: var(--s2) var(--s4); border-radius: var(--d3-radius-card); background: var(--surface); color: var(--ink); }
+.d3-theme .msg.other .bubble { border-bottom-left-radius: var(--d3-radius-bubble-corner); box-shadow: inset var(--d3-bar) 0 0 var(--hue, transparent); padding-left: calc(var(--s4) + var(--d3-bar)); }
+.d3-theme .own .bubble { border-bottom-right-radius: var(--d3-radius-bubble-corner); background: var(--d3-action); color: var(--d3-on-action); }
+.d3-theme .meta { margin-top: var(--s1); font-size: var(--fs-small); }
+.d3-theme .own .meta { color: var(--d3-on-band-soft); }
+.d3-theme .report { color: var(--d3-saved); }
+.d3-theme .report:hover, .d3-theme .report:focus-visible { color: var(--d3-saved); }
+.d3-theme .foot { padding: var(--s3) var(--s4); background: var(--surface); }
 </style>

@@ -92,5 +92,5 @@ async function toggle(): Promise<void> {
 .heart.round { width: calc(var(--target) + var(--s3)); height: calc(var(--target) + var(--s3)); padding: 0; border-radius: 50%; color: var(--faint); }
 .heart.round :deep(.icon) { width: var(--icon-l); height: var(--icon-l); }
 .heart.round:hover:not(:disabled) { background: var(--field); color: var(--ink); }
-.heart.round.on { background: none; color: var(--primary); }
+.heart.round.on { background: none; color: var(--saved, var(--primary)); } /* Design 3.0 (.d3-theme): the saved heart is coral */
 </style>

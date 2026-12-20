@@ -87,20 +87,20 @@ onMounted(load)
             <p class="muted">{{ t.account.sessions.started(formatDateTime(s.createdAt)) }}</p>
             <p class="muted">{{ t.account.sessions.lastUsed(formatDateTime(s.lastUsedAt)) }}</p>
           </div>
-          <button v-if="!s.current" class="btn secondary" type="button" :disabled="busy" @click="end(s)">
+          <button v-if="!s.current" class="btn danger" type="button" :disabled="busy" @click="end(s)">
             {{ t.account.sessions.end }}
           </button>
         </li>
       </ul>
 
-      <button class="btn secondary" type="button" :disabled="busy" @click="endAll">{{ t.account.sessions.logoutAll }}</button>
+      <button class="btn danger" type="button" :disabled="busy" @click="endAll">{{ t.account.sessions.logoutAll }}</button>
     </div>
   </section>
 </template>
 
 <style scoped>
 .rows { margin: 0 0 var(--s4); gap: var(--s3); }
-.row { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: center; justify-content: space-between; padding: var(--s3) var(--s4); background: var(--sunk); border-radius: var(--radius); }
+.row { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: center; justify-content: space-between; padding: var(--s3) var(--s4); background: var(--field); border-radius: var(--d3-radius-card); }
 .row-main { min-width: 0; }
 .row p { margin: 0; }
 .row-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); font-weight: var(--fw-label); font-size: var(--fs-item); }

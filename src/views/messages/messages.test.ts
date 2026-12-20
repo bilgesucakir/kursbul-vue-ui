@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter, createWebHistory } from 'vue-router'
@@ -590,5 +592,25 @@ describe('Yeni mesaj', () => {
     expect(w.find('[data-test=missing]').text()).toContain('Mesaj yazmak için bir kursun ya da kurumun sayfasından başlayın.')
     expect(w.find('[data-test=missing] a').attributes('href')).toBe('/courses')
     expect(searchApi.provider).not.toHaveBeenCalled()
+  })
+})
+
+describe('Design 3.0 (the user pages only)', () => {
+  it('the user routes opt in with design3 and the pages wrap themselves in .d3-theme with the band', async () => {
+    const src = readFileSync(resolve(__dirname, '../../router/index.ts'), 'utf8')
+    const line = (name: string) => src.split(/\r?\n/).find((l) => l.includes(`name: '${name}'`)) ?? ''
+    for (const name of ['messages', 'messageNew', 'message']) expect(line(name)).toContain('design3: true')
+    for (const name of ['panelMessages', 'panelMessage']) expect(line(name)).not.toContain('design3')
+    const { w } = await mountAt('/messages')
+    expect(w.find('.d3-theme.d3-page').exists()).toBe(true)
+    expect(w.find('.band h1').text()).toBe('Mesajlar')
+    w.unmount()
+  })
+
+  it('the kurum panel renders without .d3-theme and without the band', async () => {
+    const { w } = await mountAt('/panel/messages')
+    expect(w.find('.d3-theme').exists()).toBe(false)
+    expect(w.find('.band').exists()).toBe(false)
+    w.unmount()
   })
 })

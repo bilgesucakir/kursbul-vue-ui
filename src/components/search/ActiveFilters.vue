@@ -7,7 +7,8 @@ import { t } from '@/i18n'
 import { withTypes, withValue } from '@/search/filters'
 import type { SearchFilters } from '@/search/filters'
 
-const props = defineProps<{ filters: SearchFilters }>()
+/** `hideTypes`: the page shows the chosen course types elsewhere (Design 3.0: the type pills in the band), so they get no chip here */
+const props = defineProps<{ filters: SearchFilters; hideTypes?: boolean }>()
 const emit = defineEmits<{ change: [filters: SearchFilters] }>()
 
 interface Tag {
@@ -31,7 +32,7 @@ const tags = computed<Tag[]>(() => {
     if (f[key]) add(key, label, () => withValue(f, key, null))
   }
 
-  for (const v of f.types ?? []) add(`type-${v}`, t.courses.types[v] ?? v, () => withTypes(f, (f.types ?? []).filter((x) => x !== v)))
+  if (!props.hideTypes) for (const v of f.types ?? []) add(`type-${v}`, t.courses.types[v] ?? v, () => withTypes(f, (f.types ?? []).filter((x) => x !== v)))
   if (f.branchIds?.length) add('branchIds', t.search.tags.branches(f.branchIds.length), () => withValue(f, 'branchIds', null))
   if (f.age !== undefined) add('age', t.search.tags.age(f.age), () => withValue(f, 'age', null))
   if (f.grade !== undefined) add('grade', t.courses.grade(f.grade), () => withValue(f, 'grade', null))

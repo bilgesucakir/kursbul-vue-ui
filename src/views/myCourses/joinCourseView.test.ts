@@ -8,6 +8,7 @@ import { legalApi } from '@/api/legal'
 import { takeFlash } from '@/auth/flash'
 import { session } from '@/auth/session'
 import { setLang } from '@/i18n'
+import { router as appRouter } from '@/router'
 import JoinCourseView from './JoinCourseView.vue'
 
 // Never a real server: the API modules are replaced.
@@ -116,5 +117,27 @@ describe('Davet kodu ile katıl', () => {
     expect(body).not.toHaveProperty('health')
     expect(router.currentRoute.value.path).toBe('/my-courses')
     expect(takeFlash()).toBe('joinSent')
+  })
+
+  it('opts in to Design 3.0: the route meta, the theme, the navy band and the info box', async () => {
+    expect(appRouter.getRoutes().find((r) => r.name === 'myCourseJoin')?.meta.design3).toBe(true)
+    const { w } = await mountView()
+    expect(w.find('.d3-theme').exists()).toBe(true)
+    expect(w.find('.band h1').text()).toBe('Davet kodu ile katıl')
+    expect(w.find('[data-test=lead]').exists()).toBe(true)
+    expect(w.find('[data-test=back]').attributes('href')).toBe('/my-courses')
+    expect(w.find('[data-test=join-info]').exists()).toBe(true)
+    expect(w.findAll('[data-test=join-point]')).toHaveLength(3)
+    expect(w.find('[data-test=join-info]').text()).toContain('Kurs alanında')
+  })
+
+  it('shows the course name on the band and drops the info box once the code is found', async () => {
+    vi.mocked(courseJoinUserApi.lookup).mockResolvedValue(found() as never)
+    const { w } = await mountView()
+    await w.find('[data-test=code]').setValue('K7M2PQ9X')
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    expect(w.find('.band h1').text()).toBe('Voleybol')
+    expect(w.find('[data-test=join-info]').exists()).toBe(false)
   })
 })
