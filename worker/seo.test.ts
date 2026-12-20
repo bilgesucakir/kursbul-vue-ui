@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import {
+  STATIC_SITEMAP_PATHS,
   buildCourseHead,
   buildProviderHead,
   buildSitemapXml,
@@ -154,7 +155,7 @@ describe('provider head', () => {
 describe('sitemap', () => {
   it('lists home, search, courses and kurums once each, skipping bad ids', () => {
     const e = sitemapEntries([ID, ID, 'bad'], [ID2])
-    expect(e.map((x) => x.path)).toEqual(['/', '/courses', `/courses/${ID}`, `/providers/${ID2}`])
+    expect(e.map((x) => x.path)).toEqual([...STATIC_SITEMAP_PATHS, `/courses/${ID}`, `/providers/${ID2}`])
   })
   it('builds valid xml with escaped text and optional lastmod', () => {
     const xml = buildSitemapXml([{ path: '/' }, { path: '/a&b', lastmod: '2026-12-01' }, { path: '/c', lastmod: 'junk' }])

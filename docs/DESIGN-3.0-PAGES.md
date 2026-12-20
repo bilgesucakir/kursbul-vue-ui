@@ -50,6 +50,7 @@ Going back: before Design 3.0 is merged, main gets the tag `design-v2`; Design 3
 | Kayıt ol | `/register`, `/social-signup`, `/verify-email` | Built | Same frame; names on one line on wide screens, one column on phones; the verify code field keeps its centred digits. |
 | Şifremi unuttum | `/forgot-password` | Built | Same frame; the lead changes between the request step and the code step. There is no separate reset-password route. |
 | Not found | `/:pathMatch(.*)*` | Built | Navy band with a yellow "404", the title, one line, and Kurs ara (blue) + Ana sayfa |
+| Legal texts | Kullanım Koşulları, Aydınlatma Metni, Çerez Politikası and the other texts (`LegalView.vue`) | Built | Serious: navy band with the title and the language link, no court lines; one white reading card (about 70 characters wide) over it; one blue bar before each h2, ink body text, blue links, tidy lists and tables, no type colours. |
 | Design page | `/design` | Skip? | Internal token page; decide later |
 
 ## Kurum paneli

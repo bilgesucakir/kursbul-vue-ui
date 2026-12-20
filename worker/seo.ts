@@ -262,7 +262,8 @@ export interface SitemapEntry {
   lastmod?: string | null
 }
 
-export const STATIC_SITEMAP_PATHS = ['/', '/courses']
+// The legal texts are public pages too (owner added the site to Google Search Console, 2026-12-20)
+export const STATIC_SITEMAP_PATHS = ['/', '/courses', '/yasal/kullanim-kosullari', '/yasal/aydinlatma-metni', '/yasal/cerez-politikasi']
 
 export function sitemapEntries(courseIds: Iterable<string>, providerIds: Iterable<string>): SitemapEntry[] {
   const out: SitemapEntry[] = STATIC_SITEMAP_PATHS.map((path) => ({ path }))
