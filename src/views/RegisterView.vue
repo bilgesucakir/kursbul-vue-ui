@@ -6,6 +6,7 @@ import type { AccountType } from '@/api/types'
 import AccountTypeSelect from '@/components/AccountTypeSelect.vue'
 import BirthDateSelect from '@/components/BirthDateSelect.vue'
 import ConsentCheckboxes from '@/components/ConsentCheckboxes.vue'
+import AuthFrame from '@/components/AuthFrame.vue'
 import PageMessage from '@/components/ui/PageMessage.vue'
 import { session } from '@/auth/session'
 import { PASSWORD_MAX, PASSWORD_MIN, PRIVACY_VERSION, TERMS_VERSION } from '@/constants'
@@ -82,8 +83,7 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <section class="card auth">
-    <h1>{{ t.register.title }}</h1>
+  <AuthFrame :title="t.register.title">
     <PageMessage kind="error" :message="error" />
     <form novalidate @submit.prevent="submit">
       <div class="names">
@@ -131,7 +131,7 @@ async function submit(): Promise<void> {
     <div class="links">
       <span>{{ t.register.haveAccount }} <RouterLink to="/login">{{ t.login.title }}</RouterLink></span>
     </div>
-  </section>
+  </AuthFrame>
 </template>
 
 <style scoped>

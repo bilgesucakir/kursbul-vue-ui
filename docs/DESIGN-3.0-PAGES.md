@@ -46,9 +46,9 @@ Going back: before Design 3.0 is merged, main gets the tag `design-v2`; Design 3
 | Page | Route | Status | Notes |
 |---|---|---|---|
 | Home | `/` | Built | Navy hero with big search and course finder; five type blocks with live branch counts and hover motion; what you can do; four application steps; location and transport illustration; closing band (signed out: Kayıt ol, Giriş yap; signed in: Kurslarım, Başvurularım). |
-| Giriş yap | `/login`, `/login/two-factor` | To do | |
-| Kayıt ol | `/register`, `/social-signup`, `/verify-email` | To do | |
-| Şifremi unuttum | `/forgot-password` | To do | |
+| Giriş yap | `/login`, `/login/two-factor` | Built | Shared frame `components/AuthFrame.vue`: navy band with court lines and the five-colour stripe holding the wordmark, the title and one short line (`authLead`), then one centred card (`--d3-w-auth`) rising over the band like Kurslarım; fields, pill buttons and blue links come from the theme. `AuthLayout` honours route meta `design3`. Google and Apple buttons are full-width pills with their brand marks; the two-factor code is one field with a recovery-code switch. |
+| Kayıt ol | `/register`, `/social-signup`, `/verify-email` | Built | Same frame; names on one line on wide screens, one column on phones; the verify code field keeps its centred digits. |
+| Şifremi unuttum | `/forgot-password` | Built | Same frame; the lead changes between the request step and the code step. There is no separate reset-password route. |
 | Not found | `/:pathMatch(.*)*` | Built | Navy band with a yellow "404", the title, one line, and Kurs ara (blue) + Ana sayfa |
 | Design page | `/design` | Skip? | Internal token page; decide later |
 

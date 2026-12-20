@@ -3,6 +3,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { accountApi } from '@/api/auth'
 import { ApiError } from '@/api/client'
+import AuthFrame from '@/components/AuthFrame.vue'
 import PageMessage from '@/components/ui/PageMessage.vue'
 import { session } from '@/auth/session'
 import { RESEND_COOLDOWN_SECONDS } from '@/constants'
@@ -68,8 +69,7 @@ async function logout(): Promise<void> {
 </script>
 
 <template>
-  <section class="card auth">
-    <h1>{{ t.verify.title }}</h1>
+  <AuthFrame :title="t.verify.title" :lead="t.authLead.verify">
     <p>{{ t.verify.intro }}</p>
     <PageMessage kind="error" :message="error" />
     <PageMessage kind="success" :message="info" />
@@ -93,5 +93,5 @@ async function logout(): Promise<void> {
       {{ countdown > 0 ? t.verify.resendIn(countdown) : t.verify.resend }}
     </button>
     <button class="btn quiet block" type="button" @click="logout">{{ t.verify.logout }}</button>
-  </section>
+  </AuthFrame>
 </template>

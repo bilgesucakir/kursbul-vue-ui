@@ -6,6 +6,7 @@
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import AuthFrame from '@/components/AuthFrame.vue'
 import PageMessage from '@/components/ui/PageMessage.vue'
 import { twoFactorErrorMessage } from '@/admin/errors'
 import { safeReturnPath } from '@/auth/returnPath'
@@ -69,8 +70,7 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <section class="card auth">
-    <h1>{{ t.twoFactor.login.title }}</h1>
+  <AuthFrame :title="t.twoFactor.login.title" :lead="t.authLead.twoFactor">
     <template v-if="expired">
       <PageMessage kind="error" :message="t.twoFactor.login.expired" />
       <RouterLink to="/login" class="btn block" data-test="back-to-login">{{ t.twoFactor.login.backToLogin }}</RouterLink>
@@ -104,5 +104,5 @@ async function submit(): Promise<void> {
         <RouterLink to="/login">{{ t.twoFactor.login.backToLogin }}</RouterLink>
       </div>
     </template>
-  </section>
+  </AuthFrame>
 </template>
