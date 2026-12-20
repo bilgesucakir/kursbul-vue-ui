@@ -54,19 +54,33 @@ Going back: before Design 3.0 is merged, main gets the tag `design-v2`; Design 3
 
 ## Kurum paneli
 
+**Style note for the panel pages ("quiet" Design 3.0).** The panel is a work tool: the Design 3.0 colours, calmer than the user pages.
+
+- **The frame does the colours.** `PanelLayout.vue` wraps everything in `.d3-theme .d3-quiet .d3-page`. `.d3-theme` re-points the shared tokens (`--surface`, `--field`, `--ink`, `--primary`, `--primary-soft`, radius...) to Design 3.0, so `.btn`, fields, selects, `.surface`, `.table-frame`, `table.rows`, chips, `FilterBar`, pills already look right. `.d3-quiet` (tokens.css) then makes the shapes calmer: buttons and fields 36px high (44px on touch screens) with a 12px corner (not the 24px pill), cards keep the 16px corner. A page needs NO extra theme class and no colours of its own: use the tokens (`--surface`, `--field`, `--muted`, `--primary`, `--d3-type-*`), never raw hex.
+- **Site header and menu.** The panel routes have `design3` meta, so the site header is the navy band. The menu is one navy card (sticky on wide screens, behind a "Menü" button on phones); the open page is blue (`--d3-action`), new-application count is a coral badge. Do not touch it per page.
+- **Page head.** `PageHeader` (title, optional lead, actions on the right): no band, no court lines, title at `--fs-title` (1.5rem, bold). Actions: at most one filled blue `.btn`, the rest `.btn secondary`; destructive is `.btn danger`. Never `.btn block` or full-width pills, never a second hero.
+- **Surfaces.** Group things in a white `.surface` / `.table-frame` card on the pale page (`--d3-page`); a card title is `h2` at `--fs-item`, 14px padding (`--s4`). Type colours are small accents only: a dot (`--s3` round), a count badge, a pill. Colour is never the only signal; the word is written.
+- **Rows.** Compact: `padding: var(--s2) var(--s3)`, `border-radius: var(--radius)`, hover `--field`, no lines or dividers. Tables: `table.rows` inside `.table-frame` (already compact under `.d3-quiet`), the row action a `.btn quiet` or `.btn secondary`. Status: `<StatusText>` / `.pill` (filled with type colours, regular weight under `.d3-quiet`).
+- **Buttons.** `.btn` (blue, regular 36px), `.btn secondary` (soft blue), `.btn danger` (coral soft), `.btn quiet` (text). A row's action is a small soft button at the right, not a big one.
+- **Sizes.** `tokens.test.ts` forbids raw px/rem in components: new sizes become `--d3-*` tokens in tokens.css (2px = `calc(var(--s1) / 2)`), breakpoints only `max-width: 599px`, `min-width: 960px`, `max-width: 959px`.
+- **Do not:** eyebrows or uppercase labels, gradients, glow, "→" in buttons, giant headings, hero bands on a panel page, `:global(.x) .y` in scoped CSS, changing course-type icons. Keep every `data-test`, validation and dialog.
+- **Shared quiet rules** (end of `main.css`, all under `.d3-quiet`): pill tabs (`TabNav`), alerts in D3 soft blue/green/yellow/coral, green buttons (`.go`, `.contact`, `.excel`) in the sports green, readable error text (`--d3-error-text` drives `--error`).
+- **Colour pass (owner 2026-12-20).** Quiet but themed: the five type colours as small marks that carry meaning, text stays ink. Kit at the end of `main.css`: `.tone-ok/wait/bad/eq/info` and `.tt-*` (a course's type, via `typeTone()` in `src/panel/typeTone.ts`) set `--tc`; `.tdot` dot, `.cbadge` soft count badge, `.tile` soft stat tile with a slim bar, `.tbar` slim left bar, `.hdot` heading dot. Waiting/new = yellow, overdue/absent/rejected = coral, lent equipment = orange, present/paid/active = green; the side menu has one coloured icon per item (current item blue/white). Main buttons carry an `AppIcon` (plus, check, download, upload, x-circle, send, apply, leave, filter, search). Delete-type buttons use `.btn.rm` (coral text and icon). Panel filter selects sit on one line on wide screens; Bildirimler's mark-all button sits at the right of the Tümü / Okunmamış row.
+- **Reference page:** `src/views/panel/OverviewView.vue`.
+
 | Page | Route | Status |
 |---|---|---|
-| Overview | `/panel` | To do |
-| Courses, new course, course detail (schedule, applications, members, attendance, dues, space) | `/panel/courses...` | To do |
-| Öğrenciler | `/panel/students...` | To do |
-| Aidat | `/panel/dues` | To do |
-| Malzeme | `/panel/equipment...` | To do |
-| Başvurular | `/panel/applications...` | To do |
-| Bildirimler | `/panel/notifications` | To do |
-| Mesajlar | `/panel/messages...` | To do |
-| İstatistik | `/panel/stats` | To do |
-| Kurum bilgileri, locations, team, membership, settings | `/panel/provider...` | To do |
-| New kurum | `/panel/new` | To do |
+| Overview | `/panel` | Built: a white card per group (dot and count in a type colour: Bekleyenler coral, Kurslar sky, Kurum orange), compact rows, one soft button each; the frame is built for all panel pages |
+| Courses, new course, course detail (schedule, applications, members, attendance, dues, space) | `/panel/courses...` | Built: quiet D3 (section cards with small type-colour dots, compact rows, 36px buttons, pill tabs); one shared pill-tab style for every panel tab row |
+| Öğrenciler | `/panel/students...` | Built: quiet D3 (section cards with small type-colour dots, compact rows, 36px buttons, pill tabs) |
+| Aidat | `/panel/dues` | Built: quiet D3 (section cards with small type-colour dots, compact rows, 36px buttons, pill tabs) |
+| Malzeme | `/panel/equipment...` | Built: quiet D3 (section cards with small type-colour dots, compact rows, 36px buttons, pill tabs) |
+| Başvurular | `/panel/applications...` | Built: quiet D3 (section cards with small type-colour dots, compact rows, 36px buttons, pill tabs); the detail's answers, outcome and history are quiet cards (user-side detail unchanged), Kabul et is the D3 green |
+| Bildirimler | `/panel/notifications` | Built: panel side quiet, user side unchanged |
+| Mesajlar | `/panel/messages...` | Built: panel side quiet, user side unchanged |
+| İstatistik | `/panel/stats` | Built: quiet D3 (section cards with small type-colour dots, compact rows, 36px buttons, pill tabs) |
+| Kurum bilgileri, locations, team, membership, settings | `/panel/provider...` | Built: quiet D3 (section cards with small type-colour dots, compact rows, 36px buttons, pill tabs) |
+| New kurum | `/panel/new` | Built: quiet D3 (section cards with small type-colour dots, compact rows, 36px buttons, pill tabs) |
 
 ## Admin
 

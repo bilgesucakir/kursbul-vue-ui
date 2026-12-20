@@ -5,6 +5,7 @@
  * `?page=` for the aidat history). Giving equipment starts from the Malzeme page, because it is chosen per item. A read, open on every plan;
  * Geri al needs the plan feature EQUIPMENT.
  */
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { equipmentApi } from '@/api/equipment'
 import type { EquipmentLoan } from '@/api/types'
@@ -96,6 +97,7 @@ const closedKind = (l: EquipmentLoan) => (l.status === 'GIVEN_AWAY' ? 'loanGiven
           <ul class="rows" :aria-label="t.equipment.student.openLabel" data-test="open">
             <li v-for="l in open" :key="l.id" :data-test="`open-${l.id}`">
               <div class="line">
+                <span :class="['tdot', l.overdue ? 'tone-bad' : 'tone-eq']" aria-hidden="true"></span>
                 <RouterLink :to="itemPath(l)" class="what">{{ l.itemName }}</RouterLink>
                 <span class="qty">{{ t.equipment.student.outstanding(l.outstandingQuantity) }}</span>
                 <StatusText :kind="l.overdue ? 'overdue' : 'loanOpen'" />
@@ -104,7 +106,7 @@ const closedKind = (l: EquipmentLoan) => (l.status === 'GIVEN_AWAY' ? 'loanGiven
                 <span>{{ t.equipment.student.givenOn(formatDay(l.givenOn)) }}</span>
                 <span v-if="l.expectedBackOn">{{ t.equipment.student.expected(formatDay(l.expectedBackOn)) }}</span>
               </p>
-              <RouterLink v-if="canWrite" :to="returnTo(l)" class="btn secondary" :aria-label="t.equipment.student.takeBackFor(l.itemName)" data-test="take-back">{{ t.equipment.student.takeBack }}</RouterLink>
+              <RouterLink v-if="canWrite" :to="returnTo(l)" class="btn secondary" :aria-label="t.equipment.student.takeBackFor(l.itemName)" data-test="take-back"><AppIcon name="leave" />{{ t.equipment.student.takeBack }}</RouterLink>
             </li>
           </ul>
         </template>
@@ -114,6 +116,7 @@ const closedKind = (l: EquipmentLoan) => (l.status === 'GIVEN_AWAY' ? 'loanGiven
           <ul class="rows" :aria-label="t.equipment.student.pastLabel" data-test="past">
             <li v-for="l in past" :key="l.id" :data-test="`past-${l.id}`">
               <div class="line">
+                <span class="tdot tone-ok" aria-hidden="true"></span>
                 <RouterLink :to="itemPath(l)" class="what">{{ l.itemName }}</RouterLink>
                 <span class="qty">{{ t.equipment.quantityUnit(l.quantity) }}</span>
                 <StatusText :kind="closedKind(l)" />
@@ -138,8 +141,10 @@ const closedKind = (l: EquipmentLoan) => (l.status === 'GIVEN_AWAY' ? 'loanGiven
 
 <style scoped>
 .block { margin-bottom: var(--s4); }
-.block h2 { margin-bottom: var(--s3); }
-.block h3 { font-size: var(--fs-base); margin: var(--s4) 0 var(--s2); color: var(--muted); }
+.block { --accent: var(--d3-type-crafts); }
+.block h2 { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s3); font-size: var(--fs-item); }
+.block h2::before { content: ''; flex: none; width: var(--s3); height: var(--s3); border-radius: 50%; background: var(--accent); } /* a small dot in the section's type colour */
+.block h3 { font-size: var(--fs-small); margin: var(--s4) 0 var(--s2); color: var(--muted); }
 .held { margin: 0 0 var(--s2); font-weight: var(--fw-strong); }
 .rows { margin: 0 0 var(--s3); }
 .line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s4); }

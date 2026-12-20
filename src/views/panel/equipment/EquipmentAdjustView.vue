@@ -5,6 +5,7 @@
  * for the count correction they type the correct total itself. The new total is shown while typing and can never be below the pieces
  * with students (EQUIPMENT_BELOW_OUT) or below 0.
  */
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '@/api/client'
@@ -115,7 +116,7 @@ async function save(): Promise<void> {
         <textarea :id="f.id" v-model="form.note" rows="2" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="note" />
       </FormField>
       <div class="btn-row">
-        <button type="submit" class="btn" :disabled="busy" data-test="save">{{ busy ? t.equipment.working : t.equipment.adjust.save }}</button>
+        <button type="submit" class="btn" :disabled="busy" data-test="save"><AppIcon name="check" />{{ busy ? t.equipment.working : t.equipment.adjust.save }}</button>
         <RouterLink :to="back" class="btn quiet">{{ t.equipment.cancel }}</RouterLink>
       </div>
     </form>

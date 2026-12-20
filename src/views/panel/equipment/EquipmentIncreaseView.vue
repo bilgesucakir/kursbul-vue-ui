@@ -4,6 +4,7 @@
  * person types. The saved reason is Satın alındı (the API sets it). The quantity and the note can come ready-filled in the address (from
  * "Bu malzeme zaten var"). After saving, back to the page named in `from` (the list or the item) with "Forma: 30 → 50".
  */
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '@/api/client'
@@ -95,7 +96,7 @@ async function save(): Promise<void> {
         <textarea :id="f.id" v-model="form.note" rows="2" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="note" />
       </FormField>
       <div class="btn-row">
-        <button type="submit" class="btn" :disabled="busy" data-test="save">{{ busy ? t.equipment.working : t.equipment.increase.save }}</button>
+        <button type="submit" class="btn" :disabled="busy" data-test="save"><AppIcon name="plus" />{{ busy ? t.equipment.working : t.equipment.increase.save }}</button>
         <RouterLink :to="back" class="btn quiet">{{ t.equipment.cancel }}</RouterLink>
       </div>
     </form>

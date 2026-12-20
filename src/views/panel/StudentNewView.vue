@@ -5,6 +5,7 @@
  * has an active İndirim, the tick "İndirimli fiyat bu öğrenciye kalsın". No health data.
  * The student and every chosen course (each with its own start date and kept price) go in one request, all or nothing.
  */
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ApiError } from '@/api/client'
@@ -126,7 +127,7 @@ async function submit(): Promise<void> {
     <StudentFormFields :form="form" :errors="errors" />
     <StudentCoursePicker v-model="choices" :courses="courses" :state="coursesState" :errors="choiceErrors" :group-error="groupError" />
     <div class="btn-row">
-      <button type="submit" class="btn" :disabled="busy">{{ busy ? t.students.form.saving : t.students.form.submit }}</button>
+      <button type="submit" class="btn" :disabled="busy"><AppIcon name="check" />{{ busy ? t.students.form.saving : t.students.form.submit }}</button>
       <RouterLink to="/panel/students" class="btn quiet">{{ t.students.form.cancel }}</RouterLink>
     </div>
   </form>

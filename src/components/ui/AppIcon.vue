@@ -19,6 +19,7 @@ export type IconName =
   | 'chevron-right'
   | 'chevron-left'
   | 'check'
+  | 'pencil'
   | 'check-double'
   | 'filter'
   | 'filter-filled'
@@ -74,6 +75,7 @@ const PATHS: Record<IconName, string[]> = {
   'chevron-right': ['M9 6l6 6-6 6'],
   'chevron-left': ['M15 6l-6 6 6 6'],
   check: ['M5 12.5l4.5 4.5L19 7.5'],
+  pencil: ['M4 20h4L19 9a2.83 2.83 0 0 0-4-4L4 16z', 'M13.5 6.5l4 4'],
   /* Tümünü okundu işaretle: two ticks */
   'check-double': ['M2.5 12.5L7 17l8-9.5', 'M11 15.5l1.5 1.5L21.5 7.5'],
   /* Filtreler: a funnel; the -filled twin is painted in, for "a filter is set" */

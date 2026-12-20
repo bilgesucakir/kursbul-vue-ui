@@ -280,7 +280,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 <template>
   <div v-if="course && pid" class="dues">
     <div class="head">
-      <h2>{{ t.dues.title }}</h2>
+      <h2 class="hdot tone-wait">{{ t.dues.title }}</h2>
       <button type="button" class="btn excel" :aria-expanded="exportOpen" aria-controls="dues-export-box" data-test="export-toggle" @click="exportOpen = !exportOpen">
         <AppIcon name="download" />{{ t.dues.export.open }}
       </button>
@@ -333,7 +333,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
         </EmptyState>
 
         <section v-if="showRecorded" aria-labelledby="dues-recorded" class="block">
-          <h3 id="dues-recorded">{{ t.dues.recordedTitle }}</h3>
+          <h3 id="dues-recorded" class="hdot tone-ok">{{ t.dues.recordedTitle }}</h3>
           <div class="surface">
             <ul class="rows" :aria-label="t.dues.recordedLabel">
               <li v-for="r in records" :key="r.id" :class="{ cancelled: r.status === 'CANCELLED' }" :data-test="`record-${r.id}`">
@@ -355,7 +355,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 
         <section v-if="missing.length" aria-labelledby="dues-missing" class="block">
           <div class="subhead">
-            <h3 id="dues-missing">{{ t.dues.missingTitle }}</h3>
+            <h3 id="dues-missing" class="hdot tone-bad">{{ t.dues.missingTitle }}</h3>
             <div v-if="canWrite" class="btn-row">
               <button type="button" class="btn quiet" data-test="select-all" @click="selectAll">{{ t.dues.bulk.selectAll }}</button>
               <button v-if="selected.length" type="button" class="btn quiet" data-test="select-none" @click="selectNone">{{ t.dues.bulk.selectNone }}</button>
@@ -379,7 +379,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
                   <span v-if="billing === 'YEARLY' && r.periodStart">{{ t.dues.row.periodLabel(periodWords('YEARLY', r.periodStart)) }}</span>
                 </p>
                 <div v-if="canWrite && openForm?.id !== r.studentId" class="btn-row actions">
-                  <button type="button" class="btn secondary" :aria-label="t.dues.actions.markPaidFor(fullName(r))" data-test="mark-paid" @click="openQuick(r)">{{ t.dues.actions.markPaid }}</button>
+                  <button type="button" class="btn secondary" :aria-label="t.dues.actions.markPaidFor(fullName(r))" data-test="mark-paid" @click="openQuick(r)"><AppIcon name="check" />{{ t.dues.actions.markPaid }}</button>
                   <button v-if="billing !== 'ONE_TIME'" type="button" class="btn quiet" :aria-label="t.dues.actions.severalFor(fullName(r))" data-test="several" @click="openMulti(r)">{{ t.dues.actions.several }}</button>
                 </div>
                 <DuesQuickForm
@@ -415,7 +415,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
           <FormField :label="t.dues.bulk.paidOn" :error="bulkError" width="date" v-slot="f">
             <DateField v-model="bulkPaidOn" :id="f.id" :max="today" :invalid="!!f.invalid" :describedby="f.describedby" data-test="bulk-paid-on" />
           </FormField>
-          <button type="button" class="btn" :disabled="bulkBusy" data-test="bulk-save" @click="recordSelected">{{ bulkBusy ? t.dues.bulk.recording : t.dues.bulk.record }}</button>
+          <button type="button" class="btn" :disabled="bulkBusy" data-test="bulk-save" @click="recordSelected"><AppIcon name="check" />{{ bulkBusy ? t.dues.bulk.recording : t.dues.bulk.record }}</button>
         </div>
       </template>
     </div>
@@ -428,7 +428,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 
 <style scoped>
 .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3) var(--s4); margin-bottom: var(--gap-block); }
-.head h2 { margin: 0; }
+.head h2 { margin: 0; font-size: var(--fs-item); }
 .free { margin-bottom: var(--gap-block); }
 /* The period picker, the summary and the lists sit in one card; boxes inside it lose their own background so the card reads as one */
 .dues-card { margin-bottom: var(--gap-block); }
@@ -440,7 +440,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 .filter { margin-bottom: var(--gap-block); }
 .filter .chip { position: relative; }
 .block { margin-bottom: var(--gap-block); }
-.block h3 { font-size: var(--fs-section); margin-bottom: var(--s3); }
+.block h3 { font-size: var(--fs-item); margin-bottom: var(--s3); }
 .subhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); margin-bottom: var(--s2); }
 .subhead h3 { margin: 0; }
 .rows { margin: var(--s2) 0 0; }
@@ -450,7 +450,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 .tick { display: flex; align-items: center; gap: var(--s3); min-height: var(--target); cursor: pointer; }
 .tick input { flex: none; width: var(--icon); height: var(--icon); margin: 0; }
 .amount { font-weight: var(--fw-label); margin-inline-start: auto; }
-.diff { padding: 0 var(--s2); color: var(--warning); background: var(--warning-soft); border-radius: var(--radius-pill); font-size: var(--fs-small); font-weight: var(--fw-label); }
+.diff { padding: 0 var(--s2); color: var(--d3-on-type); background: var(--d3-type-music); border-radius: var(--radius-pill); font-size: var(--fs-small); font-weight: var(--fw-label); }
 .meta, .note { display: flex; flex-wrap: wrap; gap: 0 var(--s4); margin: var(--s1) 0 0; }
 .actions { margin-top: var(--s2); }
 .skipped h3 { margin: 0 0 var(--s1); font-size: var(--fs-item); }

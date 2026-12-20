@@ -24,6 +24,7 @@ import { canManageTeam } from '@/panel/permissions'
 import { isOnlyOwner, managerLimit } from '@/panel/teamLimits'
 import { useProviderId } from '@/panel/useProviderId'
 import { checkEmail } from '@/validation'
+import { rotatingTone } from '@/panel/typeTone'
 
 const router = useRouter()
 const pid = useProviderId()
@@ -227,13 +228,13 @@ async function confirmRemove(): Promise<void> {
               <span class="muted line">{{ m.email }}</span>
               <span class="muted line">{{ t.provider.team.joined(formatDateTime(m.joinedAt)) }}</span>
             </div>
-            <span class="pill">{{ roleName(m.role) }}</span>
+            <span :class="['cbadge', rotatingTone(m.role)]">{{ roleName(m.role) }}</span>
             <div class="btn-row">
               <button v-if="!isOnlyOwner(members, m.accountId)" type="button" class="btn quiet" :aria-label="t.provider.team.changeRoleFor(fullName(m))" @click="roleTarget = { member: m, role: m.role === 'OWNER' ? 'STAFF' : 'OWNER' }">
                 {{ t.provider.team.changeRole }}
               </button>
-              <button v-if="m.accountId !== myAccountId" type="button" class="btn quiet" :aria-label="t.provider.team.removeMemberFor(fullName(m))" @click="removeTarget = m">
-                {{ t.provider.team.removeMember }}
+              <button v-if="m.accountId !== myAccountId" type="button" class="btn quiet rm" :aria-label="t.provider.team.removeMemberFor(fullName(m))" @click="removeTarget = m">
+                <AppIcon name="x-circle" />{{ t.provider.team.removeMember }}
               </button>
             </div>
           </li>
@@ -249,8 +250,8 @@ async function confirmRemove(): Promise<void> {
                 <strong class="mail">{{ i.email }}</strong>
                 <span class="muted line">{{ expiry(i) }}</span>
               </div>
-              <span class="pill">{{ roleName(i.role) }}</span>
-              <button type="button" class="btn quiet" :aria-label="t.provider.team.revokeFor(i.email)" @click="revoke(i)">{{ t.provider.team.revoke }}</button>
+              <span :class="['cbadge', rotatingTone(i.role)]">{{ roleName(i.role) }}</span>
+              <button type="button" class="btn quiet rm" :aria-label="t.provider.team.revokeFor(i.email)" @click="revoke(i)"><AppIcon name="x-circle" />{{ t.provider.team.revoke }}</button>
             </li>
         </ul>
       </section>
@@ -280,10 +281,13 @@ async function confirmRemove(): Promise<void> {
 </template>
 
 <style scoped>
-.limit { margin: 0 0 var(--gap-block); }
-.invite { max-width: var(--w-form); margin-bottom: var(--gap-section); }
-.invite h2 { margin-bottom: var(--s3); }
-.sec { margin-bottom: var(--gap-section); }
+.limit { margin: 0 0 var(--s3); }
+.invite { max-width: var(--w-form); margin-bottom: var(--s5); }
+/* Quiet Design 3.0: a small type-colour dot before a section title, compact rows */
+.invite h2, .sec h2 { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s2); font-size: var(--fs-item); }
+.invite h2::before, .sec h2::before { content: ''; flex: none; width: var(--s3); height: var(--s3); border-radius: 50%; background: var(--d3-action); }
+.sec h2::before { background: var(--d3-type-crafts); }
+.sec { margin-bottom: var(--s5); }
 .sec:last-child { margin-bottom: 0; }
 .people { list-style: none; margin: 0; padding: var(--s2); }
 ul.people.surface { padding: var(--s2); }

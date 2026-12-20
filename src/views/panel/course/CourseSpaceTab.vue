@@ -258,7 +258,7 @@ const readText = (r: number | undefined, a: number | undefined): string => {
 
 <template>
   <div v-if="course && pid" class="space">
-    <h2 class="head">{{ t.panelSpace.title }}</h2>
+    <h2 class="head hdot tone-info">{{ t.panelSpace.title }}</h2>
     <!-- the Duyurular / Etkinlikler switch has its own row under the title, above the section heading -->
     <div class="views">
       <div class="seg" role="group" :aria-label="t.panelSpace.viewLabel">
@@ -274,7 +274,7 @@ const readText = (r: number | undefined, a: number | undefined): string => {
     <!-- announcements -->
     <section v-if="view === 'announcements'" aria-labelledby="space-title">
       <div class="title-row">
-        <h3 id="space-title">{{ t.panelSpace.announcements }}</h3>
+        <h3 id="space-title" class="hdot tone-wait">{{ t.panelSpace.announcements }}</h3>
         <button v-if="canWriteAnnouncements && !(formOpen?.id === null && formOpen.kind === 'announcement')" type="button" class="btn" data-test="new-announcement" @click="newAnnouncement"><AppIcon name="plus" />{{ t.panelSpace.announcement.write }}</button>
       </div>
       <div class="surface space-card" data-test="space-card">
@@ -287,7 +287,7 @@ const readText = (r: number | undefined, a: number | undefined): string => {
       <template v-else>
         <EmptyState v-if="announcements.length === 0" :level="3" :title="t.panelSpace.announcement.emptyTitle" :text="t.panelSpace.announcement.emptyText" data-test="empty" />
         <ul v-else class="items" :aria-label="t.panelSpace.announcements">
-          <li v-for="a in announcements" :key="a.id" class="item" :data-test="`announcement-${a.id}`">
+          <li v-for="a in announcements" :key="a.id" class="item tbar tone-wait" :data-test="`announcement-${a.id}`">
             <AnnouncementForm
               v-if="formOpen?.kind === 'announcement' && formOpen.id === a.id"
               :initial="aInitial"
@@ -308,8 +308,8 @@ const readText = (r: number | undefined, a: number | undefined): string => {
               </p>
               <p class="text">{{ a.body }}</p>
               <div v-if="canWriteAnnouncements" class="btn-row">
-                <button type="button" class="btn secondary" :aria-label="t.panelSpace.editFor(a.title)" data-test="edit" @click="editAnnouncement(a)">{{ t.panelSpace.edit }}</button>
-                <button type="button" class="btn danger" :aria-label="t.panelSpace.removeFor(a.title)" data-test="delete" @click="toDelete = { kind: 'announcement', id: a.id, title: a.title }">{{ t.panelSpace.remove }}</button>
+                <button type="button" class="btn secondary" :aria-label="t.panelSpace.editFor(a.title)" data-test="edit" @click="editAnnouncement(a)"><AppIcon name="pencil" />{{ t.panelSpace.edit }}</button>
+                <button type="button" class="btn danger" :aria-label="t.panelSpace.removeFor(a.title)" data-test="delete" @click="toDelete = { kind: 'announcement', id: a.id, title: a.title }"><AppIcon name="x-circle" />{{ t.panelSpace.remove }}</button>
               </div>
             </template>
           </li>
@@ -321,7 +321,7 @@ const readText = (r: number | undefined, a: number | undefined): string => {
     <!-- events -->
     <section v-else aria-labelledby="space-title">
       <div class="title-row">
-        <h3 id="space-title">{{ t.panelSpace.events }}</h3>
+        <h3 id="space-title" class="hdot tone-ok">{{ t.panelSpace.events }}</h3>
         <button v-if="canWriteEvents && !(formOpen?.id === null && formOpen.kind === 'event')" type="button" class="btn" data-test="new-event" @click="newEvent"><AppIcon name="plus" />{{ t.panelSpace.event.add }}</button>
       </div>
       <!-- Yaklaşan / Geçmiş: filter chips on their own row under the heading, never a second segmented control -->
@@ -346,7 +346,7 @@ const readText = (r: number | undefined, a: number | undefined): string => {
           data-test="empty"
         />
         <ul v-else class="items" :aria-label="t.panelSpace.events">
-          <li v-for="ev in events" :key="ev.id" class="item" :data-test="`event-${ev.id}`">
+          <li v-for="ev in events" :key="ev.id" class="item tbar tone-ok" :data-test="`event-${ev.id}`">
             <EventForm
               v-if="formOpen?.kind === 'event' && formOpen.id === ev.id"
               :initial="eInitial"
@@ -366,8 +366,8 @@ const readText = (r: number | undefined, a: number | undefined): string => {
               </p>
               <p v-if="readText(ev.readCount, ev.audienceCount)" class="muted meta" data-test="read-count">{{ readText(ev.readCount, ev.audienceCount) }}</p>
               <div v-if="canWriteEvents" class="btn-row">
-                <button type="button" class="btn secondary" :aria-label="t.panelSpace.editEventFor(ev.title)" data-test="edit" @click="editEvent(ev)">{{ t.panelSpace.edit }}</button>
-                <button type="button" class="btn danger" :aria-label="t.panelSpace.removeEventFor(ev.title)" data-test="delete" @click="toDelete = { kind: 'event', id: ev.id, title: ev.title }">{{ t.panelSpace.remove }}</button>
+                <button type="button" class="btn secondary" :aria-label="t.panelSpace.editEventFor(ev.title)" data-test="edit" @click="editEvent(ev)"><AppIcon name="pencil" />{{ t.panelSpace.edit }}</button>
+                <button type="button" class="btn danger" :aria-label="t.panelSpace.removeEventFor(ev.title)" data-test="delete" @click="toDelete = { kind: 'event', id: ev.id, title: ev.title }"><AppIcon name="x-circle" />{{ t.panelSpace.remove }}</button>
               </div>
             </template>
           </li>
@@ -396,14 +396,14 @@ const readText = (r: number | undefined, a: number | undefined): string => {
 .views { margin-bottom: var(--gap-block); }
 /* The title on the left and the add button on the right, one line above the card (DESIGN.md 4: a title with its action sits above the box) */
 .title-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); margin-bottom: var(--s2); }
-.title-row h3 { margin: 0; font-size: var(--fs-section); }
+.title-row h3 { margin: 0; font-size: var(--fs-item); }
 .space-card { margin-bottom: var(--gap-block); }
 /* The filter chips (Yaklaşan / Geçmiş) sit under the section heading, above the card */
 .bar { margin-bottom: var(--s3); }
 .actions { margin: 0 0 var(--s4); }
 .items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s3); }
 /* Items and the new form are quiet blocks inside the card */
-.item, .block { background: var(--inset-bg); border-radius: var(--card-radius); padding: var(--s4); }
+.item, .block { background: var(--inset-bg); border-radius: var(--radius); padding: var(--s4); }
 .block { margin-bottom: var(--s3); }
 .space-card :deep(.empty) { padding: var(--s2) 0; }
 .item h3 { margin: 0; font-size: var(--fs-item); }

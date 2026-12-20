@@ -33,7 +33,7 @@ declare module 'vue-router' {
 export const navigating = ref(false)
 
 const auth = { layout: 'auth', design3: true } as const
-const panel = { layout: 'panel', providerOnly: true } as const
+const panel = { layout: 'panel', providerOnly: true, design3: true } as const
 const open = { layout: 'public', public: true } as const
 const signedIn = { layout: 'public' } as const
 const userSide = { layout: 'public', userOnly: true } as const

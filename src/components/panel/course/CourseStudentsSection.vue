@@ -33,7 +33,7 @@ watch(() => [props.providerId, props.courseId, props.reloadKey], load)
 
 <template>
   <section aria-labelledby="course-students">
-    <h2 id="course-students">{{ t.students.course.studentsTitle }}</h2>
+    <h2 id="course-students" class="hdot tone-ok">{{ t.students.course.studentsTitle }}</h2>
     <div class="surface">
       <SkeletonRows v-if="state === 'loading'" :rows="2" />
       <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />

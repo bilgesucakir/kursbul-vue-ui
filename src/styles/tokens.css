@@ -212,6 +212,8 @@
   --d3-type-sports: #2ee88f;
   --d3-type-art: #ff5a5a;
   --d3-saved: #d92d3a;             /* the saved heart: a deeper coral on white (4.9:1); dark uses --d3-type-art */
+  --d3-ok-text: #12764a;           /* green text and icon in the panel (message buttons): deep green, 5:1+ on white; bright green in dark */
+  --d3-error-text: #b3202c;        /* small error text in the panel: deep coral, 6:1+ on white and on the page colour; light coral in dark */
   --d3-type-music: #ffdd00;        /* also the course-finder card */
   --d3-type-crafts: #ff9f1c;
   --d3-type-education: #5ab8ff;    /* also "bul" in the wordmark on the band */
@@ -267,6 +269,7 @@
   --d3-h-pane-min: 26rem;
   --d3-h-pane-open: calc(100dvh - 11rem);  /* an open conversation on a phone: the band is short */
   --d3-w-chat-list: 24rem;
+  --d3-p-msg-list: 20rem;                  /* the conversation list in the kurum panel's Mesajlar (the menu card takes room) */
   --d3-size-chat-logo: 44px;               /* the kurum square on a conversation row and in the thread head */
   --d3-size-unread-dot: 10px;
   --d3-size-kind: 40px;                    /* the round badge before a notification: its colour says the kind */
@@ -276,6 +279,10 @@
   --d3-h-send: 44px;                       /* the round send button */
   --d3-w-new-message: 40rem;
   --d3-radius-bubble-corner: 4px;          /* the corner of a bubble nearest its sender */
+  /* The provider panel ("quiet" Design 3.0): the same colours, calmer shapes and sizes */
+  --d3-radius-quiet: 12px;         /* buttons, fields, menu items and rows in the panel (the user pages use 24px pills) */
+  --d3-h-btn-quiet: 36px;          /* a panel button (44px on touch screens) */
+  --d3-size-panel-count: 22px;     /* the small count after a group title on Genel bakış */
   --d3-line-arrow: 2px;            /* the small arrow drawn at the end of a finder option */
   /* The course page (/courses/:id) */
   --d3-fs-h1-phone: 2.1rem;        /* the course name on the band, on phones */
@@ -337,6 +344,8 @@
   /* Grafit: neutral charcoal, one blue */
   :root:not([data-theme='light']) {
     --d3-saved: #ff5a5a;
+    --d3-ok-text: #2ee88f;
+    --d3-error-text: #ff8c8c;
     --bg: #0e0f12;
     --surface: #17191e;
     --raised: #1f2228;
@@ -387,6 +396,8 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
   --d3-saved: #ff5a5a;
+  --d3-ok-text: #2ee88f;
+  --d3-error-text: #ff8c8c;
   --bg: #0e0f12;
   --surface: #17191e;
   --raised: #1f2228;
@@ -459,6 +470,17 @@
   --card-radius: var(--d3-radius-card);
   --saved: var(--d3-saved);
   color: var(--ink);
+}
+/* The provider panel: .d3-theme colours with calmer shapes (a work tool, not a showcase). Buttons stay 36px high with a 12px corner, cards keep the 16px
+   corner. A page inside the panel changes nothing: every shared piece reads these tokens. */
+.d3-quiet {
+  --radius: var(--d3-radius-quiet);
+  --btn-h: var(--d3-h-btn-quiet);
+  --field-h: var(--d3-h-btn-quiet);
+  --error: var(--d3-error-text);
+}
+@media (pointer: coarse) {
+  .d3-quiet { --btn-h: 44px; --field-h: 44px; }
 }
 /* On the navy band the focus ring is yellow */
 .d3-band { --focus: var(--d3-type-music); }

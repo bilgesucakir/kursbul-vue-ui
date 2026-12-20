@@ -3,6 +3,7 @@
  * Hizmet bölgeleri: the districts an individual teacher who visits homes serves (doc 15 service areas).
  * Saved on its own (`PUT .../service-areas` replaces the whole list), not with the main form.
  */
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { onMounted, ref } from 'vue'
 import { providerApi } from '@/api/providers'
 import type { City, District, ServiceArea } from '@/api/types'
@@ -85,8 +86,8 @@ async function save(): Promise<void> {
         <ul v-else class="rows">
           <li v-for="a in areas" :key="a.districtId" class="row">
             <span class="grow">{{ a.districtName }}, {{ a.cityName }}</span>
-            <button type="button" class="btn quiet" :aria-label="t.provider.info.serviceAreaRemove(a.districtName)" @click="removeArea(a.districtId)">
-              {{ t.provider.remove }}
+            <button type="button" class="btn quiet rm" :aria-label="t.provider.info.serviceAreaRemove(a.districtName)" @click="removeArea(a.districtId)">
+              <AppIcon name="x-circle" />{{ t.provider.remove }}
             </button>
           </li>
         </ul>
@@ -101,8 +102,8 @@ async function save(): Promise<void> {
           @district="district = $event"
         />
         <div class="btn-row">
-          <button type="button" class="btn secondary" @click="add">{{ t.provider.info.serviceAreasAdd }}</button>
-          <button type="button" class="btn" :disabled="busy" @click="save">{{ busy ? t.provider.saving : t.provider.info.serviceAreasSave }}</button>
+          <button type="button" class="btn secondary" @click="add"><AppIcon name="plus" />{{ t.provider.info.serviceAreasAdd }}</button>
+          <button type="button" class="btn" :disabled="busy" @click="save"><AppIcon name="check" />{{ busy ? t.provider.saving : t.provider.info.serviceAreasSave }}</button>
         </div>
       </template>
     </div>

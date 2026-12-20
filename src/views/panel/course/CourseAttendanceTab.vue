@@ -202,12 +202,12 @@ const foldOpen = ref(false)
 <template>
   <div v-if="course && pid" class="attendance">
     <div class="head">
-      <h2>{{ t.attendance.tab }}</h2>
+      <h2 class="hdot tone-ok">{{ t.attendance.tab }}</h2>
       <div class="btn-row">
         <button type="button" class="btn excel" :aria-expanded="exportOpen" aria-controls="att-export-box" data-test="export-toggle" @click="exportOpen = !exportOpen">
           <AppIcon name="download" />{{ t.attendance.export.open }}
         </button>
-        <RouterLink v-if="canTake" :to="`${base}/new`" class="btn" data-test="take">{{ t.attendance.take }}</RouterLink>
+        <RouterLink v-if="canTake" :to="`${base}/new`" class="btn" data-test="take"><AppIcon name="check-double" />{{ t.attendance.take }}</RouterLink>
         <FilterToggle v-if="students.length || student" :filled="!!student" :expanded="foldOpen" controls="att-fold" @click="foldOpen = !foldOpen" />
       </div>
     </div>
@@ -221,7 +221,7 @@ const foldOpen = ref(false)
         <DateRangeField v-model="draft" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" />
       </FormField>
       <div class="btn-row range-actions">
-        <button type="submit" class="btn">{{ t.attendance.list.filter }}</button>
+        <button type="submit" class="btn"><AppIcon name="filter" />{{ t.attendance.list.filter }}</button>
       </div>
       <FilterFold v-if="students.length || student" id="att-fold" class="fold-line" :open="foldOpen">
         <FilterFields plain :fields="studentFields" :all-label="t.attendance.list.allStudents" />
@@ -232,24 +232,24 @@ const foldOpen = ref(false)
     <SkeletonRows v-if="state === 'loading'" :rows="4" />
     <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
     <EmptyState v-else-if="empty && !filtered" :title="t.attendance.list.emptyTitle" :text="canTake ? t.attendance.list.emptyText : t.attendance.list.emptyReadOnly">
-      <RouterLink v-if="canTake" :to="`${base}/new`" class="btn">{{ t.attendance.take }}</RouterLink>
+      <RouterLink v-if="canTake" :to="`${base}/new`" class="btn"><AppIcon name="check-double" />{{ t.attendance.take }}</RouterLink>
     </EmptyState>
     <EmptyState v-else-if="empty" :title="t.attendance.list.emptyFilterTitle" :text="t.attendance.list.emptyFilterText">
       <button type="button" class="btn secondary" @click="go('', '')">{{ t.attendance.list.clear }}</button>
     </EmptyState>
     <template v-else>
       <dl v-if="student && summary" class="summary" data-test="student-summary" :aria-label="t.attendance.list.studentSummary">
-        <div><dt>{{ t.students.attendance.sessions }}</dt><dd>{{ summary.sessionCount }}</dd></div>
-        <div><dt>{{ t.students.attendance.present }}</dt><dd>{{ summary.presentCount }}</dd></div>
-        <div><dt>{{ t.students.attendance.absent }}</dt><dd>{{ summary.absentCount }}</dd></div>
+        <div class="tile tone-info"><dt>{{ t.students.attendance.sessions }}</dt><dd>{{ summary.sessionCount }}</dd></div>
+        <div class="tile tone-ok"><dt>{{ t.students.attendance.present }}</dt><dd>{{ summary.presentCount }}</dd></div>
+        <div class="tile tone-bad"><dt>{{ t.students.attendance.absent }}</dt><dd>{{ summary.absentCount }}</dd></div>
       </dl>
       <ul class="sessions" :aria-label="t.attendance.list.label">
         <li v-for="s in items" :key="s.id" :data-test="`session-${s.id}`">
           <RouterLink :to="`${base}/${encodeURIComponent(s.id)}`" class="when">{{ when(s) }}</RouterLink>
-          <span v-if="student && s.studentPresent !== null && s.studentPresent !== undefined" :class="['pill', s.studentPresent ? 'ok' : 'warn']" data-test="student-mark"><span class="dot" aria-hidden="true" />{{ s.studentPresent ? t.students.attendance.came : t.students.attendance.missed }}</span>
+          <span v-if="student && s.studentPresent !== null && s.studentPresent !== undefined" :class="['pill', s.studentPresent ? 'ok' : 'bad']" data-test="student-mark"><span class="dot" aria-hidden="true" />{{ s.studentPresent ? t.students.attendance.came : t.students.attendance.missed }}</span>
           <p class="counts">
-            <span>{{ t.attendance.list.present(s.presentCount) }}</span>
-            <span>{{ t.attendance.list.absent(s.absentCount) }}</span>
+            <span class="cnt"><span class="tdot tone-ok" aria-hidden="true"></span>{{ t.attendance.list.present(s.presentCount) }}</span>
+            <span class="cnt"><span class="tdot tone-bad" aria-hidden="true"></span>{{ t.attendance.list.absent(s.absentCount) }}</span>
           </p>
           <p class="who">
             <span>{{ t.attendance.list.createdBy(who(s.createdByName)) }}</span>
@@ -269,7 +269,7 @@ const foldOpen = ref(false)
 
 <style scoped>
 .head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5); margin-bottom: var(--gap-block); }
-.head h2 { margin: 0; }
+.head h2 { margin: 0; font-size: var(--fs-item); }
 .att-range { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s3) var(--s4); margin-bottom: var(--gap-block); }
 .att-card { margin-bottom: var(--gap-block); }
 /* att-range, not range: DateRangeField's root is also .range and would pick up this margin. Doubled class: beats FormField's own margin, so the Filtrele button lines up with the bottom of the date box */
@@ -285,6 +285,7 @@ const foldOpen = ref(false)
 .sessions li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s5); padding: var(--s3) var(--s4); border-radius: var(--radius); }
 .sessions li:hover { background: var(--sunk); }
 .when { flex: 1 1 var(--w-col-s); font-size: var(--fs-item); font-weight: var(--fw-label); min-width: 0; }
+.cnt { display: inline-flex; align-items: center; gap: var(--s2); }
 .counts { display: flex; flex-wrap: wrap; gap: 0 var(--s4); margin: 0; font-weight: var(--fw-label); }
 .who { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 0 var(--s4); margin: 0; color: var(--muted); font-size: var(--fs-small); }
 </style>

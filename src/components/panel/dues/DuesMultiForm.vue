@@ -6,6 +6,7 @@
  * "Farklı tutar gir" is used (then it is the same for every period). A PER_TERM course lets the person name each term
  * (up to 60 characters, optional): the names travel as `periodLabels`, parallel to the periods.
  */
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { computed, ref } from 'vue'
 import DateField from '@/components/ui/DateField.vue'
 import FormField from '@/components/ui/FormField.vue'
@@ -106,8 +107,8 @@ function submit(): void {
         <input :id="f.id" v-model.number="count" type="number" min="1" :max="MAX_PERIODS" inputmode="numeric" data-test="multi-count" />
       </FormField>
       <div class="btn-row">
-        <button v-if="run" type="button" class="btn secondary" data-test="add-run" @click="addRun">{{ t.dues.multi.addRun }}</button>
-        <button type="button" class="btn secondary" data-test="add-one" @click="addOne">{{ t.dues.multi.addOne }}</button>
+        <button v-if="run" type="button" class="btn secondary" data-test="add-run" @click="addRun"><AppIcon name="plus" />{{ t.dues.multi.addRun }}</button>
+        <button type="button" class="btn secondary" data-test="add-one" @click="addOne"><AppIcon name="plus" />{{ t.dues.multi.addOne }}</button>
       </div>
     </div>
     <p v-if="message" class="problem" role="alert" data-test="multi-message">{{ message }}</p>
@@ -122,21 +123,21 @@ function submit(): void {
           <FormField v-if="named" :label="t.dues.multi.termName(words(p))" optional width="short" v-slot="f">
             <input :id="f.id" v-model="labels[p]" type="text" :maxlength="LABEL_MAX" autocomplete="off" data-test="term-name" />
           </FormField>
-          <button type="button" class="btn quiet" :aria-label="t.dues.multi.remove(words(p))" @click="remove(p)">{{ t.dues.multi.removeShort }}</button>
+          <button type="button" class="btn quiet rm" :aria-label="t.dues.multi.remove(words(p))" @click="remove(p)"><AppIcon name="x-circle" />{{ t.dues.multi.removeShort }}</button>
         </li>
       </ul>
     </template>
 
     <DuesFields :fields="fields" :prefill="prefill" :amount-hint="t.dues.multi.amountHint" />
     <div class="btn-row">
-      <button type="submit" class="btn" :disabled="busy" data-test="multi-save">{{ busy ? t.dues.actions.saving : t.dues.actions.save }}</button>
+      <button type="submit" class="btn" :disabled="busy" data-test="multi-save"><AppIcon name="check" />{{ busy ? t.dues.actions.saving : t.dues.actions.save }}</button>
       <button type="button" class="btn quiet" :disabled="busy" data-test="multi-cancel" @click="emit('cancel')">{{ t.dues.actions.cancel }}</button>
     </div>
   </form>
 </template>
 
 <style scoped>
-.multi { max-width: var(--w-form); margin: var(--s3) 0 var(--s4); padding: var(--s4); background: var(--inset-bg); border-radius: var(--card-radius); }
+.multi { max-width: var(--w-form); margin: var(--s3) 0 var(--s4); padding: var(--s3) var(--s4); background: var(--bg); border-radius: var(--radius); }
 .multi h3 { margin: 0 0 var(--s2); font-size: var(--fs-item); overflow-wrap: anywhere; }
 .intro { margin: 0 0 var(--s3); }
 .multi h4 { margin: var(--s4) 0 var(--s2); font-size: var(--fs-base); }

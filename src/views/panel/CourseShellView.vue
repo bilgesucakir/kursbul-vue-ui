@@ -14,6 +14,7 @@ import { providerApi } from '@/api/providers'
 import type { Course, ProviderLocation, ProviderType } from '@/api/types'
 import NoticeBar from '@/components/panel/NoticeBar.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import type { IconName } from '@/components/ui/AppIcon.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
@@ -44,6 +45,7 @@ import type { CourseErrors, CourseForm, CourseTab, FormKey } from '@/panel/cours
 import { currentProvider } from '@/panel/currentProvider'
 import { canManageCourses } from '@/panel/permissions'
 import { useProviderId } from '@/panel/useProviderId'
+import { typeTone } from '@/panel/typeTone'
 
 const route = useRoute()
 const router = useRouter()
@@ -218,14 +220,15 @@ const currentTab = computed<CourseTab | 'other'>(() =>
 )
 
 /** The one main action for the status (docs/tabs/panel-courses.md section 2). */
-const mainAction = computed<{ label: string; busyLabel: string; run: () => void } | null>(() => {
+const mainAction = computed<{ label: string; busyLabel: string; icon: IconName; run: () => void } | null>(() => {
   const c = course.value
   if (!c || !canManage.value) return null
-  if (c.status === 'DRAFT' && !c.onAdminHold) return { label: t.courses.publish, busyLabel: t.courses.publishing, run: () => void publish() }
+  if (c.status === 'DRAFT' && !c.onAdminHold) return { label: t.courses.publish, busyLabel: t.courses.publishing, icon: 'check', run: () => void publish() }
   if (c.status === 'PUBLISHED') {
     return {
       label: c.acceptingApplications ? t.courses.closeApps : t.courses.openApps,
       busyLabel: t.courses.working,
+      icon: c.acceptingApplications ? 'x-circle' : 'apply',
       run: () => void toggleAccepting(),
     }
   }
@@ -486,10 +489,10 @@ const mineList = computed(() =>
   <template v-else>
     <header class="course-head">
       <div class="titles">
-        <h1>{{ title }}</h1>
+        <h1><span v-if="course" :class="['tdot', typeTone(course.type)]" aria-hidden="true"></span>{{ title }}</h1>
         <p class="status-line">
           <StatusText :kind="statusKind" />
-          <span v-if="course?.hasActiveDiscount" class="discount">{{ t.courses.discounted }}</span>
+          <span v-if="course?.hasActiveDiscount" class="discount cbadge tone-eq">{{ t.courses.discounted }}</span>
           <span v-if="kindLine">{{ kindLine }}</span>
         </p>
       </div>
@@ -501,7 +504,7 @@ const mineList = computed(() =>
           :disabled="busy !== null"
           @click="mainAction.run"
         >
-          {{ mainBusy ? mainAction.busyLabel : mainAction.label }}
+          <AppIcon :name="mainAction.icon" />{{ mainBusy ? mainAction.busyLabel : mainAction.label }}
         </button>
         <div v-if="menuItems.length" ref="moreEl" class="more" @keydown.esc="closeMenu(true)">
           <button
@@ -553,11 +556,11 @@ const mineList = computed(() =>
 
     <RouterView />
 
-    <div v-if="dirty && !readOnly" class="save-bar" role="region" :aria-label="t.courses.unsaved">
+    <div v-if="dirty && !readOnly" class="save-bar tbar tone-wait" role="region" :aria-label="t.courses.unsaved">
       <p>{{ t.courses.unsaved }}</p>
       <div class="btn-row">
         <button type="button" class="btn quiet" :disabled="busy !== null" @click="discard">{{ t.courses.discard }}</button>
-        <button type="button" class="btn" :disabled="busy !== null" @click="save">{{ busy === 'save' ? t.provider.saving : t.provider.save }}</button>
+        <button type="button" class="btn" :disabled="busy !== null" @click="save"><AppIcon name="check" />{{ busy === 'save' ? t.provider.saving : t.provider.save }}</button>
       </div>
     </div>
 
@@ -577,9 +580,11 @@ const mineList = computed(() =>
 <style scoped>
 .course-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3) var(--s4); margin-bottom: var(--gap-block); }
 .titles { flex: 1 1 var(--w-col); min-width: 0; }
-.titles h1 { margin: 0 0 var(--s2); overflow-wrap: anywhere; }
+/* Quiet Design 3.0: a work-sized title, small pill tabs (current one blue), a white card for the unsaved bar */
+.titles h1 { margin: 0 0 var(--s1); overflow-wrap: anywhere; font-size: var(--d3-fs-h2); letter-spacing: normal; }
 .status-line { margin: 0; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s3); }
 .discount { color: var(--ink); font-weight: var(--fw-label); }
+.titles h1 .tdot { margin-inline-end: var(--s3); vertical-align: middle; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
 .more { position: relative; }
 .more-list {

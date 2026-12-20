@@ -4,6 +4,7 @@
  * the seven days, and the public-holiday tick. It edits the `hours` object it is given (like ScheduleEditor edits its form).
  * There is no "clear": once the API has hours they can only be changed; before the first save the person can still back out.
  */
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { computed, useId } from 'vue'
 import FormField from '@/components/ui/FormField.vue'
 import TimeField from '@/components/ui/TimeField.vue'
@@ -51,7 +52,7 @@ function tick(i: number, on: boolean): void {
 
     <template v-if="!hours.enabled">
       <p class="muted none">{{ t.provider.hours.none }}</p>
-      <button type="button" class="btn secondary" :disabled="disabled" @click="startHours(hours)">{{ t.provider.hours.add }}</button>
+      <button type="button" class="btn secondary" :disabled="disabled" @click="startHours(hours)"><AppIcon name="plus" />{{ t.provider.hours.add }}</button>
     </template>
 
     <template v-else>
@@ -146,7 +147,7 @@ function tick(i: number, on: boolean): void {
 .day-times .dash { color: var(--faint); }
 .holidays { margin: 0 0 var(--s3); align-items: center; min-height: var(--target); }
 .holidays input { margin-top: 0; }
-.preview { background: var(--inset-bg); border-radius: var(--card-radius); padding: var(--s3) var(--s4); margin: 0 0 var(--s3); }
+.preview { background: var(--field); border-radius: var(--radius); padding: var(--s3) var(--s4); margin: 0 0 var(--s3); }
 .preview p { margin: 0; }
 .preview-label { font-weight: var(--fw-label); margin: 0 0 var(--s1); }
 .field-error { color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); margin: var(--s2) 0 var(--s3); }

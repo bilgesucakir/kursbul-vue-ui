@@ -265,7 +265,7 @@ const doneText = computed(() => (result.value ? importResultText(result.value) :
     <p class="alert ok" role="status" data-test="done-text">{{ doneText }}</p>
     <div class="btn-row">
       <RouterLink to="/panel/equipment" class="btn" data-test="to-list">{{ t.equipment.import.goToList }}</RouterLink>
-      <button type="button" class="btn secondary" @click="another">{{ t.equipment.import.another }}</button>
+      <button type="button" class="btn secondary" @click="another"><AppIcon name="upload" />{{ t.equipment.import.another }}</button>
     </div>
   </section>
 </template>
@@ -274,8 +274,9 @@ const doneText = computed(() => (result.value ? importResultText(result.value) :
 .head { margin-bottom: var(--s3); }
 .head h1 { margin: 0; }
 .intro { margin: 0 0 var(--s4); max-width: var(--w-text); }
-.block { margin-bottom: var(--gap-section); }
-.block h2 { font-size: var(--fs-item); }
+.block { margin-bottom: var(--s4); }
+.block h2 { display: flex; align-items: center; gap: var(--s2); font-size: var(--fs-item); }
+.block h2::before { content: ''; flex: none; width: var(--s3); height: var(--s3); border-radius: 50%; background: var(--d3-type-education); }
 .form { max-width: var(--w-form); }
 .table-frame { margin-bottom: var(--s3); }
 .cols tbody th { text-align: start; font-size: inherit; color: inherit; font-weight: var(--fw-label); padding: var(--s3); white-space: nowrap; }

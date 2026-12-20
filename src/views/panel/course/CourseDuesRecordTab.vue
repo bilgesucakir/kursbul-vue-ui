@@ -4,6 +4,7 @@
  * paid-on day and note, saved with the version) and "İptal et" (a reason is required; the record stays visible as cancelled).
  * A record is never deleted. A stale version (409) loads the latest and says so. Reads work on every plan; the two changes need DUES.
  */
+import AppIcon from '@/components/ui/AppIcon.vue'
 import BackLink from '@/components/ui/BackLink.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -180,7 +181,7 @@ async function confirmCancel(): Promise<void> {
     </EmptyState>
 
     <template v-else-if="record">
-      <h2>{{ t.dues.record.title }}</h2>
+      <h2 class="hdot tone-wait">{{ t.dues.record.title }}</h2>
       <NoticeBar :notice="notice" :reload-label="t.courses.reloadLatest" />
       <DuesPlanNotice v-if="showPlanNotice" />
       <p v-if="cancelled" class="alert info" role="note" data-test="cancelled-note">{{ t.dues.record.cancelledNote }}</p>
@@ -221,24 +222,24 @@ async function confirmCancel(): Promise<void> {
       </dl>
 
       <section v-if="canWrite && !cancelled" aria-labelledby="dues-correct" class="block">
-        <h3 id="dues-correct">{{ t.dues.record.correctTitle }}</h3>
+        <h3 id="dues-correct" class="hdot tone-info">{{ t.dues.record.correctTitle }}</h3>
         <div class="surface">
           <form class="form" novalidate data-test="correct-form" @submit.prevent="correct">
             <DuesFields :fields="fields" :prefill="record.prefillAmount" />
-            <button type="submit" class="btn" :disabled="busy !== null" data-test="correct">{{ busy === 'correct' ? t.dues.record.correcting : t.dues.record.correct }}</button>
+            <button type="submit" class="btn" :disabled="busy !== null" data-test="correct"><AppIcon name="check" />{{ busy === 'correct' ? t.dues.record.correcting : t.dues.record.correct }}</button>
           </form>
         </div>
       </section>
 
       <section v-if="canWrite && !cancelled" aria-labelledby="dues-cancel" class="block">
-        <h3 id="dues-cancel">{{ t.dues.record.cancelTitle }}</h3>
+        <h3 id="dues-cancel" class="hdot tone-bad">{{ t.dues.record.cancelTitle }}</h3>
         <div class="surface">
           <p class="muted">{{ t.dues.record.cancelIntro }}</p>
           <form class="form" novalidate data-test="cancel-form" @submit.prevent="askCancel">
             <FormField :label="t.dues.record.reason" :hint="t.dues.record.reasonHint" :error="reasonError" v-slot="f">
               <textarea :id="f.id" v-model="reason" rows="3" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="reason" />
             </FormField>
-            <button type="submit" class="btn danger" :disabled="busy !== null" data-test="cancel">{{ t.dues.record.cancelButton }}</button>
+            <button type="submit" class="btn danger" :disabled="busy !== null" data-test="cancel"><AppIcon name="x-circle" />{{ t.dues.record.cancelButton }}</button>
           </form>
         </div>
       </section>
@@ -259,6 +260,6 @@ async function confirmCancel(): Promise<void> {
 
 <style scoped>
 .block { margin-bottom: var(--gap-block); }
-.block h3 { font-size: var(--fs-section); margin-bottom: var(--s3); }
+.block h3 { font-size: var(--fs-item); margin-bottom: var(--s3); }
 .form { max-width: var(--w-form); }
 </style>

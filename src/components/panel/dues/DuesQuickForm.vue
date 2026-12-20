@@ -4,6 +4,7 @@
  * course's regular price) and can be changed with "Farklı tutar gir"; the paid-on day starts at today; the note is optional.
  * Kaydet hands the values to the tab, which sends them. Nothing is charged: this only writes a record.
  */
+import AppIcon from '@/components/ui/AppIcon.vue'
 import DuesFields from './DuesFields.vue'
 import { t } from '@/i18n'
 import { useDuesFields } from '@/panel/useDuesFields'
@@ -27,13 +28,13 @@ function submit(): void {
     <p v-if="error" class="alert error" role="alert" data-test="quick-error">{{ error }}</p>
     <DuesFields :fields="fields" :prefill="prefill" />
     <div class="btn-row">
-      <button type="submit" class="btn" :disabled="busy" data-test="quick-save">{{ busy ? t.dues.actions.saving : t.dues.actions.save }}</button>
+      <button type="submit" class="btn" :disabled="busy" data-test="quick-save"><AppIcon name="check" />{{ busy ? t.dues.actions.saving : t.dues.actions.save }}</button>
       <button type="button" class="btn quiet" :disabled="busy" data-test="quick-cancel" @click="emit('cancel')">{{ t.dues.actions.cancel }}</button>
     </div>
   </form>
 </template>
 
 <style scoped>
-.quick { max-width: var(--w-form); margin: var(--s3) 0 var(--s4); padding: var(--s4); background: var(--inset-bg); border-radius: var(--card-radius); }
+.quick { max-width: var(--w-form); margin: var(--s3) 0 var(--s4); padding: var(--s3) var(--s4); background: var(--bg); border-radius: var(--radius); }
 .quick h3 { margin: 0 0 var(--s3); font-size: var(--fs-item); overflow-wrap: anywhere; }
 </style>

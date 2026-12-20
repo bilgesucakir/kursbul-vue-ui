@@ -11,7 +11,7 @@ import { charsLeft, checkBody, isSendKey } from '@/chat/helpers'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { t } from '@/i18n'
 
-const props = defineProps<{ busy: boolean }>()
+const props = defineProps<{ busy: boolean; quiet?: boolean }>()
 const emit = defineEmits<{ send: [body: string] }>()
 
 const text = ref('')
@@ -66,7 +66,7 @@ defineExpose({
 </script>
 
 <template>
-  <form class="composer" novalidate @submit.prevent="submit">
+  <form class="composer" :class="{ quiet }" novalidate @submit.prevent="submit">
     <label :id="labelId" class="visually-hidden" :for="`${labelId}-box`">{{ t.chat.composer.label }}</label>
     <div class="box-wrap">
       <textarea
@@ -117,4 +117,11 @@ defineExpose({
 .d3-theme .send:hover:not(:disabled) { background: color-mix(in srgb, var(--d3-type-sports), black 12%); filter: none; }
 .d3-theme .send:disabled { background: var(--d3-field-hover); color: var(--faint); opacity: 1; }
 .d3-theme .note { padding-inline: var(--s4); }
+
+/* The kurum panel (.quiet): a regular field (36px, 12px corner) with a regular blue send button inside it */
+.composer.quiet textarea { min-height: var(--field-h); padding: var(--s2) var(--s3); padding-right: calc(var(--btn-h) + var(--s2)); border-radius: var(--radius); }
+.composer.quiet .send { width: var(--btn-h); height: var(--btn-h); border-radius: var(--radius); background: var(--d3-action); color: var(--d3-on-action); }
+.composer.quiet .send:hover:not(:disabled) { background: var(--d3-action-hover); }
+.composer.quiet .send:disabled { background: var(--d3-field-hover); color: var(--faint); }
+.composer.quiet .note { padding-inline: var(--s1); }
 </style>

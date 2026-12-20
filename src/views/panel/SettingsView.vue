@@ -3,6 +3,7 @@
  * Kurum › Ayarlar (docs/tabs/panel-provider.md section 5): delete the kurum. Owner only (staff never see this page).
  * Re-authentication (doc 15): the current password, or for an account without a password a 6-digit code sent by email.
  */
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { accountApi } from '@/api/auth'
@@ -131,7 +132,7 @@ async function confirm(value: string): Promise<void> {
           <li v-for="g in goes" :key="g">{{ g }}</li>
         </ul>
 
-        <button class="btn danger" type="button" :disabled="busy || hasPassword === null" data-test="delete-open" @click="openDialog">{{ t.provider.settings.open }}</button>
+        <button class="btn danger" type="button" :disabled="busy || hasPassword === null" data-test="delete-open" @click="openDialog"><AppIcon name="x-circle" />{{ t.provider.settings.open }}</button>
       </div>
     </section>
 
@@ -157,6 +158,7 @@ async function confirm(value: string): Promise<void> {
 <style scoped>
 .danger-zone { max-width: var(--w-form); }
 .danger-zone p { margin-top: 0; }
-.danger-zone h2 { color: var(--error); }
+.danger-zone h2 { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s2); font-size: var(--fs-item); }
+.danger-zone h2::before { content: ''; flex: none; width: var(--s3); height: var(--s3); border-radius: 50%; background: var(--d3-type-art); }
 .goes { margin: 0 0 var(--s4); padding-inline-start: var(--s5); }
 </style>

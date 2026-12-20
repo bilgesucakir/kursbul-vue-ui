@@ -3,10 +3,13 @@
  * Frame of the provider panel: the shared site header (Kurs ara, Kurum paneli, language, account),
  * then a left menu (on phones folded behind a "Menü" button, opened as one list) and the content, inside the same site frame (--w-site).
  * Everything the provider adds, edits or deletes is in this menu; the Kurum section holds the provider itself.
+ * Design 3.0, quiet: the frame is .d3-theme .d3-quiet (colours of Design 3.0, calmer shapes), so every shared piece inside takes them; the menu is one
+ * navy card with the current page in blue.
  * DESIGN.md section 6 item 12.
  */
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import type { IconName } from '@/components/ui/AppIcon.vue'
 import { useRoute } from 'vue-router'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
@@ -26,22 +29,25 @@ const store = currentProvider.state
 interface MenuItem {
   to: string
   label: string
+  /** The small icon before the label; its colour is one of the five type colours (the current page's icon turns white with the blue). */
+  icon?: IconName
+  tone?: 'sports' | 'art' | 'music' | 'crafts' | 'education'
   exact?: boolean
   /** A number next to the label: new applications (unread messages come with UI 9). */
   count?: number
 }
 
 /** Genel bakış, then the Kurum section (its own item in the template), then the rest. */
-const firstItems = computed<MenuItem[]>(() => [{ to: '/panel', label: t.panel.overview, exact: true }])
+const firstItems = computed<MenuItem[]>(() => [{ to: '/panel', label: t.panel.overview, exact: true, icon: 'circle-dot', tone: 'education' }])
 const restItems = computed<MenuItem[]>(() => [
-  { to: '/panel/courses', label: t.panel.courses },
-  { to: '/panel/students', label: t.panel.students },
-  { to: '/panel/dues', label: t.panel.dues },
-  { to: '/panel/equipment', label: t.panel.equipment },
-  { to: '/panel/applications', label: t.panel.applications, count: applicationCount.state.unseen || undefined },
-  { to: '/panel/messages', label: t.panel.messages },
-  { to: '/panel/stats', label: t.panel.stats },
-  { to: '/panel/notifications', label: t.notifications.title },
+  { to: '/panel/courses', label: t.panel.courses, icon: 'list', tone: 'music' },
+  { to: '/panel/students', label: t.panel.students, icon: 'user', tone: 'sports' },
+  { to: '/panel/dues', label: t.panel.dues, icon: 'tag', tone: 'art' },
+  { to: '/panel/equipment', label: t.panel.equipment, icon: 'bookmark', tone: 'crafts' },
+  { to: '/panel/applications', label: t.panel.applications, icon: 'apply', tone: 'education', count: applicationCount.state.unseen || undefined },
+  { to: '/panel/messages', label: t.panel.messages, icon: 'send', tone: 'sports' },
+  { to: '/panel/stats', label: t.panel.stats, icon: 'info', tone: 'music' },
+  { to: '/panel/notifications', label: t.notifications.title, icon: 'bell', tone: 'art' },
 ])
 
 /** The Kurum section: the provider itself. Its pages show under it while one of them is open. */
@@ -109,8 +115,8 @@ function onSelect(e: Event): void {
 
 <template>
   <SiteHeader />
-  <div class="panel">
-    <aside class="side">
+  <div class="panel d3-theme d3-quiet d3-page" data-test="panel-frame">
+    <aside class="side d3-band">
       <template v-if="store.providers.length">
         <div class="who">
           <img v-if="logoUrl && !logoFailed" :src="logoUrl" alt="" class="logo" width="40" height="40" decoding="async" @error="logoFailed = true" />
@@ -135,14 +141,14 @@ function onSelect(e: Event): void {
           <ul>
             <li v-for="item in firstItems" :key="item.to">
               <NavLink :to="item.to" :exact="item.exact">
-                <span>{{ item.label }}</span>
+                <span class="mlabel"><AppIcon v-if="item.icon" :name="item.icon" :class="['mi', `mi-${item.tone}`]" /><span>{{ item.label }}</span></span>
                 <span class="count-badge">{{ item.count ?? '' }}</span>
               </NavLink>
             </li>
             <li :class="{ 'section-open': inProviderSection }">
               <!-- The open page is marked in the list below, so the section link itself is never "current" -->
               <NavLink to="/panel/provider" :current="false">
-                <span>{{ t.panel.providerSection }}</span>
+                <span class="mlabel"><AppIcon name="flag" class="mi mi-crafts" /><span>{{ t.panel.providerSection }}</span></span>
               </NavLink>
               <!-- The Kurum pages: under the Kurum link (on a narrow screen right after it in the same row) -->
               <ul v-if="inProviderSection" class="sub" :aria-label="t.panel.providerSection">
@@ -153,7 +159,7 @@ function onSelect(e: Event): void {
             </li>
             <li v-for="item in restItems" :key="item.to">
               <NavLink :to="item.to" :exact="item.exact">
-                <span>{{ item.label }}</span>
+                <span class="mlabel"><AppIcon v-if="item.icon" :name="item.icon" :class="['mi', `mi-${item.tone}`]" /><span>{{ item.label }}</span></span>
                 <span class="count-badge">{{ item.count ?? '' }}</span>
               </NavLink>
             </li>
@@ -168,7 +174,7 @@ function onSelect(e: Event): void {
       <slot v-else-if="showContent" />
       <div v-else>
         <EmptyState :title="t.panel.noProviderTitle" :text="t.panel.noProviderText" :level="1">
-          <RouterLink to="/panel/new" class="btn">{{ t.panel.createProvider }}</RouterLink>
+          <RouterLink to="/panel/new" class="btn"><AppIcon name="plus" />{{ t.panel.createProvider }}</RouterLink>
         </EmptyState>
       </div>
     </main>
@@ -177,23 +183,28 @@ function onSelect(e: Event): void {
 </template>
 
 <style scoped>
-.panel { display: grid; grid-template-columns: var(--w-menu) minmax(0, 1fr); width: 100%; max-width: var(--w-site); margin: 0 auto; flex: 1; }
-/* No line between the menu and the content: space and the page background separate them */
+.panel { display: grid; grid-template-columns: var(--w-menu) minmax(0, 1fr); gap: var(--s5); align-items: start; width: 100%; max-width: var(--w-site); margin: 0 auto; padding: var(--s5) var(--s4) 0; flex: 1; background: transparent; }
+/* One navy card: the kurum, its switcher and the menu. It stays in view while a long page scrolls. No line between the menu and the content. */
 .side {
   display: flex;
   flex-direction: column;
   gap: var(--s4);
-  padding: var(--s5) var(--s4);
+  padding: var(--s4);
+  border-radius: var(--d3-radius-card);
+  background: var(--d3-band);
+  color: var(--d3-on-band);
+  position: sticky;
+  top: var(--s4);
 }
 .who { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
-.logo { flex: none; width: var(--size-logo); height: var(--size-logo); border-radius: var(--radius); object-fit: cover; background: var(--surface); }
-.logo.initials { display: grid; place-items: center; background: var(--primary-soft); color: var(--primary-text); font-weight: var(--fw-strong); font-size: var(--fs-small); }
+.logo { flex: none; width: var(--size-logo); height: var(--size-logo); border-radius: var(--d3-radius-quiet); object-fit: cover; background: var(--d3-glass); }
+.logo.initials { display: grid; place-items: center; background: var(--d3-type-education); color: var(--d3-on-type); font-weight: var(--fw-strong); font-size: var(--fs-small); }
 .who-text { min-width: 0; }
 .provider-name { margin: 0; font-weight: var(--fw-strong); line-height: 1.25; overflow-wrap: anywhere; }
-.your-role { margin: var(--s0) 0 0; font-size: var(--fs-small); color: var(--faint); }
-.provider-label { display: block; font-size: var(--fs-small); color: var(--muted); margin-bottom: var(--s1); }
+.your-role { margin: var(--s0) 0 0; font-size: var(--fs-small); color: var(--d3-on-band-soft); }
+.provider-label { display: block; font-size: var(--fs-small); color: var(--d3-on-band-soft); margin-bottom: var(--s1); }
 .switcher select { width: 100%; }
-.menu ul { list-style: none; margin: 0; padding: 0; }
+.menu ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s0); }
 .menu :deep(a) {
   display: flex;
   align-items: center;
@@ -202,22 +213,33 @@ function onSelect(e: Event): void {
   min-height: var(--target);
   padding: 0 var(--s3);
   border-radius: var(--radius);
-  color: var(--ink);
+  color: var(--d3-on-band-soft);
   text-decoration: none;
 }
-.menu :deep(a:hover) { background: var(--surface); text-decoration: none; color: var(--ink); }
-.menu :deep(a[aria-current='page']) { background: var(--primary-soft); color: var(--primary-text); font-weight: var(--fw-strong); }
-.section-open > :deep(a) { font-weight: var(--fw-strong); color: var(--primary-text); }
-/* The pages under Kurum sit together on a slightly greyer block, so it is clear they belong to Kurum (no line, no border) */
-.sub { margin: var(--s1) 0 0 var(--s3); padding: var(--s1); background: var(--field); border-radius: var(--card-radius); }
-.sub :deep(a) { min-height: calc(var(--target) - var(--s2)); font-size: var(--fs-small); color: var(--muted); }
-/* A small round badge; empty when there is nothing to count */
+.menu :deep(a:hover) { background: var(--d3-glass-hover); text-decoration: none; color: var(--d3-on-band); }
+/* The open page: blue with white text (the one strong mark in the menu) */
+.menu :deep(a[aria-current='page']) { background: var(--d3-action); color: var(--d3-on-action); font-weight: var(--fw-strong); }
+.section-open > :deep(a) { font-weight: var(--fw-strong); color: var(--d3-on-band); }
+/* The pages under Kurum sit together on a glass block, so it is clear they belong to Kurum (no line, no border) */
+.sub { margin: var(--s1) 0 0 var(--s3); padding: var(--s1); background: var(--d3-glass); border-radius: var(--d3-radius-quiet); }
+.sub :deep(a) { min-height: calc(var(--target) - var(--s2)); font-size: var(--fs-small); }
+/* Each menu item has a small icon in one of the five type colours (quiet: icons only, labels stay white); the open page is blue, so its icon turns white */
+.mlabel { display: inline-flex; align-items: center; gap: var(--s2); min-width: 0; }
+.mi { flex: none; }
+.mi-sports { color: var(--d3-type-sports); }
+.mi-art { color: var(--d3-type-art); }
+.mi-music { color: var(--d3-type-music); }
+.mi-crafts { color: var(--d3-type-crafts); }
+.mi-education { color: var(--d3-type-education); }
+.menu :deep(a[aria-current='page']) .mi { color: var(--d3-on-action); }
+/* A small round badge: coral on the navy card, dark text */
+.count-badge { background: var(--d3-type-art); color: var(--d3-on-type); }
 .count-badge:empty { display: none; }
-.content { padding: var(--s5) var(--s5) var(--s7); min-width: 0; }
+.content { min-width: 0; padding-bottom: var(--s7); }
 
 @media (max-width: 959px) {
-  .panel { grid-template-columns: minmax(0, 1fr); min-height: 0; align-content: start; } /* a short page must not stretch the rows (it opened big gaps around the name block) */
-  .side { flex-direction: row; flex-wrap: wrap; align-items: center; min-width: 0; padding-bottom: var(--s2); }
+  .panel { grid-template-columns: minmax(0, 1fr); gap: var(--s4); min-height: 0; align-content: start; } /* a short page must not stretch the rows */
+  .side { flex-direction: row; flex-wrap: wrap; align-items: center; min-width: 0; position: static; }
   .who { flex: 1 1 var(--w-col-s); }
   .switcher { flex: 1 1 100%; order: 2; }
   .menu-toggle {
@@ -228,22 +250,21 @@ function onSelect(e: Event): void {
     padding: 0 var(--s3);
     font: inherit;
     font-weight: var(--fw-label);
-    color: var(--ink);
-    background: var(--surface);
+    color: var(--d3-on-band);
+    background: var(--d3-glass);
     border: 0;
     border-radius: var(--radius);
     cursor: pointer;
   }
-  .menu-toggle:hover { background: var(--sunk); }
+  .menu-toggle:hover { background: var(--d3-glass-hover); }
   /* Folded by default; opened it is one list, the Kurum pages indented under Kurum */
   .menu { display: none; flex-basis: 100%; order: 3; min-width: 0; }
   .menu.open { display: block; }
-  .content { padding-inline: var(--s4); }
 }
-/* Phones: the kurum name block hugs the site header, and the page title hugs the block (owner, 2026-12-18) */
+/* Phones: the navy card is the full width of the screen's frame, the page follows close under it */
 @media (max-width: 599px) {
-  .side { padding: 0 var(--s4); gap: var(--s2); }
-  .content { padding-top: var(--s5); }
+  .panel { padding-top: var(--s3); }
+  .side { padding: var(--s3); gap: var(--s2); }
 }
 @media (min-width: 960px) {
   .menu-toggle { display: none; }

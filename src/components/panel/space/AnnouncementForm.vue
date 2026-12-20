@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** The announcement form of the Kurs alanı tab: new, or an existing one filled in (in place). Checks, then emits `save`. */
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { computed, reactive, ref } from 'vue'
 import FormField from '@/components/ui/FormField.vue'
 import { t } from '@/i18n'
@@ -60,7 +61,7 @@ function submit(): void {
     <p class="muted note" data-test="a-note">{{ t.panelSpace.announcement.note }}</p>
 
     <div class="btn-row">
-      <button type="submit" class="btn" :disabled="busy" data-test="a-save">{{ editing ? t.panelSpace.save : t.panelSpace.announcement.publish }}</button>
+      <button type="submit" class="btn" :disabled="busy" data-test="a-save"><AppIcon name="check" />{{ editing ? t.panelSpace.save : t.panelSpace.announcement.publish }}</button>
       <button type="button" class="btn quiet" :disabled="busy" data-test="a-cancel" @click="emit('cancel')">{{ t.panelSpace.cancel }}</button>
     </div>
   </form>

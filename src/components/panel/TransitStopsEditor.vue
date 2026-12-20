@@ -139,15 +139,15 @@ async function removeStop(stop: TransitStop): Promise<void> {
             <span class="muted line">{{ describe(s) }}</span>
           </span>
           <span v-if="s.distanceM !== null" class="muted dist">{{ L.transitMeters(s.distanceM) }}</span>
-          <button type="button" class="btn quiet" :disabled="busy !== null" :aria-label="L.transitRemove(s.stopName)" @click="removeStop(s)">
-            {{ t.provider.remove }}
+          <button type="button" class="btn quiet rm" :disabled="busy !== null" :aria-label="L.transitRemove(s.stopName)" @click="removeStop(s)">
+            <AppIcon name="x-circle" />{{ t.provider.remove }}
           </button>
         </li>
       </ul>
 
       <div class="suggest">
         <button type="button" class="btn secondary" :disabled="busy !== null" @click="suggest">
-          {{ busy === 'suggest' ? L.transitSuggesting : L.transitSuggest }}
+          <AppIcon name="map-pin" />{{ busy === 'suggest' ? L.transitSuggesting : L.transitSuggest }}
         </button>
         <p v-if="suggestNote" class="muted note" role="status" data-test="suggest-note">{{ suggestNote }}</p>
         <div v-if="suggestions" class="suggestions">
@@ -174,7 +174,7 @@ async function removeStop(stop: TransitStop): Promise<void> {
             </ul>
             <PagerNav v-if="stopPages > 1" v-model:page="stopPage" :total-pages="stopPages" class="stop-pager" />
             <button type="button" class="btn" :disabled="busy !== null || ticked.size === 0" @click="keep">
-              {{ busy === 'keep' ? L.transitKeeping : L.transitKeep }}
+              <AppIcon name="check" />{{ busy === 'keep' ? L.transitKeeping : L.transitKeep }}
             </button>
           </template>
           <p v-else class="muted">{{ L.transitNoSuggestions }}</p>

@@ -243,8 +243,8 @@ function toggleDisability(type: DisabilityType, on: boolean): void {
 
 <style scoped>
 .course-form { max-width: var(--w-form); }
-.course-form section { margin-bottom: var(--gap-block); }
-.course-form section h2 { margin-bottom: var(--gap-block); }
+.course-form section { margin-bottom: var(--s4); }
+.course-form section h2 { margin-bottom: var(--s2); font-size: var(--fs-item); }
 .bare { border: 0; padding: 0; margin: 0; min-width: 0; }
 .field-row { margin-bottom: var(--gap-block); }
 .choices { border: 0; padding: 0; margin: 0 0 var(--s4); min-width: 0; }
@@ -255,5 +255,5 @@ function toggleDisability(type: DisabilityType, on: boolean): void {
 .group legend { font-weight: var(--fw-label); padding: 0; float: left; width: 100%; margin-bottom: var(--s2); }
 .group legend + * { clear: both; }
 .hint-line { margin: calc(-1 * var(--s2)) 0 var(--s4); }
-.field-error { color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); margin: var(--s2) 0 var(--s3); }
+.field-error { color: var(--d3-saved); font-weight: var(--fw-label); font-size: var(--fs-small); margin: var(--s2) 0 var(--s3); }
 </style>

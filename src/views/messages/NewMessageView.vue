@@ -4,6 +4,7 @@
  * The kurum (and course) name is read from the public pages, the user writes the first message, and `start` opens the
  * thread (or reuses the one that exists: that is fine and not mentioned). The text never goes into an address.
  */
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { userChatApi } from '@/api/chat'
@@ -120,11 +121,11 @@ async function send(): Promise<void> {
 
       <div class="pane">
         <EmptyState v-if="!providerId" :title="t.chat.new.missing" data-test="missing">
-          <RouterLink class="btn secondary" to="/courses">{{ t.chat.new.findCourses }}</RouterLink>
+          <RouterLink class="btn secondary" to="/courses"><AppIcon name="search" />{{ t.chat.new.findCourses }}</RouterLink>
         </EmptyState>
         <SkeletonRows v-else-if="state === 'loading'" :rows="3" />
         <div v-else-if="state === 'unavailable' || state === 'error'">
-          <RouterLink class="btn secondary" to="/courses">{{ t.chat.new.findCourses }}</RouterLink>
+          <RouterLink class="btn secondary" to="/courses"><AppIcon name="search" />{{ t.chat.new.findCourses }}</RouterLink>
         </div>
         <form v-else ref="form" class="form" novalidate @submit.prevent="send">
           <div class="recipient" :class="hueClass(providerId)">
@@ -154,7 +155,7 @@ async function send(): Promise<void> {
             <span v-else-if="left !== null" class="hint" data-test="new-left">{{ left < 0 ? t.chat.composer.tooLong(MESSAGE_MAX) : t.chat.composer.left(left) }}</span>
           </label>
           <div class="btn-row">
-            <button type="submit" class="btn" :disabled="sending" data-test="new-send">{{ sending ? t.chat.composer.sending : t.chat.composer.send }}</button>
+            <button type="submit" class="btn" :disabled="sending" data-test="new-send"><AppIcon name="send" />{{ sending ? t.chat.composer.sending : t.chat.composer.send }}</button>
           </div>
         </form>
       </div>

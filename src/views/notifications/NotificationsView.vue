@@ -18,7 +18,6 @@ import type { AppNotification } from '@/api/courseSpace'
 import PageHeader from '@/components/panel/PageHeader.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
-import FilterToggle from '@/components/ui/FilterToggle.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import NavLink from '@/components/ui/NavLink.vue'
 import PageMessage from '@/components/ui/PageMessage.vue'
@@ -194,7 +193,7 @@ const to = (unread: boolean) => ({ path: route.path, query: unread ? { unread: '
 
 <template>
   <!-- Design 3.0 (route meta design3) for the user's page only; the kurum panel (/panel/notifications) keeps its old look -->
-  <div class="inbox" :class="{ 'd3-theme d3-page': !providerSide }">
+  <div class="inbox" :class="{ 'd3-theme d3-page': !providerSide, quiet: providerSide }">
     <div v-if="!providerSide" class="band d3-band">
       <CourtLines class="court" />
       <div class="wrap band-row">
@@ -202,23 +201,22 @@ const to = (unread: boolean) => ({ path: route.path, query: unread ? { unread: '
       </div>
     </div>
     <!-- "Tümünü okundu işaretle" is a small double-tick button on the title row, shown only while something is unread -->
-    <PageHeader v-else :title="t.notifications.title">
-      <button v-if="hasUnread" type="button" class="btn secondary icon" :disabled="busy" :title="t.notifications.markAll" :aria-label="t.notifications.markAll" data-test="mark-all" @click="markAll">
-        <AppIcon name="check-double" />
-      </button>
-      <FilterToggle :filled="onlyUnread" :expanded="foldOpen" controls="notif-fold" @click="foldOpen = !foldOpen" />
-    </PageHeader>
+    <PageHeader v-else :title="t.notifications.title" />
 
     <div :class="providerSide ? 'panel-body' : 'wrap body'">
       <PageMessage :kind="notice?.kind ?? 'info'" :message="notice?.text ?? null" />
 
-      <div id="notif-fold" :class="['bar', { 'fold-open': foldOpen }]">
+      <div id="notif-fold" :class="['bar', { 'fold-open': foldOpen || providerSide }]">
         <nav :aria-label="t.notifications.filterLabel">
           <div class="seg">
             <NavLink :to="to(false)" :current="!onlyUnread">{{ t.notifications.all }}</NavLink>
             <NavLink :to="to(true)" :current="onlyUnread">{{ t.notifications.unread }}</NavLink>
           </div>
         </nav>
+        <!-- the kurum panel: the small double-tick button is at the right end of the same row as Tümü / Okunmamış (owner, 2026-12-20) -->
+        <button v-if="providerSide && hasUnread" type="button" class="btn secondary icon" :disabled="busy" :title="t.notifications.markAll" :aria-label="t.notifications.markAll" data-test="mark-all" @click="markAll">
+          <AppIcon name="check-double" />
+        </button>
         <button v-if="!providerSide && hasUnread" type="button" class="mark-all" :disabled="busy" :title="t.notifications.markAll" data-test="mark-all" @click="markAll">
           <AppIcon name="check-double" />
           <span class="mark-text">{{ t.notifications.markAll }}</span>
@@ -239,7 +237,7 @@ const to = (unread: boolean) => ({ path: route.path, query: unread ? { unread: '
               <component
                 :is="link(n) ? 'a' : !n.read ? 'button' : 'div'"
                 class="row surface"
-                :class="{ 'row-unread': !n.read }"
+                :class="[{ 'row-unread': !n.read }, providerSide ? `k-${kindOf(n)}` : '']"
                 :href="href(n)"
                 :type="!link(n) && !n.read ? 'button' : undefined"
                 data-test="row-open"
@@ -365,5 +363,34 @@ a.row:hover, button.row:hover { background: var(--sunk); text-decoration: none; 
 }
 @media (max-width: 959px) {
   .d3-theme .bar { display: flex; }
+}
+
+/* ---- The kurum panel (.quiet): compact rows with a slim bar in the kind colour (no round badge), a small unread dot, small tabs. The rules above that sit under .d3-theme
+   also reach the panel frame, so these come last and are more specific ---- */
+.inbox.quiet .bar { flex-wrap: nowrap; justify-content: space-between; margin-bottom: var(--s3); }
+.inbox.quiet .seg { gap: var(--s1); padding: 0; background: transparent; }
+.inbox.quiet .seg :deep(a) { min-height: var(--chip-h); padding: 0 var(--s3); background: var(--surface); }
+.inbox.quiet .seg :deep(a:hover) { background: var(--d3-field-hover); }
+.inbox.quiet .seg :deep(a[aria-current='page']) { background: var(--d3-action); color: var(--d3-on-action); }
+.inbox.quiet .day { margin: 0; }
+.inbox.quiet .rows { gap: var(--s1); }
+.inbox.quiet .row { --kind: var(--muted); grid-template-columns: var(--s2) minmax(0, 1fr) auto; column-gap: var(--s3); min-height: var(--field-h); padding: var(--s2) var(--s3); border-radius: var(--radius); box-shadow: inset var(--d3-bar) 0 0 color-mix(in srgb, var(--kind) 55%, transparent); }
+.inbox.quiet .row-unread { box-shadow: inset var(--d3-bar) 0 0 var(--kind); }
+.inbox.quiet .k-application { --kind: var(--d3-action); }
+.inbox.quiet .k-message { --kind: var(--d3-type-sports); }
+.inbox.quiet .k-space { --kind: var(--d3-type-music); }
+.inbox.quiet .k-dues { --kind: var(--d3-type-crafts); }
+.inbox.quiet .k-cancel { --kind: var(--d3-type-art); }
+.inbox.quiet .k-match { --kind: var(--d3-type-education); }
+.inbox.quiet .dot { position: static; width: var(--s2); height: var(--s2); border: 0; }
+.inbox.quiet .unread .dot { border: 0; background: var(--d3-saved); }
+.inbox.quiet .sentence { font-weight: var(--fw-label); }
+.inbox.quiet .unread .sentence { font-weight: var(--fw-strong); }
+.inbox.quiet .time { font-size: var(--fs-small); }
+.inbox.quiet .empty-wrap { padding: var(--s5) var(--s4); }
+@media (max-width: 599px) {
+  .inbox.quiet .row { grid-template-columns: var(--s2) minmax(0, 1fr); }
+  .inbox.quiet .main { grid-column: 2; }
+  .inbox.quiet .time { grid-column: 2; grid-row: 2; }
 }
 </style>

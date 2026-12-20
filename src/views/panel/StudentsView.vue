@@ -38,6 +38,7 @@ import { currentProvider } from '@/panel/currentProvider'
 import { canManageStudents } from '@/panel/permissions'
 import { useStudentPlan } from '@/panel/studentPlan'
 import { useProviderId } from '@/panel/useProviderId'
+import { rotatingTone, typeTone } from '@/panel/typeTone'
 
 const route = useRoute()
 const router = useRouter()
@@ -169,7 +170,8 @@ const activeChips = computed(() => {
   return chips
 })
 
-const courseNames = (s: StudentSummary): string => s.openCourses.map((c) => c.name).join(', ')
+const typeById = computed(() => new Map(courses.value.map((c) => [c.id, c.type])))
+const courseTone = (id: string): string => typeTone(typeById.value.get(id))
 const initials = (s: StudentSummary): string => `${s.firstName.charAt(0)}${s.lastName.charAt(0)}`.toLocaleUpperCase('tr')
 const empty = computed(() => items.value.length === 0 && state.value === 'ready')
 </script>
@@ -196,9 +198,11 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
         <label class="visually-hidden" for="stu-q">{{ t.students.list.searchLabel }}</label>
         <input id="stu-q" v-model="draft.q" type="search" maxlength="100" autocomplete="off" :placeholder="t.students.list.searchPlaceholder" />
       </div>
-      <button type="submit" class="btn" data-test="search">{{ t.students.list.search }}</button>
+      <button type="submit" class="btn" data-test="search"><AppIcon name="search" />{{ t.students.list.search }}</button>
       <FilterToggle :filled="foldFilled" :expanded="foldOpen" controls="stu-fold" @click="foldOpen = !foldOpen" />
     </div>
+    <!-- Durum, Kurs and Kaynak on one line on wide screens (owner, 2026-12-20); stacked on phones. No visible Kurs / Kaynak labels: "Tüm kurslar" / "Tüm kaynaklar" say it; screen readers still hear them -->
+    <div class="filters-line">
     <div :class="['switch-row', { 'fold-open': foldOpen }]">
       <div class="seg" role="group" :aria-label="t.students.list.statusLabel" data-test="status-filter">
         <button
@@ -216,20 +220,21 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
     <!-- Kurs and Kaynak listed side by side, always shown (owner, 2026-12-18: no "Daha fazla filtre" on kurum pages) -->
     <FilterFold id="stu-fold" class="plain-filters" :open="foldOpen">
       <div class="field">
-        <label for="stu-course">{{ t.students.list.courseLabel }}</label>
+        <label class="visually-hidden" for="stu-course">{{ t.students.list.courseLabel }}</label>
         <select id="stu-course" v-model="draft.course" @change="apply">
           <option value="">{{ t.students.list.allCourses }}</option>
           <option v-for="c in courses" :key="c.id" :value="c.id">{{ c.name }}</option>
         </select>
       </div>
       <div class="field">
-        <label for="stu-source">{{ t.students.list.sourceLabel }}</label>
+        <label class="visually-hidden" for="stu-source">{{ t.students.list.sourceLabel }}</label>
         <select id="stu-source" v-model="draft.source" @change="apply">
           <option value="">{{ t.students.list.allSources }}</option>
           <option v-for="s in STUDENT_SOURCES" :key="s" :value="s">{{ t.students.list.sources[s] }}</option>
         </select>
       </div>
     </FilterFold>
+    </div>
     <div v-if="filtered" class="chips" role="group" :aria-label="t.filterUi.active" data-test="active-filters">
       <button v-for="chip in activeChips" :key="chip.key" type="button" class="chip removable" :aria-label="t.filterUi.remove(chip.label)" :data-test="'chip-' + chip.key" @click="chip.remove">
         {{ chip.label }}<AppIcon name="close" />
@@ -264,12 +269,15 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
           <tr v-for="s in items" :key="s.id">
             <td class="name">
               <span class="person">
-                <span class="av" aria-hidden="true">{{ initials(s) }}</span>
+                <span :class="['av', rotatingTone(s.id)]" aria-hidden="true">{{ initials(s) }}</span>
                 <RouterLink :to="`/panel/students/${encodeURIComponent(s.id)}`" class="link">{{ s.firstName }} {{ s.lastName }}</RouterLink>
               </span>
             </td>
             <td>{{ s.age }}</td>
-            <td class="courses">{{ courseNames(s) || t.students.list.noCourses }}</td>
+            <td class="courses">
+              <span v-for="c in s.openCourses" :key="c.id" class="cname"><span :class="['tdot', courseTone(c.id)]" aria-hidden="true"></span>{{ c.name }}</span>
+              <template v-if="s.openCourses.length === 0">{{ t.students.list.noCourses }}</template>
+            </td>
             <td>{{ t.students.list.sources[s.source] }}</td>
             <td>{{ s.linkedToAccount ? t.students.list.yes : t.students.list.no }}</td>
             <td data-test="status"><StatusText :kind="s.status === 'PASSIVE' ? 'passive' : 'active'" /></td>
@@ -296,12 +304,17 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
 .rows td { white-space: nowrap; vertical-align: middle; }
 .rows td.courses { white-space: normal; min-width: var(--w-col-s); color: var(--muted); }
 .person { display: inline-flex; align-items: center; gap: var(--s3); }
-.av { flex: none; display: inline-grid; place-items: center; width: var(--size-avatar); height: var(--size-avatar); border-radius: 50%; background: var(--primary-soft); color: var(--primary-text); font-size: var(--fs-tag); font-weight: var(--fw-strong); }
+.av { flex: none; display: inline-grid; place-items: center; width: var(--size-avatar); height: var(--size-avatar); border-radius: 50%; background: color-mix(in srgb, var(--tc, var(--d3-action)) 30%, transparent); color: var(--ink); font-size: var(--fs-tag); font-weight: var(--fw-strong); }
 .link { font-size: var(--fs-item); font-weight: var(--fw-label); }
+.cname { display: inline-flex; align-items: center; gap: var(--s2); margin-inline-end: var(--s4); color: var(--ink); }
+.filters-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); }
+.filters-line > .plain-filters { flex: 1 1 auto; }
+.seg .count-n { margin-inline-start: var(--s1); }
 .plain-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s3); }
 .plain-filters > .field { flex: 0 1 var(--w-field-short); min-width: 0; margin: 0; }
 /* phones: the Durum switch is behind the funnel too (owner, 2026-12-18) */
 @media (max-width: 599px) {
+  .filters-line { flex-direction: column; align-items: stretch; }
   .switch-row:not(.fold-open) { display: none; }
 }
 </style>

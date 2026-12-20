@@ -97,7 +97,7 @@ const increaseTo = computed(() => ({
   <template v-else>
     <div v-if="existing" class="alert info" role="status" data-test="exists">
       <p>{{ t.equipment.add.exists(existing.name, existing.totalQuantity) }}</p>
-      <RouterLink :to="increaseTo" class="btn" data-test="exists-increase">{{ t.equipment.add.increase }}</RouterLink>
+      <RouterLink :to="increaseTo" class="btn" data-test="exists-increase"><AppIcon name="plus" />{{ t.equipment.add.increase }}</RouterLink>
     </div>
 
     <form class="form surface" novalidate @submit.prevent="save">
@@ -111,7 +111,7 @@ const increaseTo = computed(() => ({
         <textarea :id="f.id" v-model="form.note" rows="2" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="note" />
       </FormField>
       <div class="btn-row">
-        <button type="submit" :class="['btn', { secondary: existing }]" :disabled="busy" data-test="save">{{ busy ? t.equipment.working : t.equipment.save }}</button>
+        <button type="submit" :class="['btn', { secondary: existing }]" :disabled="busy" data-test="save"><AppIcon name="check" />{{ busy ? t.equipment.working : t.equipment.save }}</button>
         <RouterLink to="/panel/equipment" class="btn quiet">{{ t.equipment.cancel }}</RouterLink>
       </div>
     </form>

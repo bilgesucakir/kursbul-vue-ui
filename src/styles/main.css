@@ -467,3 +467,85 @@ main:focus { outline: none; }
 .d3-theme .pill.notAccepted, .d3-theme .pill.removed, .d3-theme .pill.courseGone { background: var(--d3-type-art); color: var(--d3-on-type); } /* no: coral */
 .d3-theme .pill.left { background: var(--d3-type-crafts); color: var(--d3-on-type); }        /* left: orange */
 .d3-theme .pill.withdrawn { background: var(--field); color: var(--muted); }                  /* withdrawn by the applicant: quiet */
+
+/* The provider panel (.d3-quiet, tokens.css): the same status colours, set a little lighter and smaller than on the user pages; tables stay compact */
+.d3-quiet .pill { font-weight: var(--fw-label); padding: var(--s0) var(--s3); }
+.d3-quiet table.rows td, .d3-quiet table.data td, .d3-quiet table.table-lined td { padding-block: var(--s2); }
+
+/* Quiet panel: status buttons use the D3 sports green with the dark type text (never white on it) */
+.d3-quiet .btn.go, .d3-quiet .btn.contact, .d3-quiet .btn.excel { background: var(--d3-type-sports); color: var(--d3-on-type); }
+.d3-quiet .btn.go:hover:not(:disabled), .d3-quiet .btn.contact:hover:not(:disabled), .d3-quiet .btn.excel:hover:not(:disabled) { background: var(--d3-type-sports); color: var(--d3-on-type); filter: brightness(0.94); }
+
+/* Quiet panel: alerts in D3 colours (soft blue / green / yellow / coral), ink text for contrast; errors use the readable coral */
+.d3-quiet .alert.info { color: var(--ink); background: var(--d3-action-soft); }
+.d3-quiet .alert.ok, .d3-quiet .alert.success { color: var(--ink); background: rgb(46 232 143 / 0.2); }
+.d3-quiet .alert.warning { color: var(--ink); background: rgb(255 221 0 / 0.22); }
+.d3-quiet .alert.error { color: var(--d3-error-text); background: rgb(255 90 90 / 0.14); }
+
+/* Quiet panel: small pill tabs (TabNav); the current one is blue, one scrollable line on phones (TabNav's own phone rules) */
+.d3-quiet .tabs { margin-bottom: var(--s4); }
+.d3-quiet .tabs ul { gap: var(--s1); }
+.d3-quiet nav.tabs a {
+  min-height: var(--btn-h);
+  padding: var(--s1) var(--s3);
+  border-bottom: 0;
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-small);
+  white-space: nowrap;
+}
+.d3-quiet nav.tabs a:hover { background: var(--field); color: var(--ink); }
+.d3-quiet nav.tabs a[aria-current='page'] { background: var(--d3-action); color: var(--d3-on-action); }
+
+/* Quiet panel: the application answers, outcome and history get a small dot before each title and D3 tints */
+.d3-quiet .answers h2, .d3-quiet .outcome h2, .d3-quiet [data-test='timeline'] h2 { display: flex; align-items: center; gap: var(--s2); }
+.d3-quiet .answers h2::before, .d3-quiet .outcome h2::before, .d3-quiet [data-test='timeline'] h2::before {
+  content: '';
+  flex: none;
+  width: var(--s3);
+  height: var(--s3);
+  border-radius: 50%;
+  background: var(--d3-action);
+}
+.d3-quiet .outcome .box.info { background: var(--d3-action-soft); }
+.d3-quiet .outcome .box.decision { background: rgb(255 90 90 / 0.14); }
+.d3-quiet .answers .health { background: var(--d3-action-soft); }
+.d3-quiet [data-test='timeline'] .dot { background: var(--d3-action); }
+
+/* Quiet panel colour pass (owner 2026-12-20): the five type colours as small, soft marks that carry meaning. Text stays ink (the colour is the dot, bar, badge or tint);
+   a tone is set on any element with --tc via .tone-* (ok green, wait yellow, bad coral, eq orange, info sky) or .tt-* (a course's type). */
+.d3-quiet .tone-ok, .d3-quiet .tt-sports { --tc: var(--d3-type-sports); }
+.d3-quiet .tone-bad, .d3-quiet .tt-art { --tc: var(--d3-type-art); }
+.d3-quiet .tone-wait, .d3-quiet .tt-music { --tc: var(--d3-type-music); }
+.d3-quiet .tone-eq, .d3-quiet .tt-crafts_hobbies { --tc: var(--d3-type-crafts); }
+.d3-quiet .tone-info, .d3-quiet .tt-education { --tc: var(--d3-type-education); }
+.d3-quiet .tone-blue { --tc: var(--d3-action); }
+.d3-quiet .tdot { display: inline-block; flex: none; width: var(--s3); height: var(--s3); border-radius: 50%; background: var(--tc, var(--d3-action)); vertical-align: baseline; }
+.d3-quiet .cbadge { display: inline-grid; place-items: center; min-width: var(--d3-size-panel-count); height: var(--d3-size-panel-count); padding: 0 var(--s2); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--tc, var(--d3-action)) 26%, transparent); color: var(--ink); font-size: var(--fs-small); font-weight: var(--fw-label); font-variant-numeric: tabular-nums; }
+.d3-quiet .tile { padding: var(--s3) var(--s4); border-radius: var(--d3-radius-quiet); background: color-mix(in srgb, var(--tc, var(--d3-action)) 14%, var(--surface)); box-shadow: inset var(--s1) 0 0 var(--tc, var(--d3-action)); }
+.d3-quiet .tbar { box-shadow: inset var(--s1) 0 0 var(--tc, var(--d3-action)); }
+.d3-quiet .tint { background: color-mix(in srgb, var(--tc, var(--d3-action)) 14%, var(--surface)); border-radius: var(--d3-radius-quiet); }
+/* Quiet panel status pills with a colour of their own: waiting = yellow, lent equipment = orange (overdue stays coral) */
+.d3-quiet .pill.waiting { background: var(--d3-type-music); color: var(--d3-on-type); }
+.d3-quiet .pill.loanOpen { background: var(--d3-type-crafts); color: var(--d3-on-type); }
+/* A small coloured dot before a heading (class hdot + a tone); the course form pages (info, schedule) give their sections a rotating one */
+.d3-quiet .hdot { display: flex; align-items: center; gap: var(--s2); }
+.d3-quiet .hdot::before, .d3-quiet .course-form section > h2::before { content: ''; flex: none; width: var(--s3); height: var(--s3); border-radius: 50%; background: var(--tc, var(--d3-action)); }
+.d3-quiet .course-form section > h2 { display: flex; align-items: center; gap: var(--s2); font-size: var(--fs-item); }
+.d3-quiet .course-form section:nth-of-type(5n + 1) { --tc: var(--d3-type-education); }
+.d3-quiet .course-form section:nth-of-type(5n + 2) { --tc: var(--d3-type-sports); }
+.d3-quiet .course-form section:nth-of-type(5n + 3) { --tc: var(--d3-type-crafts); }
+.d3-quiet .course-form section:nth-of-type(5n + 4) { --tc: var(--d3-type-music); }
+.d3-quiet .course-form section:nth-of-type(5n + 5) { --tc: var(--d3-type-art); }.d3-quiet .pill.notRecorded { background: var(--d3-type-music); color: var(--d3-on-type); }
+/* Sil / Kaldır / Geri çek and the like: coral text and icon (the readable error colour, light and dark), also for the small quiet and soft ones inside rows */
+.d3-quiet .btn.rm, .d3-quiet .btn.rm:hover:not(:disabled) { color: var(--d3-error-text); }
+.d3-quiet .btn.rm:hover:not(:disabled) { background: rgb(255 90 90 / 0.14); }
+/* Message buttons in the panel are green, text and icon (owner, 2026-12-20) */
+.d3-quiet .btn.msg, .d3-quiet .btn.msg:hover:not(:disabled) { color: var(--d3-ok-text); }
+.d3-quiet .btn.msg:hover:not(:disabled) { background: rgb(46 232 143 / 0.14); }
+/* Panel filter bars on wide screens: the selects of a plain FilterFields sit on ONE line and their labels are only for screen readers, because the first option
+   already says it ("Tüm kurslar"); phones keep the stacked grid with labels (owner, 2026-12-20) */
+.d3-quiet .filter-fields.plain-fields { flex-wrap: nowrap; }
+.d3-quiet .fs-plain > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 599px) {
+  .d3-quiet .fs-plain > label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
+}

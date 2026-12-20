@@ -160,7 +160,7 @@ function setEquipment(v: Tri): void {
               <FormField :label="t.courses.feeName(i + 1)" v-slot="f">
                 <input :id="f.id" v-model="fee.name" type="text" :maxlength="LIMITS.otherFeeName" />
               </FormField>
-              <button type="button" class="btn quiet" @click="removeFee(i)">{{ t.courses.removeFee(i + 1) }}</button>
+              <button type="button" class="btn quiet rm" @click="removeFee(i)"><AppIcon name="x-circle" />{{ t.courses.removeFee(i + 1) }}</button>
             </div>
             <button type="button" class="btn secondary" :disabled="form.otherFees.length >= LIMITS.otherFees" @click="form.otherFees.push(emptyFee())">
               <AppIcon name="plus" />{{ t.courses.addFee }}
@@ -175,8 +175,8 @@ function setEquipment(v: Tri): void {
 
 <style scoped>
 .course-form { max-width: var(--w-form); }
-.course-form section { margin-bottom: var(--gap-block); }
-.course-form section h2 { margin-bottom: var(--gap-block); }
+.course-form section { margin-bottom: var(--s4); }
+.course-form section h2 { margin-bottom: var(--s2); font-size: var(--fs-item); }
 .bare { border: 0; padding: 0; margin: 0; min-width: 0; }
 .field-row { margin-bottom: var(--gap-block); }
 .choices { border: 0; padding: 0; margin: 0 0 var(--s4); min-width: 0; }
@@ -189,5 +189,5 @@ function setEquipment(v: Tri): void {
 .fee-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 var(--s3); }
 .fee-row :deep(.form-field) { flex: 1 1 var(--w-col-s); min-width: 0; }
 .fee-row .btn { margin-bottom: var(--gap-block); }
-.field-error { color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); margin: var(--s2) 0 var(--s3); }
+.field-error { color: var(--d3-saved); font-weight: var(--fw-label); font-size: var(--fs-small); margin: var(--s2) 0 var(--s3); }
 </style>

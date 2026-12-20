@@ -6,6 +6,7 @@
  * turning it off removes the reminder at once. The value comes from the dues list (`reminder`); a change is sent here and the
  * parent hears about it through `changed`. Without write access (no plan feature) the switch is disabled and only says what is set.
  */
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { computed, ref, watch } from 'vue'
 import { duesApi } from '@/api/dues'
 import type { DuesReminder } from '@/api/types'
@@ -111,7 +112,7 @@ async function turnOff(): Promise<void> {
         <option v-for="d in DAYS" :key="d" :value="d">{{ d }}</option>
       </select>
       <span>{{ t.dues.reminder.after }}</span>
-      <button type="submit" class="btn" :disabled="busy" data-test="reminder-save">{{ busy ? t.dues.reminder.saving : t.dues.reminder.save }}</button>
+      <button type="submit" class="btn" :disabled="busy" data-test="reminder-save"><AppIcon name="check" />{{ busy ? t.dues.reminder.saving : t.dues.reminder.save }}</button>
     </form>
 
     <p v-if="error" class="err" role="alert" data-test="reminder-error">{{ error }}</p>

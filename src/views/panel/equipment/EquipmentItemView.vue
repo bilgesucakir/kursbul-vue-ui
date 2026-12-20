@@ -5,6 +5,7 @@
  * (every stock change and loan in words, newest first, paged) and Sil (only an item that was never given to a student). Everything is
  * readable on every plan; the buttons that write need the plan feature EQUIPMENT.
  */
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { vStack } from '@/components/ui/stack'
 import BackLink from '@/components/ui/BackLink.vue'
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
@@ -250,9 +251,9 @@ async function confirmDelete(): Promise<void> {
     </dl>
 
     <div v-if="canWrite" class="btn-row actions">
-      <RouterLink v-if="item.availableQuantity > 0" :to="actionTo('give')" class="btn" data-test="give">{{ t.equipment.list.give }}</RouterLink>
+      <RouterLink v-if="item.availableQuantity > 0" :to="actionTo('give')" class="btn" data-test="give"><AppIcon name="apply" />{{ t.equipment.list.give }}</RouterLink>
       <span v-else class="muted none" data-test="none-in-storage">{{ t.equipment.list.noneInStorage }}</span>
-      <RouterLink :to="actionTo('increase')" class="btn secondary" data-test="increase">{{ t.equipment.list.increase }}</RouterLink>
+      <RouterLink :to="actionTo('increase')" class="btn secondary" data-test="increase"><AppIcon name="plus" />{{ t.equipment.list.increase }}</RouterLink>
       <RouterLink :to="actionTo('adjust')" class="btn secondary" data-test="adjust">{{ t.equipment.adjust.title }}</RouterLink>
     </div>
 
@@ -266,7 +267,7 @@ async function confirmDelete(): Promise<void> {
           <textarea :id="f.id" v-model="form.note" rows="2" :disabled="!canWrite" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="note" />
         </FormField>
         <div v-if="canWrite" class="btn-row">
-          <button type="submit" class="btn secondary" :disabled="busy !== null || !dirty" data-test="save">{{ busy === 'save' ? t.equipment.working : t.equipment.save }}</button>
+          <button type="submit" class="btn secondary" :disabled="busy !== null || !dirty" data-test="save"><AppIcon name="check" />{{ busy === 'save' ? t.equipment.working : t.equipment.save }}</button>
           <button v-if="dirty" type="button" class="btn quiet" :disabled="busy !== null" @click="discard">{{ t.equipment.cancel }}</button>
         </div>
       </form>
@@ -301,7 +302,7 @@ async function confirmDelete(): Promise<void> {
                 <StatusText v-if="l.overdue" kind="overdue" class="overdue" />
               </td>
               <td v-if="canWrite">
-                <RouterLink :to="returnTo(l)" class="btn secondary" :aria-label="t.equipment.student.takeBackFor(student(l))" data-test="take-back">{{ t.equipment.list.takeBack }}</RouterLink>
+                <RouterLink :to="returnTo(l)" class="btn secondary" :aria-label="t.equipment.student.takeBackFor(student(l))" data-test="take-back"><AppIcon name="leave" />{{ t.equipment.list.takeBack }}</RouterLink>
               </td>
             </tr>
           </tbody>
@@ -343,7 +344,7 @@ async function confirmDelete(): Promise<void> {
     <section v-if="canWrite" aria-labelledby="item-remove" class="block">
       <h2 id="item-remove">{{ t.equipment.item.removeTitle }}</h2>
       <p v-if="everGiven" class="hint" data-test="has-loans">{{ t.equipment.item.removeHasLoans }}</p>
-      <button v-if="canDelete" type="button" class="btn danger" :disabled="busy !== null" data-test="delete" @click="deleteOpen = true">{{ t.equipment.item.remove }}</button>
+      <button v-if="canDelete" type="button" class="btn danger" :disabled="busy !== null" data-test="delete" @click="deleteOpen = true"><AppIcon name="x-circle" />{{ t.equipment.item.remove }}</button>
     </section>
 
     <ConfirmDialog
@@ -360,17 +361,24 @@ async function confirmDelete(): Promise<void> {
 <style scoped>
 .head { margin-bottom: var(--s3); }
 .head h1 { margin: 0; overflow-wrap: anywhere; }
-.numbers { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s7); margin: 0 0 var(--s4); padding: var(--s4) var(--s5); }
+/* The three numbers on one white card, each with a small dot: stock blue, out orange, in storage green */
+.numbers { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s7); margin: 0 0 var(--s4); padding: var(--s4); border-radius: var(--d3-radius-card); }
 .numbers div { display: grid; gap: var(--s1); }
-.numbers dt { color: var(--muted); font-size: var(--fs-small); }
+.numbers dt { display: flex; align-items: center; gap: var(--s2); color: var(--muted); font-size: var(--fs-small); }
+.numbers dt::before { content: ''; flex: none; width: var(--s3); height: var(--s3); border-radius: 50%; background: var(--accent); }
+.numbers div:nth-child(1) { --accent: var(--d3-type-education); }
+.numbers div:nth-child(2) { --accent: var(--d3-type-crafts); }
+.numbers div:nth-child(3) { --accent: var(--d3-type-sports); }
 .numbers dd { margin: 0; font-size: var(--fs-title); font-weight: var(--fw-strong); font-variant-numeric: tabular-nums; }
-.actions { margin-bottom: var(--gap-section); }
+.actions { margin-bottom: var(--s4); }
 .none { display: inline-flex; align-items: center; min-height: var(--target); }
-.block { margin-bottom: var(--gap-section); }
-.block h2 { font-size: var(--fs-item); }
+.block { margin-bottom: var(--s4); }
+.block h2 { display: flex; align-items: center; gap: var(--s2); font-size: var(--fs-item); }
+.block h2::before { content: ''; flex: none; width: var(--s3); height: var(--s3); border-radius: 50%; background: var(--d3-type-education); }
 .block h2:focus { outline: none; }
 .form { max-width: var(--w-form); }
 .hint { margin: 0 0 var(--s3); color: var(--muted); }
+.block[aria-labelledby='item-remove'] h2::before { background: var(--d3-type-art); } /* Sil: coral */
 .table-frame { margin-bottom: var(--s3); }
 .rows td { vertical-align: top; }
 .rows th.num { text-align: end; }

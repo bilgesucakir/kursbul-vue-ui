@@ -63,7 +63,7 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
         <ul class="rows" :aria-label="t.dues.history.label">
           <li v-for="r in items" :key="r.id" :class="{ cancelled: r.status === 'CANCELLED' }" :data-test="`history-${r.id}`">
             <div class="line">
-              <RouterLink :to="to(r)" class="what" :aria-label="t.dues.history.open(r.courseName, words(r))">{{ r.courseName }}</RouterLink>
+              <span :class="['tdot', r.status === 'CANCELLED' ? 'tone-bad' : 'tone-ok']" aria-hidden="true"></span><RouterLink :to="to(r)" class="what" :aria-label="t.dues.history.open(r.courseName, words(r))">{{ r.courseName }}</RouterLink>
               <span class="period">{{ words(r) }}</span>
             </div>
             <p class="meta">
@@ -81,12 +81,14 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
 
 <style scoped>
 .block { margin-bottom: var(--s4); }
-.block h2 { margin-bottom: var(--s3); }
+.block { --accent: var(--d3-type-music); }
+.block h2 { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s3); font-size: var(--fs-item); }
+.block h2::before { content: ''; flex: none; width: var(--s3); height: var(--s3); border-radius: 50%; background: var(--accent); } /* a small dot in the section's type colour */
 .rows { margin: 0 0 var(--s3); }
 .rows li.cancelled .what, .rows li.cancelled .period, .rows li.cancelled .amount { color: var(--muted); }
-.line { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s4); }
+.line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s4); }
 .what { font-weight: var(--fw-label); overflow-wrap: anywhere; }
 .period { font-weight: var(--fw-label); }
 .meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s4); margin: var(--s1) 0 0; }
-.amount { font-weight: var(--fw-label); }
+.amount { font-weight: var(--fw-label); font-variant-numeric: tabular-nums; }
 </style>
