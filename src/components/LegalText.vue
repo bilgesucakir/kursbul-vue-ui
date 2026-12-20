@@ -17,13 +17,16 @@ defineProps<{
   version?: string
   /** Language of the text (not of the page): sets `lang` so screen readers and hyphenation use the right one. */
   lang: 'tr' | 'en'
+  /** The page shows the title (the text's first h1) in its own band: leave it out here. */
+  hideTitle?: boolean
 }>()
 </script>
 
 <template>
   <article class="legal-text" :lang="lang">
     <template v-for="(b, i) in blocks" :key="i">
-      <h1 v-if="b.type === 'heading' && b.level === 1"><LegalInline :parts="b.children" /></h1>
+      <h1 v-if="b.type === 'heading' && b.level === 1 && !hideTitle"><LegalInline :parts="b.children" /></h1>
+      <template v-else-if="b.type === 'heading' && b.level === 1" />
       <h2 v-else-if="b.type === 'heading' && b.level === 2"><LegalInline :parts="b.children" /></h2>
       <h3 v-else-if="b.type === 'heading' && b.level === 3"><LegalInline :parts="b.children" /></h3>
       <p v-else-if="b.type === 'paragraph'"><LegalInline :parts="b.children" /></p>
@@ -54,31 +57,39 @@ defineProps<{
 </template>
 
 <style scoped>
-.legal-text { max-width: 100%; }
-.legal-text :is(h1, h2, h3, p, ul, ol, blockquote) { max-width: var(--w-text); }
-.legal-text h2 { margin-top: var(--s6); }
-.legal-text h3 { margin-top: var(--s5); }
+/* Design 3.0, serious: ink on white, one blue accent (the bar before each h2), no type colours. */
+.legal-text { max-width: 100%; color: var(--d3-ink); font-weight: var(--fw-regular); line-height: var(--lh-text); }
+.legal-text h1 { margin: 0 0 var(--s5); font-size: var(--d3-fs-h2); font-weight: 800; line-height: var(--lh-heading); }
+.legal-text h2 { display: flex; align-items: flex-start; gap: var(--s3); margin: var(--s7) 0 var(--s3); font-size: var(--d3-fs-row); font-weight: 800; line-height: var(--lh-heading); }
+.legal-text h2::before { content: ''; flex: none; width: var(--s1); align-self: stretch; border-radius: var(--s1); background: var(--d3-action); }
+.legal-text > h2:first-child { margin-top: 0; }
+.legal-text h3 { margin: var(--s5) 0 var(--s2); font-size: var(--fs-text); font-weight: 800; line-height: var(--lh-heading); }
 .legal-text p, .legal-text ul, .legal-text ol { margin: 0 0 var(--s4); }
 .legal-text li { margin-bottom: var(--s2); }
+.legal-text li::marker { color: var(--d3-muted); }
 .legal-text ul, .legal-text ol { padding-left: var(--s5); }
+.legal-text strong { font-weight: 700; }
 .legal-text code { font-size: 0.9em; overflow-wrap: anywhere; }
-.version { color: var(--muted); font-size: var(--fs-small); margin-top: var(--s6); }
+.legal-text :deep(a) { color: var(--d3-link); text-decoration: underline; text-underline-offset: 0.15em; }
+.legal-text :deep(a:hover) { color: var(--d3-action-hover); }
+.legal-text :deep(a:focus-visible) { outline: var(--ring) solid var(--d3-focus); outline-offset: var(--ring-offset); border-radius: var(--s1); }
+.version { color: var(--d3-muted); font-size: var(--fs-small); margin-top: var(--s6); padding-top: var(--s4); }
 
 /* The consent boxes: a soft blue block (the ☐ is part of the text, not a form control) */
 .legal-text blockquote {
   margin: 0 0 var(--s4);
   padding: var(--s3) var(--s4);
-  border-radius: var(--card-radius);
-  background: var(--primary-soft);
+  border-radius: var(--d3-radius-card);
+  background: var(--d3-action-soft);
 }
 .legal-text blockquote :deep(p) { margin: 0; }
 
-/* Tables scroll sideways on phones; the region can be reached with the keyboard. On a surface, no lines. */
-.table-scroll { overflow-x: auto; margin: 0 0 var(--s5); background: var(--card-bg); border-radius: var(--card-radius); padding: var(--s2); }
-.table-scroll table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: var(--w-table-min); font-size: var(--fs-text); }
+/* Tables scroll sideways on phones; the region can be reached with the keyboard. Quiet field-coloured block, no lines. */
+.table-scroll { overflow-x: auto; margin: 0 0 var(--s5); background: var(--d3-field); border-radius: var(--d3-radius-card); padding: var(--s2); }
+.table-scroll table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: var(--w-table-min); font-size: var(--fs-small); line-height: var(--lh); }
 .table-scroll th, .table-scroll td { text-align: left; vertical-align: top; padding: var(--s2) var(--s3); }
-.table-scroll tbody tr:nth-child(even) td { background: var(--sunk); }
-.table-scroll tbody td:first-child { border-radius: var(--radius) 0 0 var(--radius); }
-.table-scroll tbody td:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
-.table-scroll th { color: var(--faint); font-size: var(--fs-small); font-weight: var(--fw-label); white-space: nowrap; }
+.table-scroll tbody tr:nth-child(odd) td { background: var(--d3-surface); }
+.table-scroll tbody td:first-child { border-radius: var(--d3-radius-control) 0 0 var(--d3-radius-control); }
+.table-scroll tbody td:last-child { border-radius: 0 var(--d3-radius-control) var(--d3-radius-control) 0; }
+.table-scroll th { color: var(--d3-muted); font-weight: 800; white-space: nowrap; }
 </style>

@@ -17,6 +17,19 @@ export function safeUrl(value: string | undefined): string | null {
   }
 }
 
+/**
+ * A legal text on our own site (kursbul.app/yasal/... or /en/legal/...) as a path, so the link stays on the site you are using:
+ * on localhost or a preview it opens that copy, not the live one. Anything else gives null.
+ */
+export function sitePath(value: string | undefined): string | null {
+  const href = safeUrl(value)
+  if (!href) return null
+  const u = new URL(href)
+  const ours = u.hostname === 'kursbul.app' || u.hostname === 'www.kursbul.app'
+  if (!ours || !(u.pathname.startsWith('/yasal/') || u.pathname.startsWith('/en/legal/'))) return null
+  return u.pathname + u.hash
+}
+
 export const legalLinks = {
   state,
   async load(): Promise<void> {

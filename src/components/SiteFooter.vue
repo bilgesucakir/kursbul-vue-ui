@@ -6,12 +6,16 @@ import LanguageSwitch from '@/components/LanguageSwitch.vue'
 import { session } from '@/auth/session'
 import { SUPPORT_EMAIL } from '@/constants'
 import { lang, t } from '@/i18n'
-import { legalLinks, safeUrl } from '@/legal/legalLinks'
+import { legalLinks, safeUrl, sitePath } from '@/legal/legalLinks'
 
 const legal = computed(() => {
   const v = legalLinks.state.versions
   if (!v) return []
-  const pick = (text: { urlTr: string; urlEn: string }) => safeUrl(lang.value === 'en' ? text.urlEn : text.urlTr)
+  // Our own texts open as a page of this site (works on localhost too); anything else stays a full https link
+  const pick = (text: { urlTr: string; urlEn: string }) => {
+    const url = lang.value === 'en' ? text.urlEn : text.urlTr
+    return sitePath(url) ?? safeUrl(url)
+  }
   return [
     { label: t.footer.terms, href: pick(v.terms) },
     { label: t.footer.privacy, href: pick(v.privacy) },
@@ -28,7 +32,7 @@ onMounted(() => {
   <footer class="site-footer">
     <div class="container footer-inner">
       <ul v-if="legal.length" class="footer-links" :aria-label="t.footer.legal">
-        <li v-for="l in legal" :key="l.label"><a :href="l.href">{{ l.label }}</a></li>
+        <li v-for="l in legal" :key="l.label"><RouterLink v-if="l.href.startsWith('/')" :to="l.href">{{ l.label }}</RouterLink><a v-else :href="l.href">{{ l.label }}</a></li>
       </ul>
       <p class="footer-line">
         <span>{{ t.footer.rights }}</span>

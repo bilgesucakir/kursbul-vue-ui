@@ -111,7 +111,7 @@ const routes: RouteRecordRaw[] = [
       name: `legal-${d.lang}-${d.versionKey}`,
       component: () => import('@/views/LegalView.vue'),
       props: { file: d.file, lang: d.lang },
-      meta: open,
+      meta: { ...open, design3: true },
     }),
   ),
 
