@@ -51,6 +51,8 @@
   --apple-ink: #1f1f1f;
   --apple-line: #dadce0;
   --apple-line-hover: #d2e3fc;
+  --h-social: 40px;        /* Google's "large" sign-in button is 40px tall and can't be changed: the Apple button matches it */
+  --fs-social: 0.875rem;   /* Google's button text: 14px, medium weight */
 
   /* Type: Figtree, 15px base */
   --font: 'Figtree Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
