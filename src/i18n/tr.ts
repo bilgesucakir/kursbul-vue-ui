@@ -308,7 +308,7 @@ export const tr = {
     noAccount: 'Hesabınız yok mu?',
     register: 'Kayıt ol',
     google: 'Google ile giriş yap',
-    apple: 'Apple ile giriş yap',
+    apple: 'Apple ile oturum açın',
     appleOnlyTest: 'Apple ile giriş yalnızca kursbul.app üzerinde çalışır',
     googleNotConfigured: 'Google ile giriş bu ortamda ayarlanmamış.',
     appleNotConfigured: 'Apple ile giriş bu ortamda ayarlanmamış.',

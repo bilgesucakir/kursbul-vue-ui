@@ -32,7 +32,7 @@ onMounted(async () => {
     id.initialize({ client_id: clientId, callback: (r) => void onCredential(r) })
     // Google draws the button at a fixed width (200–400px): match the column so it lines up with the other controls.
     const width = Math.round(Math.min(400, Math.max(200, holder.value.clientWidth)))
-    id.renderButton(holder.value, { type: 'standard', theme: 'outline', size: 'large', text: 'signin_with', width })
+    id.renderButton(holder.value, { type: 'standard', theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', width })
   } catch {
     emit('error', t.errors.generic)
   }
