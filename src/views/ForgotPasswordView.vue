@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { authApi } from '@/api/auth'
+import AuthFrame from '@/components/AuthFrame.vue'
 import PageMessage from '@/components/ui/PageMessage.vue'
 import { PASSWORD_MAX, PASSWORD_MIN } from '@/constants'
 import { errorMessage, t } from '@/i18n'
@@ -44,8 +45,7 @@ async function confirm(): Promise<void> {
 </script>
 
 <template>
-  <section class="card auth">
-    <h1>{{ step === 'request' ? t.forgot.title : t.forgot.confirmTitle }}</h1>
+  <AuthFrame :title="step === 'request' ? t.forgot.title : t.forgot.confirmTitle" :lead="step === 'request' ? t.authLead.forgot : t.authLead.forgotConfirm">
     <PageMessage kind="error" :message="error" />
     <PageMessage kind="success" :message="info" />
 
@@ -97,5 +97,5 @@ async function confirm(): Promise<void> {
     <div class="links">
       <RouterLink to="/login">{{ t.common.back }}</RouterLink>
     </div>
-  </section>
+  </AuthFrame>
 </template>

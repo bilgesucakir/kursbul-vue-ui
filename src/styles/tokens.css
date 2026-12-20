@@ -225,6 +225,8 @@
   --d3-radius-control: 24px;       /* buttons, fields, chips: half a control's height, so they read as pills */
   --d3-brand: 2.2rem;              /* the wordmark on the band (1.9rem on phones) */
   --d3-brand-phone: 1.9rem;
+  --d3-brand-auth: 4.5rem;         /* the big centred wordmark on the sign-in pages (3.25rem on phones) */
+  --d3-brand-auth-phone: 3.25rem;
   --d3-fs-h1: clamp(2.2rem, 6vw, 4rem);
   --d3-fs-lead: 1.15rem;
   --d3-fs-h2: 1.5rem;
@@ -248,6 +250,7 @@
   --d3-frame-phone: 90px;
   --d3-frame-line-phone: 6px;
   --d3-w-aside: 20rem;
+  --d3-w-auth: 30rem;              /* the sign-in card and the band text above it */
   --d3-w-apply-aside: 26rem;      /* the apply side column: course summary fits without breaking names */
   --d3-w-search: 780px;
   --d3-w-sheet: 40rem;             /* the filters sheet's content column */

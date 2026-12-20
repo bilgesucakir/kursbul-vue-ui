@@ -32,7 +32,7 @@ declare module 'vue-router' {
 /** True while a navigation is waiting (lazy page chunk, guards). Drives the thin loading bar. */
 export const navigating = ref(false)
 
-const auth = { layout: 'auth' } as const
+const auth = { layout: 'auth', design3: true } as const
 const panel = { layout: 'panel', providerOnly: true } as const
 const open = { layout: 'public', public: true } as const
 const signedIn = { layout: 'public' } as const

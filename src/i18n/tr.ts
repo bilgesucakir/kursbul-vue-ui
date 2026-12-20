@@ -466,6 +466,17 @@ export const tr = {
   },
   brand: 'kursbul',
   authPurpose: 'Spor, sanat, müzik ve el sanatları kurslarını bulun, başvurun; kurslarınızı tek yerden yönetin.',
+  // The one line under the title on the sign-in pages' navy band
+  authLead: {
+    pitch: 'Spordan müziğe, size en uygun kursu bulun.',
+    login: 'Hesabınıza girin, kurslarınıza kaldığınız yerden devam edin.',
+    register: 'Birkaç bilgiyle hesabınızı açın.',
+    forgot: 'E-postanıza bir kod gönderelim, yeni şifrenizi belirleyin.',
+    forgotConfirm: 'E-postanıza gelen kodu ve yeni şifrenizi girin.',
+    social: 'Son bir adım kaldı: hesabınızı tamamlayın.',
+    verify: 'E-postanızı doğrulayın, hemen başlayalım.',
+    twoFactor: 'Girişi tamamlamak için ikinci adımı onaylayın.',
+  },
   a11y: {
     skip: 'Ana içeriğe geç',
     routeLoading: 'Sayfa yükleniyor',

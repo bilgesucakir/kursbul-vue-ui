@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import AuthFrame from '@/components/AuthFrame.vue'
 import PageMessage from '@/components/ui/PageMessage.vue'
 import SocialButtons from '@/components/SocialButtons.vue'
 import { flashText, takeFlash } from '@/auth/flash'
@@ -40,8 +41,7 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <section class="card auth">
-    <h1>{{ t.login.title }}</h1>
+  <AuthFrame :title="t.login.title">
     <PageMessage kind="info" :message="info" />
     <PageMessage kind="error" :message="error" />
     <form @submit.prevent="submit">
@@ -60,5 +60,5 @@ async function submit(): Promise<void> {
       <RouterLink to="/forgot-password">{{ t.login.forgot }}</RouterLink>
       <span>{{ t.login.noAccount }} <RouterLink to="/register">{{ t.login.register }}</RouterLink></span>
     </div>
-  </section>
+  </AuthFrame>
 </template>

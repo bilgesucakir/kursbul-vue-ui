@@ -474,6 +474,17 @@ export const en: Strings = {
   },
   brand: 'kursbul',
   authPurpose: 'Find and apply to sports, art, music and craft courses, or manage your own courses in one place.',
+  // The one line under the title on the sign-in pages' navy band
+  authLead: {
+    pitch: 'From sports to music, find the course that suits you best.',
+    login: 'Sign in and pick up your courses where you left off.',
+    register: 'Create your account with a few details.',
+    forgot: 'We will email you a code, then you set a new password.',
+    forgotConfirm: 'Enter the code from your email and your new password.',
+    social: 'One last step: finish your account.',
+    verify: 'Verify your email and we can get started.',
+    twoFactor: 'Confirm the second step to finish signing in.',
+  },
   a11y: {
     skip: 'Skip to main content',
     routeLoading: 'Loading page',

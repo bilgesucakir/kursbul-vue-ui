@@ -7,6 +7,7 @@ import type { AccountType } from '@/api/types'
 import AccountTypeSelect from '@/components/AccountTypeSelect.vue'
 import BirthDateSelect from '@/components/BirthDateSelect.vue'
 import ConsentCheckboxes from '@/components/ConsentCheckboxes.vue'
+import AuthFrame from '@/components/AuthFrame.vue'
 import PageMessage from '@/components/ui/PageMessage.vue'
 import { clearPendingSignup, pendingSignup } from '@/auth/pendingSignup'
 import { session } from '@/auth/session'
@@ -78,8 +79,7 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <section class="card auth">
-    <h1>{{ t.social.title }}</h1>
+  <AuthFrame :title="t.social.title" :lead="t.authLead.social">
     <PageMessage kind="error" :message="error" />
     <form novalidate @submit.prevent="submit">
       <p class="muted email-line">{{ email }}</p>
@@ -108,7 +108,7 @@ async function submit(): Promise<void> {
     <div class="links">
       <RouterLink to="/login">{{ t.common.back }}</RouterLink>
     </div>
-  </section>
+  </AuthFrame>
 </template>
 
 <style scoped>
