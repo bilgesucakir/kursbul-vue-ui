@@ -4,6 +4,7 @@
  * with their enrolments and Kişisel ücret, delete (manual students only), the Aidat history (StudentDues), the Malzeme section (StudentEquipment)
  * and the Yoklama history (StudentAttendance: summary and a paged list across the courses). Everything is readable on every plan; writes are hidden without STUDENT_MANAGEMENT.
  */
+import AppIcon from '@/components/ui/AppIcon.vue'
 import BackLink from '@/components/ui/BackLink.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -277,7 +278,7 @@ async function confirmDelete(): Promise<void> {
       <StudentFormFields :key="fillCount" :form="form" :errors="errors" :disabled="!canWrite" />
     </form>
 
-    <section v-if="canWrite" aria-labelledby="stu-status" class="block">
+    <section v-if="canWrite" aria-labelledby="stu-status" class="block sec-status">
       <h2 id="stu-status">{{ t.students.page.statusTitle }}</h2>
       <div class="surface">
         <p class="hint">{{ t.students.page.passiveHint }}</p>
@@ -309,21 +310,21 @@ async function confirmDelete(): Promise<void> {
     <StudentAttendance :provider-id="pid ?? ''" :student-id="student.id" :courses="attendanceCourses" />
     <StudentEquipment :provider-id="pid ?? ''" :student-id="student.id" />
 
-    <section v-if="canWrite" aria-labelledby="stu-remove" class="block">
+    <section v-if="canWrite" aria-labelledby="stu-remove" class="block sec-remove">
       <h2 id="stu-remove">{{ t.students.remove.title }}</h2>
       <div class="surface">
         <p class="hint">{{ deleteRule }}</p>
         <button v-if="canDeleteStudent(student.source)" type="button" class="btn danger" :disabled="busy !== null" @click="deleteOpen = true">
-          {{ t.students.remove.button }}
+          <AppIcon name="x-circle" />{{ t.students.remove.button }}
         </button>
       </div>
     </section>
 
-    <div v-if="dirty && canWrite" class="save-bar" role="region" :aria-label="t.students.page.unsaved">
+    <div v-if="dirty && canWrite" class="save-bar tbar tone-wait" role="region" :aria-label="t.students.page.unsaved">
       <p>{{ t.students.page.unsaved }}</p>
       <div class="btn-row">
         <button type="button" class="btn quiet" :disabled="busy !== null" @click="discard">{{ t.students.page.discard }}</button>
-        <button type="button" class="btn" :disabled="busy !== null" @click="save">{{ busy === 'save' ? t.provider.saving : t.provider.save }}</button>
+        <button type="button" class="btn" :disabled="busy !== null" @click="save"><AppIcon name="check" />{{ busy === 'save' ? t.provider.saving : t.provider.save }}</button>
       </div>
     </div>
 
@@ -340,12 +341,15 @@ async function confirmDelete(): Promise<void> {
 
 <style scoped>
 .head { margin-bottom: var(--gap-block); }
-.head h1 { margin: 0 0 var(--s1); }
-.name { margin: 0 0 var(--s2); font-size: var(--fs-section); font-weight: var(--fw-label); overflow-wrap: anywhere; }
+.head h1 { margin: 0 0 var(--s1); font-size: var(--fs-title); }
+.name { margin: 0 0 var(--s2); font-size: var(--fs-item); font-weight: var(--fw-label); overflow-wrap: anywhere; }
 .line { margin: 0; }
 .student-form { max-width: var(--w-form); }
 .block { margin-bottom: var(--gap-block); }
-.block h2 { margin-bottom: var(--s3); }
+.block h2 { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s3); font-size: var(--fs-item); }
+.block h2::before { content: ''; flex: none; width: var(--s3); height: var(--s3); border-radius: 50%; background: var(--accent); } /* a small dot in the section's type colour */
+.sec-status { --accent: var(--d3-type-education); }
+.sec-remove { --accent: var(--d3-type-art); }
 .hint { margin: 0 0 var(--s3); color: var(--muted); }
 .save-bar {
   position: sticky;

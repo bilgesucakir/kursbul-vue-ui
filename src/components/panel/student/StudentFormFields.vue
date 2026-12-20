@@ -105,7 +105,9 @@ const showContact = computed(() => adult.value || !!props.form.studentPhone || !
 <style scoped>
 .bare { border: 0; padding: 0; margin: 0; min-width: 0; }
 section { margin-bottom: var(--s4); }
-section h2 { margin-bottom: var(--s4); }
+section { --accent: var(--d3-type-education); }
+section h2 { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s3); font-size: var(--fs-item); }
+section h2::before { content: ''; flex: none; width: var(--s3); height: var(--s3); border-radius: 50%; background: var(--accent); } /* a small dot in the section's type colour */
 .field-row { margin-bottom: var(--s4); }
 section > :last-child { margin-bottom: 0; }
 .note { margin: 0 0 var(--s3); font-size: var(--fs-small); }

@@ -270,11 +270,11 @@ async function onChildNotice(kind: 'success' | 'error', text: string): Promise<v
             <FormField :label="t.provider.info.email" :error="errors[`keyPeople.${i}.email`]" optional v-slot="f">
               <input :id="f.id" v-model="k.email" type="email" autocomplete="off" :maxlength="LIMITS.email" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
             </FormField>
-            <button type="button" class="btn quiet" @click="form.keyPeople.splice(i, 1)">{{ t.provider.info.keyPersonRemove(i + 1) }}</button>
+            <button type="button" class="btn quiet rm" @click="form.keyPeople.splice(i, 1)"><AppIcon name="x-circle" />{{ t.provider.info.keyPersonRemove(i + 1) }}</button>
           </fieldset>
           <p v-if="errors.keyPeople" class="field-error" role="alert">{{ errors.keyPeople }}</p>
           <button type="button" class="btn secondary" :disabled="form.keyPeople.length >= LIMITS.keyPeople" @click="form.keyPeople.push(emptyKeyPerson())">
-            {{ t.provider.info.keyPeopleAdd }}
+            <AppIcon name="plus" />{{ t.provider.info.keyPeopleAdd }}
           </button>
         </div>
       </section>
@@ -337,7 +337,7 @@ async function onChildNotice(kind: 'success' | 'error', text: string): Promise<v
       </section>
 
       <div class="btn-row actions">
-        <button class="btn" type="submit" :disabled="busy">{{ busy ? t.provider.saving : t.provider.save }}</button>
+        <button class="btn" type="submit" :disabled="busy"><AppIcon name="check" />{{ busy ? t.provider.saving : t.provider.save }}</button>
       </div>
     </form>
 
@@ -347,14 +347,21 @@ async function onChildNotice(kind: 'success' | 'error', text: string): Promise<v
 
 <style scoped>
 .provider-form { max-width: var(--w-form); }
-.provider-form section { margin-bottom: var(--s5); }
-.provider-form section > h2 { margin-bottom: var(--gap-block); }
+/* Quiet Design 3.0: a white card per section, a small dot (type colour) before its title */
+.provider-form section { --accent: var(--d3-action); margin-bottom: var(--s4); }
+.provider-form section > h2 { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s2); font-size: var(--fs-item); }
+.provider-form section > h2::before { content: ''; flex: none; width: var(--s3); height: var(--s3); border-radius: 50%; background: var(--accent); }
+.provider-form section[aria-labelledby='sec-images'] { --accent: var(--d3-type-art); }
+.provider-form section[aria-labelledby='sec-contact'] { --accent: var(--d3-type-education); }
+.provider-form section[aria-labelledby='sec-people'] { --accent: var(--d3-type-crafts); }
+.provider-form section[aria-labelledby='sec-disability'] { --accent: var(--d3-type-sports); }
+.provider-form section[aria-labelledby='sec-email'] { --accent: var(--d3-type-art); }
 .public-link { display: inline-flex; align-items: center; gap: var(--s1); white-space: nowrap; }
 .alert.with-icon { display: flex; align-items: flex-start; gap: var(--s2); }
 .alert.with-icon > span { min-width: 0; }
 .alert.with-icon > :deep(.icon) { margin-top: 0.2em; }
-.img-title { font-size: var(--fs-base); margin: var(--s4) 0 var(--s2); }
-.person, .types { border: 0; background: var(--inset-bg); border-radius: var(--card-radius); padding: var(--s3) var(--s4); margin: 0 0 var(--s4); min-width: 0; }
+.img-title { font-size: var(--fs-text); font-weight: var(--fw-label); margin: var(--s4) 0 var(--s2); }
+.person, .types { border: 0; background: var(--field); border-radius: var(--radius); padding: var(--s3) var(--s4); margin: 0 0 var(--s4); min-width: 0; }
 .person legend, .types legend { font-weight: var(--fw-label); padding-inline: var(--s1); float: none; }
 .field-error { color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); margin: var(--s2) 0 var(--s3); }
 .alert.info p { margin: 0 0 var(--s2); }

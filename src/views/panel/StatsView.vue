@@ -173,7 +173,7 @@ const cell = (c: { count: number | null; suppressed: boolean }): string => (isHi
     <EmptyState v-if="noOwnData" :title="t.stats.empty" :level="2" data-test="stats-empty" />
 
     <template v-else>
-      <section class="block" aria-labelledby="st-vis">
+      <section class="block b-vis" aria-labelledby="st-vis">
         <h2 id="st-vis">{{ t.stats.visibility.title }}</h2>
         <SkeletonRows v-if="funnel.state.value === 'loading' || funnel.state.value === 'idle'" :rows="3" />
         <ErrorState v-else-if="funnel.state.value === 'error'" :message="funnel.error.value" @retry="funnel.run" />
@@ -183,7 +183,7 @@ const cell = (c: { count: number | null; suppressed: boolean }): string => (isHi
         </div>
       </section>
 
-      <section class="block" aria-labelledby="st-apps">
+      <section class="block b-apps" aria-labelledby="st-apps">
         <h2 id="st-apps">{{ t.stats.applications.title }}</h2>
         <SkeletonRows v-if="applications.state.value === 'loading' || applications.state.value === 'idle'" :rows="3" />
         <ErrorState v-else-if="applications.state.value === 'error'" :message="applications.error.value" @retry="applications.run" />
@@ -230,7 +230,7 @@ const cell = (c: { count: number | null; suppressed: boolean }): string => (isHi
         </div>
       </section>
 
-      <section class="block" aria-labelledby="st-who">
+      <section class="block b-who" aria-labelledby="st-who">
         <h2 id="st-who">{{ t.stats.who.title }}</h2>
         <SkeletonRows v-if="who.state.value === 'loading' || who.state.value === 'idle'" :rows="3" />
         <ErrorState v-else-if="who.state.value === 'error'" :message="who.error.value" @retry="who.run" />
@@ -257,7 +257,7 @@ const cell = (c: { count: number | null; suppressed: boolean }): string => (isHi
       </section>
     </template>
 
-    <section class="block" aria-labelledby="st-demand">
+    <section class="block b-demand" aria-labelledby="st-demand">
       <h2 id="st-demand">{{ t.stats.demand.title }}</h2>
       <SkeletonRows v-if="demand.state.value === 'loading' || demand.state.value === 'idle'" :rows="3" />
       <ErrorState v-else-if="demand.state.value === 'error'" :message="demand.error.value" @retry="demand.run" />
@@ -306,14 +306,21 @@ const cell = (c: { count: number | null; suppressed: boolean }): string => (isHi
 </template>
 
 <style scoped>
-.filters { margin-bottom: var(--s5); }
-.block { margin-bottom: var(--gap-section); }
-.block h2 { margin-bottom: var(--s3); }
-.panel { padding: var(--s5); display: grid; gap: var(--s5); }
+.stats-page { max-width: var(--d3-w-account); }
+.filters { margin-bottom: var(--s4); flex-wrap: nowrap; } /* Dönem and Kurs on one line on wide screens (phones: the folded grid) */
+/* Quiet Design 3.0: one white card per block, a small dot before its title (blue for the funnel, type colours for the rest) */
+.block { --accent: var(--d3-action); margin-bottom: var(--s5); }
+.b-apps { --accent: var(--d3-type-education); }
+.b-who { --accent: var(--d3-type-crafts); }
+.b-demand { --accent: var(--d3-type-sports); }
+.block h2 { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s2); font-size: var(--fs-item); }
+.block h2::before { content: ''; flex: none; width: var(--s3); height: var(--s3); border-radius: 50%; background: var(--accent); }
+.panel { padding: var(--s4); border-radius: var(--d3-radius-card); display: grid; gap: var(--s4); }
 .panel > p { margin: 0; }
-.total { font-weight: var(--fw-label); }
-.group h3 { font-size: var(--fs-base); margin: 0 0 var(--s3); }
-.table-frame { background: var(--sunk); }
-table.rows th[scope='row'] { text-align: start; color: inherit; font-size: inherit; font-weight: var(--fw-regular); padding: var(--s3) var(--s4); }
+/* the headline number of a card, as a compact tile */
+.total { justify-self: start; padding: var(--s1) var(--s3); border-radius: var(--radius); background: var(--field); font-weight: var(--fw-label); }
+.group h3 { font-size: var(--fs-text); font-weight: var(--fw-label); margin: 0 0 var(--s2); }
+.table-frame { background: var(--field); border-radius: var(--radius); }
+table.rows th[scope='row'] { text-align: start; color: inherit; font-size: inherit; font-weight: var(--fw-regular); padding: var(--s2) var(--s3); }
 .num { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
 </style>

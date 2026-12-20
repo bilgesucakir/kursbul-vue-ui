@@ -99,6 +99,15 @@ describe('Genel bakış', () => {
     expect(lines[0]!.text()).toContain('Moda havuzu')
   })
 
+  it('draws each group as a surface card with the number of its lines', async () => {
+    overviewMocks({ unseen: 5, threads: [{ unreadCount: 3 }], courses: [] })
+    const { w } = await mountAt('/panel', OverviewView)
+    const waiting = w.get('[data-test="group-waiting"]')
+    expect(waiting.classes()).toEqual(expect.arrayContaining(['surface', 'g-waiting']))
+    expect(waiting.get('[data-test="group-count"]').text()).toBe('2')
+    expect(waiting.get('[data-test="line"] a').classes()).toContain('secondary')
+  })
+
   it('does not link to the public page any more (it is on Kurum bilgileri)', async () => {
     overviewMocks()
     const { w } = await mountAt('/panel', OverviewView)

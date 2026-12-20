@@ -6,6 +6,7 @@
  * The thread is read with the newest 30 messages, marked read, and polled every 10 s while open and visible; the list every 30 s.
  * Message bodies live in memory only: never in an address, a log or storage.
  */
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { makeBackend } from '@/chat/backend'
@@ -116,8 +117,8 @@ function reported(): void {
 </script>
 
 <template>
-  <!-- Design 3.0 (route meta design3) for the user's pages only; the kurum panel (/panel/messages) keeps its old look -->
-  <div class="messages" :class="{ 'd3-theme d3-page': !providerSide }">
+  <!-- Design 3.0 (route meta design3): the user's pages wear the full theme; the kurum panel (/panel/messages) is the quiet version (class quiet, below) -->
+  <div class="messages" :class="{ 'd3-theme d3-page': !providerSide, quiet: providerSide }">
     <div v-if="!providerSide" class="band d3-band" :class="{ 'band-open': activeId !== null }">
       <CourtLines class="court" />
       <div class="wrap">
@@ -172,12 +173,12 @@ function reported(): void {
         >
           <template #actions>
             <button v-if="!conversation.blockedByMe" type="button" class="btn danger" :disabled="busy" data-test="block" @click="blockOpen = true">
-              {{ t.chat.block }}
+              <AppIcon name="x-circle" />{{ t.chat.block }}
             </button>
           </template>
           <template #footer>
             <PageMessage kind="error" :message="actionError" />
-            <MessageComposer v-if="conversation.canSend" ref="composer" :busy="sending" @send="onSend" />
+            <MessageComposer v-if="conversation.canSend" ref="composer" :busy="sending" :quiet="providerSide" @send="onSend" />
             <div v-else class="blocked" data-test="blocked">
               <p>{{ conversation.blockedByMe ? t.chat.blockedByMe : t.chat.cannotSend }}</p>
               <button v-if="conversation.blockedByMe" type="button" class="btn secondary" :disabled="busy" data-test="unblock" @click="unblock">
@@ -263,5 +264,19 @@ function reported(): void {
   .d3-theme .band-open { padding: var(--s2) 0 calc(var(--d3-overlap-phone) - var(--s2)); }
   .d3-theme .visually-hidden-open { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .d3-theme .has-thread .pane-thread { height: var(--d3-h-pane-open); }
+}
+
+/* ---- The kurum panel (.quiet): two surface cards, a regular-size composer, no big band. The rules above that sit under .d3-theme also reach the panel frame, so these come last and are more specific ---- */
+.messages.quiet .panes { gap: var(--s3); }
+.messages.quiet .pane-list { padding: var(--s2); border-radius: var(--d3-radius-card); background: var(--surface); }
+.messages.quiet .state { padding: var(--s4); border-radius: var(--d3-radius-card); background: var(--surface); }
+.messages.quiet .pick { flex: 1; display: grid; place-items: center; margin: 0; padding: var(--s4); border-radius: var(--d3-radius-card); background: var(--surface); color: var(--muted); }
+.messages.quiet .blocked { padding: var(--s2) var(--s3); border-radius: var(--radius); background: var(--d3-field); }
+.messages.quiet .back { padding: var(--s2) var(--s3); }
+@media (min-width: 960px) {
+  .messages.quiet .panes { grid-template-columns: var(--d3-p-msg-list) minmax(0, 1fr); }
+}
+@media (max-width: 599px) {
+  .messages.quiet .has-thread .pane-thread { height: var(--d3-h-pane); }
 }
 </style>

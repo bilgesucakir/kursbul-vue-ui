@@ -39,7 +39,7 @@ function onSort(e: Event): void {
 </script>
 
 <template>
-  <section class="list" :aria-label="t.chat.listLabel">
+  <section class="list" :class="{ quiet: isProvider }" :aria-label="t.chat.listLabel">
     <h2 class="list-title">{{ t.chat.listLabel }}</h2>
     <!-- no visible "Sırala": the select says it by its options; the name stays for screen readers -->
     <div v-if="isProvider" class="sort">
@@ -132,4 +132,20 @@ function onSort(e: Event): void {
 .d3-theme .row:hover { background: var(--d3-field); }
 .d3-theme .row.active { background: var(--d3-field-hover); box-shadow: inset var(--d3-bar) 0 0 var(--d3-action); }
 .d3-theme .sort select { border-radius: var(--radius-pill); }
+
+/* The kurum panel (.quiet): compact rows, name | time over course and last line | unread count; the other side has no logo, so the grid has two columns and no chevron */
+.list.quiet .list-title { margin: 0 0 var(--s2); padding: var(--s1) var(--s3) 0; border: 0; font-size: var(--fs-item); font-weight: var(--fw-strong); }
+.list.quiet .sort select { border-radius: var(--radius); }
+.list.quiet .rows { gap: var(--s0); }
+.list.quiet .top, .list.quiet .who, .list.quiet .bottom { display: contents; }
+.list.quiet .row { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s3); padding: var(--s2) var(--s3); border-radius: var(--radius); }
+.list.quiet .row:hover { background: var(--d3-field); }
+.list.quiet .row.active { background: var(--d3-action-soft); box-shadow: inset var(--d3-bar) 0 0 var(--d3-action); }
+.list.quiet .name { grid-column: 1; grid-row: 1; font-weight: var(--fw-label); }
+.list.quiet .unread .name { font-weight: var(--fw-strong); }
+.list.quiet .time { grid-column: 2; grid-row: 1; font-size: var(--fs-small); }
+.list.quiet .course { grid-column: 1 / -1; grid-row: 2; justify-self: start; margin: 0; padding: 0; border-radius: 0; background: none; color: var(--muted); font-weight: inherit; }
+.list.quiet .preview { grid-column: 1; grid-row: 3; font-size: var(--fs-small); }
+.list.quiet .count-badge { grid-column: 2; grid-row: 3; font-weight: var(--fw-strong); }
+.list.quiet .go { display: none; }
 </style>

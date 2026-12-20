@@ -3,6 +3,7 @@
  * The ticked list of a yoklama: one big row per student (a label around the checkbox, at least 44px tall, so a thumb hits it on a phone),
  * tick = came. Every row has an optional Not field (also a present student's note can be written, edited and kept). The parent owns the rows; this part only says what changed.
  */
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { computed, useId } from 'vue'
 import FormField from '@/components/ui/FormField.vue'
 import StatusText from '@/components/ui/StatusText.vue'
@@ -28,18 +29,18 @@ const describedby = (own: string | undefined) => [own, anyRows.value && !props.d
 <template>
   <section aria-labelledby="att-roster-title" class="roster">
     <div class="head">
-      <h2 id="att-roster-title">{{ t.attendance.form.rosterTitle }}</h2>
+      <h2 id="att-roster-title" class="hdot tone-ok">{{ t.attendance.form.rosterTitle }}</h2>
       <div v-if="!disabled" class="btn-row">
-        <button type="button" class="btn secondary" data-test="mark-all" @click="emit('all', true)">{{ t.attendance.form.markAll }}</button>
-        <button type="button" class="btn secondary" data-test="mark-none" @click="emit('all', false)">{{ t.attendance.form.markNone }}</button>
+        <button type="button" class="btn secondary" data-test="mark-all" @click="emit('all', true)"><AppIcon name="check-double" />{{ t.attendance.form.markAll }}</button>
+        <button type="button" class="btn secondary" data-test="mark-none" @click="emit('all', false)"><AppIcon name="x-circle" />{{ t.attendance.form.markNone }}</button>
       </div>
+    </div>
     <div class="surface">
-      </div>
       <p v-if="!disabled" class="hint">{{ t.attendance.form.tickHint }}</p>
       <p v-if="!disabled && anyRows" :id="hintId" class="hint" data-test="note-hint">{{ t.attendance.form.noteHint }}</p>
 
       <ul :aria-label="t.attendance.form.rosterLabel" class="rows plain">
-        <li v-for="r in rows" :key="r.studentId" :data-test="`row-${r.studentId}`">
+        <li v-for="r in rows" :key="r.studentId" :class="{ 'tbar tone-ok': r.present }" :data-test="`row-${r.studentId}`">
           <label class="tick">
             <input
               type="checkbox"

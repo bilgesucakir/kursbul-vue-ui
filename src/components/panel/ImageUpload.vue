@@ -3,6 +3,7 @@
  * The provider logo (the only provider picture; the cover photo was removed 2026-12-13): the current picture, "Ekle / Değiştir" and "Kaldır".
  * It only picks and checks the file; the page does the upload (doc 25) so it can show the result at the top.
  */
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { computed, ref } from 'vue'
 import type { ImageResponse } from '@/api/types'
 import { checkImageFile } from '@/panel/imageCheck'
@@ -40,10 +41,10 @@ function onChange(e: Event): void {
     <div class="btn-row action-row">
       <input ref="input" class="visually-hidden" type="file" accept="image/jpeg,image/png" tabindex="-1" @change="onChange" />
       <button type="button" class="btn secondary" :disabled="busy" :aria-label="`${image ? t.provider.info.imageChange : t.provider.info.imageAdd}: ${what}`" @click="input?.click()">
-        {{ busy ? t.provider.info.imageUploading : image ? t.provider.info.imageChange : t.provider.info.imageAdd }}
+        <AppIcon name="upload" />{{ busy ? t.provider.info.imageUploading : image ? t.provider.info.imageChange : t.provider.info.imageAdd }}
       </button>
       <button v-if="image" type="button" class="btn danger" :disabled="busy" :aria-label="`${t.provider.info.imageRemove}: ${what}`" @click="emit('remove')">
-        {{ t.provider.info.imageRemove }}
+        <AppIcon name="x-circle" />{{ t.provider.info.imageRemove }}
       </button>
     </div>
   </div>
@@ -51,7 +52,7 @@ function onChange(e: Event): void {
 
 <style scoped>
 .upload { margin-bottom: var(--s4); }
-.preview { display: flex; align-items: center; justify-content: center; width: var(--w-thumb); aspect-ratio: 1; margin-bottom: var(--s3); background: var(--field); border-radius: var(--card-radius); overflow: hidden; }
+.preview { display: flex; align-items: center; justify-content: center; width: var(--w-thumb); aspect-ratio: 1; margin-bottom: var(--s3); background: var(--field); border-radius: var(--radius); overflow: hidden; }
 .preview img { width: 100%; height: 100%; object-fit: contain; }
 .action-row { align-items: center; }
 </style>

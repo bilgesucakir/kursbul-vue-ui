@@ -5,6 +5,7 @@
  * follows the choices, with "Bu değişiklikleri onaylıyor musunuz?" and [Evet] [Hayır]. Nothing is saved here: the
  * parent confirms or cancels. The numbers and words come from src/panel/equipmentImport.ts.
  */
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { vStack } from '@/components/ui/stack'
 import { computed } from 'vue'
 import type { EquipmentImportCheck } from '@/api/types'
@@ -85,14 +86,14 @@ const rowName = (name: string | null, line: number) => name ?? `#${line}`
         <template v-if="plan.canConfirm">
           <p class="question" data-test="question">{{ t.equipment.import.question }}</p>
           <div class="btn-row">
-            <button type="button" class="btn" :disabled="busy" data-test="confirm" @click="emit('confirm')">{{ busy ? t.equipment.import.importing : t.equipment.import.yes }}</button>
+            <button type="button" class="btn" :disabled="busy" data-test="confirm" @click="emit('confirm')"><AppIcon name="check" />{{ busy ? t.equipment.import.importing : t.equipment.import.yes }}</button>
             <button type="button" class="btn secondary" :disabled="busy" data-test="cancel" @click="emit('cancel')">{{ t.equipment.import.no }}</button>
           </div>
         </template>
         <template v-else>
           <p class="question" data-test="nothing">{{ t.equipment.import.nothing }} {{ t.equipment.import.fixFile }}</p>
           <div class="btn-row">
-            <button type="button" class="btn" data-test="another" @click="emit('another')">{{ t.equipment.import.another }}</button>
+            <button type="button" class="btn" data-test="another" @click="emit('another')"><AppIcon name="upload" />{{ t.equipment.import.another }}</button>
           </div>
         </template>
         <p class="muted manual">

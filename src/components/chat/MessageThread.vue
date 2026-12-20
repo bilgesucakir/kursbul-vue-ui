@@ -73,7 +73,7 @@ watch(
 </script>
 
 <template>
-  <section class="thread" :class="'providerId' in conversation ? hueClass(conversation.providerId) : ''" :aria-label="t.chat.threadLabel">
+  <section class="thread" :class="['providerId' in conversation ? hueClass(conversation.providerId) : '', { quiet: viewer === 'PROVIDER' }]" :aria-label="t.chat.threadLabel">
     <header class="head">
       <div class="who">
         <ProviderLogo v-if="'providerName' in conversation" :name="conversation.providerName" :logo="conversation.providerLogo" />
@@ -196,4 +196,19 @@ watch(
 .d3-theme .report { color: var(--d3-saved); }
 .d3-theme .report:hover, .d3-theme .report:focus-visible { color: var(--d3-saved); }
 .d3-theme .foot { padding: var(--s3) var(--s4); background: var(--surface); }
+
+/* The kurum panel (.quiet): a surface card, a plain head, bubbles in blue (own) and the field colour (other), nothing loud */
+.thread.quiet .head { padding: var(--s2) var(--s4); box-shadow: none; }
+.thread.quiet .title { font-size: var(--fs-item); font-weight: var(--fw-strong); }
+.thread.quiet .course { display: block; margin: 0; padding: 0; border-radius: 0; background: none; font-weight: inherit; }
+.thread.quiet .course, .thread.quiet .course .head-link { color: var(--muted); }
+.thread.quiet .actions :deep(.btn) { border-radius: var(--radius); font-weight: var(--fw-label); }
+.thread.quiet .scroll { background: var(--surface); padding: var(--s3) var(--s4); }
+.thread.quiet .older { border-radius: var(--radius); }
+.thread.quiet .day { background: var(--d3-field); color: var(--muted); font-weight: var(--fw-label); }
+.thread.quiet .day.today { background: var(--d3-action-soft); color: var(--ink); }
+.thread.quiet .bubble { padding: var(--s2) var(--s3); border-radius: var(--radius); background: var(--d3-field); }
+.thread.quiet .msg.other .bubble { box-shadow: none; padding-left: var(--s3); border-bottom-left-radius: var(--d3-radius-bubble-corner); }
+.thread.quiet .own .bubble { background: var(--d3-action); border-bottom-right-radius: var(--d3-radius-bubble-corner); }
+.thread.quiet .foot { padding: var(--s2) var(--s4) var(--s3); }
 </style>

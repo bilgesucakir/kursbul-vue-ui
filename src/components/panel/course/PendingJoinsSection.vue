@@ -5,6 +5,7 @@
  * the kept-discount tick when the course has an active İndirim); "Reddet" asks first and may give a reason.
  * The API only suggests; the choice is the kurum's. Unanswered joins close after 30 days; the API says the last day (`expiresAt`).
  */
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { courseJoinApi } from '@/api/courseJoins'
 import type { CourseJoin } from '@/api/types'
@@ -118,7 +119,7 @@ const keepHint = computed(() => t.students.form.keepDiscountHint(props.discounte
 
 <template>
   <section aria-labelledby="pending-joins">
-    <h2 id="pending-joins">{{ t.students.course.pendingTitle }}</h2>
+    <h2 id="pending-joins" class="hdot tone-wait">{{ t.students.course.pendingTitle }}</h2>
     <div class="surface">
       <p class="muted">{{ t.students.course.pendingExpire }}</p>
 
@@ -127,7 +128,7 @@ const keepHint = computed(() => t.students.form.keepDiscountHint(props.discounte
       <p v-else-if="joins.length === 0" class="muted" data-test="pending-none">{{ t.students.course.pendingNone }}</p>
 
       <ul v-else class="list" :aria-label="t.students.course.pendingTitle">
-        <li v-for="j in joins" :key="j.id" class="join" :data-test="`join-${j.id}`">
+        <li v-for="j in joins" :key="j.id" class="join tbar tone-wait" :data-test="`join-${j.id}`">
           <h3>{{ studentName(j) }}</h3>
           <dl class="facts flat">
             <dt>{{ t.students.course.requestedBy }}</dt>
@@ -198,13 +199,13 @@ const keepHint = computed(() => t.students.form.keepDiscountHint(props.discounte
               </span>
             </label>
             <div class="btn-row">
-              <button type="submit" class="btn" :disabled="busy">{{ busy ? t.students.course.accepting : t.students.course.acceptConfirm }}</button>
+              <button type="submit" class="btn" :disabled="busy"><AppIcon name="check" />{{ busy ? t.students.course.accepting : t.students.course.acceptConfirm }}</button>
               <button type="button" class="btn quiet" :disabled="busy" @click="accepting = null">{{ t.students.course.acceptCancel }}</button>
             </div>
           </form>
           <div v-else-if="canWrite" class="btn-row">
-            <button type="button" class="btn" :aria-label="`${t.students.course.accept}: ${studentName(j)}`" @click="startAccept(j)">{{ t.students.course.accept }}</button>
-            <button type="button" class="btn secondary" :aria-label="`${t.students.course.reject}: ${studentName(j)}`" @click="rejecting = j">{{ t.students.course.reject }}</button>
+            <button type="button" class="btn" :aria-label="`${t.students.course.accept}: ${studentName(j)}`" @click="startAccept(j)"><AppIcon name="check" />{{ t.students.course.accept }}</button>
+            <button type="button" class="btn secondary rm" :aria-label="`${t.students.course.reject}: ${studentName(j)}`" @click="rejecting = j"><AppIcon name="x-circle" />{{ t.students.course.reject }}</button>
           </div>
         </li>
       </ul>
@@ -229,9 +230,9 @@ const keepHint = computed(() => t.students.form.keepDiscountHint(props.discounte
 
 <style scoped>
 section { margin-bottom: var(--s4); }
-section h2 { margin-bottom: var(--s2); }
+section h2 { margin-bottom: var(--s2); font-size: var(--fs-item); }
 .list { list-style: none; margin: var(--s3) 0; padding: 0; display: grid; gap: var(--s3); }
-.join { padding: var(--s4); background: var(--inset-bg); border-radius: var(--card-radius); }
+.join { padding: var(--s4); background: var(--inset-bg); border-radius: var(--radius); }
 .join h3 { margin-bottom: var(--s2); overflow-wrap: anywhere; }
 .block { display: block; }
 .when { margin: 0 0 var(--s3); }
@@ -243,5 +244,5 @@ section h2 { margin-bottom: var(--s2); }
 .bare { border: 0; padding: 0; margin: 0 0 var(--s3); min-width: 0; }
 .bare legend { font-weight: var(--fw-label); padding: 0; margin-bottom: var(--s2); }
 .choose { margin-inline-start: var(--s5); }
-.field-error { color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); margin: var(--s2) 0 0; }
+.field-error { color: var(--d3-saved); font-weight: var(--fw-label); font-size: var(--fs-small); margin: var(--s2) 0 0; }
 </style>

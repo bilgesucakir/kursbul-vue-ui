@@ -38,8 +38,8 @@ function remove(i: number): void {
         <TimeField v-model="s.end" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" />
       </FormField>
     </div>
-    <button type="button" class="btn quiet" :disabled="form.slots.length <= 1" @click="remove(i)">
-      {{ t.courses.removeSlot(i + 1) }}
+    <button type="button" class="btn quiet rm" :disabled="form.slots.length <= 1" @click="remove(i)">
+      <AppIcon name="x-circle" />{{ t.courses.removeSlot(i + 1) }}
     </button>
   </fieldset>
   <button type="button" class="btn secondary" :disabled="form.slots.length >= LIMITS.slots" @click="add"><AppIcon name="plus" />{{ t.courses.addSlot }}</button>
@@ -51,5 +51,5 @@ function remove(i: number): void {
 .slot legend { font-weight: var(--fw-label); padding: 0; float: left; width: 100%; margin-bottom: var(--s2); }
 .slot legend + * { clear: both; }
 .slot-grid { margin-bottom: var(--s2); }
-.field-error { color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); margin: 0 0 var(--s3); }
+.field-error { color: var(--d3-saved); font-weight: var(--fw-label); font-size: var(--fs-small); margin: 0 0 var(--s3); }
 </style>

@@ -5,6 +5,7 @@
  * Each row opens that yoklama in its course. A read: open on every plan, also for a passive student.
  * The page is kept here (not in the address) because the aidat history on the same page already uses `?page=`.
  */
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { studentApi } from '@/api/students'
 import type { StudentAttendancePage } from '@/api/types'
@@ -128,7 +129,7 @@ const to = (c: string, s: string) => `/panel/courses/${encodeURIComponent(c)}/at
           <DateRangeField v-model="draft" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" />
         </FormField>
         <div class="btn-row actions">
-          <button type="submit" class="btn" data-test="att-filter">{{ t.attendance.list.filter }}</button>
+          <button type="submit" class="btn" data-test="att-filter"><AppIcon name="filter" />{{ t.attendance.list.filter }}</button>
         </div>
         <FilterFold id="stu-att-fold" class="fold-line" :open="foldOpen">
           <FilterFields plain :fields="courseFields" :all-label="t.students.attendance.allCourses" />
@@ -140,9 +141,9 @@ const to = (c: string, s: string) => `/panel/courses/${encodeURIComponent(c)}/at
       <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
       <template v-else-if="data">
         <dl v-if="summary" class="summary" data-test="att-summary" :aria-label="t.students.attendance.summaryLabel">
-          <div><dt>{{ t.students.attendance.sessions }}</dt><dd>{{ summary.sessionCount }}</dd></div>
-          <div><dt>{{ t.students.attendance.present }}</dt><dd>{{ summary.presentCount }}</dd></div>
-          <div><dt>{{ t.students.attendance.absent }}</dt><dd>{{ summary.absentCount }}</dd></div>
+          <div class="tile tone-info"><dt>{{ t.students.attendance.sessions }}</dt><dd>{{ summary.sessionCount }}</dd></div>
+          <div class="tile tone-ok"><dt>{{ t.students.attendance.present }}</dt><dd>{{ summary.presentCount }}</dd></div>
+          <div class="tile tone-bad"><dt>{{ t.students.attendance.absent }}</dt><dd>{{ summary.absentCount }}</dd></div>
         </dl>
         <p v-if="empty" class="muted" data-test="att-empty">{{ filtered ? t.students.attendance.emptyFilter : t.students.attendance.empty }}</p>
         <ul v-else class="rows" :aria-label="t.students.attendance.listLabel">
@@ -150,7 +151,7 @@ const to = (c: string, s: string) => `/panel/courses/${encodeURIComponent(c)}/at
             <div class="line">
               <RouterLink :to="to(i.courseId, i.sessionId)" class="what" :aria-label="t.students.attendance.open(i.courseName, when(i.heldDate, i.heldTime))">{{ when(i.heldDate, i.heldTime) }}</RouterLink>
               <span class="course">{{ i.courseName }}</span>
-              <span :class="['pill', i.present ? 'ok' : 'warn']"><span class="dot" aria-hidden="true" />{{ i.present ? t.students.attendance.came : t.students.attendance.missed }}</span>
+              <span :class="['pill', i.present ? 'ok' : 'bad']"><span class="dot" aria-hidden="true" />{{ i.present ? t.students.attendance.came : t.students.attendance.missed }}</span>
             </div>
             <p v-if="i.note" class="note muted">{{ t.attendance.form.note }}: {{ i.note }}</p>
           </li>
@@ -167,15 +168,16 @@ const to = (c: string, s: string) => `/panel/courses/${encodeURIComponent(c)}/at
 
 <style scoped>
 .block { margin-bottom: var(--s4); }
-.block h2 { margin-bottom: var(--s3); }
+.block { --accent: var(--d3-type-sports); }
 .filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s3) var(--s4); margin-bottom: var(--s4); }
 .filters :deep(.form-field) { margin-bottom: 0; }
 .actions { min-height: var(--target); }
 .fold-line { flex: 1 1 100%; }
 .head-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin-bottom: var(--gap-head); }
-.head-row > h2 { margin: 0; }
+.head-row > h2 { display: flex; align-items: center; gap: var(--s2); margin: 0; font-size: var(--fs-item); }
+.head-row > h2::before { content: ''; flex: none; width: var(--s3); height: var(--s3); border-radius: 50%; background: var(--accent); } /* a small dot in the section's type colour */
 .summary { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); margin: 0 0 var(--s3); }
-.summary div { display: flex; align-items: baseline; gap: var(--s2); }
+.summary div { display: flex; align-items: baseline; gap: var(--s2); } /* a soft tile per number: blue sessions, green present, coral absent */
 .summary dt { color: var(--muted); }
 .summary dd { margin: 0; font-weight: var(--fw-label); font-variant-numeric: tabular-nums; }
 .rows { margin: 0 0 var(--s3); }

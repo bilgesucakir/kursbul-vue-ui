@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** The event form of the Kurs alanı tab: new, or an existing one filled in (in place). Checks (end not before start, a real link), then emits `save`. */
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { computed, reactive, ref } from 'vue'
 import DateField from '@/components/ui/DateField.vue'
 import FormField from '@/components/ui/FormField.vue'
@@ -83,7 +84,7 @@ function submit(): void {
     <p class="muted note" data-test="e-note">{{ e.note }}</p>
 
     <div class="btn-row">
-      <button type="submit" class="btn" :disabled="busy" data-test="e-save">{{ editing ? t.panelSpace.save : e.add }}</button>
+      <button type="submit" class="btn" :disabled="busy" data-test="e-save"><AppIcon :name="editing ? 'check' : 'plus'" />{{ editing ? t.panelSpace.save : e.add }}</button>
       <button type="button" class="btn quiet" :disabled="busy" data-test="e-cancel" @click="emit('cancel')">{{ t.panelSpace.cancel }}</button>
     </div>
   </form>

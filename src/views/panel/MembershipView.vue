@@ -129,15 +129,15 @@ const isOwner = computed(() => canManageTeam(currentProvider.role.value))
           <thead>
             <tr>
               <th scope="col">{{ t.membership.feature }}</th>
-              <th scope="col" :class="['starter-col', { own: ownCode === 'STARTER' }]">{{ t.provider.membership.planNames.STARTER }}<span v-if="ownCode === 'STARTER'" class="mine"> · {{ t.membership.yourPlan }}</span></th>
-              <th scope="col" :class="['pro-col', { own: ownCode === 'PRO' }]">{{ t.provider.membership.planNames.PRO }}<span v-if="ownCode === 'PRO'" class="mine"> · {{ t.membership.yourPlan }}</span></th>
+              <th scope="col" :class="['starter-col', { own: ownCode === 'STARTER' }]"><span class="plan-name">{{ t.provider.membership.planNames.STARTER }}</span><span v-if="ownCode === 'STARTER'" class="mine"> · {{ t.membership.yourPlan }}</span></th>
+              <th scope="col" :class="['pro-col', { own: ownCode === 'PRO' }]"><span class="plan-name">{{ t.provider.membership.planNames.PRO }}</span><span v-if="ownCode === 'PRO'" class="mine"> · {{ t.membership.yourPlan }}</span></th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="f in PLAN_FEATURES" :key="f.key" data-test="compare-row">
               <th scope="row" class="feat">{{ t.membership.features[f.key] }}</th>
-              <td :class="['starter-col', { off: f.starter === false }]">{{ valueText(f.starter) }}</td>
-              <td :class="['pro-col', { off: f.pro === false }]">{{ valueText(f.pro) }}</td>
+              <td :class="['starter-col', { off: f.starter === false, yes: f.starter === true, own: ownCode === 'STARTER' }]"><span class="v">{{ valueText(f.starter) }}</span></td>
+              <td :class="['pro-col', { off: f.pro === false, yes: f.pro === true, own: ownCode === 'PRO' }]"><span class="v">{{ valueText(f.pro) }}</span></td>
             </tr>
           </tbody>
         </table>
@@ -153,30 +153,42 @@ const isOwner = computed(() => canManageTeam(currentProvider.role.value))
 </template>
 
 <style scoped>
-/* The plan: a tinted card, the name large, the end date as its own clear line (no gradient, no shadow) */
-.plan-card { background: var(--primary-soft); border-radius: var(--card-radius); padding: var(--s5) var(--s5) var(--s4); }
+/* The plan: a quiet card on surface with a slim blue bar (this is the plan you are on), the name, the end date as its own clear line */
+.plan-card { position: relative; background: var(--surface); border-radius: var(--d3-radius-card); padding: var(--s4) var(--s5); }
+.plan-card::before { content: ''; position: absolute; inset-block: var(--s4); inset-inline-start: var(--s2); width: var(--s1); border-radius: var(--radius-pill); background: var(--d3-action); }
 .plan-card p { margin: 0; }
 .plan-label { color: var(--primary-text); font-size: var(--fs-small); font-weight: var(--fw-label); }
-.plan-name { margin-top: var(--s1); font-size: var(--fs-display); font-weight: var(--fw-title); line-height: 1.2; }
+.plan-name { margin-top: var(--s0); font-size: var(--fs-title); font-weight: var(--fw-title); line-height: 1.2; }
 .plan-state { margin-top: var(--s2); }
-.plan-end { margin-top: var(--s3); font-size: var(--fs-section); font-weight: var(--fw-label); }
+.plan-end { margin-top: var(--s2); font-size: var(--fs-text); font-weight: var(--fw-label); }
 .plan-more { margin-top: var(--s2); color: var(--muted); }
-.plan-card { margin-bottom: var(--gap-section); }
-.sec { margin-bottom: var(--gap-section); }
+.plan-card { margin-bottom: var(--s5); }
+.sec { margin-bottom: var(--s5); }
+.sec h2 { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s2); font-size: var(--fs-item); }
+.sec h2::before { content: ''; flex: none; width: var(--s3); height: var(--s3); border-radius: 50%; background: var(--d3-type-education); }
 .sec:last-child { margin-bottom: 0; }
 .compare th.feat { font-weight: normal; font-size: inherit; color: var(--ink); white-space: normal; }
 .off { color: var(--muted); }
-/* Profesyonel is the plan to look at: tinted, the name bold; Başlangıç stays plain and quiet */
+/* The plan you are on is marked blue: its column is tinted and its name is blue; the other plan stays plain and quiet */
 .starter-col { color: var(--muted); }
-.compare th.pro-col { color: var(--primary-text); font-weight: var(--fw-strong); }
-.compare .pro-col { background: var(--primary-soft); }
+.compare th.pro-col { font-weight: var(--fw-strong); }
+.compare th.own { color: var(--primary-text); font-weight: var(--fw-strong); }
+.compare .own { background: var(--primary-soft); }
 /* The tinted column is one straight block: the shared table rule rounds the first and last cell of every row, so undo it here and round only the two ends of the column */
 .compare :is(th, td):is(:first-child, :last-child) { border-radius: 0; }
-.compare thead th.pro-col:last-child { border-start-end-radius: var(--radius); }
-.compare tbody tr:last-child td.pro-col:last-child { border-end-end-radius: var(--radius); }
-.compare tbody tr:hover td.pro-col { background: var(--primary-soft); }
+.compare thead th.own { border-start-start-radius: var(--radius); border-start-end-radius: var(--radius); }
+.compare tbody tr:last-child td.own { border-end-start-radius: var(--radius); border-end-end-radius: var(--radius); }
+.compare tbody tr:hover td.own { background: var(--primary-soft); }
 .compare td.pro-col.off { color: var(--muted); }
-.own, .mine { color: var(--primary-text); }
+.mine { color: var(--primary-text); }
+/* Colour (owner, 2026-12-20): plan names as small pills (Başlangıç sky, Profesyonel blue), "Var" as a green pill, "Yok" muted with a dash-like soft pill */
+.compare .plan-name { display: inline-flex; align-items: center; padding: 0 var(--s3); min-height: var(--s5); border-radius: var(--radius-pill); font-weight: var(--fw-strong); }
+.compare th.starter-col .plan-name { background: var(--d3-type-education); color: var(--d3-on-type); }
+.compare th.pro-col .plan-name { background: var(--d3-action); color: var(--d3-on-action); }
+.compare td .v { display: inline-flex; align-items: center; padding: 0 var(--s3); min-height: var(--s5); border-radius: var(--radius-pill); }
+.compare td.yes .v { background: var(--d3-type-sports); color: var(--d3-on-type); font-weight: var(--fw-strong); }
+.compare td.off .v { background: var(--field); color: var(--muted); }
+.compare td:not(.yes):not(.off) .v { color: var(--ink); font-weight: var(--fw-strong); padding-inline: 0; }
 .limit-rows { list-style: none; margin: 0; padding: var(--s2); }
 .row { display: flex; justify-content: space-between; gap: var(--s4); padding: var(--s3); border-radius: var(--radius); }
 .row:hover { background: var(--sunk); }

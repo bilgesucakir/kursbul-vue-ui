@@ -5,6 +5,7 @@
  * accessibility answers, suggested transit stops (after the first save), "Ana konum".
  * Nothing is saved until "Kaydet". Messages that are not about one field go to the page through `notify`.
  */
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { computed, defineAsyncComponent, h, reactive, ref, useId } from 'vue'
 import { providerApi } from '@/api/providers'
 import { ApiError } from '@/api/client'
@@ -169,7 +170,7 @@ const title = computed(() => (props.location ? t.provider.locations.editTitle : 
 
         <div class="btn-row find">
           <button type="button" class="btn secondary" :disabled="finding" @click="findOnMap">
-            {{ finding ? t.provider.locations.finding : t.provider.locations.findOnMap }}
+            <AppIcon name="map-pin" />{{ finding ? t.provider.locations.finding : t.provider.locations.findOnMap }}
           </button>
         </div>
         <p v-if="geoMessage" class="geo" role="status" data-test="geo-message">{{ geoMessage }}</p>
@@ -246,7 +247,7 @@ const title = computed(() => (props.location ? t.provider.locations.editTitle : 
 
       <!-- Below the transit stops, the last thing on the page; it belongs to the form above through its id -->
       <div class="btn-row actions">
-        <button class="btn" type="submit" :form="formId" :disabled="busy" data-test="save-location">{{ busy ? t.provider.saving : t.provider.save }}</button>
+        <button class="btn" type="submit" :form="formId" :disabled="busy" data-test="save-location"><AppIcon name="check" />{{ busy ? t.provider.saving : t.provider.save }}</button>
       </div>
     </div>
   </section>
@@ -263,7 +264,7 @@ const title = computed(() => (props.location ? t.provider.locations.editTitle : 
 .exact .check { margin-bottom: var(--s1); }
 .hint { margin: 0 0 var(--s2); font-size: var(--fs-small); }
 .field-error { color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); margin: var(--s2) 0 0; }
-.access { border: 0; background: var(--inset-bg); border-radius: var(--card-radius); padding: var(--s3) var(--s4); margin: 0 0 var(--s4); min-width: 0; }
+.access { border: 0; background: var(--field); border-radius: var(--radius); padding: var(--s3) var(--s4); margin: 0 0 var(--s4); min-width: 0; }
 .access legend { font-weight: var(--fw-label); padding-inline: var(--s1); float: none; }
 .access[aria-invalid='true'] { outline: 1px solid var(--error); }
 .question { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s4); padding: var(--s1) 0; }

@@ -131,7 +131,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
     </p>
     <form class="search" role="search" novalidate @submit.prevent="search">
       <input id="eq-q" v-model="draft" type="search" maxlength="100" autocomplete="off" :placeholder="t.equipment.list.searchPlaceholder" :aria-label="t.equipment.list.searchLabel" data-test="q" />
-      <button type="submit" class="btn">{{ t.equipment.list.search }}</button>
+      <button type="submit" class="btn"><AppIcon name="search" />{{ t.equipment.list.search }}</button>
     </form>
     <ActiveChips :chips="q ? [{ key: 'q', label: q }] : []" @remove="clear" @clear="clear" />
   </div>
@@ -166,11 +166,11 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
         <tr v-for="i in items" :key="i.id" :data-test="`item-${i.id}`">
           <td class="name"><RouterLink :to="itemPath(i)" class="link">{{ i.name }}</RouterLink></td>
           <td class="num" :data-label="t.equipment.list.cols.total">{{ i.totalQuantity }}</td>
-          <td class="num" :data-label="t.equipment.list.cols.out">{{ i.outQuantity }}</td>
-          <td class="num" :data-label="t.equipment.list.cols.available">{{ i.availableQuantity }}</td>
+          <td class="num" :data-label="t.equipment.list.cols.out"><span :class="['cbadge', i.outQuantity > 0 ? 'tone-eq' : 'quiet-n']">{{ i.outQuantity }}</span></td>
+          <td class="num" :data-label="t.equipment.list.cols.available"><span :class="['cbadge', i.availableQuantity > 0 ? 'tone-ok' : 'tone-bad']">{{ i.availableQuantity }}</span></td>
           <td v-if="canWrite" class="actions">
             <div class="btn-row">
-              <RouterLink v-if="i.availableQuantity > 0" :to="to(`${itemPath(i)}/give`)" class="btn secondary" :aria-label="t.equipment.list.giveFor(i.name)" data-test="give">{{ t.equipment.list.give }}</RouterLink>
+              <RouterLink v-if="i.availableQuantity > 0" :to="to(`${itemPath(i)}/give`)" class="btn secondary" :aria-label="t.equipment.list.giveFor(i.name)" data-test="give"><AppIcon name="apply" />{{ t.equipment.list.give }}</RouterLink>
               <span v-else class="muted none" data-test="none-in-storage">{{ t.equipment.list.noneInStorage }}</span>
               <RouterLink
                 v-if="i.outQuantity > 0"
@@ -178,8 +178,8 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
                 class="btn secondary"
                 :aria-label="t.equipment.list.takeBackFor(i.name)"
                 data-test="take-back"
-              >{{ t.equipment.list.takeBack }}</RouterLink>
-              <RouterLink :to="to(`${itemPath(i)}/increase`)" class="btn secondary" :aria-label="t.equipment.list.increaseFor(i.name)" data-test="increase">{{ t.equipment.list.increase }}</RouterLink>
+              ><AppIcon name="leave" />{{ t.equipment.list.takeBack }}</RouterLink>
+              <RouterLink :to="to(`${itemPath(i)}/increase`)" class="btn secondary" :aria-label="t.equipment.list.increaseFor(i.name)" data-test="increase"><AppIcon name="plus" />{{ t.equipment.list.increase }}</RouterLink>
             </div>
           </td>
         </tr>

@@ -4,6 +4,7 @@
  * request is not sent for every key), add them as rows with a quantity each (default 1), remove a row. A student is in the list once.
  * The sum and the checks against what is in storage are the page's (src/panel/equipmentForm.ts).
  */
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { ref, useId } from 'vue'
 import { studentApi } from '@/api/students'
 import type { StudentSummary } from '@/api/types'
@@ -60,7 +61,7 @@ const courseNames = (s: StudentSummary) => s.openCourses.map((c) => c.name).join
         <label :for="`${id}-q`">{{ t.equipment.give.studentSearch }}</label>
         <input :id="`${id}-q`" v-model="term" type="search" maxlength="100" autocomplete="off" data-test="student-q" />
       </div>
-      <button type="submit" class="btn" :disabled="searching" data-test="student-search">{{ searching ? t.equipment.give.searching : t.equipment.give.search }}</button>
+      <button type="submit" class="btn" :disabled="searching" data-test="student-search"><AppIcon name="search" />{{ searching ? t.equipment.give.searching : t.equipment.give.search }}</button>
     </form>
 
     <template v-if="searched">
@@ -72,7 +73,7 @@ const courseNames = (s: StudentSummary) => s.openCourses.map((c) => c.name).join
             <span v-if="courseNames(s)" class="muted">{{ courseNames(s) }}</span>
           </span>
           <span v-if="inList(s.id)" class="muted in-list">{{ t.equipment.give.inList }}</span>
-          <button v-else type="button" class="btn secondary" :disabled="rows.length >= MAX_STUDENTS" :aria-label="t.equipment.give.addStudentFor(name(s))" data-test="add-student" @click="add(s)">{{ t.equipment.give.addStudent }}</button>
+          <button v-else type="button" class="btn secondary" :disabled="rows.length >= MAX_STUDENTS" :aria-label="t.equipment.give.addStudentFor(name(s))" data-test="add-student" @click="add(s)"><AppIcon name="plus" />{{ t.equipment.give.addStudent }}</button>
         </li>
       </ul>
     </template>
@@ -96,7 +97,7 @@ const courseNames = (s: StudentSummary) => s.openCourses.map((c) => c.name).join
             @input="setQuantity(r.studentId, ($event.target as HTMLInputElement).value)"
           />
         </span>
-        <button type="button" class="btn quiet" :aria-label="t.equipment.give.removeFor(r.name)" data-test="remove-student" @click="remove(r.studentId)">{{ t.equipment.give.remove }}</button>
+        <button type="button" class="btn quiet rm" :aria-label="t.equipment.give.removeFor(r.name)" data-test="remove-student" @click="remove(r.studentId)"><AppIcon name="x-circle" />{{ t.equipment.give.remove }}</button>
         <p v-if="rowErrors[r.studentId]" :id="`${id}-err-${r.studentId}`" class="row-error">{{ rowErrors[r.studentId] }}</p>
       </li>
     </ul>
@@ -111,11 +112,11 @@ const courseNames = (s: StudentSummary) => s.openCourses.map((c) => c.name).join
 .search input { width: min(100%, var(--w-field)); }
 .results, .chosen { list-style: none; margin: 0 0 var(--s4); padding: 0; }
 .results li, .chosen li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); min-height: var(--target); padding: var(--s2) var(--s3); border-radius: var(--radius); }
-.results li:hover, .chosen li:hover { background: var(--sunk); }
+.results li:hover, .chosen li:hover { background: var(--field); }
 .who { flex: 1 1 var(--w-col-s); min-width: 0; display: grid; gap: var(--s1); }
 .student-name { flex: 1 1 var(--w-col-s); min-width: 0; font-weight: var(--fw-label); overflow-wrap: anywhere; }
 .in-list { padding-inline: var(--s3); }
 .qty input { width: var(--w-field-num); text-align: end; }
-.chosen-title { font-size: var(--fs-section); margin-top: var(--s5); }
+.chosen-title { font-size: var(--fs-item); margin-top: var(--s5); }
 .row-error { flex-basis: 100%; margin: 0; color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); }
 </style>

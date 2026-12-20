@@ -3,6 +3,7 @@
  * /panel/new (docs/tabs/panel-provider.md section 0): create the kurum, or join one with an invitation code.
  * The API needs a phone or an email to create (doc 15, CONTACT_REQUIRED), and a kurum has no city: its places are its locations.
  */
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ApiError } from '@/api/client'
@@ -121,7 +122,7 @@ async function accept(): Promise<void> {
       </FormField>
       </div>
       <div class="btn-row">
-        <button class="btn" type="submit" :disabled="busy">{{ busy ? t.provider.created.submitting : t.provider.created.submit }}</button>
+        <button class="btn" type="submit" :disabled="busy"><AppIcon name="check" />{{ busy ? t.provider.created.submitting : t.provider.created.submit }}</button>
         <button class="btn quiet" type="button" :disabled="busy" @click="switchTo('join')">{{ t.provider.created.haveCode }}</button>
       </div>
     </form>
@@ -133,7 +134,7 @@ async function accept(): Promise<void> {
         <input :id="f.id" v-model="code" type="text" autocomplete="off" spellcheck="false" maxlength="200" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
       </FormField>
       <div class="btn-row">
-        <button class="btn" type="submit" :disabled="busy">{{ busy ? t.provider.created.codeSubmitting : t.provider.created.codeSubmit }}</button>
+        <button class="btn" type="submit" :disabled="busy"><AppIcon name="check" />{{ busy ? t.provider.created.codeSubmitting : t.provider.created.codeSubmit }}</button>
         <button class="btn quiet" type="button" :disabled="busy" @click="switchTo('create')">{{ t.provider.created.back }}</button>
       </div>
     </form>
@@ -143,5 +144,6 @@ async function accept(): Promise<void> {
 
 <style scoped>
 .new-form { max-width: var(--w-form); }
+.new-form h2 { margin-bottom: var(--s2); font-size: var(--fs-item); }
 .contact { margin-bottom: var(--gap-block); }
 </style>

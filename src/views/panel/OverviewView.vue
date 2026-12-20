@@ -3,6 +3,7 @@
  * Genel bakış (`/panel`, docs/tabs/panel-overview.md): what is waiting for an answer, in words, one link per line.
  * Three groups (Bekleyenler, Kurslar, Kurum), each shown only when it has a line, each loading on its own. No numbers
  * as cards, no charts. The API has no overview call yet, so each line comes from the list it belongs to.
+ * Quiet Design 3.0: a white card per group with a type-colour dot and a small count, compact rows, one soft button each.
  */
 import { computed, onMounted, ref, watch } from 'vue'
 import { providerApplicationApi } from '@/api/applications'
@@ -98,17 +99,21 @@ const providerName = computed(() => currentProvider.current.value?.name ?? '')
 <template>
   <div class="home">
     <PageHeader :title="t.panelHome.title" :lead="providerName" />
-    <div v-if="nothing" class="nothing" role="status" data-test="nothing">
+    <div v-if="nothing" class="nothing surface" role="status" data-test="nothing">
       <p class="nothing-title">{{ t.panelHome.nothing }}</p>
       <p class="muted" data-test="nothing-hint">{{ t.panelHome.nothingHint }}</p>
     </div>
 
-    <section v-for="g in visible" :key="g.key" class="group" :aria-labelledby="`home-${g.key}`" :data-test="`group-${g.key}`">
-      <h2 :id="`home-${g.key}`">{{ t.panelHome.groups[g.key] }}</h2>
+    <section v-for="g in visible" :key="g.key" :class="['group', 'surface', `g-${g.key}`]" :aria-labelledby="`home-${g.key}`" :data-test="`group-${g.key}`">
+      <h2 :id="`home-${g.key}`">
+        <span class="dot" aria-hidden="true"></span>
+        {{ t.panelHome.groups[g.key] }}
+        <span v-if="g.lines.length" class="group-count" data-test="group-count">{{ g.lines.length }}</span>
+      </h2>
       <ul v-if="g.lines.length" class="lines">
         <li v-for="l in g.lines" :key="l.key" data-test="line">
           <span class="fact">{{ l.text }}</span>
-          <RouterLink :to="l.to" class="action" :aria-label="t.panelHome.linkLabel(l.action, l.text)">{{ l.action }}</RouterLink>
+          <RouterLink :to="l.to" class="action btn secondary" :aria-label="t.panelHome.linkLabel(l.action, l.text)">{{ l.action }}</RouterLink>
         </li>
       </ul>
       <p v-if="g.failed.length" class="muted" data-test="group-failed">{{ t.panelHome.loadFailed }}</p>
@@ -118,13 +123,21 @@ const providerName = computed(() => currentProvider.current.value?.name ?? '')
 </template>
 
 <style scoped>
-.group { margin-bottom: var(--gap-section); }
-.group h2 { margin-bottom: var(--s2); }
-.lines { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
-.lines li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s1) var(--s4); padding: var(--s3) var(--s4); border-radius: var(--card-radius); background: var(--card-bg); }
-.lines li:hover { background: var(--field); } /* every row is a card; the one under the pointer is a little stronger */
+/* Quiet Design 3.0: one white card per group, a small dot in the group's type colour before its title, compact rows with a soft button at the right */
+.home { max-width: var(--d3-w-account); }
+.group { margin-bottom: var(--s4); padding: var(--s4); border-radius: var(--d3-radius-card); background: var(--surface); }
+.g-waiting { --accent: var(--d3-type-music); }
+.g-courses { --accent: var(--d3-type-education); }
+.g-provider { --accent: var(--d3-type-crafts); }
+.group h2 { display: flex; align-items: center; gap: var(--s2); margin: 0 0 var(--s2); font-size: var(--fs-item); }
+.dot { flex: none; width: var(--s3); height: var(--s3); border-radius: 50%; background: var(--accent); }
+.group-count { display: inline-grid; place-items: center; min-width: var(--d3-size-panel-count); height: var(--d3-size-panel-count); padding: 0 var(--s2); border-radius: var(--radius-pill); background: var(--accent); color: var(--d3-on-type); font-size: var(--fs-small); font-weight: var(--fw-strong); }
+.lines { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s0); }
+.lines li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s1) var(--s4); padding: var(--s2) var(--s3); border-radius: var(--radius); }
+.lines li:hover { background: var(--field); } /* the row under the pointer is a little stronger */
 .fact { min-width: 0; overflow-wrap: anywhere; }
-.action { font-weight: var(--fw-label); white-space: nowrap; }
+.action { flex: none; }
+.nothing { padding: var(--s4); border-radius: var(--d3-radius-card); background: var(--surface); }
 .nothing-title { margin: 0 0 var(--s1); font-weight: var(--fw-label); }
 .nothing p { margin-top: 0; }
 </style>

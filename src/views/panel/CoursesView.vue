@@ -145,8 +145,13 @@ const noCourses = computed(() => total.value === 0 && status.value === null)
         <tbody>
           <tr v-for="c in items" :key="c.id">
             <td class="name">
-              <RouterLink :to="`/panel/courses/${encodeURIComponent(c.id)}`" class="link">{{ c.name }}</RouterLink>
-              <span class="muted line">{{ kindLine(c) }}</span>
+              <div :class="['name-cell', `type-${c.type}`]">
+                <span class="dot" aria-hidden="true"></span>
+                <span class="name-text">
+                  <RouterLink :to="`/panel/courses/${encodeURIComponent(c.id)}`" class="link">{{ c.name }}</RouterLink>
+                  <span class="muted line">{{ kindLine(c) }}</span>
+                </span>
+              </div>
             </td>
             <td>
               <StatusText :kind="kind(c)" />
@@ -169,11 +174,21 @@ const noCourses = computed(() => total.value === 0 && status.value === null)
 </template>
 
 <style scoped>
+/* Quiet Design 3.0: compact rows on a white card, a small dot in the course type's colour before the name (the type is also written in the line under it) */
+.table-frame { background: var(--surface); border-radius: var(--d3-radius-card); padding: var(--s2) var(--s3); }
 .rows td { white-space: nowrap; vertical-align: middle; }
 .name { white-space: normal; }
+.name-cell { display: flex; align-items: flex-start; gap: var(--s3); }
+.name-text { min-width: 0; }
+.type-SPORTS { --accent: var(--d3-type-sports); }
+.type-ART { --accent: var(--d3-type-art); }
+.type-MUSIC { --accent: var(--d3-type-music); }
+.type-CRAFTS_HOBBIES { --accent: var(--d3-type-crafts); }
+.type-EDUCATION { --accent: var(--d3-type-education); }
+.dot { flex: none; width: var(--s3); height: var(--s3); margin-top: var(--s1); border-radius: 50%; background: var(--accent); }
 .link { font-size: var(--fs-item); font-weight: var(--fw-label); }
 .line { display: block; }
-.discount { margin-inline-start: var(--s2); font-weight: var(--fw-label); color: var(--success); font-size: var(--fs-small); }
+.discount { margin-inline-start: var(--s2); font-weight: var(--fw-label); color: var(--d3-link); font-size: var(--fs-small); }
 .hold { margin-inline-start: var(--s2); }
 .hold-note { white-space: normal; max-width: var(--w-field); }
 .count { display: block; font-size: var(--fs-small); font-weight: var(--fw-label); }

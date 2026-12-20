@@ -5,6 +5,7 @@
  * reloads the roster when the date or time changes; an open one keeps its own entries and is saved with its `version`.
  * Reads work on every plan; Kaydet and Sil need the plan feature ATTENDANCE.
  */
+import AppIcon from '@/components/ui/AppIcon.vue'
 import BackLink from '@/components/ui/BackLink.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -297,7 +298,7 @@ const who = (name: string | null) => name ?? t.attendance.list.deletedAccount
     </EmptyState>
 
     <template v-else>
-      <h2>{{ isNew ? t.attendance.form.newTitle : t.attendance.form.editTitle }}</h2>
+      <h2 class="hdot tone-ok">{{ isNew ? t.attendance.form.newTitle : t.attendance.form.editTitle }}</h2>
       <p v-if="session" class="meta muted">
         <span>{{ t.attendance.list.createdBy(who(session.createdByName)) }}</span>
         <span v-if="session.updatedByName">{{ t.attendance.list.updatedBy(who(session.updatedByName)) }}</span>
@@ -358,7 +359,7 @@ const who = (name: string | null) => name ?? t.attendance.list.deletedAccount
           <p v-if="rosterBusy" class="muted" role="status">{{ t.attendance.form.refreshing }}</p>
 
           <EmptyState v-if="rows.length === 0 && !rosterBusy" :level="3" :title="t.attendance.form.emptyTitle" :text="t.attendance.form.emptyText">
-            <RouterLink :to="`${courseBase}/members`" class="btn secondary" data-test="members-link">{{ t.attendance.form.membersLink }}</RouterLink>
+            <RouterLink :to="`${courseBase}/members`" class="btn secondary" data-test="members-link"><AppIcon name="user" />{{ t.attendance.form.membersLink }}</RouterLink>
           </EmptyState>
           <AttendanceRoster
             v-else
@@ -370,17 +371,17 @@ const who = (name: string | null) => name ?? t.attendance.list.deletedAccount
             @all="(p) => (rows = setAll(rows, p))"
           />
 
-          <div v-if="canWrite" class="save-bar">
+          <div v-if="canWrite" class="save-bar tbar tone-ok">
             <p class="counts" role="status" :aria-label="t.attendance.form.counter" data-test="counter">
-              <span>{{ t.attendance.form.present(counts.present) }}</span>
-              <span>{{ t.attendance.form.absent(counts.absent) }}</span>
+              <span class="cnt"><span class="tdot tone-ok" aria-hidden="true"></span>{{ t.attendance.form.present(counts.present) }}</span>
+              <span class="cnt"><span class="tdot tone-bad" aria-hidden="true"></span>{{ t.attendance.form.absent(counts.absent) }}</span>
             </p>
-            <button type="submit" class="btn" :disabled="!canSave" data-test="save">{{ busy === 'save' ? t.attendance.form.saving : t.provider.save }}</button>
+            <button type="submit" class="btn" :disabled="!canSave" data-test="save"><AppIcon name="check" />{{ busy === 'save' ? t.attendance.form.saving : t.provider.save }}</button>
           </div>
         </form>
 
         <div v-if="!isNew && canWrite" class="remove">
-          <button type="button" class="btn danger" :disabled="busy !== null" data-test="delete" @click="deleteOpen = true">{{ t.attendance.form.deleteButton }}</button>
+          <button type="button" class="btn danger" :disabled="busy !== null" data-test="delete" @click="deleteOpen = true"><AppIcon name="x-circle" />{{ t.attendance.form.deleteButton }}</button>
         </div>
       </template>
 
@@ -397,7 +398,7 @@ const who = (name: string | null) => name ?? t.attendance.list.deletedAccount
 </template>
 
 <style scoped>
-.att-form h2 { margin-bottom: var(--s2); }
+.att-form h2 { margin-bottom: var(--s2); font-size: var(--fs-item); }
 .meta { display: flex; flex-wrap: wrap; gap: 0 var(--s4); margin: 0 0 var(--s4); }
 .when { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s3) var(--s4); }
 .existing { margin: calc(-1 * var(--s2)) 0 var(--s4); }
@@ -417,5 +418,6 @@ const who = (name: string | null) => name ?? t.attendance.list.deletedAccount
   border-radius: var(--card-radius);
 }
 .counts { display: flex; flex-wrap: wrap; gap: 0 var(--s4); margin: 0; font-weight: var(--fw-label); font-size: var(--fs-item); }
+.cnt { display: inline-flex; align-items: center; gap: var(--s2); }
 .remove { margin-top: var(--s5); }
 </style>

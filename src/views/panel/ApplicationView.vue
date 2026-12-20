@@ -6,6 +6,7 @@
  * that fit the status. Every action sends the `version`; a colleague's earlier change (409) reloads the page with the new state.
  * Reason and notes are shown to the applicant, and the form says so. Nothing is logged or stored.
  */
+import AppIcon from '@/components/ui/AppIcon.vue'
 import BackLink from '@/components/ui/BackLink.vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -222,8 +223,8 @@ function sendRemove(): void {
       <!-- the status at the left, the conversation button at the right of the same row -->
       <div class="status-row">
         <p class="line status"><StatusText :kind="statusKind(app.status)" data-test="status" /></p>
-        <RouterLink v-if="app.conversationId" :to="`/panel/messages/${encodeURIComponent(app.conversationId)}`" class="btn secondary" data-test="thread-link">{{ t.chatEntry.openThread }}</RouterLink>
-        <button v-else-if="canMessage && pid" type="button" class="btn secondary" data-test="message-open" @click="composing = true">{{ t.chatEntry.message }}</button>
+        <RouterLink v-if="app.conversationId" :to="`/panel/messages/${encodeURIComponent(app.conversationId)}`" class="btn secondary msg" data-test="thread-link"><AppIcon name="send" />{{ t.chatEntry.openThread }}</RouterLink>
+        <button v-else-if="canMessage && pid" type="button" class="btn secondary msg" data-test="message-open" @click="composing = true"><AppIcon name="send" />{{ t.chatEntry.message }}</button>
       </div>
     </header>
 
@@ -241,11 +242,11 @@ function sendRemove(): void {
         <div class="surface right">
           <p v-if="!anyAction" class="muted" data-test="no-actions">{{ t.panelApps.noActions }}</p>
           <div v-else class="buttons">
-            <button v-if="actions?.accept" type="button" class="btn go" :disabled="busy" data-test="accept" @click="accept">{{ t.panelApps.accept }}</button>
-            <button v-if="actions?.tryout" type="button" :class="['btn', { secondary: actions?.accept }]" :disabled="busy" data-test="tryout-open" @click="toggle('tryout')">{{ t.panelApps.tryoutOpen }}</button>
-            <button v-if="actions?.review" type="button" class="btn secondary" :disabled="busy" data-test="review" @click="review">{{ t.panelApps.review }}</button>
-            <button v-if="actions?.reject" type="button" class="btn danger" :disabled="busy" data-test="reject-open" @click="toggle('reject')">{{ t.panelApps.rejectOpen }}</button>
-            <button v-if="actions?.remove" type="button" class="btn danger" :disabled="busy" data-test="remove-open" @click="toggle('remove')">{{ t.panelApps.removeOpen }}</button>
+            <button v-if="actions?.accept" type="button" class="btn go" :disabled="busy" data-test="accept" @click="accept"><AppIcon name="check" />{{ t.panelApps.accept }}</button>
+            <button v-if="actions?.tryout" type="button" :class="['btn', { secondary: actions?.accept }]" :disabled="busy" data-test="tryout-open" @click="toggle('tryout')"><AppIcon name="calendar" />{{ t.panelApps.tryoutOpen }}</button>
+            <button v-if="actions?.review" type="button" class="btn secondary" :disabled="busy" data-test="review" @click="review"><AppIcon name="clock" />{{ t.panelApps.review }}</button>
+            <button v-if="actions?.reject" type="button" class="btn danger" :disabled="busy" data-test="reject-open" @click="toggle('reject')"><AppIcon name="x-circle" />{{ t.panelApps.rejectOpen }}</button>
+            <button v-if="actions?.remove" type="button" class="btn danger" :disabled="busy" data-test="remove-open" @click="toggle('remove')"><AppIcon name="leave" />{{ t.panelApps.removeOpen }}</button>
           </div>
 
           <!-- Seçmeye çağır: date and time on the Turkish clock, place, a note -->
@@ -267,7 +268,7 @@ function sendRemove(): void {
             </FormField>
             <p class="seen" data-test="tryout-seen">{{ t.panelApps.tryoutSeen }}</p>
             <div class="btn-row">
-              <button type="submit" class="btn" :disabled="busy" data-test="tryout-send">{{ busy ? t.panelApps.tryoutSending : t.panelApps.tryoutSend }}</button>
+              <button type="submit" class="btn" :disabled="busy" data-test="tryout-send"><AppIcon name="check" />{{ busy ? t.panelApps.tryoutSending : t.panelApps.tryoutSend }}</button>
               <button type="button" class="btn quiet" :disabled="busy" @click="closeForms">{{ t.panelApps.cancel }}</button>
             </div>
           </form>
@@ -286,7 +287,7 @@ function sendRemove(): void {
             </FormField>
             <p class="seen" data-test="reject-seen">{{ t.panelApps.seenByApplicant }}</p>
             <div class="btn-row">
-              <button type="submit" class="btn danger" :disabled="busy" data-test="reject-send">{{ busy ? t.panelApps.rejectSending : t.panelApps.rejectSend }}</button>
+              <button type="submit" class="btn danger" :disabled="busy" data-test="reject-send"><AppIcon name="x-circle" />{{ busy ? t.panelApps.rejectSending : t.panelApps.rejectSend }}</button>
               <button type="button" class="btn quiet" :disabled="busy" @click="closeForms">{{ t.panelApps.cancel }}</button>
             </div>
           </form>
@@ -299,7 +300,7 @@ function sendRemove(): void {
             </FormField>
             <p class="seen" data-test="remove-seen">{{ t.panelApps.removeSeen }}</p>
             <div class="btn-row">
-              <button type="submit" class="btn danger" :disabled="busy" data-test="remove-send">{{ t.panelApps.removeOpen }}</button>
+              <button type="submit" class="btn danger" :disabled="busy" data-test="remove-send"><AppIcon name="x-circle" />{{ t.panelApps.removeOpen }}</button>
               <button type="button" class="btn quiet" :disabled="busy" @click="closeForms">{{ t.panelApps.cancel }}</button>
             </div>
           </form>
@@ -330,11 +331,11 @@ function sendRemove(): void {
 .line.status { margin: 0; }
 .status-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); margin-top: var(--s2); }
 .cols { display: grid; grid-template-columns: minmax(0, 1fr) var(--w-aside); gap: var(--s6); align-items: start; margin-top: 0; }
-.right { padding: var(--s4); }
-.right h2 { font-size: var(--fs-item); }
-.buttons { display: flex; flex-direction: column; gap: var(--s2); }
-.buttons .btn { width: 100%; justify-content: center; }
-.mini { margin-top: var(--s4); padding: var(--s4); background: var(--inset-bg); border-radius: var(--card-radius); }
+.right { padding: var(--s4); border-radius: var(--d3-radius-card); }
+aside h2 { display: flex; align-items: center; gap: var(--s2); font-size: var(--fs-item); }
+aside h2::before { content: ''; flex: none; width: var(--s3); height: var(--s3); border-radius: 50%; background: var(--d3-type-education); }
+.buttons { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.mini { margin-top: var(--s4); padding: var(--s4); background: var(--field); border-radius: var(--d3-radius-card); }
 .mini h3 { font-size: var(--fs-item); }
 .when { margin-bottom: var(--gap-block); }
 .when > :deep(.form-field) { margin-bottom: 0; }

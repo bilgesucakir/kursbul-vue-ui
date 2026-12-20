@@ -5,6 +5,7 @@
  * Hasarlı does not. There is no "get one loan" route, so the loan is found in the loans of the item. After saving, back to the page named in
  * `from` (the item or the student page, only an address inside the panel counts).
  */
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '@/api/client'
@@ -174,7 +175,7 @@ async function save(): Promise<void> {
           <DateField v-model="form.returnedOn" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" :max="today" data-test="returned-on" />
         </FormField>
         <div class="btn-row">
-          <button type="submit" class="btn" :disabled="busy" data-test="save">{{ busy ? t.equipment.working : t.equipment.ret.save }}</button>
+          <button type="submit" class="btn" :disabled="busy" data-test="save"><AppIcon name="leave" />{{ busy ? t.equipment.working : t.equipment.ret.save }}</button>
           <RouterLink :to="back" class="btn quiet">{{ t.equipment.cancel }}</RouterLink>
         </div>
       </form>

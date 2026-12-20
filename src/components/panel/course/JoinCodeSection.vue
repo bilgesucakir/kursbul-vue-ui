@@ -4,6 +4,7 @@
  * (end date required, at most 180 days). Giving the code to the velis is the kurum's job: Kursbul sends no SMS or email.
  * Reads work on every plan; changing needs STUDENT_MANAGEMENT, so the buttons are left out without it.
  */
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { ApiError } from '@/api/client'
 import { courseJoinApi } from '@/api/courseJoins'
@@ -126,7 +127,7 @@ async function copy(): Promise<void> {
 
 <template>
   <section aria-labelledby="join-code">
-    <h2 id="join-code">{{ t.students.course.codeTitle }}</h2>
+    <h2 id="join-code" class="hdot tone-info">{{ t.students.course.codeTitle }}</h2>
     <div class="surface">
       <p>{{ t.students.course.codeIntro }}</p>
 
@@ -141,7 +142,7 @@ async function copy(): Promise<void> {
           <FormField :label="t.students.course.expiry" :hint="t.students.course.expiryHint(formatDay(maxDate))" :error="expiryError" width="date" v-slot="f">
             <DateField v-model="expiry" :id="f.id" :min="todayIso()" :max="maxDate" :invalid="!!f.invalid" :describedby="f.describedby" />
           </FormField>
-          <button type="submit" class="btn" :disabled="busy">{{ busy ? t.students.course.creating : t.students.course.create }}</button>
+          <button type="submit" class="btn" :disabled="busy"><AppIcon name="plus" />{{ busy ? t.students.course.creating : t.students.course.create }}</button>
         </form>
       </template>
 
@@ -165,7 +166,7 @@ async function copy(): Promise<void> {
               <DateField v-model="expiry" :id="f.id" :min="todayIso()" :max="maxDate" :invalid="!!f.invalid" :describedby="f.describedby" />
             </FormField>
             <div class="btn-row">
-              <button type="submit" class="btn secondary" :disabled="busy">{{ t.students.course.saveExpiry }}</button>
+              <button type="submit" class="btn secondary" :disabled="busy"><AppIcon name="check" />{{ t.students.course.saveExpiry }}</button>
               <button type="button" class="btn secondary" :disabled="busy" @click="toggle">{{ code.enabled ? t.students.course.turnOff : t.students.course.turnOn }}</button>
               <button type="button" class="btn quiet" :disabled="busy" @click="renewOpen = true">{{ t.students.course.renew }}</button>
             </div>
@@ -188,10 +189,10 @@ async function copy(): Promise<void> {
 
 <style scoped>
 section { margin-bottom: var(--s4); }
-section h2 { margin-bottom: var(--s2); }
+section h2 { margin-bottom: var(--s2); font-size: var(--fs-item); }
 .code-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s3) var(--s4); max-width: var(--w-form); margin-bottom: var(--s2); padding: var(--s3) var(--s4); background: var(--inset-bg); border-radius: var(--card-radius); }
 .label { display: block; }
-.code { display: block; font-family: inherit; font-size: var(--fs-section); font-weight: var(--fw-strong); letter-spacing: 0.2em; user-select: all; overflow-wrap: anywhere; }
+.code { display: block; font-family: inherit; font-size: var(--fs-item); font-weight: var(--fw-strong); letter-spacing: 0.2em; user-select: all; overflow-wrap: anywhere; }
 .meta { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); margin: 0 0 var(--s4); }
 .form { max-width: var(--w-form); }
 </style>

@@ -4,6 +4,7 @@
  * Course, status and sort are in the address (?course=&status=&sort=&page=), so back and shared links work. The default view is
  * "Yeni" (nobody of the kurum has opened it), oldest first, so nobody waits longest. Rows show a name, so the address never does.
  */
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { vStack } from '@/components/ui/stack'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -38,6 +39,7 @@ import {
 import type { ProviderFilters, ProviderStatusFilter } from '@/applications/status'
 import { formatDate, formatRelative } from '@/format'
 import { errorMessage, t } from '@/i18n'
+import { typeTone } from '@/panel/typeTone'
 
 /** `title`: the page title; with it the list draws its own PageHeader, so the phone filter button sits on the title row */
 const props = defineProps<{ providerId: string; courseId?: string; title?: string }>()
@@ -169,14 +171,14 @@ const filterId = (n: string): string => `app-filter-${n}`
               <RouterLink :to="`/panel/applications/${encodeURIComponent(a.id)}`" class="link" data-test="row-link">{{ fullName({ firstName: a.applicantFirstName, lastName: a.applicantLastName }) }}</RouterLink>
             </td>
             <td class="age">{{ ageText(a) }}</td>
-            <td v-if="!oneCourse" class="course">{{ a.courseName }}</td>
+            <td v-if="!oneCourse" class="course"><span :class="['tdot', typeTone(a.courseType)]" aria-hidden="true"></span> {{ a.courseName }}</td>
             <td><div class="status">
               <StatusText v-if="a.unseen" kind="new" data-test="row-new" />
               <StatusText :kind="statusKind(a.status)" data-test="row-status" />
             </div></td>
             <td><time :datetime="a.submittedAt" :title="formatDate(a.submittedAt)">{{ formatRelative(a.submittedAt) }}</time></td>
             <td class="act">
-              <button v-if="MESSAGE_STATUSES.includes(a.status)" type="button" class="btn quiet" data-test="row-message" @click="messaging = a.id">{{ t.chatEntry.message }}</button>
+              <button v-if="MESSAGE_STATUSES.includes(a.status)" type="button" class="btn quiet msg" data-test="row-message" @click="messaging = a.id"><AppIcon name="send" />{{ t.chatEntry.message }}</button>
             </td>
           </tr>
         </tbody>
@@ -189,12 +191,19 @@ const filterId = (n: string): string => `app-filter-${n}`
 
 <style scoped>
 .filters { margin-bottom: var(--s4); }
+/* Wide screens: Durum, Sırala and Kurs on ONE line, each label to the left of its select (owner, 2026-12-20); phones keep them stacked in the folded grid */
+.filters { flex-wrap: nowrap; align-items: center; }
+.filters > :deep(.filter-fields) { flex: 1 1 0; min-width: 0; }
+.f { display: flex; align-items: center; gap: var(--s2); flex: 0 1 auto; min-width: 0; }
+.f label { margin: 0; white-space: nowrap; }
 .fold-bar { display: none; }
 @media (max-width: 599px) {
   .fold-bar { display: flex; justify-content: flex-end; margin-bottom: var(--s3); }
   .f select { width: 100%; }
+  .f { display: block; }
+  .f label { margin-bottom: var(--s1); }
 }
-.f label { display: block; font-weight: var(--fw-label); margin-bottom: var(--s1); }
+.f label { font-weight: var(--fw-label); }
 .f select { width: var(--w-field-short); max-width: 100%; }
 .rows td { white-space: nowrap; }
 .link { font-weight: var(--fw-label); }

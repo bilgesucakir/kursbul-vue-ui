@@ -6,6 +6,7 @@
  * "Depoda" and the refusals are checked here first; the API checks again and answers 409 EQUIPMENT_NOT_AVAILABLE with the numbers.
  * All or nothing. `?studentId=` pre-adds a student.
  */
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '@/api/client'
@@ -174,7 +175,7 @@ async function save(): Promise<void> {
     <EquipmentPlanNotice v-if="plan.planBlocked.value" />
     <div v-else-if="item.availableQuantity === 0" class="alert info" role="note" data-test="none-available">
       <p>{{ t.equipment.give.noneAvailable }}</p>
-      <RouterLink :to="{ path: `/panel/equipment/${encodeURIComponent(item.id)}/increase`, query: { from: route.fullPath } }" class="btn">{{ t.equipment.list.increase }}</RouterLink>
+      <RouterLink :to="{ path: `/panel/equipment/${encodeURIComponent(item.id)}/increase`, query: { from: route.fullPath } }" class="btn"><AppIcon name="plus" />{{ t.equipment.list.increase }}</RouterLink>
     </div>
     <form v-else class="form surface" novalidate @submit.prevent="save">
       <ChoiceGroup v-model="kind" :legend="t.equipment.give.kindLegend" :options="kindOptions" :error="errors.returnable" data-test="kind" />
@@ -217,7 +218,7 @@ async function save(): Promise<void> {
 
       <p class="muted all-or-nothing">{{ t.equipment.give.allOrNothing }}</p>
       <div class="btn-row">
-        <button type="submit" class="btn" :disabled="busy" data-test="save">{{ busy ? t.equipment.give.saving : t.equipment.give.save }}</button>
+        <button type="submit" class="btn" :disabled="busy" data-test="save"><AppIcon name="apply" />{{ busy ? t.equipment.give.saving : t.equipment.give.save }}</button>
         <RouterLink :to="back" class="btn quiet">{{ t.equipment.cancel }}</RouterLink>
       </div>
     </form>

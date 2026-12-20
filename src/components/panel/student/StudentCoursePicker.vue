@@ -81,10 +81,10 @@ const price = (c: CourseSummary): string => (c.discountedPriceAmount !== null ? 
 
 <style scoped>
 .courses { border: 0; margin: 0 0 var(--s4); min-width: 0; }
-.courses legend { font-size: var(--fs-section); font-weight: var(--fw-strong); padding: 0; margin-bottom: var(--s3); float: left; width: 100%; }
+.courses legend { font-size: var(--fs-item); font-weight: var(--fw-strong); padding: 0; margin-bottom: var(--s3); float: left; width: 100%; }
 .courses legend + * { clear: both; }
 .details { list-style: none; margin: var(--s4) 0 0; padding: 0; display: grid; gap: var(--s3); }
-.details > li { background: var(--inset-bg); border-radius: var(--card-radius); padding: var(--s4); }
+.details > li { background: var(--bg); border-radius: var(--radius); padding: var(--s3) var(--s4); }
 .details h3 { font-size: var(--fs-base); margin: 0 0 var(--s2); }
 .details :deep(.form-field) { margin-bottom: var(--s3); }
 .details .check { margin-bottom: 0; }

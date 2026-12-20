@@ -60,3 +60,18 @@ describe('the panel side menu', () => {
     expect(w.get('nav.menu').classes()).not.toContain('open')
   })
 })
+
+describe('the panel frame (Design 3.0, quiet)', () => {
+  it('wraps the panel in the Design 3.0 colours with the quiet shapes, and the side card is navy', async () => {
+    const w = await mountAt('/panel')
+    const frame = w.get('[data-test="panel-frame"]')
+    expect(frame.classes()).toEqual(expect.arrayContaining(['d3-theme', 'd3-quiet']))
+    expect(w.get('aside.side').classes()).toContain('d3-band')
+  })
+
+  it('marks only the open page as current', async () => {
+    const w = await mountAt('/panel/courses')
+    const current = w.findAll('.menu a[aria-current="page"]').map((a) => a.text())
+    expect(current).toEqual([t.panel.courses])
+  })
+})
