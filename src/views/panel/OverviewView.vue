@@ -133,9 +133,10 @@ const providerName = computed(() => currentProvider.current.value?.name ?? '')
 .dot { flex: none; width: var(--s3); height: var(--s3); border-radius: 50%; background: var(--accent); }
 .group-count { display: inline-grid; place-items: center; min-width: var(--d3-size-panel-count); height: var(--d3-size-panel-count); padding: 0 var(--s2); border-radius: var(--radius-pill); background: var(--accent); color: var(--d3-on-type); font-size: var(--fs-small); font-weight: var(--fw-strong); }
 .lines { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s0); }
-.lines li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s1) var(--s4); padding: var(--s2) var(--s3); border-radius: var(--radius); }
+/* The text always at the left, the button always at the right on the same row: a long text wraps to more lines, the button never drops under it (owner 2026-12-23) */
+.lines li { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); padding: var(--s2) var(--s3); border-radius: var(--radius); }
 .lines li:hover { background: var(--field); } /* the row under the pointer is a little stronger */
-.fact { min-width: 0; overflow-wrap: anywhere; }
+.fact { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .action { flex: none; }
 .nothing { padding: var(--s4); border-radius: var(--d3-radius-card); background: var(--surface); }
 .nothing-title { margin: 0 0 var(--s1); font-weight: var(--fw-label); }

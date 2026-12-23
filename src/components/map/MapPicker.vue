@@ -14,7 +14,7 @@ import { t } from '@/i18n'
 import { TURKEY_CENTER } from '@/panel/locationForm'
 import { loadMapLibre } from './loadMap'
 import { mapStyleUrl } from './mapStyle'
-import { DEFAULT_RADIUS_M, stopsFromFeatures } from './nearbyStops'
+import { DEFAULT_RADIUS_M, RAIL_RADIUS_M, stopsFromFeatures } from './nearbyStops'
 import type { PoiFeature, StopsAroundResult } from './nearbyStops'
 
 export interface LatLng {
@@ -144,7 +144,8 @@ async function stopsAround(radiusM = DEFAULT_RADIUS_M): Promise<StopsAroundResul
   const m = map
   if (failed.value || !m || gone) return { ok: false, reason: 'map' }
   try {
-    const dLat = radiusM / 111_320
+    // The tiles must cover the wider rail radius as well
+    const dLat = Math.max(radiusM, RAIL_RADIUS_M) / 111_320
     const dLng = dLat / Math.max(0.2, Math.cos((pin.lat * Math.PI) / 180))
     const b = m.getBounds()
     const covered = m.getZoom() >= TILE_ZOOM && m.getZoom() <= 15.5 && b.contains([pin.lng - dLng, pin.lat - dLat]) && b.contains([pin.lng + dLng, pin.lat + dLat])

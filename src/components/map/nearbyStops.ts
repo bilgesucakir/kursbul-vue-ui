@@ -30,7 +30,14 @@ export interface PoiFeature {
 export type StopsAroundResult = { ok: true; stops: NearbyStop[] } | { ok: false; reason: 'no-pin' | 'map' }
 
 export const MAX_STOPS = 20
+/** Bus stops: within this many metres of the pin. */
 export const DEFAULT_RADIUS_M = 800
+/**
+ * Metro, tram, train and ferry: people walk farther to rail (about 15 minutes), so these are looked for wider (owner 2026-12-23: in
+ * Bursa 23 Nisan the metro stations are 750-960 m away and no bus stop is mapped). 1200 m stays inside the tiles the map loads around
+ * the pin at zoom 14 (the 24rem map shows about +-1.4 km).
+ */
+export const RAIL_RADIUS_M = 1200
 
 const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
 
@@ -104,8 +111,8 @@ function pointOf(f: PoiFeature): LatLngLike | null {
   return typeof lng === 'number' && typeof lat === 'number' && Number.isFinite(lng) && Number.isFinite(lat) ? { lat, lng } : null
 }
 
-/** From the poi features of the tiles: the named stops within `radiusM` of the pin. */
-export function stopsFromFeatures(features: PoiFeature[], pin: LatLngLike, radiusM = DEFAULT_RADIUS_M): NearbyStop[] {
+/** From the poi features of the tiles: the named bus stops within `radiusM` of the pin, the other stops within `railRadiusM`. */
+export function stopsFromFeatures(features: PoiFeature[], pin: LatLngLike, radiusM = DEFAULT_RADIUS_M, railRadiusM = Math.max(radiusM, RAIL_RADIUS_M)): NearbyStop[] {
   const found: NearbyStop[] = []
   for (const f of features) {
     const p = f.properties
@@ -117,7 +124,7 @@ export function stopsFromFeatures(features: PoiFeature[], pin: LatLngLike, radiu
     const at = pointOf(f)
     if (!at) continue
     const d = Math.round(distanceMetres(pin, at))
-    if (d <= radiusM) found.push({ name, mode, distanceM: d })
+    if (d <= (mode === 'BUS' ? radiusM : railRadiusM)) found.push({ name, mode, distanceM: d })
   }
   return groupStops(found)
 }

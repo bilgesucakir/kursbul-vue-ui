@@ -68,7 +68,7 @@ async function submit(): Promise<void> {
           </FormField>
         </div>
         <FormField :label="t.account.profile.phone" optional width="short" v-slot="f">
-          <input :id="f.id" v-model="phone" type="tel" autocomplete="tel" maxlength="30" placeholder="0532 123 45 67"
+          <input :id="f.id" v-model="phone" type="tel" autocomplete="tel" maxlength="30" :placeholder="t.common.phoneExample"
             :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
         </FormField>
         <button class="btn" type="submit" :disabled="busy">

@@ -18,6 +18,8 @@ const model = defineModel<AccountType>({ required: true })
         <span>{{ t.common.typeProvider }}</span>
       </label>
     </div>
+    <!-- Who each type is for, under the tiles; it follows the choice (owner 2026-12-23) -->
+    <p class="hint" aria-live="polite">{{ model === 'PROVIDER_MANAGER' ? t.common.typeProviderHint : t.common.typeUserHint }}</p>
   </fieldset>
 </template>
 
@@ -35,4 +37,5 @@ const model = defineModel<AccountType>({ required: true })
 .tile:has(input:checked) { background: var(--primary-soft); color: var(--primary-text); }
 .tile:has(input:focus-visible) { outline: var(--ring) solid var(--focus); outline-offset: var(--ring-offset); }
 .tile input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.hint { margin: var(--s2) 0 0; color: var(--muted); font-size: var(--fs-small); }
 </style>

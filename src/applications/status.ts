@@ -1,10 +1,10 @@
 /**
  * Statuses, what each side may do in each status (API doc 19 status machine), the two lists in the address and the
- * little timeline built from the dates the API returns (it has no history list). Pure functions.
+ * steps of one application (Süreç, from the API history). Pure functions.
  */
 import { LIST_SIZE } from '@/pageSize'
 import type { StatusKind } from '@/components/ui/StatusText.vue'
-import type { ApplicationDetail, ApplicationSort, ApplicationStatus } from '@/api/types'
+import type { ApplicationDetail, ApplicationSort, ApplicationStatus, ApplicationStep } from '@/api/types'
 import type { AccountApplicationListParams, ProviderApplicationListParams } from '@/api/applications'
 
 export const APPLICATION_STATUSES: ApplicationStatus[] = [
@@ -157,26 +157,18 @@ export function toProviderListParams(f: ProviderFilters, withCourse = true): Pro
   }
 }
 
-// ---- the dates of one application as a short timeline ----
+// ---- the steps of one application (Süreç) ----
 
-export type TimelineKey = 'submitted' | 'firstResponse' | 'accepted' | 'ended'
-export interface TimelineEntry {
-  key: TimelineKey
-  at: string
-  /** For `ended`: how it ended. */
-  status?: ApplicationStatus
-}
-
-const ENDED: ApplicationStatus[] = ['REJECTED', 'WITHDRAWN', 'LEFT', 'REMOVED']
+const ENDED: ApplicationStatus[] = ['REJECTED', 'WITHDRAWN', 'LEFT', 'REMOVED', 'COURSE_DELETED']
 
 /**
- * The API gives dates, not a history list: sent, the first answer of the kurum (kurum view only), accepted, and the end
- * (rejected, withdrawn, left, removed). Oldest first.
+ * Every status the application went through with its time, newest first (owner 2026-12-23): the API `history` (doc 19). An older
+ * API without it gives the dates it has instead: sent, accepted and the end.
  */
-export function timeline(app: Pick<ApplicationDetail, 'status' | 'submittedAt' | 'firstResponseAt' | 'acceptedAt' | 'finalStatusAt'>, provider: boolean): TimelineEntry[] {
-  const out: TimelineEntry[] = [{ key: 'submitted', at: app.submittedAt }]
-  if (provider && app.firstResponseAt) out.push({ key: 'firstResponse', at: app.firstResponseAt })
-  if (app.acceptedAt) out.push({ key: 'accepted', at: app.acceptedAt })
-  if (app.finalStatusAt && ENDED.includes(app.status)) out.push({ key: 'ended', at: app.finalStatusAt, status: app.status })
-  return out.sort((a, b) => a.at.localeCompare(b.at))
+export function steps(app: Pick<ApplicationDetail, 'status' | 'submittedAt' | 'acceptedAt' | 'finalStatusAt' | 'history'>): ApplicationStep[] {
+  if (app.history?.length) return [...app.history].sort((a, b) => b.at.localeCompare(a.at))
+  const out: ApplicationStep[] = [{ status: 'SUBMITTED', at: app.submittedAt }]
+  if (app.acceptedAt) out.push({ status: 'ACCEPTED', at: app.acceptedAt })
+  if (app.finalStatusAt && ENDED.includes(app.status)) out.push({ status: app.status, at: app.finalStatusAt })
+  return out.sort((a, b) => b.at.localeCompare(a.at))
 }

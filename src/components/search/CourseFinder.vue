@@ -458,7 +458,9 @@ function seeAll(): void {
             <button type="button" class="chip big" :aria-pressed="answers.budget === 'FREE'" data-test="budget-free" @click="pickBudget('FREE')">{{ t.finder.budget.free }}</button>
             <button v-for="b in BUDGET_STEPS" :key="b" type="button" class="chip big" :aria-pressed="answers.budget === b" :data-test="`budget-${b}`" @click="pickBudget(b)">{{ t.finder.budget.upTo(formatLira(b)) }}</button>
           </div>
-          <div class="chips shortcuts">
+          <!-- Not a price: its own block under a small title, apart from the price chips (owner 2026-12-23) -->
+          <p class="extra-title">{{ t.finder.budget.extraTitle }}</p>
+          <div class="chips trial">
             <button type="button" class="chip big" :aria-pressed="answers.freeTrial === true" data-test="free-trial" @click="toggleTrial"><AppIcon v-if="answers.freeTrial" name="check" />{{ t.finder.budget.freeTrial }}</button>
           </div>
         </section>
@@ -560,6 +562,7 @@ h2:focus-visible { outline: var(--ring) solid var(--focus); outline-offset: var(
 .chip.big { min-height: var(--target); }
 .chips.shortcuts { margin-bottom: var(--s3); }
 .chips.shortcuts + .chips { margin-top: 0; }
+.extra-title { margin: var(--s5) 0 var(--s2); font-weight: var(--fw-label); color: var(--ink); }
 .chip.big.more { aspect-ratio: 1; justify-content: center; padding-inline: 0; }
 .age-form { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s3); }
 .age-form .field { margin-bottom: 0; }

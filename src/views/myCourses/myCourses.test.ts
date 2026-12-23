@@ -183,7 +183,7 @@ describe('Kurs alanı', () => {
   it('has the title as the link to the public course, the kurum name as a link, and the buttons in the side card', async () => {
     const { w } = await mountAt('/my-courses/c1', MyCourseSpaceView)
     await flushPromises()
-    expect(w.find('h1 [data-test=course-link]').attributes('href')).toBe('/courses/c1')
+    expect(w.find('h2.course-name [data-test=course-link]').attributes('href')).toBe('/courses/c1')
     expect(w.find('[data-test=provider-link]').attributes('href')).toBe('/providers/p1')
     expect(w.text()).not.toContain('Kurs sayfası')
     const side = w.get('.side-card')
@@ -201,7 +201,8 @@ describe('Kurs alanı', () => {
 
   it('shows the header and the announcements, pinned with a pill, the body with its line breaks kept', async () => {
     const { w } = await mountAt('/my-courses/c1?view=announcements', MyCourseSpaceView)
-    expect(w.find('h1').text()).toBe('Voleybol')
+    expect(w.find('h1').text()).toBe('Kurs alanı')
+    expect(w.find('h2.course-name').text()).toBe('Voleybol')
     expect(w.text()).toContain('Demo Kulüp')
     expect(w.find('[data-test=course-link]').attributes('href')).toBe('/courses/c1')
     const items = w.findAll('[data-test=announcement]')

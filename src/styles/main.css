@@ -216,17 +216,18 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--primary); widt
 .btn.danger:hover:not(:disabled), .btn.flag:hover:not(:disabled) { background: var(--error-soft-hover); color: var(--error); }
 .btn.danger.strong { background: var(--error); color: var(--on-primary); } /* the confirm button inside a delete dialog */
 .btn.danger.strong:hover:not(:disabled) { background: var(--error); color: var(--on-primary); filter: brightness(1.1); }
-/* Sign in with Apple drawn as the twin of Google's "large outline" button (Apple allows white with an outline):
-   the same height as every button, white face and grey outline, at most 400px wide like Google's */
+/* Sign in with Apple drawn as the twin of Google's "large outline" pill button (Apple allows white with an outline), on every page
+   (sign-in, sign-up, Giriş yöntemleri; owner 2026-12-23): Google's 40px height, pill corners, 14px medium text, white face, grey outline,
+   at most 400px wide like Google's. The Apple glyph fills ~70% of its box, so its box is bigger than Google's 18px "G" to look the same size. */
 .social-google, .btn-apple { width: 100%; max-width: calc(var(--w-auth) - var(--s5) * 2 - var(--s3)); }
 .btn-apple {
   position: relative; display: flex; align-items: center; justify-content: center;
-  height: var(--btn-h); padding: 0 var(--s7); border: 1px solid var(--apple-line); border-radius: var(--s1);
-  background: var(--apple-bg); color: var(--apple-ink); font-size: var(--fs-small); font-weight: var(--fw-label); line-height: 1; cursor: pointer;
+  height: var(--h-social); padding: 0 var(--s7); border: 1px solid var(--apple-line); border-radius: var(--radius-pill);
+  background: var(--apple-bg); color: var(--apple-ink); font-size: var(--fs-social); font-weight: 500; line-height: 1; cursor: pointer;
 }
 .btn-apple:hover:not(:disabled) { background: var(--apple-bg-hover); border-color: var(--apple-line-hover); }
 .btn-apple:disabled { opacity: 0.6; cursor: not-allowed; }
-.btn-apple .apple-logo { position: absolute; left: var(--s3); width: var(--size-check); height: var(--size-check); }
+.btn-apple .apple-logo { position: absolute; left: calc(var(--s3) - 3px); width: var(--size-apple-logo); height: var(--size-apple-logo); }
 .btn.block { display: flex; width: 100%; }
 .btn.block + .btn.block { margin-top: var(--s3); }
 .btn.quiet { background: transparent; color: var(--primary-text); padding-inline: var(--s3); }

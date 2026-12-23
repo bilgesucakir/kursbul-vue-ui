@@ -12,7 +12,7 @@ import {
   providerActions,
   providerFilterQuery,
   statusKind,
-  timeline,
+  steps,
   toMyListParams,
   toProviderListParams,
   userActions,
@@ -108,15 +108,18 @@ describe('the kurum list in the address', () => {
   })
 })
 
-describe('the timeline from the dates', () => {
-  it('lists sent, first answer (kurum view only), accepted and ended, oldest first', () => {
-    const app = { status: 'REMOVED' as const, submittedAt: '2026-12-01T10:00:00Z', firstResponseAt: '2026-12-02T10:00:00Z', acceptedAt: '2026-12-03T10:00:00Z', finalStatusAt: '2026-12-10T10:00:00Z' }
-    expect(timeline(app, true).map((e) => e.key)).toEqual(['submitted', 'firstResponse', 'accepted', 'ended'])
-    expect(timeline(app, false).map((e) => e.key)).toEqual(['submitted', 'accepted', 'ended'])
-    expect(timeline(app, true).at(-1)?.status).toBe('REMOVED')
+describe('the steps of an application (Süreç)', () => {
+  const dates = { status: 'REMOVED' as const, submittedAt: '2026-12-01T10:00:00Z', acceptedAt: '2026-12-03T10:00:00Z', finalStatusAt: '2026-12-10T10:00:00Z' }
+  it('uses the API history, newest first', () => {
+    const history = [
+      { status: 'SUBMITTED' as const, at: '2026-12-01T10:00:00Z' },
+      { status: 'REMOVED' as const, at: '2026-12-10T10:00:00Z' },
+      { status: 'IN_REVIEW' as const, at: '2026-12-02T10:00:00Z' },
+    ]
+    expect(steps({ ...dates, history }).map((s) => s.status)).toEqual(['REMOVED', 'IN_REVIEW', 'SUBMITTED'])
   })
-  it('an accepted application has no ended entry', () => {
-    const app = { status: 'ACCEPTED' as const, submittedAt: '2026-12-01T10:00:00Z', firstResponseAt: null, acceptedAt: '2026-12-03T10:00:00Z', finalStatusAt: null }
-    expect(timeline(app, false).map((e) => e.key)).toEqual(['submitted', 'accepted'])
+  it('without a history (an older API) falls back to sent, accepted and the end, newest first', () => {
+    expect(steps(dates).map((s) => s.status)).toEqual(['REMOVED', 'ACCEPTED', 'SUBMITTED'])
+    expect(steps({ ...dates, status: 'ACCEPTED', finalStatusAt: null, history: [] }).map((s) => s.status)).toEqual(['ACCEPTED', 'SUBMITTED'])
   })
 })

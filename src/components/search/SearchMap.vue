@@ -12,7 +12,7 @@ import { useRoute } from 'vue-router'
 import { ApiError } from '@/api/client'
 import { referenceApi } from '@/api/reference'
 import { searchApi } from '@/api/search'
-import type { CourseClusterResult, CourseMapResult, MapCluster } from '@/api/types'
+import type { CourseClusterResult, CourseMapResult, MapCluster, MapPin } from '@/api/types'
 import PinMap from '@/components/search/PinMap.vue'
 import type { MapFit } from '@/components/search/PinMap.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
@@ -56,6 +56,40 @@ watch(
   { immediate: true },
 )
 const view = computed(() => startView(props.filters, centre.value))
+
+// ---- "Konumumu bul": the browser asks once; the position is only shown on the map (a dot) and the map flies there ----
+const me = ref<{ lat: number; lng: number } | null>(null)
+const locating = ref(false)
+const locateNote = ref<string | null>(null)
+let noteTimer: number | undefined
+const ME_ZOOM = 12.5
+
+function note(text: string): void {
+  locateNote.value = text
+  window.clearTimeout(noteTimer)
+  noteTimer = window.setTimeout(() => (locateNote.value = null), 6000)
+}
+
+function locate(): void {
+  if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
+    note(t.search.mapLocateUnsupported)
+    return
+  }
+  locating.value = true
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      locating.value = false
+      locateNote.value = null
+      me.value = { lat: pos.coords.latitude, lng: pos.coords.longitude }
+      fit.value = { id: ++fitId, point: me.value, zoom: ME_ZOOM }
+    },
+    (err) => {
+      locating.value = false
+      note(err.code === 1 ? t.search.mapLocateDenied : t.search.mapLocateFailed)
+    },
+    { enableHighAccuracy: false, maximumAge: 5 * 60_000, timeout: 15_000 },
+  )
+}
 
 const bounds = ref<Bounds | null>(null)
 const zoom = ref<number>(ENTRY_ZOOM)
@@ -169,7 +203,19 @@ watch(
 
 const pins = computed(() => result.value?.pins ?? [])
 const clusters = computed(() => clusterResult.value?.clusters ?? [])
-const list = computed(() => pinnedCourses(pins.value))
+// A pin of several courses narrows the list under the map to that place (owner 2026-12-23); new pins without it clear the choice
+const place = ref<MapPin | null>(null)
+const listTop = ref<HTMLElement | null>(null)
+watch(pins, (now) => {
+  if (place.value && !now.some((p) => p.lat === place.value?.lat && p.lng === place.value?.lng)) place.value = null
+})
+function pickPlace(pin: MapPin): void {
+  place.value = pin
+  listTop.value?.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
+}
+const list = computed(() => pinnedCourses(place.value ? [place.value] : pins.value))
+/** Courses of the chosen place the API did not send. */
+const placeMore = computed(() => (place.value ? place.value.courseCount - place.value.courses.length : 0))
 const monthly = (v: number | null, free: boolean): string => (free ? t.search.free : v !== null ? t.search.perMonth(formatLira(v)) : '')
 const truncated = computed(() => (result.value ?? clusterResult.value)?.truncated === true)
 
@@ -194,14 +240,30 @@ const status = computed(() => {
     </div>
 
     <template v-else>
-      <PinMap :view="view" :pins="pins" :clusters="clusters" :fit="fit" @bounds="onBounds" @pick="pickCluster" @failed="failed = true" />
+      <PinMap
+        :view="view"
+        :pins="pins"
+        :clusters="clusters"
+        :fit="fit"
+        :me="me"
+        :locating="locating"
+        @bounds="onBounds"
+        @pick="pickCluster"
+        @failed="failed = true"
+        @locate="locate"
+        @place="pickPlace"
+      />
+      <p v-if="locateNote" class="alert warning" role="alert" data-test="map-locate-note">{{ locateNote }}</p>
       <p class="status" role="status" data-test="map-status">{{ status }}</p>
       <p v-if="truncated" class="alert warning" data-test="map-truncated">{{ t.search.mapTruncated }}</p>
       <ErrorState v-if="state === 'error'" :message="errorText" @retry="load" />
     </template>
 
-    <section v-if="list.items.length" class="pinned" aria-labelledby="pinned-title">
-      <h2 id="pinned-title">{{ t.search.mapListTitle }}</h2>
+    <section v-if="list.items.length" ref="listTop" class="pinned" aria-labelledby="pinned-title">
+      <div class="pinned-head">
+        <h2 id="pinned-title">{{ place ? t.search.mapPlaceTitle(place.courseCount) : t.search.mapListTitle }}</h2>
+        <button v-if="place" type="button" class="btn secondary small" data-test="map-place-clear" @click="place = null">{{ t.search.mapPlaceClear }}</button>
+      </div>
       <ul class="rows plain pinlist">
         <li v-for="c in list.items" :key="`${c.pinIndex}-${c.id}`" class="pinrow" data-test="pinned-course">
           <RouterLink :to="`/courses/${c.id}`" class="name">{{ c.name }}</RouterLink>
@@ -209,7 +271,8 @@ const status = computed(() => {
           <span v-if="monthly(c.monthlyPrice, c.free)">{{ monthly(c.monthlyPrice, c.free) }}</span>
         </li>
       </ul>
-      <p v-if="list.more > 0" class="muted">{{ t.search.mapListMore(list.more) }}</p>
+      <p v-if="placeMore > 0" class="muted">{{ t.search.mapPlaceMore(placeMore) }}</p>
+      <p v-else-if="!place && list.more > 0" class="muted">{{ t.search.mapListMore(list.more) }}</p>
     </section>
   </section>
 </template>
@@ -231,7 +294,8 @@ const status = computed(() => {
 .d3-theme .status { display: inline-flex; align-items: center; min-height: var(--d3-h-seg); margin: var(--s3) 0; padding-inline: var(--s4); border-radius: var(--radius-pill); background: var(--d3-action-soft); color: var(--primary-text); font-weight: 800; }
 .d3-theme .status:empty { display: none; }
 .d3-theme .pinned { margin-top: var(--s4); }
-.d3-theme .pinned h2 { display: flex; align-items: center; gap: var(--s3); margin: 0 0 var(--s4); font-size: var(--d3-fs-h2); font-weight: 900; }
+.d3-theme .pinned-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; margin: 0 0 var(--s4); }
+.d3-theme .pinned h2 { display: flex; align-items: center; gap: var(--s3); margin: 0; font-size: var(--d3-fs-h2); font-weight: 900; }
 .d3-theme .pinned h2::before { content: ''; width: var(--s2); height: 1.3em; border-radius: var(--s1); background: var(--d3-type-education); }
 .d3-theme .pinlist { gap: var(--s2); padding: 0; background: none; border-radius: 0; }
 .d3-theme .pinlist > .pinrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 var(--s4); padding: var(--s3) var(--s4); background: var(--d3-field); border-radius: var(--d3-radius-control); }
