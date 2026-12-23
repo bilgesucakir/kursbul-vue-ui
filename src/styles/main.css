@@ -511,6 +511,8 @@ main:focus { outline: none; }
 .d3-quiet .outcome .box.decision { background: rgb(255 90 90 / 0.14); }
 .d3-quiet .answers .health { background: var(--d3-action-soft); }
 .d3-quiet [data-test='timeline'] .dot { background: var(--d3-action); }
+/* A status pill's dot takes the pill's text colour, so it shows on every pill (the blue İnceleniyor one too; owner 2026-12-23) */
+.d3-quiet [data-test='timeline'] .pill .dot { background: currentColor; }
 
 /* Quiet panel colour pass (owner 2026-12-20): the five type colours as small, soft marks that carry meaning. Text stays ink (the colour is the dot, bar, badge or tint);
    a tone is set on any element with --tc via .tone-* (ok green, wait yellow, bad coral, eq orange, info sky) or .tt-* (a course's type). */
