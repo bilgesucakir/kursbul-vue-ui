@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import {
+  STATIC_HEADS,
   STATIC_SITEMAP_PATHS,
   buildCourseHead,
   buildProviderHead,
@@ -21,10 +22,21 @@ const ID2 = '223e4567-e89b-42d3-a456-426614174001'
 
 describe('listing pages', () => {
   it('gives the home and search pages one canonical url each', () => {
-    expect(matchRoute('/')).toEqual({ kind: 'listing', canonical: 'https://kursbul.app/' })
-    expect(matchRoute('/courses')).toEqual({ kind: 'listing', canonical: 'https://kursbul.app/courses' })
-    expect(matchRoute('/courses/')).toEqual({ kind: 'listing', canonical: 'https://kursbul.app/courses' })
+    expect(matchRoute('/')).toMatchObject({ kind: 'listing', canonical: 'https://kursbul.app/' })
+    expect(matchRoute('/courses')).toMatchObject({ kind: 'listing', canonical: 'https://kursbul.app/courses' })
+    expect(matchRoute('/courses/')).toMatchObject({ kind: 'listing', canonical: 'https://kursbul.app/courses' })
     expect(matchRoute('/login').kind).toBe('other')
+  })
+
+  it('gives every fixed page its own title and description, so none reads as a copy (Search Console 2026-12-23)', () => {
+    const heads = Object.values(STATIC_HEADS)
+    expect(new Set(heads.map((h) => h.title)).size).toBe(heads.length)
+    expect(new Set(heads.map((h) => h.description)).size).toBe(heads.length)
+    expect(STATIC_HEADS['/']!.title).toBe('Kursbul – Size en uygun kursu bulun')
+    expect(STATIC_HEADS['/']!.jsonLd).toContain('SearchAction')
+    expect(matchRoute('/yasal/cerez-politikasi')).toMatchObject({ kind: 'listing', canonical: 'https://kursbul.app/yasal/cerez-politikasi' })
+    for (const p of STATIC_SITEMAP_PATHS) expect(matchRoute(p).kind, p).toBe('listing')
+    for (const h of heads) expect(h.description.length).toBeLessThanOrEqual(160)
   })
 })
 

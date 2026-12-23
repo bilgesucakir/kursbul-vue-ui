@@ -27,6 +27,7 @@ import { flashText, setFlash, takeFlash } from '@/auth/flash'
 import { useNotice } from '@/composables/useNotice'
 import { errorMessage, lang, t } from '@/i18n'
 import { COURSE_EDITOR } from '@/panel/courseEditor'
+import { planAccess } from '@/panel/planAccess'
 import { JOIN_COUNT } from '@/panel/joinCount'
 import {
   changedFields,
@@ -206,9 +207,9 @@ const tabItems = computed<TabItem[]>(() => {
   if (!isNew.value) {
     items.push(
       { to: `${base.value}/applications`, label: newApplications.value ? `${t.courses.tabs.applications} ${newApplications.value}` : t.courses.tabs.applications },
-      { to: `${base.value}/members`, label: pendingJoins.value ? `${t.courses.tabs.members} ${pendingJoins.value}` : t.courses.tabs.members },
-      { to: `${base.value}/attendance`, label: t.courses.tabs.attendance, exact: false },
-      { to: `${base.value}/dues`, label: t.courses.tabs.dues, exact: false },
+      ...(planAccess.hides('STUDENT_MANAGEMENT') ? [] : [{ to: `${base.value}/members`, label: pendingJoins.value ? `${t.courses.tabs.members} ${pendingJoins.value}` : t.courses.tabs.members }]),
+      ...(planAccess.hides('ATTENDANCE') ? [] : [{ to: `${base.value}/attendance`, label: t.courses.tabs.attendance, exact: false }]),
+      ...(planAccess.hides('DUES') ? [] : [{ to: `${base.value}/dues`, label: t.courses.tabs.dues, exact: false }]),
       { to: `${base.value}/space`, label: t.courses.tabs.space },
     )
   }
@@ -220,15 +221,18 @@ const currentTab = computed<CourseTab | 'other'>(() =>
 )
 
 /** The one main action for the status (docs/tabs/panel-courses.md section 2). */
-const mainAction = computed<{ label: string; busyLabel: string; icon: IconName; run: () => void } | null>(() => {
+const mainAction = computed<{ label: string; busyLabel: string; icon: IconName; run: () => void; danger?: boolean; go?: boolean } | null>(() => {
   const c = course.value
   if (!c || !canManage.value) return null
-  if (c.status === 'DRAFT' && !c.onAdminHold) return { label: t.courses.publish, busyLabel: t.courses.publishing, icon: 'check', run: () => void publish() }
+  // Yayınla is green (owner 2026-12-23)
+  if (c.status === 'DRAFT' && !c.onAdminHold) return { label: t.courses.publish, busyLabel: t.courses.publishing, icon: 'check', run: () => void publish(), go: true }
   if (c.status === 'PUBLISHED') {
     return {
       label: c.acceptingApplications ? t.courses.closeApps : t.courses.openApps,
       busyLabel: t.courses.working,
       icon: c.acceptingApplications ? 'x-circle' : 'apply',
+      // closing is the step that stops people: red (owner 2026-12-23)
+      danger: c.acceptingApplications,
       run: () => void toggleAccepting(),
     }
   }
@@ -245,14 +249,16 @@ interface MenuItem {
   key: string
   label: string
   run: () => void
+  /** Taslağa al and Arşivle are yellow, Sil red (owner 2026-12-23) */
+  tone?: 'warn' | 'danger'
 }
 const menuItems = computed<MenuItem[]>(() => {
   const c = course.value
   if (!c || !canManage.value) return []
   const items: MenuItem[] = [{ key: 'duplicate', label: t.courses.duplicate, run: () => void duplicate() }]
-  if (c.status === 'PUBLISHED') items.push({ key: 'unpublish', label: t.courses.unpublish, run: () => void unpublish() })
-  if (c.status !== 'ARCHIVED') items.push({ key: 'archive', label: t.courses.archive, run: () => (confirm.value = 'archive') })
-  items.push({ key: 'delete', label: t.dialog.delete, run: () => (confirm.value = 'delete') })
+  if (c.status === 'PUBLISHED') items.push({ key: 'unpublish', label: t.courses.unpublish, run: () => void unpublish(), tone: 'warn' })
+  if (c.status !== 'ARCHIVED') items.push({ key: 'archive', label: t.courses.archive, run: () => (confirm.value = 'archive'), tone: 'warn' })
+  items.push({ key: 'delete', label: t.dialog.delete, run: () => (confirm.value = 'delete'), tone: 'danger' })
   return items
 })
 
@@ -392,7 +398,7 @@ async function act(kind: 'publish' | 'accepting' | 'other', fn: () => Promise<Co
     show('success', okText)
   } catch (e) {
     const stale = e instanceof ApiError && e.code === 'STALE_VERSION'
-    show('error', stale ? t.courses.stale : errorMessage(e), stale)
+    show('error', stale ? t.courses.stale : errorMessage(e), stale) // PLAN_LIMIT_REACHED names the Başlangıç limit (planLimitMessage)
   } finally {
     busy.value = null
   }
@@ -500,7 +506,8 @@ const mineList = computed(() =>
         <button
           v-if="mainAction"
           type="button"
-          :class="['btn', { secondary: dirty && course?.status === 'DRAFT' }]"
+          :class="['btn', { secondary: dirty && course?.status === 'DRAFT', danger: mainAction.danger, strong: mainAction.danger, go: mainAction.go && !dirty }]"
+          :data-test="mainAction.danger ? 'close-apps' : undefined"
           :disabled="busy !== null"
           @click="mainAction.run"
         >
@@ -521,7 +528,7 @@ const mineList = computed(() =>
           </button>
           <ul v-if="menuOpen" id="course-menu" class="more-list">
             <li v-for="item in menuItems" :key="item.key">
-              <button type="button" class="btn quiet" @click="runItem(item)">{{ item.label }}</button>
+              <button type="button" :class="['btn quiet', item.tone ? `tone-${item.tone}` : null]" :data-test="`menu-${item.key}`" @click="runItem(item)">{{ item.label }}</button>
             </li>
           </ul>
         </div>
@@ -578,6 +585,10 @@ const mineList = computed(() =>
 </template>
 
 <style scoped>
+.more-list .btn.tone-warn { color: var(--warning); }
+.more-list .btn.tone-danger { color: var(--error); }
+.more-list .btn.tone-warn:hover:not(:disabled) { background: var(--warning-soft); color: var(--warning); }
+.more-list .btn.tone-danger:hover:not(:disabled) { background: var(--error-soft); color: var(--error); }
 .course-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3) var(--s4); margin-bottom: var(--gap-block); }
 .titles { flex: 1 1 var(--w-col); min-width: 0; }
 /* Quiet Design 3.0: a work-sized title, small pill tabs (current one blue), a white card for the unsaved bar */

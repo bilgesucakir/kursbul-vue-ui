@@ -109,7 +109,7 @@ Sign in as a kurum owner or staff member. Have at least one location saved (3.7)
 | 4.11 | Unsaved changes | The bar "Kaydedilmemiş değişiklikler var · Vazgeç · Kaydet" sticks to the bottom; **Vazgeç** restores the saved values; the bar is gone after saving |
 | 4.12 | Switch between **Bilgiler** and **Program ve ücret** with unsaved changes | The typed values are still there; one **Kaydet** saves both tabs |
 | 4.13 | **Başvurular**, **Üyeler**, **Kurs alanı** tabs | "Çok yakında" |
-| 4.14 | Draft: **Yayınla** | "Kursunuz yayında."; status "Yayında"; the main button is now **Başvuruları kapat**; pressing it gives **Başvuruları aç** |
+| 4.14 | Draft: **Yayınla** | "Kursunuz yayında."; status "Yayında"; the main button is now **Başvuruya kapat**; pressing it gives **Başvuruya aç** |
 | 4.15 | **Yayınla** with a kurum that has no location and no service area | A message that the kurum needs a location (PROVIDER_INCOMPLETE), the course stays a draft |
 | 4.16 | Menu **Diğer işlemler → Kopyala** | A new draft "<name> (kopya)" opens with the message |
 | 4.17 | Menu → **Taslağa al** on a published course; then → **Arşivle** (dialog) | Draft again; after archiving the form is read only, with a note, and **Kopyala** still works |

@@ -14,6 +14,7 @@ import FilterBar from '@/components/panel/FilterBar.vue'
 import type { FilterItem } from '@/components/panel/FilterBar.vue'
 import NoticeBar from '@/components/panel/NoticeBar.vue'
 import PageHeader from '@/components/panel/PageHeader.vue'
+import { planAccess } from '@/panel/planAccess'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
@@ -39,6 +40,8 @@ const flash = takeFlash()
 if (flash) show('success', flashText(flash))
 
 const canAdd = computed(() => canManageCourses(currentProvider.role.value))
+/** "3/10 kurs": published courses against the plan limit (Başlangıç), left out when the plan has none. */
+const courseLimit = computed(() => planAccess.limit('MAX_COURSES'))
 
 const one = (v: unknown): string => (Array.isArray(v) ? String(v[0] ?? '') : typeof v === 'string' ? v : '')
 const status = computed(() => STATUSES.find((s) => s === one(route.query.status)) ?? null)
@@ -115,6 +118,7 @@ const noCourses = computed(() => total.value === 0 && status.value === null)
 
 <template>
   <PageHeader :title="t.pages.panelCourses">
+    <span v-if="courseLimit !== null && counts" class="plan-count" data-test="plan-count">{{ t.planCount.courses(counts.PUBLISHED, courseLimit) }}</span>
     <RouterLink v-if="canAdd" to="/panel/courses/new" class="btn"><AppIcon name="plus" />{{ t.courses.add }}</RouterLink>
   </PageHeader>
 
@@ -174,6 +178,7 @@ const noCourses = computed(() => total.value === 0 && status.value === null)
 </template>
 
 <style scoped>
+.plan-count { display: inline-flex; align-items: center; min-height: var(--s5); padding: 0 var(--s3); border-radius: var(--radius-pill); background: var(--surface); color: var(--muted); font-size: var(--fs-small); font-weight: var(--fw-strong); font-variant-numeric: tabular-nums; }
 /* Quiet Design 3.0: compact rows on a white card, a small dot in the course type's colour before the name (the type is also written in the line under it) */
 .table-frame { background: var(--surface); border-radius: var(--d3-radius-card); padding: var(--s2) var(--s3); }
 .rows td { white-space: nowrap; vertical-align: middle; }

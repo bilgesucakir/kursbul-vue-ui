@@ -50,9 +50,10 @@ function onSort(e: Event): void {
 
     <SkeletonRows v-if="status === 'loading'" :rows="5" />
     <ErrorState v-else-if="status === 'error'" :message="error" @retry="emit('retry')" />
-    <EmptyState v-else-if="items.length === 0" :title="isProvider ? t.chat.emptyProvider : t.chat.emptyUser" :level="2" data-test="list-empty">
-      <RouterLink v-if="isProvider" class="btn secondary" to="/panel/applications">{{ t.chat.emptyProviderAction }}</RouterLink>
-      <RouterLink v-else class="btn secondary" to="/courses">{{ t.chat.emptyUserAction }}</RouterLink>
+    <!-- The kurum: only the plain line, no card and no button (owner 2026-12-23) -->
+    <p v-else-if="items.length === 0 && isProvider" class="muted list-empty" data-test="list-empty">{{ t.chat.emptyProvider }}</p>
+    <EmptyState v-else-if="items.length === 0" :title="t.chat.emptyUser" :level="2" data-test="list-empty">
+      <RouterLink class="btn secondary" to="/courses">{{ t.chat.emptyUserAction }}</RouterLink>
     </EmptyState>
     <template v-else>
       <ul class="rows plain">
@@ -83,6 +84,7 @@ function onSort(e: Event): void {
 
 <style scoped>
 .list { min-width: 0; }
+.list-empty { margin: var(--s2) 0 0; }
 .sort { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s3); }
 .rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s1); }
 .row {
@@ -121,7 +123,7 @@ function onSort(e: Event): void {
 .d3-theme .time { grid-column: 3; grid-row: 1; font-size: var(--fs-small); }
 .d3-theme .course {
   grid-column: 2 / span 2; grid-row: 2; justify-self: start; max-width: 100%; margin: var(--s1) 0; padding: 0 var(--s3); border-radius: var(--radius-pill);
-  background: var(--d3-action-soft); color: var(--ink); font-size: var(--fs-small); font-weight: 700; overflow-wrap: anywhere;
+  background: var(--d3-action-soft); color: var(--ink); font-size: var(--fs-tag); font-weight: 700; line-height: 1.6; overflow-wrap: anywhere; /* smaller than the last line, a label (owner 2026-12-23) */
 }
 .d3-theme .preview { grid-column: 2; grid-row: 3; }
 .d3-theme .count-badge { grid-column: 3; grid-row: 3; justify-self: end; min-width: var(--d3-size-unread-dot); padding: 0 var(--s2); border-radius: var(--radius-pill); background: var(--d3-type-art); color: var(--d3-on-type); font-size: var(--fs-small); font-weight: 800; text-align: center; }

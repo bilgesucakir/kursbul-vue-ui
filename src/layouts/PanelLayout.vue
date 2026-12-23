@@ -10,7 +10,7 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import type { IconName } from '@/components/ui/AppIcon.vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import NavLink from '@/components/ui/NavLink.vue'
@@ -21,9 +21,11 @@ import { t } from '@/i18n'
 import { applicationCount } from '@/panel/applicationCount'
 import { currentProvider } from '@/panel/currentProvider'
 import { visibleProviderPages } from '@/panel/permissions'
+import { planAccess } from '@/panel/planAccess'
 import type { ProviderPage } from '@/panel/permissions'
 
 const route = useRoute()
+const router = useRouter()
 const store = currentProvider.state
 
 interface MenuItem {
@@ -33,29 +35,33 @@ interface MenuItem {
   icon?: IconName
   tone?: 'sports' | 'art' | 'music' | 'crafts' | 'education'
   exact?: boolean
+  /** The page's route name, when the plan can hide it (planAccess). */
+  page?: string
   /** A number next to the label: new applications (unread messages come with UI 9). */
   count?: number
 }
 
 /** Genel bakış, then the Kurum section (its own item in the template), then the rest. */
 const firstItems = computed<MenuItem[]>(() => [{ to: '/panel', label: t.panel.overview, exact: true, icon: 'circle-dot', tone: 'education' }])
-const restItems = computed<MenuItem[]>(() => [
+/** Öğrenciler, Aidat and Malzeme are Pro pages: a Başlangıç kurum does not see them (planAccess, owner 2026-12-23). */
+const restItems = computed<MenuItem[]>(() => ([
   { to: '/panel/courses', label: t.panel.courses, icon: 'list', tone: 'music' },
-  { to: '/panel/students', label: t.panel.students, icon: 'user', tone: 'sports' },
-  { to: '/panel/dues', label: t.panel.dues, icon: 'tag', tone: 'art' },
-  { to: '/panel/equipment', label: t.panel.equipment, icon: 'bookmark', tone: 'crafts' },
+  { to: '/panel/students', label: t.panel.students, icon: 'user', tone: 'sports', page: 'panelStudents' },
+  { to: '/panel/dues', label: t.panel.dues, icon: 'tag', tone: 'art', page: 'panelDues' },
+  { to: '/panel/equipment', label: t.panel.equipment, icon: 'bookmark', tone: 'crafts', page: 'panelEquipment' },
   { to: '/panel/applications', label: t.panel.applications, icon: 'apply', tone: 'education', count: applicationCount.state.unseen || undefined },
   { to: '/panel/messages', label: t.panel.messages, icon: 'send', tone: 'sports' },
   { to: '/panel/stats', label: t.panel.stats, icon: 'info', tone: 'music' },
+  // Üyelik straight under the panel, not under Kurum (owner 2026-12-23), for Başlangıç and Pro alike
+  { to: '/panel/membership', label: t.panel.membership, icon: 'check', tone: 'crafts' },
   { to: '/panel/notifications', label: t.notifications.title, icon: 'bell', tone: 'art' },
-])
+] as MenuItem[]).filter((i) => !i.page || !planAccess.pageHidden(i.page)))
 
 /** The Kurum section: the provider itself. Its pages show under it while one of them is open. */
 const allProviderItems: { page: ProviderPage; to: string; exact?: boolean }[] = [
   { page: 'info', to: '/panel/provider', exact: true },
   { page: 'locations', to: '/panel/provider/locations' },
   { page: 'team', to: '/panel/provider/team' },
-  { page: 'membership', to: '/panel/provider/membership' },
   { page: 'settings', to: '/panel/provider/settings' },
 ]
 /** Ayarlar is hidden from staff (docs/sides/provider.md section 5); the API still decides. */
@@ -68,9 +74,19 @@ const providerItems = computed<MenuItem[]>(() => {
     settings: t.panel.settings,
   }
   const visible = visibleProviderPages(currentProvider.role.value)
-  return allProviderItems.filter((i) => visible.includes(i.page)).map((i) => ({ to: i.to, exact: i.exact, label: labels[i.page] }))
+  // Ekip is hidden on Başlangıç: the owner is the only manager there
+  return allProviderItems.filter((i) => visible.includes(i.page) && !(i.page === 'team' && planAccess.pageHidden('panelTeam'))).map((i) => ({ to: i.to, exact: i.exact, label: labels[i.page] }))
 })
 const inProviderSection = computed(() => route.path.startsWith('/panel/provider'))
+
+// A hidden page opened by its address (a bookmark, an old link) goes to Genel bakış, once the plan is known
+watch(
+  () => [String(route.name ?? ''), planAccess.state.membership] as const,
+  ([name]) => {
+    if (name && planAccess.pageHidden(name)) void router.replace('/panel')
+  },
+  { immediate: true },
+)
 
 // Creating the first provider is possible without one, so that page is shown even with an empty list.
 const showContent = computed(() => store.status === 'ready' && (store.providers.length > 0 || route.name === 'panelNew'))

@@ -9,7 +9,7 @@ Routes: `/panel/students`, `/panel/students/new`, `/panel/students/:id`. The cou
 ## 1. Who and the plan
 
 - **OWNER and STAFF** may read and write (`canManageStudents`); the API decides (`isProviderMember`).
-- **Plan gate** (doc 27, doc 30 section 4): the entitlement `STUDENT_MANAGEMENT` is on for Pro and the free period, off for Starter. **Reads are never gated; writes are** (403 `PLAN_FEATURE_NOT_INCLUDED`). Before launch (`enforce` false) every kurum counts as Pro.
+- **Plan gate** (doc 27, doc 30 section 4): the entitlement `STUDENT_MANAGEMENT` is on for Pro (also in its free month), off for Starter. **Reads are never gated; writes are** (403 `PLAN_FEATURE_NOT_INCLUDED`). Before launch (`enforce` false) every kurum counts as Pro.
 - The screens read the membership the Üyelik page reads (`GET /providers/{id}/membership`, `src/panel/studentPlan.ts`). Without the feature they show everything and a calm notice: "Öğrenci yönetimi Profesyonel planda. ..." with a link to Üyelik; the write buttons are left out and the fields are disabled. If the membership cannot be read, the screens stay usable and the API's 403 is the last word (said in words).
 - Student **limits** do not exist (doc 30). The plan is bought in the app, never on the web (as on Üyelik).
 

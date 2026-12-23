@@ -110,12 +110,12 @@ describe('course tab list: Mesaj gönder per row', () => {
 })
 
 describe('panel list of applications', () => {
-  it('opens on "Yeni", oldest first', async () => {
+  it('opens on all applications, newest first (owner 2026-12-23)', async () => {
     vi.mocked(providerApplicationApi.list).mockResolvedValue(paged([row()]) as never)
     const { w } = await mountList()
-    expect(providerApplicationApi.list).toHaveBeenCalledWith('p1', expect.objectContaining({ unseen: true, sort: 'OLDEST', page: 0 }))
-    expect((w.find('[data-test=status-filter]').element as HTMLSelectElement).value).toBe('NEW')
-    expect((w.find('[data-test=sort]').element as HTMLSelectElement).value).toBe('OLDEST')
+    expect(providerApplicationApi.list).toHaveBeenCalledWith('p1', expect.objectContaining({ sort: 'NEWEST', page: 0 }))
+    expect((w.find('[data-test=status-filter]').element as HTMLSelectElement).value).toBe('ALL')
+    expect((w.find('[data-test=sort]').element as HTMLSelectElement).value).toBe('NEWEST')
   })
 
   it('shows name, age, course, a "Yeni" word and the status word', async () => {
@@ -150,7 +150,7 @@ describe('panel list of applications', () => {
 
   it('says only that nothing matches the filter when there is nothing new (no extra text, no button)', async () => {
     vi.mocked(providerApplicationApi.list).mockResolvedValue(paged([]) as never)
-    const { w } = await mountList()
+    const { w } = await mountList('/panel/applications?status=NEW')
     expect(w.find('[data-test=empty-new]').exists()).toBe(true)
     expect(w.find('[data-test=empty-new]').text()).toBe('Filtreye uyan başvuru yok.')
     expect(w.find('[data-test=empty-new] button').exists()).toBe(false)
@@ -158,8 +158,8 @@ describe('panel list of applications', () => {
 
   it('says so when there are no applications at all', async () => {
     vi.mocked(providerApplicationApi.list).mockResolvedValue(paged([]) as never)
-    const { w } = await mountList('/panel/applications?status=ALL')
-    expect(w.find('[data-test=empty-filter]').exists()).toBe(true)
+    const { w } = await mountList()
+    expect(w.find('[data-test=empty]').exists()).toBe(true)
   })
 })
 

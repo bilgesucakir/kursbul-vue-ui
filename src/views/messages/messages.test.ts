@@ -163,8 +163,8 @@ describe('the list', () => {
     vi.mocked(providerChatApi.list).mockResolvedValue(paged([]) as never)
     await w.find('[data-test=sort]').setValue('NAME_DESC')
     await flushPromises()
-    expect(w.find('[data-test=list-empty]').text()).toContain('Henüz mesaj yok. Başvuranlara Başvurular sayfasından yazabilirsiniz.')
-    expect(w.find('[data-test=list-empty] a').attributes('href')).toBe('/panel/applications')
+    expect(w.find('[data-test=list-empty]').text()).toBe('Henüz mesaj yok.')
+    expect(w.find('[data-test=list-empty] a').exists()).toBe(false)
     w.unmount()
   })
 

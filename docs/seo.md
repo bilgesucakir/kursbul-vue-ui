@@ -40,6 +40,8 @@ Rate limits (API): search 120 per minute per IP, public read 300 per minute per 
 
 - Default share image: `og:image` needs a PNG/JPG (SVG is not supported by most consumers), 1200x630, in `public/`. Add it and the tag in `index.html`; until then course and kurum pages without a photo have no image and use the small Twitter card.
 - Description meta is not updated client-side during in-app navigation (title already is, `usePageTitle`).
+- **Fixed pages have their own head (2026-12-23):** Search Console (page indexing, 2026-12-18: 22 indexed, 53 not; 24 "duplicate without user-selected canonical", 27 "crawled, currently not indexed", one 404, one 401) showed the fixed pages sharing one title and description. The worker now gives `/`, `/courses` and the three legal pages their own title, description, canonical, `og:url` and JSON-LD (`STATIC_HEADS` in `worker/seo.ts`; the home page has a `WebSite` with a `SearchAction` to `/courses?q=`). After deploy: in Search Console, inspect `/` and `/courses` and request indexing; open the duplicate list for its example URLs to see which pages are left.
+- **Site title (owner 2026-12-23):** the home page and pages without their own title read "Kursbul – Size en uygun kursu bulun" (`index.html` title, `og:title`, `twitter:title`; `t.siteTitle` in `usePageTitle`), brand first, then the words people search for. Other pages stay "<page> · Kursbul".
 - Indexed text is Turkish only (`lang="tr"`).
 
 ## Tests

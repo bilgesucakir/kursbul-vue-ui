@@ -25,14 +25,21 @@ import FilterFields from '@/components/ui/FilterFields.vue'
 import { clearTarget, fieldChips } from '@/components/ui/filterFields'
 import type { FilterField } from '@/components/ui/filterFields'
 
-const STATES: readonly MembershipState[] = ['FREE_PERIOD', 'ACTIVE', 'GRACE', 'NONE']
-const PLANS: readonly PlanFilter[] = ['STARTER', 'PRO', 'FREE_PERIOD']
+const STATES: readonly MembershipState[] = ['ACTIVE', 'GRACE', 'NONE']
+const PLANS: readonly PlanFilter[] = ['STARTER', 'PRO']
 const SOURCES: readonly MembershipSource[] = ['APP_STORE', 'GOOGLE_PLAY']
 
 const route = useRoute()
 const router = useRouter()
 const page = usePage()
 usePageTitle(() => t.adminCatalog.memberships.title)
+
+/** Başlangıç or Profesyonel, with "ücretsiz ay" while it is in its free month (API doc 27, V38). */
+function planText(r: AdminMembershipItem): string {
+  if (!r.planCode) return t.admin.none
+  const name = m.value.plans[r.planCode] ?? r.planCode
+  return r.freeTrial ? t.provider.membership.inFreeMonth(name) : name
+}
 
 const state = computed(() => oneOf(route.query.state, STATES))
 const plan = computed(() => oneOf(route.query.plan, PLANS))
@@ -131,7 +138,7 @@ function clearFilters(): void {
       :first-to="(r: AdminMembershipItem) => `/admin/providers/${r.providerId}`"
       :caption="m.listLabel"
     >
-      <template #cell-planCode="{ row }">{{ (row as AdminMembershipItem).planCode ? (m.plans[(row as AdminMembershipItem).planCode!] ?? (row as AdminMembershipItem).planCode) : t.admin.none }}</template>
+      <template #cell-planCode="{ row }">{{ planText(row as AdminMembershipItem) }}</template>
       <template #cell-state="{ row }">{{ m.states[(row as AdminMembershipItem).state] ?? (row as AdminMembershipItem).state }}</template>
       <template #cell-source="{ row }">{{ (row as AdminMembershipItem).source ? (m.sources[(row as AdminMembershipItem).source!] ?? (row as AdminMembershipItem).source) : t.admin.none }}</template>
       <template #cell-expiresAt="{ row }">{{ (row as AdminMembershipItem).expiresAt ? formatDate((row as AdminMembershipItem).expiresAt!) : t.admin.none }}</template>

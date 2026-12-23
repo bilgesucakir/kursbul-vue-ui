@@ -195,12 +195,13 @@ const routes: RouteRecordRaw[] = [
   { path: '/panel/provider', name: 'panelProvider', component: () => import('@/views/panel/ProviderInfoView.vue'), meta: panel },
   { path: '/panel/provider/locations', name: 'panelLocations', component: () => import('@/views/panel/LocationsView.vue'), meta: panel },
   { path: '/panel/provider/team', name: 'panelTeam', component: () => import('@/views/panel/TeamView.vue'), meta: panel },
-  { path: '/panel/provider/membership', name: 'panelMembership', component: () => import('@/views/panel/MembershipView.vue'), meta: panel },
+  { path: '/panel/membership', name: 'panelMembership', component: () => import('@/views/panel/MembershipView.vue'), meta: panel },
   { path: '/panel/provider/settings', name: 'panelSettings', component: () => import('@/views/panel/SettingsView.vue'), meta: panel },
   // Old addresses from before the Kurum section
   { path: '/panel/locations', redirect: '/panel/provider/locations' },
   { path: '/panel/team', redirect: '/panel/provider/team' },
-  { path: '/panel/membership', redirect: '/panel/provider/membership' },
+  // Üyelik is its own menu item since 2026-12-23 (owner); the old address still opens it.
+  { path: '/panel/provider/membership', redirect: '/panel/membership' },
   { path: '/panel/settings', redirect: '/panel/provider/settings' },
   { path: '/panel/new', name: 'panelNew', component: () => import('@/views/panel/ProviderNewView.vue'), meta: panel },
 ]

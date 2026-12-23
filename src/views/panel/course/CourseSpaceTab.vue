@@ -27,6 +27,7 @@ import { spaceErrorMessage } from '@/panel/spaceErrors'
 import { announcementRequest, emptyAnnouncement, emptyEvent, eventRequest } from '@/panel/spaceForm'
 import type { AnnouncementValues, EventValues } from '@/panel/spaceForm'
 import { useFeaturePlan } from '@/panel/studentPlan'
+import { planAccess } from '@/panel/planAccess'
 import { useProviderId } from '@/panel/useProviderId'
 import { externalUrl } from '@/search/safeLink'
 
@@ -42,7 +43,9 @@ const { notice, show, clear, focusTitle } = useNotice()
 const courseId = computed(() => course.value?.id ?? null)
 const base = computed(() => `/panel/courses/${encodeURIComponent(courseId.value ?? '')}/space`)
 const archived = computed(() => course.value?.status === 'ARCHIVED')
-const view = computed<'announcements' | 'events'>(() => (route.query.view === 'events' ? 'events' : 'announcements'))
+/** Etkinlikler is a Pro part: on Başlangıç the tab is Duyurular only, with no switch (planAccess, owner 2026-12-23). */
+const eventsHidden = computed(() => planAccess.hides('COURSE_SPACE_EVENTS'))
+const view = computed<'announcements' | 'events'>(() => (route.query.view === 'events' && !eventsHidden.value ? 'events' : 'announcements'))
 const past = computed(() => view.value === 'events' && route.query.past === '1')
 const isStaff = computed(() => canEditProvider(currentProvider.role.value))
 const canWriteAnnouncements = computed(() => isStaff.value && !archived.value)
@@ -124,7 +127,7 @@ async function more(): Promise<void> {
 }
 
 onMounted(() => void load())
-watch([() => route.fullPath, pid, courseId], () => void load())
+watch([() => route.fullPath, pid, courseId, eventsHidden], () => void load())
 watch([view, past], () => {
   closeForm()
   clear()
@@ -258,9 +261,10 @@ const readText = (r: number | undefined, a: number | undefined): string => {
 
 <template>
   <div v-if="course && pid" class="space">
-    <h2 class="head hdot tone-info">{{ t.panelSpace.title }}</h2>
+    <!-- a plain title, no dot (owner 2026-12-23): the dots mark the sections under it -->
+    <h2 class="head">{{ t.panelSpace.title }}</h2>
     <!-- the Duyurular / Etkinlikler switch has its own row under the title, above the section heading -->
-    <div class="views">
+    <div v-if="!eventsHidden" class="views">
       <div class="seg" role="group" :aria-label="t.panelSpace.viewLabel">
         <button type="button" :aria-pressed="view === 'announcements'" data-test="view-announcements" @click="showAnnouncements">{{ t.panelSpace.announcements }}</button>
         <button type="button" :aria-pressed="view === 'events'" data-test="view-events" @click="showEvents">{{ t.panelSpace.events }}</button>
@@ -392,7 +396,7 @@ const readText = (r: number | undefined, a: number | undefined): string => {
 </template>
 
 <style scoped>
-.head { margin: 0 0 var(--s3); }
+.head { margin: 0 0 var(--s3); font-size: var(--fs-section); font-weight: var(--fw-title); }
 .views { margin-bottom: var(--gap-block); }
 /* The title on the left and the add button on the right, one line above the card (DESIGN.md 4: a title with its action sits above the box) */
 .title-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); margin-bottom: var(--s2); }
@@ -404,6 +408,9 @@ const readText = (r: number | undefined, a: number | undefined): string => {
 .items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s3); }
 /* Items and the new form are quiet blocks inside the card */
 .item, .block { background: var(--inset-bg); border-radius: var(--radius); padding: var(--s4); }
+/* The fields of the forms in a .block sit on the page surface: on the inset colour they were invisible until hovered (owner 2026-12-23) */
+.block :deep(input:not([type='checkbox']):not([type='radio'])), .block :deep(select), .block :deep(textarea) { background-color: var(--surface); }
+.block :deep(input:not([type='checkbox']):not([type='radio']):hover:not(:focus)), .block :deep(select:hover:not(:focus)), .block :deep(textarea:hover:not(:focus)) { background-color: var(--field-hover); }
 .block { margin-bottom: var(--s3); }
 .space-card :deep(.empty) { padding: var(--s2) 0; }
 .item h3 { margin: 0; font-size: var(--fs-item); }

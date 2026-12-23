@@ -16,15 +16,20 @@ export type Route =
   | { kind: 'sitemap' }
   | { kind: 'course'; id: string }
   | { kind: 'provider'; id: string }
-  /** The home page and the search page: only a canonical link is added, so /courses?q=… and /courses?page=2 count as one page. */
-  | { kind: 'listing'; canonical: string }
+  /**
+   * The home page, the search page and the legal pages: their own title, description and canonical url, so Google does not
+   * read them as copies of one another (Search Console 2026-12-23: "duplicate without user-selected canonical"), and
+   * /courses?q=… and /courses?page=2 count as one page.
+   */
+  | { kind: 'listing'; canonical: string; head: SeoHead }
   | { kind: 'other' }
 
 /** Which of our paths the worker handles. `/courses/<id>/apply`, `/courses/search`, bad ids and everything else are "other". */
 export function matchRoute(pathname: string): Route {
   if (pathname === '/sitemap.xml') return { kind: 'sitemap' }
-  if (pathname === '/') return { kind: 'listing', canonical: `${SITE_ORIGIN}/` }
-  if (pathname === '/courses' || pathname === '/courses/') return { kind: 'listing', canonical: `${SITE_ORIGIN}/courses` }
+  const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
+  const fixed = STATIC_HEADS[path]
+  if (fixed) return { kind: 'listing', canonical: fixed.canonical, head: fixed }
   const course = COURSE_PATH.exec(pathname)
   if (course) return { kind: 'course', id: course[1]!.toLowerCase() }
   const provider = PROVIDER_PATH.exec(pathname)
@@ -153,6 +158,37 @@ export function toSeoProvider(raw: unknown): SeoProvider | null {
 }
 
 // ---------- the head of a page ----------
+
+/** The fixed pages: home, search and the legal texts, each with its own words (brand first on the home page). */
+export const STATIC_HEADS: Record<string, SeoHead> = {
+  '/': staticHead('/', `${SITE_NAME} – Size en uygun kursu bulun`,
+    'Yakınınızdaki spor, sanat, müzik, hobi ve eğitim kurslarını bulun, karşılaştırın ve başvurun. Kulüpler, kurs merkezleri, belediyeler ve eğitmenler tek yerde.',
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: SITE_NAME,
+      url: `${SITE_ORIGIN}/`,
+      inLanguage: 'tr',
+      potentialAction: { '@type': 'SearchAction', target: `${SITE_ORIGIN}/courses?q={search_term_string}`, 'query-input': 'required name=search_term_string' },
+    }),
+  '/courses': staticHead('/courses', `Kurs ara: spor, sanat, müzik ve hobi kursları · ${SITE_NAME}`,
+    'Kursları ilçe, branş, yaş, gün ve ücrete göre arayın; haritada görün, kurum ve kurs sayfalarını inceleyip başvurun.',
+    { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Kurs ara', url: `${SITE_ORIGIN}/courses`, inLanguage: 'tr' }),
+  '/yasal/kullanim-kosullari': staticHead('/yasal/kullanim-kosullari', `Kullanım koşulları · ${SITE_NAME}`, 'Kursbul kullanım koşulları.'),
+  '/yasal/aydinlatma-metni': staticHead('/yasal/aydinlatma-metni', `Aydınlatma metni · ${SITE_NAME}`, 'Kursbul kişisel verilerin işlenmesine ilişkin aydınlatma metni.'),
+  '/yasal/cerez-politikasi': staticHead('/yasal/cerez-politikasi', `Çerez politikası · ${SITE_NAME}`, 'Kursbul çerez politikası.'),
+}
+
+function staticHead(path: string, title: string, description: string, ld?: Obj): SeoHead {
+  const canonical = `${SITE_ORIGIN}${path}`
+  return {
+    title,
+    description,
+    canonical,
+    image: null,
+    jsonLd: jsonLdString(ld ?? { '@context': 'https://schema.org', '@type': 'WebPage', name: title, url: canonical, inLanguage: 'tr' }),
+  }
+}
 
 export interface SeoHead {
   title: string

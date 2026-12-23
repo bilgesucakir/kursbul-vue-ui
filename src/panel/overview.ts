@@ -77,20 +77,20 @@ export function locationLines(locations: ProviderLocation[]): OverviewLine[] {
 }
 
 /**
- * Only while plans are enforced (`enforce`) and only when something needs an answer: the free period or a plan that
+ * Only while plans are enforced (`enforce`) and only when something needs an answer: the free month of a plan or a plan that
  * ends soon without renewing, a grace period, or no membership. Before launch nothing is said about the plan.
  */
 export function membershipLines(m: Membership, now: Date = new Date()): OverviewLine[] {
   if (!m.enforce) return []
-  const to = '/panel/provider/membership'
+  const to = '/panel/membership'
   const action = t.panelHome.toMembership
   const soon = (iso: string | null): boolean => {
     if (!iso) return false
     const ms = new Date(iso).getTime() - now.getTime()
     return Number.isFinite(ms) && ms <= MEMBERSHIP_NOTICE_DAYS * DAY_MS
   }
-  if (m.state === 'FREE_PERIOD' && m.freePeriodEndsAt && soon(m.freePeriodEndsAt)) {
-    return [{ key: 'membership', text: t.panelHome.freeEnds(formatDate(m.freePeriodEndsAt)), action, to }]
+  if (m.state === 'ACTIVE' && m.freeTrial && m.expiresAt && soon(m.expiresAt)) {
+    return [{ key: 'membership', text: t.panelHome.freeEnds(formatDate(m.expiresAt)), action, to }]
   }
   if (m.state === 'ACTIVE' && m.expiresAt && m.autoRenew !== true && soon(m.expiresAt)) {
     return [{ key: 'membership', text: t.panelHome.endsSoon(formatDate(m.expiresAt)), action, to }]

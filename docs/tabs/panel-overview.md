@@ -38,7 +38,7 @@ Built in UI step 10 (`src/views/panel/OverviewView.vue`, lines in `src/panel/ove
 - **Okunmamış mesaj:** `GET /providers/{id}/conversations?size=100`; the threads with `unreadCount > 0` are counted in that first page. When the kurum has more threads than the page held, the count reads "N+" (an unread thread further back cannot be seen). Line: "N yazışmada okunmamış mesaj var".
 - **Kurslar:** `GET /providers/{id}/courses?size=100`. Drafts, then published courses with `acceptingApplications=false`. Up to three of each get a line with the course name (links to the course); more are counted in one line linking to Kurslar. Archived courses are left out.
 - **Konumlar:** `GET /providers/{id}/locations`, those with `hasCoordinates=false` ("haritada görünmüyor, konum işaretlenmemiş"), same three-line rule, link to Konumlar.
-- **Üyelik:** `GET /providers/{id}/membership` (doc 27). **Nothing is said while `enforce` is false.** When it is true: the free period or a plan without auto-renew that ends within 30 days, a grace period, or no membership.
+- **Üyelik:** `GET /providers/{id}/membership` (doc 27). **Nothing is said while `enforce` is false.** When it is true: a free month (`freeTrial`) that ends within 30 days, a plan without auto-renew that ends within 30 days, a grace period, or no membership.
 - The kurum's name is the line under the title.
 
 Empty: "Bekleyen bir şey yok." (all sources answered, no line, no failure).

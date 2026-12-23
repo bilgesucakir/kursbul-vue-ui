@@ -34,7 +34,7 @@ async function mountAt(path: string, view: object) {
       { path: '/panel/courses/:id', component: page },
       { path: '/panel/courses', component: page },
       { path: '/panel/provider/locations', component: page },
-      { path: '/panel/provider/membership', component: page },
+      { path: '/panel/membership', component: page },
       { path: '/providers/:id', name: 'provider', component: page },
     ],
   })

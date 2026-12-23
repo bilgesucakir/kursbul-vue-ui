@@ -85,9 +85,9 @@ ayse@ornek.com           Kurum çalışanı · 3 gün içinde sona eriyor     Ge
 - **Davet gönder:** email and role (Kurum yöneticisi / Kurum çalışanı (EN: Provider manager / Provider staff); API OWNER / STAFF). The person gets a code by email, valid 7 days; they need a verified kurum account with the same email (doc 15). The plan limit is shown before inviting, not only as an error. The limit counts team members of both roles plus open invitations, so it is worded "ekip üyesi" (EN team members), ; the list has no heading and the page has no "until launch" note. The role is a dropdown and "Davet gönder" is a small button with the send icon; pending invitations line up with the members.
 - Removing a member or changing a role: `ConfirmDialog`. The last owner can't leave or be demoted (409 `LAST_OWNER`): the page shows no "Rolü değiştir" on the only owner (there is no remove button on your own row either); the error text stays as a fallback.
 
-## 4. Üyelik (`/panel/provider/membership`)
+## 4. Üyelik (`/panel/membership`, its own menu item since 2026-12-23)
 
-`GET /providers/{id}/membership`. Shows the plan in words (Başlangıç, Profesyonel or Ücretsiz dönem), its state (the row is left out when it would repeat the plan, as in the free period) and end date, and what the plan allows (team members, courses, locations). While enforcement is off the numbers read "1 kullanılıyor · en çok 10", not "1 / 10". Buying and renewing happen in the **App Store / Google Play**; the web page says where. The plan is a tinted card (name large, end date as its own line). There is no pre-launch banner.
+`GET /providers/{id}/membership`. Shows the plan in words (Başlangıç or Profesyonel, with "· ücretsiz ay" in its free month), its state (the row is left out when it would repeat the plan, as with "Üyelik yok") and end date, and what the plan allows (team members, courses, locations). While enforcement is off the numbers read "1 kullanılıyor · en çok 10", not "1 / 10". Buying and renewing happen in the **App Store / Google Play**; the web page says where. The plan is a tinted card (name large, end date as its own line). There is no pre-launch banner.
 
 ## 5. Ayarlar (`/panel/provider/settings`, owner only)
 

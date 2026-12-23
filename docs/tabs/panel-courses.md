@@ -25,7 +25,7 @@ Kız Voleybol Okulu                                     [Yayınla]   ⋯
 Bilgiler   Program ve ücret   Başvurular 3   Üyeler 12   Yoklama   Aidat   Kurs alanı
 ```
 
-- Header: the name, a status line, the one main action that fits the status (**Yayınla** for a draft, **Başvuruları kapat / aç** for a published one), and a `⋯` menu with the rest: Önizle (the public page), Kopyala (`duplicate`), Arşivle, Sil (only without applications; 409 `COURSE_HAS_APPLICATIONS` otherwise, said in words).
+- Header: the name, a status line, the one main action that fits the status (**Yayınla**, green, for a draft, **Başvuruya kapat** (red) / **Başvuruya aç** for a published one; owner 2026-12-23), and a `⋯` menu with the rest: Önizle (the public page), Kopyala (`duplicate`), Taslağa al and Arşivle (yellow), Sil (red) (only without applications; 409 `COURSE_HAS_APPLICATIONS` otherwise, said in words).
 - **Tabs** (`PageTabs`, each a route):
 
 | Tab | Route | What |

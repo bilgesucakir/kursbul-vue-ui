@@ -19,7 +19,7 @@ Mesajlar
 └────────────────────────┴─────────────────────────────────────────┘
 ```
 
-- **List rows** (`ConversationList`): the other side's name, the course, the last line ("Siz: " in front when our side wrote it), a short time (clock today, "Dün", then "9 Ara") and the unread count as a small number badge. Newest first; "Daha fazla göster" loads the next page. Refreshed every 30 s while the tab is visible.
+- **List rows** (`ConversationList`): the other side's name, the course (a small pill, `--fs-tag`, smaller than the last line; owner 2026-12-23), the last line ("Siz: " in front when our side wrote it), a short time (clock today, "Dün", then "9 Ara") and the unread count as a small number badge. Newest first; "Daha fazla göster" loads the next page. Refreshed every 30 s while the tab is visible.
 - **Thread** (`MessageThread`): header with the name and the course; messages oldest first, own on the right on `--primary-soft`, the other side's on the left on `--surface`; small muted times; a date line between days ("Bugün", "Dün", "9 Aralık 2026", Istanbul days). "Daha eski mesajlar" at the top loads `before=<first id>` and keeps the scroll position. On open the newest 30 are loaded, the pane scrolls to the bottom and the thread is marked read (the list row goes to 0 and the header bell is counted again).
 - **Polling:** `after=<last id>` every 10 s while the thread is open and the tab is visible (nothing while hidden; one run when it comes back). A new message from the other side marks the thread read again. No websockets (API doc 21).
 - **Composer** (`MessageComposer`): Enter sends, Shift+Enter is a new line; the send button is a **paper-plane icon button inside the text box, bottom right** (`aria-label` "Gönder", "Gönderiliyor…" while sending). Trimmed, 1 to 2000 characters; the characters left show in the last 200. Off while sending; the text stays if the send fails.
@@ -44,7 +44,7 @@ Mesajlar
 
 ## 4. States
 
-Empty list: user side "Henüz mesajınız yok. Bir kursun ya da kurumun sayfasından yazabilirsiniz." with "Kurs ara"; kurum side "Henüz mesaj yok. Başvuranlara Başvurular sayfasından yazabilirsiniz." with a link to Başvurular. Loading: grey rows; a failed load: "Tekrar dene". A conversation that is not the caller's or does not exist: "Bu konuşma bulunamadı." (the API answers 404 for both).
+Empty list: user side "Henüz mesajınız yok. Bir kursun ya da kurumun sayfasından yazabilirsiniz." with "Kurs ara"; kurum side only the plain line "Henüz mesaj yok." (no card, no button; owner 2026-12-23). Loading: grey rows; a failed load: "Tekrar dene". A conversation that is not the caller's or does not exist: "Bu konuşma bulunamadı." (the API answers 404 for both).
 
 ## 5. Code
 

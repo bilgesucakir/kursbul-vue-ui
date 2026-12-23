@@ -90,7 +90,7 @@ async function mountAt(path: string, routePath: string, view: object) {
       { path: '/panel/students', component: view },
       { path: '/panel/students/new', component: view },
       { path: '/panel/students/:id', component: view },
-      { path: '/panel/provider/membership', component: page },
+      { path: '/panel/membership', component: page },
       { path: '/panel/courses/:id', component: page },
       { path: routePath, component: view },
     ],

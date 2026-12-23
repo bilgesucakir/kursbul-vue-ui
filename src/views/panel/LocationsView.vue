@@ -6,6 +6,7 @@ import type { ProviderLocation } from '@/api/types'
 import LocationForm from '@/components/panel/LocationForm.vue'
 import NoticeBar from '@/components/panel/NoticeBar.vue'
 import PageHeader from '@/components/panel/PageHeader.vue'
+import { planAccess } from '@/panel/planAccess'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -45,6 +46,9 @@ watch(pid, () => {
   editing.value = null
   void load()
 })
+
+/** "1/2 konum" against the plan limit (Başlangıç), left out when the plan has none. */
+const locationLimit = computed(() => planAccess.limit('MAX_LOCATIONS'))
 
 function describe(l: ProviderLocation): string {
   const parts: string[] = []
@@ -111,6 +115,7 @@ const deleteTitle = computed(() => t.provider.locations.deleteTitle(toDelete.val
 
 <template>
   <PageHeader :title="t.pages.panelLocations">
+    <span v-if="locationLimit !== null && status === 'ready'" class="plan-count" data-test="plan-count">{{ t.planCount.locations(locations.length, locationLimit) }}</span>
     <button v-if="editing === null && status === 'ready'" type="button" class="btn" @click="openForm('new')"><AppIcon name="plus" />{{ t.provider.locations.add }}</button>
   </PageHeader>
 
@@ -157,6 +162,7 @@ const deleteTitle = computed(() => t.provider.locations.deleteTitle(toDelete.val
 </template>
 
 <style scoped>
+.plan-count { display: inline-flex; align-items: center; min-height: var(--s5); padding: 0 var(--s3); border-radius: var(--radius-pill); background: var(--surface); color: var(--muted); font-size: var(--fs-small); font-weight: var(--fw-strong); font-variant-numeric: tabular-nums; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); padding: var(--s3); border-radius: var(--radius); }
 .row:hover { background: var(--sunk); }
 .grow { flex: 1 1 var(--w-col); min-width: 0; }

@@ -79,7 +79,7 @@ async function mountTab(path: string, view: object, courseOver: Record<string, u
       { path: `${BASE}/new`, component: page },
       { path: `${BASE}/:sessionId`, component: page },
       { path: '/panel/courses/c1/members', component: page },
-      { path: '/panel/provider/membership', component: page },
+      { path: '/panel/membership', component: page },
     ],
   })
   await router.push(path)

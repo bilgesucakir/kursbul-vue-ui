@@ -13,6 +13,7 @@ import { formatDate } from '@/format'
 import { errorMessage, t } from '@/i18n'
 import { currentProvider } from '@/panel/currentProvider'
 import { canManageTeam } from '@/panel/permissions'
+import { planAccess, planLimit } from '@/panel/planAccess'
 import { PLAN_FEATURES } from '@/panel/planFeatures'
 import type { PlanValue } from '@/panel/planFeatures'
 import { useProviderId } from '@/panel/useProviderId'
@@ -27,6 +28,8 @@ async function load(): Promise<void> {
   status.value = 'loading'
   try {
     membership.value = await providerApi.membership(pid.value)
+    // The panel hides pages by plan; a plan bought or changed in the app shows here first, so the menu follows.
+    planAccess.sync(pid.value, membership.value)
     status.value = 'ready'
   } catch (e) {
     loadError.value = errorMessage(e)
@@ -39,9 +42,10 @@ watch(pid, load)
 const planName = computed(() => {
   const m = membership.value
   if (!m) return ''
-  if (m.state === 'FREE_PERIOD') return t.provider.membership.planNames.FREE_PERIOD ?? ''
   if (m.state === 'NONE') return t.provider.membership.states.NONE ?? ''
-  return t.provider.membership.planNames[m.planCode] ?? m.planCode
+  const name = t.provider.membership.planNames[m.planCode] ?? m.planCode
+  // Başlangıç or Pro, each with or without its free month (API doc 27, owner 2026-12-23)
+  return m.freeTrial ? t.provider.membership.inFreeMonth(name) : name
 })
 const stateName = computed(() => t.provider.membership.states[membership.value?.state ?? 'NONE'] ?? '')
 /** The state row is left out when it would only repeat the plan row ("Ücretsiz dönem" twice, "Üyelik yok" twice). */
@@ -49,7 +53,7 @@ const showState = computed(() => stateName.value !== planName.value)
 const endLine = computed(() => {
   const m = membership.value
   if (!m) return ''
-  if (m.state === 'FREE_PERIOD' && m.freePeriodEndsAt) return t.provider.membership.freeUntil(formatDate(m.freePeriodEndsAt))
+  if (m.freeTrial && m.expiresAt) return t.provider.membership.freeUntil(formatDate(m.expiresAt))
   return m.expiresAt ? t.provider.membership.until(formatDate(m.expiresAt)) : ''
 })
 const renewLine = computed(() => {
@@ -57,10 +61,9 @@ const renewLine = computed(() => {
   if (!m || m.autoRenew === null || (m.state !== 'ACTIVE' && m.state !== 'GRACE')) return ''
   return m.autoRenew ? t.provider.membership.autoRenewOn : t.provider.membership.autoRenewOff
 })
-// The free period's own description would only restate the plan name, so only the stores are named.
 const sourceLine = computed(() => {
   const s = membership.value?.source
-  return s && s !== 'FREE_PERIOD' ? (t.provider.membership.sources[s] ?? '') : ''
+  return s ? (t.provider.membership.sources[s] ?? '') : ''
 })
 /** Before launch a limit is announced, not active: the numbers must not read like a limit that applies now. */
 const usageText = (e: Entitlement): string =>
@@ -68,7 +71,14 @@ const usageText = (e: Entitlement): string =>
 
 /** The three limits the page names; a missing entitlement is simply not listed. */
 const limits = computed<{ label: string; e: Entitlement }[]>(() => {
-  const list = membership.value?.entitlements ?? []
+  // Başlangıç: the numbers of the comparison table (planLimit), so Plan limitleri and the table never disagree,
+  // also while an older API answers the Pro numbers before launch.
+  const m = membership.value
+  const starter = m?.planCode === 'STARTER' || m?.state === 'NONE'
+  const list = (m?.entitlements ?? []).map((e) => {
+    const own = starter ? planLimit(m, e.key) : null
+    return own === null ? e : { ...e, limit: own }
+  })
   const rows = [
     { key: 'MAX_MANAGERS', label: t.provider.membership.managers },
     { key: 'MAX_COURSES', label: t.provider.membership.courses },
