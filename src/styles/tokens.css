@@ -52,7 +52,8 @@
   --apple-line: #dadce0;
   --apple-line-hover: #d2e3fc;
   --h-social: 40px;        /* Google's "large" sign-in button is 40px tall and can't be changed: the Apple button matches it */
-  --fs-social: 0.875rem;   /* Google's button text: 14px, medium weight */
+  --size-apple-logo: 24px; /* the Apple glyph fills ~70% of its box: 24px looks as big as Google's 18px "G" */
+  --fs-social: 14px;       /* Google's button text: a fixed 14px, medium weight (not rem: our base is 15px) */
 
   /* Type: Figtree, 15px base */
   --font: 'Figtree Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -121,7 +122,11 @@
   --size-logo: 40px;       /* the kurum's logo in the panel menu */
   --size-dot: 8px;         /* timeline and unread dots */
   --size-dot-s: 6px;       /* the dot of a pill */
-  --size-check: 18px;      /* checkbox and radio */
+  --size-check: 18px;      /* checkbox and radio; also the map locate spinner */
+  --map-attribution-h: 28px; /* the MapLibre attribution strip at the bottom right of a map: the locate button sits above it */
+  --size-me-dot: 16px;     /* "you are here" on a map */
+  --me-dot-edge: 3px;      /* its white edge */
+  --me-dot-halo: 8px;      /* its soft ring */
   --size-count: 1.4rem;    /* round count badge */
   --size-avatar: 2rem;     /* initials circle */
   --size-day: 2.25rem;     /* a day in the calendar */
@@ -288,6 +293,8 @@
   --d3-line-arrow: 2px;            /* the small arrow drawn at the end of a finder option */
   /* The course page (/courses/:id) */
   --d3-fs-h1-phone: 2.1rem;        /* the course name on the band, on phones */
+  --d3-fs-space-course: clamp(1.6rem, 3.5vw, 2.25rem); /* the course name under "Kurs alanı" (owner 2026-12-23) */
+  --d3-fs-space-course-phone: 1.5rem;
   --d3-fs-price-big: 2.6rem;       /* the price on the price card */
   --d3-size-logo-band: 52px;       /* the kurum's initials square on the band */
   --d3-size-fact: 38px;            /* the small coloured circle before a key fact */

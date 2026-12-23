@@ -175,7 +175,7 @@ const dialog = computed(() => {
 
           <div class="pane outcome-pane"><ApplicationOutcome :app="app" /></div>
           <div class="pane"><ApplicationAnswers :app="app" side="user" /></div>
-          <div class="pane"><ApplicationTimeline :app="app" :provider="false" /></div>
+          <div class="pane"><ApplicationTimeline :app="app" /></div>
         </div>
 
         <aside class="side">

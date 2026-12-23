@@ -39,7 +39,7 @@ import { applicationErrorMessage } from '@/applications/display'
 import { formatDay, formatLira, formatMonth } from '@/format'
 import { agesText } from '@/search/courseText'
 import { externalUrl } from '@/search/safeLink'
-import { formatEventRange, formatIstanbulDate, personName } from '@/space/display'
+import { formatEventRange, formatIstanbulDate, isForOther, personName } from '@/space/display'
 import { addWeeks, daysOfWeek, isBetween, isIsoDate, istanbulDay, istanbulTime, istanbulToday, mondayOf, weekdayOf } from '@/space/week'
 import { errorMessage, lang, t } from '@/i18n'
 
@@ -317,6 +317,14 @@ const TYPE_ICONS: Record<string, IconName> = { SPORTS: 'type-sports', ART: 'type
 const courseType = computed(() => rows.value[0]?.courseType ?? 'EDUCATION')
 const typeIcon = computed<IconName>(() => TYPE_ICONS[courseType.value] ?? 'tag')
 /** Who it is for: the ages, the format and the level in one line (the ages and the level come from the public course). */
+/** "X için" when the course is taken by someone other than the account holder (as on Kurslarım and the Android app). */
+const forWhom = computed(() => {
+  const names = rows.value
+    .filter((r) => isForOther(r, session.state.firstName, session.state.lastName))
+    .map((r) => personName(r.applicantFirstName, r.applicantLastName))
+  return names.length ? t.myCourses.forOther([...new Set(names)].join(', ')) : ''
+})
+
 const audience = computed(() => {
   const p = pub.value
   const parts: string[] = []
@@ -498,13 +506,16 @@ function dateBlock(iso: string): { day: string; month: string } {
       <div class="wrap">
         <BackLink to="/my-courses" :label="t.myCourses.back" class="back" />
         <header v-if="head === 'ready'" class="top">
-          <p class="chips">
-            <span :class="['type-pill', `type-${courseType.toLowerCase()}`]" data-test="type-pill"><AppIcon :name="typeIcon" />{{ t.courses.types[courseType] }}</span>
-          </p>
-          <h1><RouterLink :to="`/courses/${encodeURIComponent(courseId)}`" class="name-link" data-test="course-link">{{ courseName }}</RouterLink></h1>
+          <!-- Which page this is (owner 2026-12-23): "Kurs alanı" is the main title, then the course name, then the kurum -->
+          <h1 class="space-label" data-test="space-label">{{ t.myCourses.spaceLabel }}</h1>
+          <h2 class="course-name"><RouterLink :to="`/courses/${encodeURIComponent(courseId)}`" class="name-link" data-test="course-link">{{ courseName }}</RouterLink></h2>
           <p class="by">
             <RouterLink v-if="providerId" :to="`/providers/${encodeURIComponent(providerId)}`" class="name-link provider" data-test="provider-link">{{ rows[0]?.providerName }}</RouterLink>
             <span v-else class="provider">{{ rows[0]?.providerName }}</span>
+          </p>
+          <p v-if="forWhom" class="for-whom" data-test="for-whom">{{ forWhom }}</p>
+          <p class="chips type-row">
+            <span :class="['type-pill', `type-${courseType.toLowerCase()}`]" data-test="type-pill"><AppIcon :name="typeIcon" />{{ t.courses.types[courseType] }}</span>
           </p>
           <p v-if="audience" class="audience" data-test="audience">{{ audience }}</p>
         </header>
@@ -749,7 +760,10 @@ function dateBlock(iso: string): { day: string; month: string } {
 .back { margin-top: var(--s4); }
 .band :deep(.back), .band :deep(.back a) { color: var(--d3-on-band); font-weight: 700; }
 .top { margin-top: var(--s3); }
+.space-label { margin: 0 0 var(--s4); }
 .chips { margin: 0 0 var(--s3); }
+.type-row { margin: var(--s3) 0 0; }
+.for-whom { margin: var(--s2) 0 0; font-weight: 700; color: var(--d3-on-band); }
 .type-sports { --c: var(--d3-type-sports); }
 .type-art { --c: var(--d3-type-art); }
 .type-music { --c: var(--d3-type-music); }
@@ -757,6 +771,8 @@ function dateBlock(iso: string): { day: string; month: string } {
 .type-education { --c: var(--d3-type-education); }
 .type-pill { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--s6); padding: 0 var(--s3); border-radius: var(--radius-pill); background: var(--c, var(--d3-action)); color: var(--d3-on-type); font-weight: 800; }
 h1 { margin: 0; font-size: var(--d3-fs-h1); font-weight: 900; letter-spacing: var(--d3-ls-h1); line-height: 1; color: var(--d3-on-band); overflow-wrap: anywhere; }
+/* the course name: second, under "Kurs alanı" */
+.course-name { margin: 0; font-size: var(--d3-fs-space-course); font-weight: 900; line-height: 1.1; color: var(--d3-on-band); overflow-wrap: anywhere; }
 .name-link { color: inherit; text-decoration: none; }
 .name-link:hover { color: inherit; text-decoration: underline; text-decoration-thickness: var(--s1); }
 .by { margin: var(--s4) 0 0; font-weight: 800; }
@@ -898,6 +914,7 @@ h1 { margin: 0; font-size: var(--d3-fs-h1); font-weight: 900; letter-spacing: va
 }
 @media (max-width: 599px) {
   h1 { font-size: var(--d3-fs-h1-phone); }
+  .course-name { font-size: var(--d3-fs-space-course-phone); }
   .pane { padding: var(--s4); }
   /* tabs: one line, scrolls sideways, edge to edge like the type pills of Kurs ara */
   .seg { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; margin-inline: calc(-1 * var(--s4)); padding-inline: var(--s4); }

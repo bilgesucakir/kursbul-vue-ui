@@ -5,6 +5,7 @@
  *    with the course count in its head when the place has more than one course, and opens a small box above it.
  *  - In a wide view (the parent sends `clusters`) round count bubbles are drawn instead; pressing one tells the parent (`pick`), which zooms to it.
  *  - The parent can ask the map to fit an area or fly to a point (`fit`).
+ *  - "Konumumu bul": a round button at the bottom right asks the parent (`locate`); the person's position (`me`) is a blue dot.
  *  - The box is built from DOM nodes with textContent, never from HTML: names and kurum names are written by users.
  *  - The map reports the visible area (debounced) so the parent can ask the API for it.
  * The map code is loaded on demand (loadMap.ts). If it cannot start (no WebGL, no network, the style cannot load) the parent is told
@@ -29,8 +30,15 @@ export interface MapFit {
   zoom?: number
 }
 
-const props = defineProps<{ view: MapView; pins: MapPin[]; clusters?: MapCluster[]; fit?: MapFit | null }>()
-const emit = defineEmits<{ bounds: [bounds: Bounds, zoom: number]; pick: [cluster: MapCluster]; failed: [] }>()
+const props = defineProps<{
+  view: MapView
+  pins: MapPin[]
+  clusters?: MapCluster[]
+  fit?: MapFit | null
+  me?: { lat: number; lng: number } | null
+  locating?: boolean
+}>()
+const emit = defineEmits<{ bounds: [bounds: Bounds, zoom: number]; pick: [cluster: MapCluster]; failed: []; locate: []; place: [pin: MapPin] }>()
 
 const router = useRouter()
 const container = ref<HTMLElement | null>(null)
@@ -38,6 +46,7 @@ let map: MlMap | null = null
 let ml: typeof import('maplibre-gl') | null = null
 let markers: { marker: Marker; el: HTMLButtonElement }[] = []
 let clusterMarkers: Marker[] = []
+let meMarker: Marker | null = null
 let popup: Popup | null = null
 let popupFor: HTMLButtonElement | null = null
 let moveTimer: number | undefined
@@ -48,8 +57,6 @@ const SVG_NS = 'http://www.w3.org/2000/svg'
 /** Space kept around the area when fitting. */
 /** Room around fitted points; more at the top, since a pin stands about 55 px above its point. */
 const FIT_PADDING = { top: 80, bottom: 40, left: 56, right: 56 }
-/** Courses written into one box (a pin can hold more; the rest is named in a line). */
-const BOX_COURSES = 5
 
 function emitBounds(): void {
   if (!map) return
@@ -81,17 +88,19 @@ function line(text: string, className: string): HTMLParagraphElement {
 function boxFor(pin: MapPin): HTMLElement {
   const box = document.createElement('div')
   box.className = 'kb-pin-box'
-  for (const c of pin.courses.slice(0, BOX_COURSES)) {
+  // Only a pin of one course has a box; a pin of several narrows the list under the map instead (owner 2026-12-23)
+  const list = document.createElement('div')
+  list.className = 'kb-pin-list'
+  box.appendChild(list)
+  for (const c of pin.courses.slice(0, 1)) {
     const item = document.createElement('div')
     item.className = 'kb-pin-course'
     item.appendChild(link(`/courses/${c.id}`, c.name, 'kb-pin-name'))
     item.appendChild(line(c.providerName, 'kb-pin-line'))
     const price = c.free ? t.search.free : c.monthlyPrice !== null ? t.search.perMonth(formatLira(c.monthlyPrice)) : ''
     if (price) item.appendChild(line(price, 'kb-pin-line kb-pin-price'))
-    box.appendChild(item)
+    list.appendChild(item)
   }
-  const more = pin.courseCount - Math.min(pin.courses.length, BOX_COURSES)
-  if (more > 0) box.appendChild(line(t.search.mapPopupMore(more), 'kb-pin-line'))
   return box
 }
 
@@ -168,7 +177,12 @@ function drawPins(): void {
     el.setAttribute('aria-label', t.search.mapPinOpen(pin.courseCount))
     el.addEventListener('click', (e) => {
       e.stopPropagation()
-      openPopup(pin, el)
+      if (pin.courseCount > 1) {
+        closePopup(false)
+        emit('place', pin)
+      } else {
+        openPopup(pin, el)
+      }
     })
     const marker = new ml.Marker({ element: el, anchor: 'bottom' }).setLngLat([pin.lng, pin.lat]).addTo(map)
     markers.push({ marker, el })
@@ -192,6 +206,18 @@ function drawClusters(): void {
     })
     clusterMarkers.push(new ml.Marker({ element: el }).setLngLat([c.lng, c.lat]).addTo(map))
   }
+}
+
+/** The person's position: a blue dot with a soft ring. Clicks pass through it to the pins. */
+function drawMe(): void {
+  meMarker?.remove()
+  meMarker = null
+  if (!map || !ml || !props.me) return
+  const el = document.createElement('div')
+  el.className = 'kb-me'
+  el.setAttribute('role', 'img')
+  el.setAttribute('aria-label', t.search.mapMe)
+  meMarker = new ml.Marker({ element: el }).setLngLat([props.me.lng, props.me.lat]).addTo(map)
 }
 
 function applyFit(f: MapFit | null | undefined): void {
@@ -234,6 +260,7 @@ async function start(): Promise<void> {
       moveTimer = window.setTimeout(emitBounds, MOVE_DEBOUNCE_MS)
     })
     map.on('load', () => {
+      drawMe()
       drawPins()
       drawClusters()
       applyFit(props.fit)
@@ -255,6 +282,8 @@ onBeforeUnmount(() => {
   markers = []
   for (const m of clusterMarkers) m.remove()
   clusterMarkers = []
+  meMarker?.remove()
+  meMarker = null
   map?.remove()
   map = null
 })
@@ -262,6 +291,7 @@ onBeforeUnmount(() => {
 watch(() => props.pins, drawPins)
 watch(() => props.clusters, drawClusters)
 watch(() => props.fit, applyFit)
+watch(() => props.me, drawMe)
 // A string, so a new but equal view object (the page recomputed it) never moves a map the person has panned.
 watch(
   () => `${props.view.lat},${props.view.lng},${props.view.zoom}`,
@@ -270,16 +300,49 @@ watch(
 </script>
 
 <template>
-  <div ref="container" class="pin-map" role="group" :aria-label="t.search.mapLabel" data-test="map" />
+  <div class="pin-wrap">
+    <div ref="container" class="pin-map" role="group" :aria-label="t.search.mapLabel" data-test="map" />
+    <button
+      type="button"
+      class="locate"
+      :aria-label="t.search.mapLocate"
+      :title="t.search.mapLocate"
+      :aria-busy="locating === true"
+      :disabled="locating === true"
+      data-test="map-locate"
+      @click="emit('locate')"
+    >
+      <span v-if="locating" class="spin" aria-hidden="true" />
+      <svg v-else viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <circle cx="12" cy="12" r="7" />
+        <circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none" />
+        <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+      </svg>
+    </button>
+  </div>
 </template>
 
 <style scoped>
+.pin-wrap { position: relative; }
 .pin-map { width: 100%; height: var(--h-map-l); border-radius: var(--card-radius); background: var(--inset-bg); }
+/* Above the map's attribution at the bottom right */
+.locate {
+  position: absolute; right: var(--s3); bottom: calc(var(--s3) + var(--map-attribution-h)); z-index: 2;
+  width: var(--target); height: var(--target); border-radius: 50%; border: none; cursor: pointer;
+  display: grid; place-items: center; background: var(--surface); color: var(--primary); box-shadow: var(--shadow-dialog);
+}
+.locate:hover:not(:disabled) { background: var(--inset-bg); }
+.locate:focus-visible { outline: var(--ring) solid var(--focus, var(--primary)); outline-offset: var(--ring-offset); }
+.locate:disabled { cursor: progress; }
+.spin { width: var(--size-check); height: var(--size-check); border-radius: 50%; border: var(--ring) solid currentColor; border-right-color: transparent; animation: kb-spin 0.8s linear infinite; }
+@keyframes kb-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2.4s; } }
 @media (max-width: 599px) { .pin-map { height: var(--h-map); } }
 </style>
 
 <!-- The pins and the box are created by MapLibre outside this component, so their styles cannot be scoped. -->
 <style>
+.kb-me { pointer-events: none; width: var(--size-me-dot); height: var(--size-me-dot); border-radius: 50%; background: var(--primary); border: var(--me-dot-edge) solid var(--on-primary); box-shadow: 0 0 0 var(--me-dot-halo) color-mix(in srgb, var(--primary) 25%, transparent); }
 .kb-pin {
   display: block;
   width: var(--target);
@@ -322,6 +385,7 @@ watch(
 .kb-popup.maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: var(--surface); }
 .kb-popup.maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: var(--surface); }
 .kb-pin-box { max-width: var(--w-col); padding-inline-end: var(--s5); }
+/* About three courses high, then it scrolls; the scroll stays in the box (no page or map scroll behind it) */
 .kb-pin-course { margin-bottom: var(--s3); }
 .kb-pin-name { display: inline-block; min-height: var(--target); padding-block: var(--s2); font-weight: var(--fw-strong); }
 .kb-pin-line { margin: 0; }

@@ -1696,6 +1696,14 @@ export interface ApplicationDetail {
   firstResponseAt: string | null
   acceptedAt: string | null
   finalStatusAt: string | null
+  /** Every status the application went through with its time, newest first (API doc 19 `history`, 2026-12-23). Missing from an older API. */
+  history?: ApplicationStep[]
+}
+
+/** One step of an application: the status it moved to and when. */
+export interface ApplicationStep {
+  status: ApplicationStatus
+  at: string
 }
 
 export interface TryoutInvitationRequest {

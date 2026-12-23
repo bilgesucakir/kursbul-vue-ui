@@ -58,10 +58,8 @@ defineProps<{ title: string; lead?: string }>()
 .sheet :deep(.btn.secondary), .sheet :deep(.btn.quiet) { font-weight: 800; }
 /* Buttons stacked under a form (Doğrula, Tekrar gönder, Çıkış yap) keep a gap between them */
 .sheet :deep(form + .btn.block), .sheet :deep(.btn.block + .btn.block) { margin-top: var(--s3); }
-.sheet :deep(.btn-apple), .sheet :deep(.social-google) { max-width: none; border-radius: var(--radius-pill); }
+.sheet :deep(.btn-apple), .sheet :deep(.social-google) { max-width: none; }
 .sheet :deep(.social-google) { display: flex; justify-content: center; }
-/* The Apple button is the twin of Google's (owner, 2026-12-20): same 40px height, pill, 14px medium text */
-.sheet :deep(.btn-apple) { height: var(--h-social); min-height: 0; font-size: var(--fs-social); font-weight: 500; }
 .sheet :deep(.links) { justify-content: center; gap: var(--s2) var(--s4); margin-top: var(--s5); font-size: var(--fs-text); }
 .sheet :deep(.links a) { color: var(--d3-link); font-weight: 800; }
 .sheet :deep(.divider) { margin: var(--s5) 0; }

@@ -343,6 +343,13 @@ async function logout(): Promise<void> {
   .d3 .site-menu.open .main-nav :deep(a[aria-current='page']), .d3 .site-menu.open .account-list :deep(a[aria-current='page']) { background: var(--d3-action); color: var(--d3-on-action); }
   .d3 .site-menu.open .account-list li:last-child button { color: var(--d3-saved); }
   .d3 .site-menu.open .account-list li:last-child button:hover { background: color-mix(in srgb, var(--d3-saved) 14%, transparent); color: var(--d3-saved); }
+  /* Signed out: one row each under Kurs ara (owner, 2026-12-23): Giriş yap is a menu row like the links, Kayıt ol the full-width blue Design 3.0 button */
+  .d3 .site-menu.open .actions { flex-direction: column; align-items: stretch; gap: var(--s1); padding-top: var(--s1); }
+  .d3 .site-menu.open .actions > .btn { width: 100%; min-height: var(--target); border-radius: var(--radius-pill); font-weight: 700; }
+  .d3 .site-menu.open .actions > .btn.quiet { justify-content: flex-start; padding: 0 var(--s3); background: transparent; color: var(--ink); }
+  .d3 .site-menu.open .actions > .btn.quiet:hover { background: var(--d3-action-soft); color: var(--primary-text); }
+  .d3 .site-menu.open .actions > .btn:not(.quiet) { background: var(--d3-action); color: var(--d3-on-action); }
+  .d3 .site-menu.open .actions > .btn:not(.quiet):hover { background: var(--d3-action-hover); color: var(--d3-on-action); }
 }
 /* Design 3.0: on the navy band. White links, a bigger two-colour wordmark ("kurs" white, "bul" sky blue). Values: tokens.css --d3-*. */
 .d3 { background: var(--d3-band); color: var(--d3-on-band); }

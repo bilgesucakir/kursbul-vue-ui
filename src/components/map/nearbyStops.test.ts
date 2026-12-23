@@ -77,6 +77,19 @@ describe('stopsFromFeatures', () => {
     expect(r[0].distanceM).toBeGreaterThan(100)
     expect(r[0].distanceM).toBeLessThan(120)
   })
+
+  it('looks for metro, tram, train and ferry farther than for buses (1200 m against 800 m)', () => {
+    // 0.009 degrees of latitude is about 1000 m
+    const r = stopsFromFeatures(
+      [
+        poi('Uzak otobüs', 'bus', 'bus_stop', 0.009),
+        poi('Küçük Sanayi Metro', 'railway', 'station', 0.009),
+        poi('Çok uzak metro', 'railway', 'station', 0.014),
+      ],
+      pin,
+    )
+    expect(r.map((s) => [s.name, s.mode])).toEqual([['Küçük Sanayi Metro', 'METRO']])
+  })
 })
 
 describe('sortStopsClosestFirst', () => {

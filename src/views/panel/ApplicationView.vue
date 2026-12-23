@@ -234,7 +234,7 @@ function sendRemove(): void {
       <div class="left">
         <ApplicationAnswers :app="app" side="provider" />
         <ApplicationOutcome :app="app" />
-        <ApplicationTimeline :app="app" :provider="true" />
+        <ApplicationTimeline :app="app" />
       </div>
 
       <aside aria-labelledby="act-title">
