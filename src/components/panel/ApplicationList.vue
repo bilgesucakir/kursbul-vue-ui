@@ -178,7 +178,7 @@ const filterId = (n: string): string => `app-filter-${n}`
             </div></td>
             <td><time :datetime="a.submittedAt" :title="formatDate(a.submittedAt)">{{ formatRelative(a.submittedAt) }}</time></td>
             <td class="act">
-              <button v-if="MESSAGE_STATUSES.includes(a.status)" type="button" class="btn quiet msg" data-test="row-message" @click="messaging = a.id"><AppIcon name="send" />{{ t.chatEntry.message }}</button>
+              <button v-if="MESSAGE_STATUSES.includes(a.status)" type="button" class="btn quiet msg" data-test="row-message" @click="messaging = a.id"><AppIcon name="send" /><span class="msg-label">{{ t.chatEntry.message }}</span></button>
             </td>
           </tr>
         </tbody>
@@ -206,6 +206,13 @@ const filterId = (n: string): string => `app-filter-${n}`
 .f label { font-weight: var(--fw-label); }
 .f select { width: var(--w-field-short); max-width: 100%; }
 .rows td { white-space: nowrap; }
+/* The table fits the panel without a side scroll (owner 2026-12-23): the name and the course may take two lines, the rest stays on one. */
+.rows td.name, .rows td.course, .rows td.age { white-space: normal; }
+.rows td.course { min-width: var(--w-day); }
+/* Narrower than the wide layout: the message button keeps its icon and its name for screen readers, so the card still fits. */
+@media (max-width: 959px) {
+  .msg-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 .link { font-weight: var(--fw-label); }
 .course { color: var(--muted); }
 .act { text-align: right; }

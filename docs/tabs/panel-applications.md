@@ -18,6 +18,7 @@ Deniz Ak              Kız Voleybol Okulu      ■ Seçme 12 Ara   3 gün önce
 ```
 
 - **Yeni** = not yet opened by anyone in the kurum. Opening an application marks it seen for everyone; the menu count goes down. Who opened it is not stored. Its status does not change by opening.
+- **Fits the panel, no side scroll (owner 2026-12-23):** the applicant name, age and course may wrap to two lines; status, date and the row action stay on one. Below the wide layout the row's Mesaj gönder shows only its icon (the name stays for screen readers).
 - Default filter is **Yeni**, oldest first, so nobody waits longest.
 - **Sırala:** en yeni / en eski, ada göre A–Z / Z–A, duruma göre (in the address with the filters; API `sort` needed).
 
