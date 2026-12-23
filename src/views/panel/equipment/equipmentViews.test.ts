@@ -73,7 +73,7 @@ const routes = (comp: object, pattern: string) => [
   { path: '/panel/equipment/:itemId', component: page },
   { path: '/panel/equipment/:itemId/:more(.*)', component: page },
   { path: '/panel/students/:id', component: page },
-  { path: '/panel/provider/membership', component: page },
+  { path: '/panel/membership', component: page },
 ]
 
 type Mounted = Awaited<ReturnType<typeof mountAt>>

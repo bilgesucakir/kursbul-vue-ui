@@ -32,6 +32,7 @@ import { formatCount, formatPercent } from '@/stats/format'
 import { DEFAULT_PERIOD, PERIOD_KEYS, granularityFor, parseCourse, parsePeriod, periodRange, statsQuery } from '@/stats/period'
 import { applicationPoints } from '@/stats/series'
 import { useSection } from '@/stats/useSection'
+import { planAccess } from '@/panel/planAccess'
 
 const route = useRoute()
 const router = useRouter()
@@ -57,10 +58,13 @@ async function loadCourses(): Promise<void> {
 }
 
 // ---- the four parts, each on its own ----
-const funnel = useSection(() => (pid.value ? statsApi.funnel(pid.value, query.value, granularityFor(period.value)) : null))
+// Görünürlük (the funnel, and the weekly chart built from it) and Talep are Pro parts: Başlangıç does not see or load them (planAccess, owner 2026-12-23)
+const funnelHidden = computed(() => planAccess.hides('STATS_FUNNEL'))
+const demandHidden = computed(() => planAccess.hides('STATS_DEMAND_INSIGHTS'))
+const funnel = useSection(() => (pid.value && !funnelHidden.value ? statsApi.funnel(pid.value, query.value, granularityFor(period.value)) : null))
 const applications = useSection(() => (pid.value ? statsApi.applications(pid.value, query.value) : null))
 const who = useSection(() => (pid.value ? statsApi.whoApplies(pid.value, query.value) : null))
-const demand = useSection(() => (pid.value ? statsApi.demand(pid.value, query.value) : null))
+const demand = useSection(() => (pid.value && !demandHidden.value ? statsApi.demand(pid.value, query.value) : null))
 
 function loadAll(): void {
   void funnel.run()
@@ -90,6 +94,7 @@ const settled = (s: { state: { value: string } }) => s.state.value !== 'loading'
 const noOwnData = computed(() => {
   if (!settled(applications) || applications.state.value !== 'ready') return false
   if (applications.data.value!.total.applications > 0) return false
+  if (funnelHidden.value) return true
   if (funnel.state.value === 'loading' || funnel.state.value === 'idle') return false
   return funnel.state.value !== 'ready' || funnelIsEmpty(funnel.data.value!.total)
 })
@@ -173,7 +178,7 @@ const cell = (c: { count: number | null; suppressed: boolean }): string => (isHi
     <EmptyState v-if="noOwnData" :title="t.stats.empty" :level="2" data-test="stats-empty" />
 
     <template v-else>
-      <section class="block b-vis" aria-labelledby="st-vis">
+      <section v-if="!funnelHidden" class="block b-vis" aria-labelledby="st-vis">
         <h2 id="st-vis">{{ t.stats.visibility.title }}</h2>
         <SkeletonRows v-if="funnel.state.value === 'loading' || funnel.state.value === 'idle'" :rows="3" />
         <ErrorState v-else-if="funnel.state.value === 'error'" :message="funnel.error.value" @retry="funnel.run" />
@@ -257,7 +262,7 @@ const cell = (c: { count: number | null; suppressed: boolean }): string => (isHi
       </section>
     </template>
 
-    <section class="block b-demand" aria-labelledby="st-demand">
+    <section v-if="!demandHidden" class="block b-demand" aria-labelledby="st-demand">
       <h2 id="st-demand">{{ t.stats.demand.title }}</h2>
       <SkeletonRows v-if="demand.state.value === 'loading' || demand.state.value === 'idle'" :rows="3" />
       <ErrorState v-else-if="demand.state.value === 'error'" :message="demand.error.value" @retry="demand.run" />

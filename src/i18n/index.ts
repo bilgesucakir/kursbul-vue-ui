@@ -50,9 +50,24 @@ export const t: Strings = new Proxy({} as Strings, {
 })
 
 /** Turns any thrown value into a message in the active language. Never shows server text or input. */
+/**
+ * A plan limit (API doc 27, details { feature, limit, planCode }): Başlangıç hears which limit and that Profesyonel has more;
+ * other plans only that the limit for this is reached (owner 2026-12-23).
+ */
+export function planLimitMessage(details: Record<string, unknown> | null): string {
+  const feature = typeof details?.feature === 'string' ? details.feature : ''
+  const limit = typeof details?.limit === 'number' ? details.limit : null
+  if (details?.planCode === 'STARTER' && limit !== null) {
+    const what = t.planLimit.starter[feature]
+    if (what) return what(limit)
+  }
+  return t.planLimit.other
+}
+
 export function errorMessage(e: unknown): string {
   if (e instanceof ApiError) {
     if (e.status === 0) return t.errors.network
+    if (e.code === 'PLAN_LIMIT_REACHED') return planLimitMessage(e.details)
     const byCode = t.errors.byCode[e.code]
     if (byCode) return byCode
     if (e.status === 429) return t.errors.rateLimit

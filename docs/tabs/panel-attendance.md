@@ -16,7 +16,7 @@ Who: owner and staff of the kurum (the API says 403 to everyone else). Code: `sr
 
 ## 1. The plan gate
 
-Entitlement `ATTENDANCE` (Pro and the free period; not Starter). It is read from the same membership call as the student screens (`useAttendancePlan()` in `src/panel/studentPlan.ts`, which is now `useFeaturePlan(key)` with `useStudentPlan()` on top of it); enforcement off counts as Pro.
+Entitlement `ATTENDANCE` (Pro, also in its free month; not Starter, not even in its free month). It is read from the same membership call as the student screens (`useAttendancePlan()` in `src/panel/studentPlan.ts`, which is now `useFeaturePlan(key)` with `useStudentPlan()` on top of it); enforcement off counts as Pro.
 
 - **Reads stay open:** the list, one yoklama (read only) and the Excel file. The export is a read for the API too (it needs `EXPORT_EXCEL`, which every plan has), so after a downgrade the old attendance can still be downloaded.
 - **Without the entitlement:** a calm notice ("Yoklama Profesyonel planda. ...", link to Üyelik); no **Yoklama al**, no **Kaydet**, no **Sil**, no helpers, the ticks and the date and time are disabled, notes stay readable. `/attendance/new` shows the notice and no form.

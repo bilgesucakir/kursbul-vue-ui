@@ -175,7 +175,7 @@ describe('Kurum page: pictures', () => {
   it('shows the pictures with a link to Görseller for this kurum and says the kurum uploads them', async () => {
     api.provider!.mockResolvedValue({
       id: 'p1', name: 'Demo Kulüp', providerType: 'CLUB', active: true, publiclyVisible: true, planCode: 'STARTER', members: [],
-      membership: { state: 'ACTIVE', planCode: 'STARTER', freePeriodEndsAt: null, expiresAt: null, source: null, autoRenew: null },
+      membership: { state: 'ACTIVE', planCode: 'STARTER', freeTrial: false, expiresAt: null, source: null, autoRenew: null },
       createdAt: '2026-11-01T10:00:00Z', updatedAt: '2026-11-02T10:00:00Z',
     })
     prov.get!.mockResolvedValue(provider())

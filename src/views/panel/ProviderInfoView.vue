@@ -32,6 +32,7 @@ import {
   SOCIAL_KEYS,
   validateProvider,
 } from '@/panel/providerForm'
+import { planAccess } from '@/panel/planAccess'
 import type { ProviderErrors } from '@/panel/providerForm'
 import { useProviderId } from '@/panel/useProviderId'
 
@@ -75,6 +76,8 @@ watch(pid, load)
 
 const role = computed(() => provider.value?.myRole ?? currentProvider.role.value)
 const ownerCanChangeSummary = computed(() => canChangeSummaryEmail(role.value))
+/** The monthly summary e-mail is part of "PDF rapor ve aylık özet e-postası": not in Başlangıç (planFeatures REPORT_PDF). */
+const summaryHidden = computed(() => planAccess.hides('REPORT_PDF'))
 const showKeyPeople = computed(() => allowsKeyPeople(form.providerType))
 const publicPath = computed(() => (provider.value ? `/providers/${encodeURIComponent(provider.value.id)}` : '#'))
 const missingText = computed(() =>
@@ -322,7 +325,7 @@ async function onChildNotice(kind: 'success' | 'error', text: string): Promise<v
         </div>
       </section>
 
-      <section aria-labelledby="sec-email">
+      <section v-if="!summaryHidden" aria-labelledby="sec-email">
         <h2 id="sec-email">{{ t.provider.info.summaryEmail }}</h2>
         <div class="surface">
           <label class="check">

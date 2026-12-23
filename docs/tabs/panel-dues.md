@@ -18,7 +18,7 @@ Who: owner and staff of the kurum (the API says 403 to everyone else). Code: `sr
 
 ## 1. The plan gate
 
-Entitlement `DUES` (Pro and the free period; not Starter), read with `useDuesPlan()` (`useFeaturePlan('DUES')` in `src/panel/studentPlan.ts`); enforcement off counts as Pro.
+Entitlement `DUES` (Pro, also in its free month; not Starter, not even in its free month), read with `useDuesPlan()` (`useFeaturePlan('DUES')` in `src/panel/studentPlan.ts`); enforcement off counts as Pro.
 
 - **Reads stay open:** the list, one record, the history, the totals and the Excel files (they need `EXPORT_EXCEL`, which every plan has). After a downgrade the old records can still be read and downloaded.
 - **Without the entitlement:** a calm notice ("Aidat kaydı Profesyonel planda. ...", link to Üyelik); no **Ödendi**, no **Birkaç dönem**, no checkboxes, no **Seçilenleri ödendi olarak kaydet**, no **Düzelt**, no **İptal et**. The list and the "Kaydı yok" rows stay.

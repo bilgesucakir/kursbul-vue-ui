@@ -1,6 +1,8 @@
 /** Turkish UI strings. An English file (en.ts) can be added later with the same shape. */
 export const tr = {
   appName: 'Kursbul',
+  /** The tab title of the home page and of pages without their own title (SEO: the brand, then what it does; owner 2026-12-23). */
+  siteTitle: 'Kursbul – Size en uygun kursu bulun',
   /** Admin tabs: Başvurular, Görseller, Üyelikler, Branşlar, Kampanyalar (UI 10). Kampanya (sponsor) never shares a word with İndirim (course discount). */
   adminCatalog: {
     clearFilter: 'Filtreyi kaldır',
@@ -104,8 +106,8 @@ export const tr = {
       state: 'Durum',
       plan: 'Plan',
       source: 'Kaynak',
-      states: { FREE_PERIOD: 'Ücretsiz dönem', ACTIVE: 'Etkin', GRACE: 'Ek süre', NONE: 'Üyelik yok' } as Record<string, string>,
-      plans: { DEFAULT: 'Varsayılan', STARTER: 'Başlangıç', PRO: 'Profesyonel', FREE_PERIOD: 'Ücretsiz dönem' } as Record<string, string>,
+      states: { ACTIVE: 'Etkin', GRACE: 'Ek süre', NONE: 'Üyelik yok' } as Record<string, string>,
+      plans: { DEFAULT: 'Varsayılan', STARTER: 'Başlangıç', PRO: 'Profesyonel' } as Record<string, string>,
       sources: { APP_STORE: 'App Store', GOOGLE_PLAY: 'Google Play' } as Record<string, string>,
       cols: { provider: 'Kurum', plan: 'Plan', state: 'Durum', source: 'Kaynak', expires: 'Bitiş', autoRenew: 'Otomatik yenileme' },
       listLabel: 'Üyelik listesi',
@@ -454,7 +456,7 @@ export const tr = {
     delete: {
       title: 'Hesabı sil',
       text: 'Hesabınız ve ona bağlı bilgiler (başvurular, mesajlar, kaydettikleriniz) kalıcı olarak silinir.',
-      soleOwnerNote: 'Bir kurumun tek sahibiyseniz, silmeden önce sahipliği devretmeniz gerekir.',
+      soleOwnerNote: 'Bir kurumun tek sahibiyseniz hesabınız silinemez. Önce sahipliği başka bir yöneticiye devredin ya da kurumu silin (Kurum paneli › Kurum › Ayarlar).',
       codeSent: 'Doğrulama kodu e-posta adresinize gönderildi.',
       codeRequired: '6 haneli kodu yazın.',
       resend: 'Kodu tekrar gönder',
@@ -682,6 +684,20 @@ export const tr = {
     noProviderTitle: 'Henüz bir kurumunuz yok',
     noProviderText: 'Kurs yayınlamak için önce kurumunuzu oluşturun.',
     createProvider: 'Kurum oluştur',
+  },
+  /** PLAN_LIMIT_REACHED (planLimitMessage in i18n/index.ts; owner 2026-12-23). */
+  planLimit: {
+    starter: {
+      MAX_COURSES: (n: number) => `Başlangıç planınızın sınırına ulaştığınız için yeni kurs yayınlayamazsınız (${n} kurs). Daha fazlası için Profesyonel plana geçmeyi düşünebilirsiniz. Taslak hazırlamaya devam edebilirsiniz.`,
+      MAX_LOCATIONS: (n: number) => `Başlangıç planınızın sınırına ulaştığınız için konum ekleyemezsiniz (${n} konum). Daha fazlası için Profesyonel plana geçmeyi düşünebilirsiniz.`,
+      MAX_MANAGERS: () => `Başlangıç planınızın sınırına ulaştığınız için ekip üyesi ekleyemezsiniz (yalnızca kurum sahibi). Daha fazlası için Profesyonel plana geçmeyi düşünebilirsiniz.`,
+    } as Record<string, (n: number) => string>,
+    other: 'Bunun için sınıra ulaştınız.',
+  },
+  /** The plan counters on Kurslar and Konumlar (Başlangıç: 10 published courses, 2 locations). */
+  planCount: {
+    courses: (n: number, max: number) => `${n}/${max} kurs`,
+    locations: (n: number, max: number) => `${n}/${max} konum`,
   },
   pages: {
     courses: 'Kurs ara',
@@ -1190,7 +1206,7 @@ export const tr = {
       noMembers: 'Üye yok.',
       cols: { name: 'Ad soyad', role: 'Rol', status: 'Hesap durumu', joined: 'Katıldı', course: 'Kurs', courseType: 'Tür', hold: 'Kursbul durdurdu' },
       membership: 'Üyelik',
-      freeUntil: 'Ücretsiz dönem bitişi',
+      freeUntil: 'Ücretsiz ay bitişi',
       expires: 'Bitiş',
       source: 'Kaynak',
       sources: { APP_STORE: 'App Store', GOOGLE_PLAY: 'Google Play' } as Record<string, string>,
@@ -1457,8 +1473,7 @@ export const tr = {
     more: 'Daha fazla göster',
     emptyUser: 'Henüz mesajınız yok. Bir kursun ya da kurumun sayfasından yazabilirsiniz.',
     emptyUserAction: 'Kurs ara',
-    emptyProvider: 'Henüz mesaj yok. Başvuranlara Başvurular sayfasından yazabilirsiniz.',
-    emptyProviderAction: 'Başvurular',
+    emptyProvider: 'Henüz mesaj yok.',
     unread: (n: number) => `${n} okunmamış mesaj`,
     pickOne: 'Okumak için soldan bir konuşma seçin.',
     backToList: 'Mesajlar',
@@ -1894,16 +1909,18 @@ export const tr = {
     membership: {
       plan: 'Plan',
       state: 'Durum',
-      planNames: { DEFAULT: 'Varsayılan', STARTER: 'Başlangıç', PRO: 'Profesyonel', FREE_PERIOD: 'Ücretsiz dönem' } as Record<string, string>,
-      states: { FREE_PERIOD: 'Ücretsiz dönem', ACTIVE: 'Etkin', GRACE: 'Ödeme bekleniyor (ek süre)', NONE: 'Üyelik yok' } as Record<string, string>,
-      freeUntil: (date: string) => `Ücretsiz dönem ${date} tarihinde bitiyor.`,
+      planNames: { DEFAULT: 'Varsayılan', STARTER: 'Başlangıç', PRO: 'Profesyonel' } as Record<string, string>,
+      states: { ACTIVE: 'Etkin', GRACE: 'Ödeme bekleniyor (ek süre)', NONE: 'Üyelik yok' } as Record<string, string>,
+      freeUntil: (date: string) => `Ücretsiz ay ${date} tarihinde bitiyor.`,
+      /** A plan in its free month (the store's free trial): "Başlangıç · ücretsiz ay". */
+      inFreeMonth: (plan: string) => `${plan} · ücretsiz ay`,
       until: (date: string) => `Bitiş tarihi: ${date}`,
       autoRenewOn: 'Otomatik yenilenir.',
       autoRenewOff: 'Otomatik yenilenmez.',
       sources: {
         APP_STORE: 'Üyelik App Store üzerinden yönetiliyor.',
         GOOGLE_PLAY: 'Üyelik Google Play üzerinden yönetiliyor.',
-        FREE_PERIOD: 'Kursbul’un ücretsiz dönemi.',
+       
       } as Record<string, string>,
       purchasedByYou: 'Üyeliği siz satın aldınız.',
       preLaunch: 'Lansmana kadar tüm özellikler açık.',
@@ -1966,8 +1983,8 @@ export const tr = {
     tabs: { info: 'Bilgiler', schedule: 'Program ve ücret', applications: 'Başvurular', members: 'Üyeler', attendance: 'Yoklama', dues: 'Aidat', space: 'Kurs alanı' },
     publish: 'Yayınla',
     publishing: 'Yayınlanıyor…',
-    closeApps: 'Başvuruları kapat',
-    openApps: 'Başvuruları aç',
+    closeApps: 'Başvuruya kapat',
+    openApps: 'Başvuruya aç',
     working: 'Bekleyin…',
     moreLabel: 'Diğer işlemler',
     duplicate: 'Kopyala',
@@ -3963,6 +3980,8 @@ export const tr = {
     },
     accept: 'Kabul et',
     accepted: 'Başvuru kabul edildi. Başvuran artık Öğrenciler listesinde ve bu kursun Üyeler sekmesinde.',
+    /** Başlangıç has no Öğrenciler and no Üyeler (owner 2026-12-23). */
+    acceptedStarter: 'Başvuru kabul edildi.',
     rejectOpen: 'Kabul etme',
     rejectTitle: 'Başvuru kabul edilmesin',
     reason: 'Neden',
@@ -3975,6 +3994,7 @@ export const tr = {
     removeOpen: 'Kurstan çıkar',
     removeTitle: (name: string) => `${name} kurstan çıkarılsın mı?`,
     removeText: 'Kurs kaydı kapanır ve kişi kursun kurs alanına erişemez. Öğrenci kaydı Öğrenciler listesinde kalır.',
+    removeTextStarter: 'Kurs kaydı kapanır ve kişi kursun kurs alanına erişemez.',
     removeConfirm: 'Kurstan çıkar',
     removeSeen: 'Başvuran bu notu görür.',
     removed: 'Kişi kurstan çıkarıldı.',
@@ -4094,7 +4114,7 @@ export const tr = {
     noPinMany: (n: number) => `${n} konum haritada görünmüyor, konum işaretlenmemiş`,
     fix: 'Düzelt',
     toLocations: 'Konumlara git',
-    freeEnds: (date: string) => `Ücretsiz dönem ${date} tarihinde bitiyor`,
+    freeEnds: (date: string) => `Ücretsiz ay ${date} tarihinde bitiyor`,
     endsSoon: (date: string) => `Üyeliğiniz ${date} tarihinde bitiyor`,
     grace: 'Üyeliğinizin ödemesi bekleniyor',
     noMembership: 'Üyeliğiniz yok',
@@ -4217,7 +4237,7 @@ export const tr = {
       METHOD_ALREADY_LINKED: 'Hesabınıza bu türden bir giriş yöntemi zaten bağlı.',
       LAST_LOGIN_METHOD: 'Bu, hesabınızdaki tek giriş yöntemi olduğu için kaldırılamaz.',
       PASSWORD_NOT_UNLINKABLE: 'E-posta ve şifre ile girişi buradan kaldıramazsınız.',
-      SOLE_PROVIDER_OWNER: 'Bir kurumun tek sahibisiniz. Hesabı silmeden önce sahipliği başka birine devredin.',
+      SOLE_PROVIDER_OWNER: 'Bir kurumun tek sahibisiniz. Hesabınızı silmeden önce sahipliği başka bir yöneticiye devredin ya da kurumu silin.',
       INVALID_PHONE: 'Geçerli bir Türkiye cep telefonu numarası yazın (örneğin 0532 123 45 67).',
       INVALID_REQUEST: 'İstek anlaşılamadı. Sayfayı yenileyip tekrar deneyin.',
       INVALID_REFRESH_TOKEN: 'Oturumunuz sona erdi. Lütfen tekrar giriş yapın.',
@@ -4279,7 +4299,7 @@ export const tr = {
       INVALID_COURSE_STATE: 'Kursun durumu bu işleme uygun değil. Sayfayı yenileyip tekrar deneyin.',
       COURSE_ARCHIVED: 'Arşivdeki kurs düzenlenemez. Kopyalayarak yeni bir kurs oluşturabilirsiniz.',
       COURSE_HAS_APPLICATIONS: 'Bu kursa başvuru yapıldığı için silinemez. Bunun yerine arşivleyebilirsiniz.',
-      MEMBERSHIP_REQUIRED: 'Kurs yayınlamak için ücretsiz dönemin ya da geçerli bir üyeliğin olması gerekiyor.',
+      MEMBERSHIP_REQUIRED: 'Kurs yayınlamak için üyelik gerekiyor (ilk ay ücretsiz). Üyeliğinizi Kursbul uygulamasından alabilirsiniz; taslak hazırlamaya devam edebilirsiniz.',
       INVALID_BRANCH: 'Bir branş seçin ya da “Diğer” ile branşın adını kendiniz yazın.',
       UNKNOWN_BRANCH: 'Seçtiğiniz branş bulunamadı. Sayfayı yenileyip tekrar seçin.',
       TYPE_BRANCH_MISMATCH: 'Seçtiğiniz branş bu kurs türüne ait değil. Branşı yeniden seçin.',

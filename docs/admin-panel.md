@@ -25,7 +25,7 @@ API reference: `kursbul-api/docs/23-api-admin.md` (admin routes), doc 11 (activi
 | Kurslar | `/admin/courses` | every course, including drafts and held ones |
 | Başvurular | `/admin/applications` | every application, with filters |
 | Görseller | `/admin/images` | newest pictures, for spotting bad uploads |
-| Üyelikler | `/admin/memberships` | plans, free periods, store purchases |
+| Üyelikler | `/admin/memberships` | plans, free months, store purchases |
 | Branşlar | `/admin/branches` | every course type (kurs tipi) with its categories, branches and sub-branches, and the names providers typed as "Diğer" |
 | Kampanyalar | `/admin/promotions` | sponsor deals for Kursbul users, entered by the admin (built; section 3.11) |
 | Etkinlik kaydı | `/admin/activity` | the whole activity log with filters |
@@ -121,7 +121,7 @@ Counts only, no names:
 
 ### 3.8 Üyelikler
 - **List:** `GET /admin/memberships?state=&plan=&source=&page=`. Columns:
-  - provider, plan (Başlangıç / Profesyonel / free period), state, source (App Store / Google Play), expires, auto-renew.
+  - provider, plan (Başlangıç / Profesyonel, "· ücretsiz ay" in the free month; filter by plan), state, source (App Store / Google Play), expires, auto-renew.
 - Refunds and cancellations happen in App Store Connect / Play Console, not here.
 - **One action (A3):** **Planı değiştir**: switch a provider between Başlangıç and Profesyonel by hand, only to fix a problem (for example a store purchase that did not arrive). `POST /admin/providers/{id}/membership/plan` with the plan and a required note; logged. No other membership actions.
 

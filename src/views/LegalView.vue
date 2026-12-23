@@ -42,7 +42,7 @@ const heading = computed(() => {
   return h && h.type === 'heading' ? inlineText(h.children) : ''
 })
 watchEffect(() => {
-  document.title = heading.value ? `${heading.value} · Kursbul` : 'Kursbul'
+  document.title = heading.value ? `${heading.value} · Kursbul` : t.siteTitle
 })
 
 // Switching to the other language keeps this component: load the new text.

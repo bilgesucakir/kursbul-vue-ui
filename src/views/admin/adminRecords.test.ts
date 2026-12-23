@@ -92,7 +92,7 @@ const accountView = (over = {}) => ({
 const providerView = (over = {}) => ({
   id: 'p1', name: 'Demo Kulüp', providerType: 'CLUB', active: true, publiclyVisible: true, planCode: 'STARTER',
   members: [{ accountId: 'a9', firstName: 'Yönetici', lastName: 'Bir', role: 'OWNER', accountStatus: 'ACTIVE', joinedAt: '2026-11-01T10:00:00Z' }],
-  membership: { state: 'ACTIVE', planCode: 'STARTER', freePeriodEndsAt: null, expiresAt: '2027-01-01T00:00:00Z', source: 'APP_STORE', autoRenew: true },
+  membership: { state: 'ACTIVE', planCode: 'STARTER', freeTrial: false, expiresAt: '2027-01-01T00:00:00Z', source: 'APP_STORE', autoRenew: true },
   createdAt: '2026-11-01T10:00:00Z', updatedAt: '2026-11-02T10:00:00Z', ...over,
 })
 const provider = (over = {}) => ({

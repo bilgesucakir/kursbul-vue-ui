@@ -9,7 +9,7 @@ import { t } from '@/i18n'
 <template>
   <div class="alert info plan-notice" role="note" data-test="plan-notice">
     <p>{{ t.dues.planNotice }}</p>
-    <p><RouterLink to="/panel/provider/membership">{{ t.dues.planLink }}</RouterLink></p>
+    <p><RouterLink to="/panel/membership">{{ t.dues.planLink }}</RouterLink></p>
   </div>
 </template>
 

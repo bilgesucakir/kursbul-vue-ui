@@ -46,6 +46,7 @@ import {
 } from '@/panel/applicationActions'
 import type { TryoutErrors } from '@/panel/applicationActions'
 import { turkishNow } from '@/panel/attendanceTime'
+import { planAccess } from '@/panel/planAccess'
 import { useProviderId } from '@/panel/useProviderId'
 
 const route = useRoute()
@@ -172,7 +173,9 @@ function review(): void {
 function accept(): void {
   const id = pid.value
   const current = app.value
-  if (id && current) void act((v) => providerApplicationApi.accept(id, current.id, v), t.panelApps.accepted)
+  // Öğrenciler and Üyeler are Pro pages: Başlangıç only hears that it is accepted
+  const done = planAccess.hides('STUDENT_MANAGEMENT') ? t.panelApps.acceptedStarter : t.panelApps.accepted
+  if (id && current) void act((v) => providerApplicationApi.accept(id, current.id, v), done)
 }
 function sendTryout(): void {
   const id = pid.value
@@ -313,7 +316,7 @@ function sendRemove(): void {
     <ConfirmDialog
       :open="removeConfirm"
       :title="t.panelApps.removeTitle(name)"
-      :text="t.panelApps.removeText"
+      :text="planAccess.hides('STUDENT_MANAGEMENT') ? t.panelApps.removeTextStarter : t.panelApps.removeText"
       :confirm-label="t.panelApps.removeConfirm"
       :busy="busy"
       @confirm="sendRemove"

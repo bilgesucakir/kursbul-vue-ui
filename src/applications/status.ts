@@ -120,8 +120,8 @@ export interface ProviderFilters {
 /** The new ones are listed oldest first so nobody waits longest; every other list starts with the newest. */
 export const defaultSort = (status: ProviderStatusFilter): ApplicationSort => (status === 'NEW' ? 'OLDEST' : 'NEWEST')
 
-/** What a person sees with no filters in the address: the new ones, oldest first. */
-export const DEFAULT_PROVIDER_STATUS: ProviderStatusFilter = 'NEW'
+/** What a person sees with no filters in the address: every application, newest first; an accepted one stays in view (owner 2026-12-23). */
+export const DEFAULT_PROVIDER_STATUS: ProviderStatusFilter = 'ALL'
 
 export function parseProviderFilters(query: Record<string, unknown>): ProviderFilters {
   const status = PROVIDER_STATUS_FILTERS.find((s) => s === first(query.status)) ?? DEFAULT_PROVIDER_STATUS

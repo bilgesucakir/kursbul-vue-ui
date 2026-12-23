@@ -7,7 +7,7 @@ setLang('tr')
 
 const course = (o: Partial<CourseSummary>): CourseSummary => ({ id: 'c1', name: 'Yüzme', status: 'PUBLISHED', acceptingApplications: true, ...o }) as CourseSummary
 const location = (o: Partial<ProviderLocation>): ProviderLocation => ({ id: 'l1', label: 'Moda havuzu', hasCoordinates: false, districtName: 'Kadıköy', addressLine: null, ...o }) as ProviderLocation
-const membership = (o: Partial<Membership>): Membership => ({ state: 'ACTIVE', enforce: true, autoRenew: null, expiresAt: null, freePeriodEndsAt: null, ...o }) as Membership
+const membership = (o: Partial<Membership>): Membership => ({ state: 'ACTIVE', enforce: true, autoRenew: null, expiresAt: null, freeTrial: false, ...o }) as Membership
 
 describe('overview lines', () => {
   it('has no line for zero', () => {
@@ -41,10 +41,10 @@ describe('overview lines', () => {
   it('says nothing about the plan while it is not enforced', () => {
     expect(membershipLines(membership({ enforce: false, state: 'NONE' }))).toEqual([])
   })
-  it('mentions a free period that ends soon, a grace period and no plan', () => {
+  it('mentions a free month that ends soon, a grace period and no plan', () => {
     const now = new Date('2026-12-09T10:00:00Z')
-    expect(membershipLines(membership({ state: 'FREE_PERIOD', freePeriodEndsAt: '2026-12-31T00:00:00Z' }), now)).toHaveLength(1)
-    expect(membershipLines(membership({ state: 'FREE_PERIOD', freePeriodEndsAt: '2027-06-30T00:00:00Z' }), now)).toEqual([])
+    expect(membershipLines(membership({ state: 'ACTIVE', freeTrial: true, autoRenew: true, expiresAt: '2026-12-31T00:00:00Z' }), now)).toHaveLength(1)
+    expect(membershipLines(membership({ state: 'ACTIVE', freeTrial: true, autoRenew: true, expiresAt: '2027-06-30T00:00:00Z' }), now)).toEqual([])
     expect(membershipLines(membership({ state: 'GRACE' }), now)).toHaveLength(1)
     expect(membershipLines(membership({ state: 'NONE' }), now)).toHaveLength(1)
     expect(membershipLines(membership({ state: 'ACTIVE', autoRenew: true, expiresAt: '2026-12-20T00:00:00Z' }), now)).toEqual([])

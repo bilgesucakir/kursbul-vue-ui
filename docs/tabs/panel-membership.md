@@ -1,13 +1,13 @@
 # Tab: Üyelik (panel, Kurum area)
 
-Route `/panel/provider/membership` (`/panel/membership` redirects there); menu item **Üyelik** under **Kurum**, also in the phone menu. Read only. Frame and the first description: [panel-provider.md](panel-provider.md) section 4. API: doc 27, `GET /providers/{id}/membership`.
+Route `/panel/membership` (the old `/panel/provider/membership` redirects there); menu item **Üyelik** straight under the panel, not under **Kurum** (owner 2026-12-23; Başlangıç and Pro alike), also in the phone menu. Read only. Frame and the first description: [panel-provider.md](panel-provider.md) section 4. API: doc 27, `GET /providers/{id}/membership`.
 
 Shows:
-- the plan in words (Başlangıç, Profesyonel, Ücretsiz dönem, Varsayılan), the state, the end date (free period or paid), auto-renew, the store (App Store / Google Play) and "purchased by you";
+- the plan in words (Başlangıç, Profesyonel, Varsayılan), with "· ücretsiz ay" while it is in its free month ("Başlangıç · ücretsiz ay"; API `freeTrial`, V38), the state, the end date ("Ücretsiz ay … tarihinde bitiyor." or the paid end), auto-renew, the store (App Store / Google Play) and "purchased by you";
 - what the plan allows with the numbers in use (team members, published courses, locations);
 - **Plan detayları** a plain two-column list, Başlangıç and Profesyonel. The API only returns the caller's own entitlements, so the list is static (`src/panel/planFeatures.ts`) and must follow doc 27. The paid plan in force is marked "Planınız". The table uses the shared `table-lined` look and the Profesyonel column is tinted and bold, Başlangıç plain. No prices;
 - **how to buy:** "Üyelik Kursbul uygulamasından (iOS / Android) alınır." No buy button (store rules);
-- the plan is a tinted card: its name large, the end date as a clear line. No banner and no note about launch or the free period.
+- the plan is a tinted card: its name large, the end date as a clear line. No banner and no note about launch or the free month. The compare table marks the plan as theirs in its free month too.
 
 Links here: the four plan notices (Yoklama, Aidat, Malzeme, Öğrenciler: "Üyelik sayfası") and the Genel bakış membership line (only while enforce is on and something needs attention).
 

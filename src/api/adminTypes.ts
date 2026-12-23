@@ -15,7 +15,7 @@ export type ChatSide = 'USER' | 'PROVIDER'
 export type ActorKind = 'MANAGER' | 'USER' | 'ADMIN' | 'SYSTEM'
 export type ActorRole = 'USER' | 'OWNER' | 'STAFF' | 'ADMIN' | 'SYSTEM'
 export type MembershipSource = 'APP_STORE' | 'GOOGLE_PLAY'
-export type PlanFilter = 'STARTER' | 'PRO' | 'FREE_PERIOD'
+export type PlanFilter = 'STARTER' | 'PRO'
 export type PlanSwitch = 'STARTER' | 'PRO'
 export type PromotionStatus = 'DRAFT' | 'ACTIVE' | 'ENDED'
 export type ApplicationStatus = string
@@ -202,7 +202,7 @@ export interface AdminProviderView {
   membership: {
     state: MembershipState
     planCode: string | null
-    freePeriodEndsAt: string | null
+    freeTrial: boolean
     expiresAt: string | null
     source: MembershipSource | null
     autoRenew: boolean | null
@@ -303,6 +303,8 @@ export interface AdminMembershipItem {
   providerName: string
   state: MembershipState
   planCode: string | null
+  /** In the plan's free month (V38). */
+  freeTrial: boolean
   source: MembershipSource | null
   expiresAt: string | null
   autoRenew: boolean | null

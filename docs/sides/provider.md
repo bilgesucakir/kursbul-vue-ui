@@ -88,7 +88,7 @@ Turkish copy follows [DESIGN.md](../../DESIGN.md) section 6 (siz; buttons are sh
 | Kurum › Bilgiler | `/panel/provider` | [panel-provider.md](../tabs/panel-provider.md) | Kaydet |
 | Kurum › Konumlar | `/panel/provider/locations` | same page, section 2 | Konum ekle |
 | Kurum › Ekip | `/panel/provider/team` | same page, section 3 | Davet gönder |
-| Kurum › Üyelik | `/panel/provider/membership` | same page, section 4 | – |
+| Üyelik (own menu item, not under Kurum; owner 2026-12-23) | `/panel/membership` | same page, section 4 | – |
 | Kurum › Ayarlar | `/panel/provider/settings` | same page, section 5 | – |
 | (first time) | `/panel/new` | [panel-provider.md](../tabs/panel-provider.md) section 0 | Kurum oluştur |
 
@@ -107,6 +107,32 @@ Owner decision 2026-12-06: a Kurum yöneticisi (owner) may open the account and 
 | Kurum › Ayarlar (delete the kurum) | yes | hidden |
 
 The API decides (403); the UI only hides what would fail. Read-only pages show the values as text, without empty form fields.
+
+### 5.1 What a Başlangıç kurum does not see (owner 2026-12-23)
+
+A kurum on Başlangıç (`STARTER`, API doc 27) does not see the Pro pages at all: not in the menu, not as a course tab, and an address typed by hand goes to Genel bakış. This replaces the earlier "read only, with a plan note" for these pages. Code: `src/panel/planAccess.ts` (one store with the open kurum's membership; tests in `planAccess.test.ts`).
+
+| Hidden | Where | Plan key |
+|---|---|---|
+| Öğrenciler (list, Yeni öğrenci, one student) | menu, `/panel/students/*` | `STUDENT_MANAGEMENT` |
+| Üyeler tab of a course (students, join requests, davet kodu) | course tabs | `STUDENT_MANAGEMENT` |
+| Yoklama tab (list, new, one yoklama) | course tabs | `ATTENDANCE` |
+| Aidat (the page and the course tab, one record) | menu, course tabs | `DUES` |
+| Malzeme (every page) | menu, `/panel/equipment/*` | `EQUIPMENT` |
+| Ekip | Kurum section | `MAX_MANAGERS` = 1: the owner only, no invitations |
+| Etkinlikler in Kurs alanı (the switch goes; Duyurular stays) | course Kurs alanı tab | `COURSE_SPACE_EVENTS` |
+| Görünürlük (the funnel) and the weekly applications chart built from it | İstatistikler | `STATS_FUNNEL` |
+| Talep (demand insights) | İstatistikler | `STATS_DEMAND_INSIGHTS` |
+
+Everything else stays: Genel bakış, Kurslar (up to 10 published), Bilgiler, Program ve ücret, Başvurular, Kurs alanı Duyurular, Mesajlar, Bildirimler, İstatistikler (Başvurular, Kimler başvuruyor), Kurum Bilgiler, Konumlar (up to 2), Üyelik, Ayarlar, Excel exports.
+
+**The four cases (owner 2026-12-23, API doc 27):** Başlangıç, Başlangıç in its free month, Pro, Pro in its free month. The free month is the store's free trial of the plan bought in the app (`freeTrial` true); it has its plan's features, so **Başlangıç in its free month hides the same pages** and Pro in its free month hides nothing. There is no automatic free month at creation: before buying, a kurum prepares drafts.
+
+**Limits (owner 2026-12-23):** Kurslar shows "x/10 kurs" (published) and Konumlar "x/2 konum" for Başlangıç. The API holds Başlangıç to 10 published courses, 2 locations and 1 manager even before launch; past a limit it answers 403 `PLAN_LIMIT_REACHED` with `details`, and the web says which limit ("Başlangıç planınızın sınırına ulaştığınız için … (10 kurs). Daha fazlası için Profesyonel plana geçmeyi düşünebilirsiniz.", `planLimitMessage` in `src/i18n/index.ts`). Other plans only read "Bunun için sınıra ulaştınız."
+
+**When it applies:** `planCode` STARTER (with or without the free month) hides these by the static list (`planFeatures.ts`), also while the API does not enforce the rules yet (before launch every kurum gets the Pro entitlements, but `planCode` says the plan). Other plans: hidden only when the rules are enforced and the API says the entitlement is off. Unknown membership: nothing hidden, the API's 403 decides.
+
+**Note:** after a downgrade from Pro the API keeps the old records readable (doc 27), but the web no longer shows these pages, so the records are reachable again after an upgrade.
 
 ## 6. First time: a manager without a kurum
 

@@ -359,7 +359,8 @@ export interface GeocodeResult {
   attribution: string
 }
 
-export type MembershipState = 'FREE_PERIOD' | 'ACTIVE' | 'GRACE' | 'NONE'
+/** API doc 27 (V38): the free month is no state of its own, it is `freeTrial` on an ACTIVE membership of a plan. */
+export type MembershipState = 'ACTIVE' | 'GRACE' | 'NONE'
 
 export interface Entitlement {
   key: string
@@ -372,9 +373,10 @@ export interface Entitlement {
 export interface Membership {
   state: MembershipState
   planCode: string
-  freePeriodEndsAt: string | null
+  /** The running period is the plan's free month (the store's free trial); it ends at `expiresAt`. Başlangıç or Pro, each with or without it. */
+  freeTrial: boolean
   expiresAt: string | null
-  source: 'APP_STORE' | 'GOOGLE_PLAY' | 'FREE_PERIOD' | null
+  source: 'APP_STORE' | 'GOOGLE_PLAY' | null
   autoRenew: boolean | null
   purchasedByYou: boolean
   entitlements: Entitlement[]

@@ -24,7 +24,7 @@ Who: owner and staff of the kurum (the API says 403 to everyone else). Code: `sr
 
 ## 1. The plan gate
 
-Entitlement `EQUIPMENT` (Pro and the free period; not Starter), read with `useEquipmentPlan()` (`useFeaturePlan('EQUIPMENT')` in `src/panel/studentPlan.ts`); enforcement off counts as Pro.
+Entitlement `EQUIPMENT` (Pro, also in its free month; not Starter, not even in its free month), read with `useEquipmentPlan()` (`useFeaturePlan('EQUIPMENT')` in `src/panel/studentPlan.ts`); enforcement off counts as Pro.
 
 - **Reads stay open:** the list, one item, its loans and history, Geciken iadeler, the student section and the Excel file.
 - **Without the entitlement:** a calm notice ("Malzeme takibi Profesyonel planda. ...", link to Üyelik); no Malzeme ekle, Excel'den yükle, Ver, Adet artır, Sayımı düzelt, Geri al, Kaydet or Sil. On the write screens only the notice is shown.

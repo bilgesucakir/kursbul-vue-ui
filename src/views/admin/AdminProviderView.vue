@@ -325,7 +325,7 @@ async function changePlan(): Promise<void> {
         <dl class="facts">
           <div><dt>{{ t.provider.membership.state }}</dt><dd>{{ t.provider.membership.states[view.membership.state] ?? view.membership.state }}</dd></div>
           <div><dt>{{ t.provider.membership.plan }}</dt><dd>{{ view.membership.planCode ? (t.provider.membership.planNames[view.membership.planCode] ?? view.membership.planCode) : t.admin.none }}</dd></div>
-          <div><dt>{{ L.freeUntil }}</dt><dd>{{ view.membership.freePeriodEndsAt ? formatDate(view.membership.freePeriodEndsAt) : t.admin.none }}</dd></div>
+          <div><dt>{{ L.freeUntil }}</dt><dd>{{ view.membership.freeTrial && view.membership.expiresAt ? formatDate(view.membership.expiresAt) : t.admin.none }}</dd></div>
           <div><dt>{{ L.expires }}</dt><dd>{{ view.membership.expiresAt ? formatDate(view.membership.expiresAt) : t.admin.none }}</dd></div>
           <div><dt>{{ L.source }}</dt><dd>{{ view.membership.source ? L.sources[view.membership.source] : t.admin.none }}</dd></div>
           <div><dt>{{ L.autoRenew }}</dt><dd>{{ yn(view.membership.autoRenew) }}</dd></div>
