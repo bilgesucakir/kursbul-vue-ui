@@ -36,6 +36,7 @@ Mesajlar
 
 ## 3. Provider side
 
+- **Header shade (owner 2026-12-23):** the thread header (name, course, Engelle) is a shade lighter than the message space (`--d3-field` mixed into `--surface`), so the two read apart.
 - The other side is the user's first and last name and the course.
 - **One read mark for the whole kurum** (owner, 2026-12-06, built in the API, V26): when any manager opens a thread it is read for everyone. Who read it is not shown.
 - **Sırala:** En yeni / En eski / İsme göre (A–Z) / İsme göre (Z–A) (`NEWEST`, `OLDEST`, `NAME_ASC`, `NAME_DESC`), kept in the address (`?sort=`, left out when NEWEST) and kept while moving between threads.

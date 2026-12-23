@@ -198,7 +198,7 @@ watch(
 .d3-theme .foot { padding: var(--s3) var(--s4); background: var(--surface); }
 
 /* The kurum panel (.quiet): a surface card, a plain head, bubbles in blue (own) and the field colour (other), nothing loud */
-.thread.quiet .head { padding: var(--s2) var(--s4); box-shadow: none; }
+.thread.quiet .head { padding: var(--s2) var(--s4); box-shadow: none; background: color-mix(in srgb, var(--d3-field) 55%, var(--surface)); } /* a shade apart from the message space (owner 2026-12-23) */
 .thread.quiet .title { font-size: var(--fs-item); font-weight: var(--fw-strong); }
 .thread.quiet .course { display: block; margin: 0; padding: 0; border-radius: 0; background: none; font-weight: inherit; }
 .thread.quiet .course, .thread.quiet .course .head-link { color: var(--muted); }
