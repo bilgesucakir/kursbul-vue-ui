@@ -53,6 +53,6 @@ function onChange(e: Event): void {
 <style scoped>
 .upload { margin-bottom: var(--s4); }
 .preview { display: flex; align-items: center; justify-content: center; width: var(--w-thumb); aspect-ratio: 1; margin-bottom: var(--s3); background: var(--field); border-radius: var(--radius); overflow: hidden; }
-.preview img { width: 100%; height: 100%; object-fit: contain; }
+.preview img { width: 100%; height: 100%; object-fit: cover; } /* the logo fills its square like everywhere else; the API cuts new logos to a square (owner 2026-12-23) */
 .action-row { align-items: center; }
 </style>
