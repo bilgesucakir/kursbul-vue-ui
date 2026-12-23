@@ -41,3 +41,7 @@ Talep
 - "Dışa aktar" (export) comes with doc 24 later.
 
 **Wording (2026-12-18):** the first section is headed "Görüntülenme ve başvuru sayıları" (was "Görünürlük"); the plan feature STATS_FUNNEL is "İstatistiklerde görüntülenme ve başvuru sayıları", because "başvuru hunisi" is not meaningful in Turkish.
+
+## 3. Later
+
+**Later: a visual İstatistikler (owner 2026-12-23), web and Android.** Redo the page as clear, plain charts: bar charts, circle (donut) charts and similar, good-looking and simple, few words, no clutter. Show the views of each course (görüntülenme sayısı; the API already counts views, doc 22 overview / funnel) next to its applications. Same design on the web panel and the Android İstatistikler page. Not started; do it after the Android panel steps. **Design chosen (owner 2026-12-23):** build it like docs/mocks/istatistikler-mock.html (kursbul-vue-ui): top tiles with change against the previous period, Görüntülenme ve başvuru steps, weekly bars, Kurslara göre (views, applications, rate, accepted), status and gender rings, age and demand bars; type colours with every number written next to its colour.

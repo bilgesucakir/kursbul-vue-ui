@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>İstatistikler örneği (web + Android)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+<!--
+  A look-ahead mock (owner 2026-12-23), not the app: made-up numbers, only metrics the API already collects
+  (doc 22: views in search, page opens, applications, statuses, who applies, demand). Design 3.0 dark colours from tokens.css.
+-->
+<style>
+:root {
+  --page: #07111f; --surface: #0f1c30; --raised: #162640; --field: #1a2a42;
+  --ink: #eef3fa; --muted: #a9b6c8; --faint: #8494aa; --link: #5aa6ff; --action: #0067e6; --on-type: #001a3d;
+  --sports: #2ee88f; --art: #ff5a5a; --music: #ffdd00; --crafts: #ff9f1c; --education: #5ab8ff;
+  --band: #00265a; --bar: #5aa6ff;
+  --r-card: 20px; --r: 12px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #030a14; color: var(--ink); font: 16px/1.45 Figtree, system-ui, sans-serif; }
+.wrap { display: flex; gap: 40px; align-items: flex-start; justify-content: center; padding: 32px 24px 64px; flex-wrap: wrap; }
+.label { color: var(--faint); font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; margin: 0 0 10px; }
+.note { max-width: 1400px; margin: 24px auto 0; padding: 0 24px; color: var(--muted); font-size: 14px; }
+
+/* ---------- shared pieces ---------- */
+.card { background: var(--surface); border-radius: var(--r-card); padding: 20px; }
+.card h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 18px; font-weight: 700; }
+.card .sub { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
+.dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.muted { color: var(--muted); }
+.kpis { display: grid; gap: 12px; }
+.kpi { background: var(--surface); border-radius: var(--r-card); padding: 16px 18px; }
+.kpi .k { color: var(--muted); font-size: 14px; display: flex; align-items: center; gap: 8px; }
+.kpi .v { font-size: 34px; font-weight: 900; letter-spacing: -.01em; line-height: 1.15; margin-top: 4px; }
+.kpi .d { font-size: 13px; font-weight: 600; color: var(--sports); }
+.kpi .d.down { color: #ff8c8c; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; background: var(--field); color: var(--ink); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.chip.on { background: var(--action); color: #fff; }
+.chev { opacity: .7; }
+
+/* funnel: one row per step, the bar shows the share of the first step */
+.funnel { display: grid; gap: 12px; }
+.fstep .top { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; }
+.fstep .top b { font-weight: 700; }
+.track { height: 14px; background: var(--field); border-radius: 7px; margin-top: 6px; overflow: hidden; }
+.fill { height: 100%; border-radius: 7px; background: var(--bar); }
+.rate { color: var(--faint); font-size: 13px; margin: 2px 0 0 2px; }
+
+/* bar lists (per course, age, branches) */
+.bl { display: grid; gap: 10px; }
+.bl .row { display: grid; grid-template-columns: minmax(90px, 34%) 1fr auto; align-items: center; gap: 12px; font-size: 15px; }
+.bl .row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bl .row .track { margin: 0; height: 12px; }
+.bl .row .n { font-weight: 700; min-width: 36px; text-align: right; }
+
+/* course table: views and applications side by side */
+.ct { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-size: 15px; }
+.ct th { color: var(--faint); font-weight: 600; font-size: 13px; text-align: left; padding: 0 8px; }
+.ct td { padding: 8px; background: var(--raised); }
+.ct td:first-child { border-radius: var(--r) 0 0 var(--r); }
+.ct td:last-child { border-radius: 0 var(--r) var(--r) 0; text-align: right; }
+.ct .mini { display: flex; align-items: center; gap: 8px; }
+.ct .mini .track { flex: 1; margin: 0; height: 8px; }
+.ct .num { font-weight: 700; min-width: 44px; text-align: right; }
+.tag { display: inline-block; padding: 1px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; color: var(--on-type); }
+
+/* donut + legend */
+.donut { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.legend { display: grid; gap: 8px; font-size: 15px; flex: 1; min-width: 150px; }
+.legend .li { display: flex; align-items: center; gap: 8px; }
+.legend .li .n { margin-left: auto; font-weight: 700; }
+.legend .li .p { color: var(--faint); font-size: 13px; width: 40px; text-align: right; }
+
+/* tooltip */
+#tip { position: fixed; pointer-events: none; background: var(--raised); color: var(--ink); padding: 6px 10px; border-radius: 10px; font-size: 13px; font-weight: 600; box-shadow: 0 6px 20px rgb(0 0 0 / .4); opacity: 0; transition: opacity .1s; z-index: 9; }
+[data-tip] { cursor: default; }
+svg [data-tip]:hover { opacity: .85; }
+
+/* ---------- web ---------- */
+.web { width: 1180px; background: var(--page); border-radius: 16px; overflow: hidden; box-shadow: 0 20px 60px rgb(0 0 0 / .5); }
+.web .top { height: 56px; background: var(--band); display: flex; align-items: center; padding: 0 24px; gap: 24px; font-weight: 900; font-size: 20px; }
+.web .top span.bul { color: var(--education); }
+.web .top .nav { margin-left: auto; display: flex; gap: 20px; font-size: 15px; font-weight: 600; color: var(--muted); }
+.web .shell { display: grid; grid-template-columns: 220px 1fr; gap: 24px; padding: 24px; }
+.menu { display: grid; gap: 2px; align-content: start; font-size: 15px; }
+.menu .mi { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: var(--r); color: var(--ink); }
+.menu .mi.on { background: var(--action); color: #fff; }
+.menu .mi i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.menu .head { color: var(--faint); font-size: 13px; font-weight: 700; padding: 14px 12px 4px; }
+.web h1 { margin: 0 0 4px; font-size: 32px; font-weight: 900; letter-spacing: -.01em; }
+.web .filters { display: flex; gap: 8px; align-items: center; margin: 12px 0 20px; flex-wrap: wrap; }
+.web .kpis { grid-template-columns: repeat(4, 1fr); margin-bottom: 16px; }
+.web .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-bottom: 16px; }
+.web .grid3 { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+
+/* ---------- android ---------- */
+.phone { width: 412px; height: 900px; border-radius: 44px; background: #000; padding: 10px; box-shadow: 0 20px 60px rgb(0 0 0 / .5); }
+.screen { width: 100%; height: 100%; border-radius: 36px; overflow: hidden; background: var(--page); display: flex; flex-direction: column; position: relative; }
+.screen .status { height: 34px; background: var(--band); display: flex; justify-content: space-between; align-items: center; padding: 0 22px; font-size: 13px; font-weight: 600; flex: none; }
+.screen .scroll { flex: 1; overflow-y: auto; scrollbar-width: none; }
+.screen .band { background: var(--band); padding: 6px 16px 46px; }
+.screen .back { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 999px; background: rgb(255 255 255 / .12); font-size: 14px; font-weight: 600; }
+.screen h1 { margin: 12px 0 0; font-size: 32px; font-weight: 900; letter-spacing: -.02em; }
+.screen .body { margin-top: -30px; padding: 0 12px 24px; display: grid; gap: 12px; }
+.screen .chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.screen .kpis { grid-template-columns: 1fr 1fr; }
+.screen .kpi { border-radius: 18px; padding: 14px; }
+.screen .kpi .v { font-size: 28px; }
+.screen .card { border-radius: 18px; padding: 16px; }
+.screen .bl .row { grid-template-columns: 34% 1fr auto; font-size: 14px; }
+.screen .tabs { flex: none; height: 76px; background: var(--surface); display: grid; grid-template-columns: repeat(4, 1fr); align-items: center; text-align: center; font-size: 12px; font-weight: 600; color: var(--muted); }
+.screen .tabs .on { color: var(--link); }
+.screen .tabs .on b { display: block; margin: 0 auto 4px; width: 56px; height: 28px; border-radius: 14px; background: rgb(90 166 255 / .18); }
+.screen .tabs b { display: block; margin: 0 auto 4px; width: 22px; height: 22px; border-radius: 6px; border: 2px solid currentColor; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- ================= WEB ================= -->
+  <div>
+    <p class="label">Web · Kurum paneli › İstatistikler</p>
+    <div class="web">
+      <div class="top"><span>kurs<span class="bul">bul</span></span><div class="nav"><span>Kurs ara</span><span style="color:var(--ink)">Kurum paneli</span><span>Bildirimler</span><span>Profil</span></div></div>
+      <div class="shell">
+        <nav class="menu">
+          <div class="mi"><i style="background:var(--education)"></i>Genel bakış</div>
+          <div class="mi"><i style="background:var(--music)"></i>Kurslar</div>
+          <div class="mi"><i style="background:var(--sports)"></i>Öğrenciler</div>
+          <div class="mi"><i style="background:var(--art)"></i>Aidat</div>
+          <div class="mi"><i style="background:var(--crafts)"></i>Malzeme</div>
+          <div class="mi"><i style="background:var(--education)"></i>Başvurular</div>
+          <div class="mi"><i style="background:var(--sports)"></i>Mesajlar</div>
+          <div class="mi on"><i style="background:#fff"></i>İstatistikler</div>
+          <div class="mi"><i style="background:var(--crafts)"></i>Üyelik</div>
+          <div class="head">Kurum</div>
+          <div class="mi">Bilgiler</div><div class="mi">Konumlar</div><div class="mi">Ekip</div><div class="mi">Ayarlar</div>
+        </nav>
+        <main>
+          <h1>İstatistikler</h1>
+          <p class="muted" style="margin:0">Demo · Kadıköy Voleybol Kulübü</p>
+          <div class="filters">
+            <span class="chip">Son 7 gün</span><span class="chip on">Son 30 gün</span><span class="chip">Son 90 gün</span><span class="chip">Son 1 yıl</span>
+            <span style="width:12px"></span><span class="chip">Tüm kurslar <span class="chev">▾</span></span>
+          </div>
+          <div class="kpis" data-kpis></div>
+          <div class="grid2">
+            <section class="card"><h2><span class="dot" style="background:var(--education)"></span>Görüntülenme ve başvuru</h2><p class="sub">Kursunuzu arayanlardan kaçı başvuruya kadar geldi</p><div data-funnel></div></section>
+            <section class="card"><h2><span class="dot" style="background:var(--music)"></span>Haftalık başvurular</h2><p class="sub">Son 30 günde her hafta gelen başvuru</p><div data-weekly="520"></div></section>
+          </div>
+          <section class="card" style="margin-bottom:16px"><h2><span class="dot" style="background:var(--crafts)"></span>Kurslara göre</h2><p class="sub">Her kursun görüntülenmesi ve başvurusu</p><div data-courses></div></section>
+          <div class="grid3">
+            <section class="card"><h2><span class="dot" style="background:var(--sports)"></span>Başvuruların durumu</h2><p class="sub">Şu an</p><div data-status="150"></div></section>
+            <section class="card"><h2><span class="dot" style="background:var(--art)"></span>Yaş grupları</h2><p class="sub">Başvuranların yaşı</p><div data-ages></div></section>
+            <section class="card"><h2><span class="dot" style="background:var(--art)"></span>Cinsiyet</h2><p class="sub">Başvuranlar</p><div data-gender="130"></div></section>
+          </div>
+          <section class="card"><h2><span class="dot" style="background:var(--education)"></span>Bölgenizde talep</h2><p class="sub">Kadıköy'de en çok aranan branşlar (son 30 gün)</p><div data-demand></div></section>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= ANDROID ================= -->
+  <div>
+    <p class="label">Android · Kurum paneli › İstatistikler</p>
+    <div class="phone"><div class="screen">
+      <div class="status"><span>19:24</span><span>▂▄▆ ● ▮</span></div>
+      <div class="scroll">
+        <div class="band"><span class="back">‹ Kurum paneli</span><h1>İstatistikler</h1></div>
+        <div class="body">
+          <div class="chips"><span class="chip">7 gün</span><span class="chip on">30 gün</span><span class="chip">90 gün</span><span class="chip">1 yıl</span><span class="chip">Tüm kurslar <span class="chev">▾</span></span></div>
+          <div class="kpis" data-kpis></div>
+          <section class="card"><h2><span class="dot" style="background:var(--education)"></span>Görüntülenme ve başvuru</h2><p class="sub">Arayanlardan kaçı başvurdu</p><div data-funnel></div></section>
+          <section class="card"><h2><span class="dot" style="background:var(--music)"></span>Haftalık başvurular</h2><p class="sub">Son 30 gün</p><div data-weekly="356"></div></section>
+          <section class="card"><h2><span class="dot" style="background:var(--sports)"></span>Başvuruların durumu</h2><div data-status="130"></div></section>
+          <section class="card"><h2><span class="dot" style="background:var(--crafts)"></span>Kurslara göre</h2><p class="sub">Görüntülenme · başvuru</p><div data-courses-m></div></section>
+          <section class="card"><h2><span class="dot" style="background:var(--art)"></span>Kimler başvuruyor</h2><div data-ages></div><div style="height:16px"></div><div data-gender="110"></div></section>
+          <section class="card"><h2><span class="dot" style="background:var(--education)"></span>Bölgenizde talep</h2><p class="sub">Kadıköy'de en çok aranan</p><div data-demand></div></section>
+        </div>
+      </div>
+      <div class="tabs"><div>Kurs ara</div><div class="on"><b></b>Kurum paneli</div><div><b></b>Bildirimler</div><div><b></b>Profil</div></div>
+    </div></div>
+  </div>
+</div>
+<p class="note">Örnek: sayılar uydurmadır. Yalnızca API'nin bugün topladığı ölçüler kullanıldı (aramada görülme, sayfa açılışı, başvuru, durum, yaş, cinsiyet, bölgedeki talep). 5 kişiden az olan gruplar gerçek sayfada "Yeterli veri yok" olarak görünür. Grafiklerin üzerine gelince sayılar çıkar.</p>
+<div id="tip"></div>
+
+<script>
+const fmt = n => n.toLocaleString('tr-TR')
+const D = {
+  kpis: [
+    { k: 'Aramada görüldü', v: 1240, d: '+18%', c: 'var(--education)' },
+    { k: 'Sayfası açıldı', v: 310, d: '+9%', c: 'var(--music)' },
+    { k: 'Başvuru', v: 28, d: '+4', c: 'var(--sports)' },
+    { k: 'Kabul edildi', v: 12, d: '−1', c: 'var(--crafts)', down: true },
+  ],
+  funnel: [['Aramada görüldü', 1240], ['Sayfası açıldı', 310], ['Başvurdu', 28], ['Kabul edildi', 12]],
+  weekly: [['25 Kas', 4], ['2 Ara', 7], ['9 Ara', 5], ['16 Ara', 9], ['23 Ara', 3]],
+  courses: [
+    { n: 'Voleybol (Yetişkin)', t: 'Spor', c: 'var(--sports)', v: 620, a: 14, k: 6 },
+    { n: 'Voleybol (Çocuk, 8–12)', t: 'Spor', c: 'var(--sports)', v: 410, a: 9, k: 4 },
+    { n: 'Sabah Yogası (Yetişkin)', t: 'Spor', c: 'var(--sports)', v: 210, a: 5, k: 2 },
+  ],
+  status: [['Yeni', 4, 'var(--education)'], ['İnceleniyor', 3, 'var(--music)'], ['Deneme dersi', 2, 'var(--crafts)'], ['Kabul', 12, 'var(--sports)'], ['Ret', 7, 'var(--art)']],
+  ages: [['7–12', 6], ['13–17', 9], ['18–29', 8], ['30 ve üstü', 5]],
+  gender: [['Kadın', 16, 'var(--education)'], ['Erkek', 12, 'var(--crafts)']],
+  demand: [['Voleybol', 820], ['Yüzme', 640], ['Yoga', 410], ['Basketbol', 380], ['Tenis', 260]],
+}
+
+const kpis = () => D.kpis.map(x => `<div class="kpi" data-tip="${x.k}: ${fmt(x.v)} (önceki 30 güne göre ${x.d})"><div class="k"><span class="dot" style="background:${x.c}"></span>${x.k}</div><div class="v">${fmt(x.v)}</div><div class="d ${x.down ? 'down' : ''}">${x.d} önceki 30 güne göre</div></div>`).join('')
+
+const funnel = () => '<div class="funnel">' + D.funnel.map(([name, n], i) => {
+  const first = D.funnel[0][1], prev = i ? D.funnel[i - 1][1] : 0
+  const w = Math.max(2, (n / first) * 100)
+  return `<div class="fstep" data-tip="${name}: ${fmt(n)}">${i ? `<div class="rate">↓ %${Math.round(n / prev * 100)} bir sonraki adıma geçti</div>` : ''}<div class="top"><span>${name}</span><b>${fmt(n)}</b></div><div class="track"><div class="fill" style="width:${w}%"></div></div></div>`
+}).join('') + '</div>'
+
+function weekly(W) {
+  const H = 200, pad = { l: 28, b: 26, t: 10, r: 4 }, max = 10
+  const n = D.weekly.length, iw = W - pad.l - pad.r, bw = Math.min(56, iw / n - 16)
+  let s = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="Haftalık başvurular: ${D.weekly.map(w => w[0] + ' ' + w[1]).join(', ')}">`
+  for (let y = 0; y <= max; y += 5) {
+    const yy = pad.t + (H - pad.t - pad.b) * (1 - y / max)
+    s += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${yy}" y2="${yy}" stroke="#ffffff" stroke-opacity=".08"/><text x="${pad.l - 8}" y="${yy + 4}" fill="var(--faint)" font-size="12" text-anchor="end">${y}</text>`
+  }
+  D.weekly.forEach(([lab, v], i) => {
+    const cx = pad.l + iw / n * (i + .5), h = (H - pad.t - pad.b) * v / max, y = H - pad.b - h
+    const last = i === n - 1
+    s += `<path data-tip="${lab} haftası: ${v} başvuru" d="M${cx - bw / 2},${H - pad.b} V${y + 6} Q${cx - bw / 2},${y} ${cx - bw / 2 + 6},${y} H${cx + bw / 2 - 6} Q${cx + bw / 2},${y} ${cx + bw / 2},${y + 6} V${H - pad.b} Z" fill="${last ? 'var(--music)' : 'var(--bar)'}"/>`
+    s += `<text x="${cx}" y="${y - 6}" fill="var(--ink)" font-size="13" font-weight="700" text-anchor="middle">${v}</text>`
+    s += `<text x="${cx}" y="${H - 6}" fill="var(--faint)" font-size="12" text-anchor="middle">${lab}${last ? ' (bu hafta)' : ''}</text>`
+  })
+  return s + '</svg>'
+}
+
+function donut(list, size, centre, centreSub) {
+  const total = list.reduce((a, x) => a + x[1], 0), r = size / 2 - 14, C = 2 * Math.PI * r, gap = 3
+  let off = 0, s = `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="${list.map(x => x[0] + ' ' + x[1]).join(', ')}"><g transform="rotate(-90 ${size / 2} ${size / 2})">`
+  list.forEach(([name, n, c]) => {
+    const len = C * n / total
+    s += `<circle data-tip="${name}: ${n} (%${Math.round(n / total * 100)})" cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${c}" stroke-width="22" stroke-dasharray="${Math.max(0, len - gap)} ${C}" stroke-dashoffset="${-off}"/>`
+    off += len
+  })
+  s += `</g><text x="50%" y="48%" text-anchor="middle" fill="var(--ink)" font-size="${size / 5}" font-weight="900">${centre ?? total}</text><text x="50%" y="${48 + size / 13}%" text-anchor="middle" fill="var(--faint)" font-size="12">${centreSub}</text></svg>`
+  const legend = '<div class="legend">' + list.map(([name, n, c]) => `<div class="li"><span class="dot" style="background:${c}"></span>${name}<span class="n">${n}</span><span class="p">%${Math.round(n / total * 100)}</span></div>`).join('') + '</div>'
+  return `<div class="donut">${s}${legend}</div>`
+}
+
+const barList = (list, color) => {
+  const max = Math.max(...list.map(x => x[1]))
+  return '<div class="bl">' + list.map(([name, n]) => `<div class="row" data-tip="${name}: ${fmt(n)}"><span class="name">${name}</span><div class="track"><div class="fill" style="width:${n / max * 100}%;background:${color}"></div></div><span class="n">${fmt(n)}</span></div>`).join('') + '</div>'
+}
+
+const courses = () => {
+  const mv = Math.max(...D.courses.map(c => c.v)), ma = Math.max(...D.courses.map(c => c.a))
+  return `<table class="ct"><thead><tr><th>Kurs</th><th>Görüntülenme</th><th>Başvuru</th><th>Başvuru oranı</th><th style="text-align:right">Kabul</th></tr></thead><tbody>` +
+    D.courses.map(c => `<tr><td><b>${c.n}</b> <span class="tag" style="background:${c.c}">${c.t}</span></td>
+      <td data-tip="${c.n}: ${fmt(c.v)} görüntülenme"><div class="mini"><div class="track"><div class="fill" style="width:${c.v / mv * 100}%"></div></div><span class="num">${fmt(c.v)}</span></div></td>
+      <td data-tip="${c.n}: ${c.a} başvuru"><div class="mini"><div class="track"><div class="fill" style="width:${c.a / ma * 100}%;background:var(--music)"></div></div><span class="num">${c.a}</span></div></td>
+      <td>%${(c.a / c.v * 100).toFixed(1).replace('.', ',')}</td><td><b>${c.k}</b></td></tr>`).join('') + '</tbody></table>'
+}
+
+const coursesMobile = () => {
+  const mv = Math.max(...D.courses.map(c => c.v))
+  return '<div class="bl" style="gap:14px">' + D.courses.map(c => `<div data-tip="${c.n}: ${fmt(c.v)} görüntülenme, ${c.a} başvuru">
+    <div style="display:flex;justify-content:space-between;gap:8px;font-size:14px"><b>${c.n}</b><span class="muted">${fmt(c.v)} · <b style="color:var(--ink)">${c.a}</b></span></div>
+    <div class="track" style="height:10px"><div class="fill" style="width:${c.v / mv * 100}%"></div></div></div>`).join('') + '</div>'
+}
+
+document.querySelectorAll('[data-kpis]').forEach(e => e.innerHTML = kpis())
+document.querySelectorAll('[data-funnel]').forEach(e => e.innerHTML = funnel())
+document.querySelectorAll('[data-weekly]').forEach(e => e.innerHTML = weekly(+e.dataset.weekly))
+document.querySelectorAll('[data-status]').forEach(e => e.innerHTML = donut(D.status, +e.dataset.status, null, 'başvuru'))
+document.querySelectorAll('[data-gender]').forEach(e => e.innerHTML = donut(D.gender, +e.dataset.gender, null, 'kişi'))
+document.querySelectorAll('[data-ages]').forEach(e => e.innerHTML = barList(D.ages, 'var(--art)'))
+document.querySelectorAll('[data-demand]').forEach(e => e.innerHTML = barList(D.demand, 'var(--education)'))
+document.querySelectorAll('[data-courses]').forEach(e => e.innerHTML = courses())
+document.querySelectorAll('[data-courses-m]').forEach(e => e.innerHTML = coursesMobile())
+
+const tip = document.getElementById('tip')
+document.addEventListener('mousemove', ev => {
+  const t = ev.target.closest('[data-tip]')
+  if (!t) { tip.style.opacity = 0; return }
+  tip.textContent = t.dataset.tip; tip.style.opacity = 1
+  tip.style.left = Math.min(ev.clientX + 14, innerWidth - tip.offsetWidth - 8) + 'px'; tip.style.top = (ev.clientY + 14) + 'px'
+})
+</script>
+</body>
+</html>
