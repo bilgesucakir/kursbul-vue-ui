@@ -202,7 +202,7 @@ const foldOpen = ref(false)
 <template>
   <div v-if="course && pid" class="attendance">
     <div class="head">
-      <h2 class="hdot tone-ok">{{ t.attendance.tab }}</h2>
+      <h2>{{ t.attendance.tab }}</h2>
       <div class="btn-row">
         <button type="button" class="btn excel" :aria-expanded="exportOpen" aria-controls="att-export-box" data-test="export-toggle" @click="exportOpen = !exportOpen">
           <AppIcon name="download" />{{ t.attendance.export.open }}
@@ -270,13 +270,19 @@ const foldOpen = ref(false)
 <style scoped>
 .head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5); margin-bottom: var(--gap-block); }
 .head h2 { margin: 0; font-size: var(--fs-item); }
+/* owner 2026-12-24: Excel’e aktar and Yoklama al at the right end of the title row, in that order */
+.head .btn-row { margin-left: auto; }
 .att-range { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s3) var(--s4); margin-bottom: var(--gap-block); }
 .att-card { margin-bottom: var(--gap-block); }
 /* att-range, not range: DateRangeField's root is also .range and would pick up this margin. Doubled class: beats FormField's own margin, so the Filtrele button lines up with the bottom of the date box */
 .att-range :deep(.form-field.form-field) { margin-bottom: 0; }
 .range-actions { margin: 0; }
+/* as Aidat (owner 2026-12-24): no visible "Tarih aralığı" label (the box says it), and the box and Filtrele share one height with the text in the middle */
+.att-range :deep(.form-field-label) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.att-range :deep(.picker), .att-range .btn { min-height: var(--field-h); height: var(--field-h); }
 .fold-line { flex: 1 1 100%; }
-.att-card :deep(.empty) { padding: var(--s4) 0 0; }
+/* not .picker.empty: the date box is "empty" before a range is chosen, and this padding pushed its text down (owner 2026-12-24) */
+.att-card :deep(.empty:not(.picker)) { padding: var(--s4) 0 0; }
 .summary { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); margin: 0 0 var(--s3); }
 .summary div { display: flex; align-items: baseline; gap: var(--s2); }
 .summary dt { color: var(--muted); }

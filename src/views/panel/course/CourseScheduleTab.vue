@@ -174,7 +174,8 @@ function setEquipment(v: Tri): void {
 </template>
 
 <style scoped>
-.course-form { max-width: var(--w-form); }
+/* full panel width like the other panel pages (owner 2026-12-24) */
+.course-form { max-width: none; }
 .course-form section { margin-bottom: var(--s4); }
 .course-form section h2 { margin-bottom: var(--s2); font-size: var(--fs-item); }
 .bare { border: 0; padding: 0; margin: 0; min-width: 0; }

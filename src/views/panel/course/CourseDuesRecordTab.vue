@@ -181,7 +181,7 @@ async function confirmCancel(): Promise<void> {
     </EmptyState>
 
     <template v-else-if="record">
-      <h2 class="hdot tone-wait">{{ t.dues.record.title }}</h2>
+      <h2>{{ t.dues.record.title }}</h2>
       <NoticeBar :notice="notice" :reload-label="t.courses.reloadLatest" />
       <DuesPlanNotice v-if="showPlanNotice" />
       <p v-if="cancelled" class="alert info" role="note" data-test="cancelled-note">{{ t.dues.record.cancelledNote }}</p>

@@ -22,7 +22,7 @@ Piyano (birebir)           ■ Yayında      kapalı          1 hafta önce
 ```
 Kız Voleybol Okulu                                     [Yayınla]   ⋯
 ■ Taslak · Spor › Voleybol · Grup
-Bilgiler   Program ve ücret   Başvurular 3   Üyeler 12   Yoklama   Aidat   Kurs alanı
+Bilgiler   Program ve ücret   Başvurular 3   Üyeler 12   Yoklama   Aidat   Kurs alanı   Takvim
 ```
 
 - Header: the name, a status line, the one main action that fits the status (**Yayınla**, green, for a draft, **Başvuruya kapat** (red) / **Başvuruya aç** for a published one; owner 2026-12-23), and a `⋯` menu with the rest: Önizle (the public page), Kopyala (`duplicate`), Taslağa al and Arşivle (yellow), Sil (red) (only without applications; 409 `COURSE_HAS_APPLICATIONS` otherwise, said in words).
@@ -37,6 +37,7 @@ Bilgiler   Program ve ücret   Başvurular 3   Üyeler 12   Yoklama   Aidat   Ku
 | Yoklama | `/panel/courses/:id/attendance` (and `/attendance/new`, `/attendance/:sessionId`) | **Built in UI 12b:** the course's yoklamas, newest first, **Yoklama al**, one yoklama (edit, delete) and **Excel'e aktar**; see [panel-attendance.md](panel-attendance.md). Needs the plan feature `ATTENDANCE` for writes |
 | Aidat | `/panel/courses/:id/dues` (and `/dues/:duesId`) | **Built in UI 12c:** the period picker that follows the billing period, the records and the students with no record, **Ödendi**, bulk, several periods, one record (Düzelt, İptal et) and **Excel'e aktar**; see [panel-dues.md](panel-dues.md). Needs the plan feature `DUES` for writes |
 | Kurs alanı | `/panel/courses/:id/space` | announcements (write, pin, edit, delete) and events; members read them (doc 20) |
+| Takvim | `/panel/courses/:id/calendar` | read only: one month with the lessons, the dues period, announcements and events (section 9) |
 
 ## 3. The form (create and edit)
 
@@ -119,3 +120,14 @@ Each row of the list (here and on `/panel/applications`, one shared `Application
 **Review fixes (2026-12-11):** the inline **Sırala** select is gone from the Kurslar list (order: son güncellenen first; `?sort=` is no longer read). **Kurs ekle** is a small button with a + icon. In the course tabs: **Etkinlik ekle**, **Ders ekle** and **Ücret ekle** carry the + icon; the Yoklama and Aidat tabs have their green **Excel'e aktar** button under the list.
 
 **Kurs alanı review (2026-12-12):** the tab has the title "Kurs alanı" and the Duyurular | Etkinlikler switch on one level; under it the section title ("Duyurular" or "Etkinlikler") on the left and **Duyuru ekle** / **Etkinlik ekle** on the right on one line, above one card. The new form, the list and the empty state are in the card; for events the Yaklaşan / Geçmiş filter is a row of filter chips under the section title, above the card. **Web round 2 (2026-12-13):** the Duyurular | Etkinlikler switch is on its own row under the "Kurs alanı" title and is the only segmented control.
+
+## 9. Takvim tab (built and browser-checked 2026-12-24)
+
+The last tab, on a saved course: `/panel/courses/:id/calendar`. One month, Monday first, with Bugün and the previous / next month buttons; the list under the month shows the chosen day (today, or the first day of a month you move to). Read only: the other tabs change these. Rules in `src/panel/courseCalendar.ts` (tests next to it).
+
+- **Ders** (education blue): every day whose weekday has a lesson in the program, inside the course start and end dates; the line says the start time.
+- **Aidat dönemi** (crafts orange): only on a paid monthly course with the payment reminder on, and not on Başlangıç (DUES). The days from the reminder's first to last day are tinted; the first and last day also say "Aidat başlar" / "Aidat son gün". A period that wraps (25th to 5th) covers the end and the start of the month; a day past the month's end counts as its last day.
+- **Duyuru** (music yellow): the day it was posted, with the time and title.
+- **Etkinlik** (sports green): the day it starts, with the time and title; hidden on Başlangıç (COURSE_SPACE_EVENTS).
+- Each kind is a soft tint of its colour with ink text, never a dot (owner 2026-12-24). A day shows at most three lines and "+n daha"; on a phone the lines are thin colour bars and the list under the month has the words.
+- Data: the course (program and dates), the newest 100 announcements, 100 upcoming and 100 past events, and the dues reminder.

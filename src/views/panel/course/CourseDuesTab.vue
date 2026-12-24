@@ -280,7 +280,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 <template>
   <div v-if="course && pid" class="dues">
     <div class="head">
-      <h2 class="hdot tone-wait">{{ t.dues.title }}</h2>
+      <h2>{{ t.dues.title }}</h2>
       <button type="button" class="btn excel" :aria-expanded="exportOpen" aria-controls="dues-export-box" data-test="export-toggle" @click="exportOpen = !exportOpen">
         <AppIcon name="download" />{{ t.dues.export.open }}
       </button>

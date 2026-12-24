@@ -183,10 +183,10 @@ describe('one course', () => {
     const { w, router } = await mountCourse('/panel/courses/c1')
     expect(w.find('h1').text()).toBe('Kız Voleybol Okulu')
     expect(w.text()).toContain(t.courses.publish)
-    // Yoklama sits after Üyeler, Aidat after Yoklama, and Kurs alanı is last
+    // Yoklama sits after Üyeler, Aidat after Yoklama, then Kurs alanı and Takvim last
     expect(w.findAll('nav[aria-label] a').map((a) => a.text())).toEqual([
       t.courses.tabs.info, t.courses.tabs.schedule, t.courses.tabs.applications, t.courses.tabs.members, t.courses.tabs.attendance, t.courses.tabs.dues,
-      t.courses.tabs.space,
+      t.courses.tabs.space, t.courses.tabs.calendar,
     ])
     await router.push('/panel/courses/c1/applications')
     await flushPromises()

@@ -166,6 +166,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'dues', name: 'panelCourseDues', component: () => import('@/views/panel/course/CourseDuesTab.vue') },
       { path: 'dues/:duesId', name: 'panelCourseDuesRecord', component: () => import('@/views/panel/course/CourseDuesRecordTab.vue') },
       { path: 'space', name: 'panelCourseSpace', component: () => import('@/views/panel/course/CourseSpaceTab.vue') },
+      { path: 'calendar', name: 'panelCourseCalendar', component: () => import('@/views/panel/course/CourseCalendarTab.vue') },
     ],
   },
   // Öğrenciler (club management, docs/tabs/panel-students.md); `new` comes before `:id`

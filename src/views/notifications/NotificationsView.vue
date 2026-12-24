@@ -243,7 +243,7 @@ const to = (unread: boolean) => ({ path: route.path, query: unread ? { unread: '
                 data-test="row-open"
                 @click.prevent="open(n)"
               >
-                <span v-if="!providerSide" :class="['kind', `kind-${kindOf(n)}`]" :data-kind="kindOf(n)" data-test="kind" aria-hidden="true"><AppIcon :name="KIND_ICON[kindOf(n)]" /></span>
+                <span :class="['kind', `kind-${kindOf(n)}`]" :data-kind="kindOf(n)" data-test="kind" aria-hidden="true"><AppIcon :name="KIND_ICON[kindOf(n)]" /></span>
                 <span class="main">
                   <span v-if="!n.read" class="visually-hidden">{{ t.notifications.unreadMark }}: </span>
                   <span class="sentence" data-test="sentence">{{ text(n) }}</span>
@@ -368,20 +368,18 @@ a.row:hover, button.row:hover { background: var(--sunk); text-decoration: none; 
 .inbox.quiet .seg :deep(a[aria-current='page']) { background: var(--d3-action); color: var(--d3-on-action); }
 .inbox.quiet .day { margin: 0; }
 .inbox.quiet .rows { gap: var(--s1); }
-.inbox.quiet .row { --kind: var(--muted); grid-template-columns: var(--s2) minmax(0, 1fr) auto; column-gap: var(--s3); min-height: var(--field-h); padding: var(--s2) var(--s3); border-radius: var(--radius); box-shadow: inset var(--d3-bar) 0 0 color-mix(in srgb, var(--kind) 55%, transparent); }
-.inbox.quiet .row-unread { box-shadow: inset var(--d3-bar) 0 0 var(--kind); }
-.inbox.quiet .k-application { --kind: var(--d3-action); }
-.inbox.quiet .k-message { --kind: var(--d3-type-sports); }
-.inbox.quiet .k-space { --kind: var(--d3-type-music); }
-.inbox.quiet .k-dues { --kind: var(--d3-type-crafts); }
-.inbox.quiet .k-cancel { --kind: var(--d3-type-art); }
-.inbox.quiet .k-match { --kind: var(--d3-type-education); }
+/* no dot column since the dots went (owner 2026-12-24): the text starts the row */
+/* owner 2026-12-24: the kind colour sits in a filled circle at the start, as on the user side (no side stripe, no dot); unread = a lighter background and bold text */
+.inbox.quiet .row { grid-template-columns: var(--d3-size-kind) minmax(0, 1fr) auto; column-gap: var(--s3); min-height: var(--field-h); padding: var(--s2) var(--s3); border-radius: var(--radius); box-shadow: none; }
+.inbox.quiet .row-unread { box-shadow: none; background: var(--d3-field); }
+/* owner 2026-12-24: the same filled circle in the kind colour as the user side */
 .inbox.quiet .sentence { font-weight: var(--fw-label); }
 .inbox.quiet .unread .sentence { font-weight: var(--fw-strong); }
 .inbox.quiet .time { font-size: var(--fs-small); }
 .inbox.quiet .empty-wrap { padding: var(--s5) var(--s4); }
 @media (max-width: 599px) {
-  .inbox.quiet .row { grid-template-columns: var(--s2) minmax(0, 1fr); }
+  .inbox.quiet .row { grid-template-columns: var(--d3-size-kind) minmax(0, 1fr); }
+  .inbox.quiet .kind { grid-row: 1 / span 2; align-self: start; }
   .inbox.quiet .main { grid-column: 2; }
   .inbox.quiet .time { grid-column: 2; grid-row: 2; }
 }

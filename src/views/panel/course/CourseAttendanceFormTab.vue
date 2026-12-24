@@ -298,7 +298,7 @@ const who = (name: string | null) => name ?? t.attendance.list.deletedAccount
     </EmptyState>
 
     <template v-else>
-      <h2 class="hdot tone-ok">{{ isNew ? t.attendance.form.newTitle : t.attendance.form.editTitle }}</h2>
+      <h2>{{ isNew ? t.attendance.form.newTitle : t.attendance.form.editTitle }}</h2>
       <p v-if="session" class="meta muted">
         <span>{{ t.attendance.list.createdBy(who(session.createdByName)) }}</span>
         <span v-if="session.updatedByName">{{ t.attendance.list.updatedBy(who(session.updatedByName)) }}</span>

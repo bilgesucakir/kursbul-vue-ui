@@ -46,7 +46,11 @@ const archived = computed(() => course.value?.status === 'ARCHIVED')
 /** Etkinlikler is a Pro part: on Başlangıç the tab is Duyurular only, with no switch (planAccess, owner 2026-12-23). */
 const eventsHidden = computed(() => planAccess.hides('COURSE_SPACE_EVENTS'))
 const view = computed<'announcements' | 'events'>(() => (route.query.view === 'events' && !eventsHidden.value ? 'events' : 'announcements'))
-const past = computed(() => view.value === 'events' && route.query.past === '1')
+/** Tümü (default: the upcoming ones, soonest first, then the past ones, newest first), Yaklaşan or Geçmiş (owner 2026-12-24). */
+const when = computed<'all' | 'upcoming' | 'past'>(() =>
+  view.value !== 'events' ? 'all' : route.query.past === '1' ? 'past' : route.query.upcoming === '1' ? 'upcoming' : 'all',
+)
+const past = computed(() => when.value === 'past')
 const isStaff = computed(() => canEditProvider(currentProvider.role.value))
 const canWriteAnnouncements = computed(() => isStaff.value && !archived.value)
 const planBlocked = computed(() => plan.planBlocked.value)
@@ -57,8 +61,12 @@ function go(query: Record<string, string>): void {
 }
 const showAnnouncements = () => go({})
 const showEvents = () => go({ view: 'events' })
-const showUpcoming = () => go({ view: 'events' })
-const showPast = () => go({ view: 'events', past: '1' })
+function onWhen(e: Event): void {
+  const v = (e.target as HTMLSelectElement).value
+  go(v === 'past' ? { view: 'events', past: '1' } : v === 'upcoming' ? { view: 'events', upcoming: '1' } : { view: 'events' })
+}
+/** Tümü reads every upcoming one at once (a course has few) and pages through the past ones. */
+const UPCOMING_ALL = 100
 
 // ---- lists ----
 
@@ -77,9 +85,12 @@ async function fetchPage(n: number) {
   const id = pid.value
   const cid = courseId.value
   if (!id || !cid) return null
-  return view.value === 'events'
-    ? spaceStaffApi.events(id, cid, past.value, { page: n, size: PAGE_SIZE })
-    : spaceStaffApi.announcements(id, cid, { page: n, size: PAGE_SIZE })
+  if (view.value !== 'events') return spaceStaffApi.announcements(id, cid, { page: n, size: PAGE_SIZE })
+  if (when.value !== 'all') return spaceStaffApi.events(id, cid, past.value, { page: n, size: PAGE_SIZE })
+  const older = await spaceStaffApi.events(id, cid, true, { page: n, size: PAGE_SIZE })
+  if (n > 0) return older
+  const soon = await spaceStaffApi.events(id, cid, false, { page: 0, size: UPCOMING_ALL })
+  return { ...older, items: [...soon.items, ...older.items] }
 }
 
 function put(res: { items: unknown[]; page: number; totalPages: number }, append: boolean): void {
@@ -128,7 +139,7 @@ async function more(): Promise<void> {
 
 onMounted(() => void load())
 watch([() => route.fullPath, pid, courseId, eventsHidden], () => void load())
-watch([view, past], () => {
+watch([view, when], () => {
   closeForm()
   clear()
 })
@@ -326,12 +337,16 @@ const readText = (r: number | undefined, a: number | undefined): string => {
     <section v-else aria-labelledby="space-title">
       <div class="title-row">
         <h3 id="space-title" class="hdot tone-ok">{{ t.panelSpace.events }}</h3>
-        <button v-if="canWriteEvents && !(formOpen?.id === null && formOpen.kind === 'event')" type="button" class="btn" data-test="new-event" @click="newEvent"><AppIcon name="plus" />{{ t.panelSpace.event.add }}</button>
-      </div>
-      <!-- Yaklaşan / Geçmiş: filter chips on their own row under the heading, never a second segmented control -->
-      <div class="chips bar" role="group" :aria-label="t.panelSpace.event.timeLabel">
-        <button type="button" class="chip" :aria-pressed="!past" data-test="upcoming" @click="showUpcoming">{{ t.panelSpace.event.upcoming }}</button>
-        <button type="button" class="chip" :aria-pressed="past" data-test="past" @click="showPast">{{ t.panelSpace.event.past }}</button>
+        <!-- Tümü / Yaklaşan / Geçmiş as one select at the right, before Etkinlik ekle (owner 2026-12-24) -->
+        <div class="title-actions">
+          <label class="visually-hidden" for="space-when">{{ t.panelSpace.event.timeLabel }}</label>
+          <select id="space-when" class="when" :value="when" data-test="when-filter" @change="onWhen">
+            <option value="all">{{ t.panelSpace.event.all }}</option>
+            <option value="upcoming">{{ t.panelSpace.event.upcoming }}</option>
+            <option value="past">{{ t.panelSpace.event.past }}</option>
+          </select>
+          <button v-if="canWriteEvents && !(formOpen?.id === null && formOpen.kind === 'event')" type="button" class="btn" data-test="new-event" @click="newEvent"><AppIcon name="plus" />{{ t.panelSpace.event.add }}</button>
+        </div>
       </div>
       <div class="surface space-card" data-test="space-card">
 
@@ -345,7 +360,7 @@ const readText = (r: number | undefined, a: number | undefined): string => {
         <EmptyState
           v-if="events.length === 0"
           :level="3"
-          :title="past ? t.panelSpace.event.emptyPastTitle : t.panelSpace.event.emptyTitle"
+          :title="past ? t.panelSpace.event.emptyPastTitle : when === 'upcoming' ? t.panelSpace.event.emptyTitle : t.panelSpace.event.emptyAllTitle"
           :text="past ? t.panelSpace.event.emptyPastText : t.panelSpace.event.emptyText"
           data-test="empty"
         />
@@ -401,6 +416,8 @@ const readText = (r: number | undefined, a: number | undefined): string => {
 /* The title on the left and the add button on the right, one line above the card (DESIGN.md 4: a title with its action sits above the box) */
 .title-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); margin-bottom: var(--s2); }
 .title-row h3 { margin: 0; font-size: var(--fs-item); }
+.title-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin-left: auto; }
+.title-actions .when { display: inline-flex; align-items: center; box-sizing: border-box; width: auto; height: var(--btn-h); min-height: var(--btn-h); margin: 0; padding-block: 0; line-height: 1.5; border: 0; } /* the same box, padding and line height as the button beside it */ /* the same height as Etkinlik ekle */
 .space-card { margin-bottom: var(--gap-block); }
 /* The filter chips (Yaklaşan / Geçmiş) sit under the section heading, above the card */
 .bar { margin-bottom: var(--s3); }

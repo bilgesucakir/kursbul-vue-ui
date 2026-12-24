@@ -56,10 +56,9 @@ const filtered = computed(() => hasStudentFilters(filters.value))
 const STATUS_KEYS = ['ALL', 'ACTIVE', 'PASSIVE'] as const
 type StatusKey = (typeof STATUS_KEYS)[number]
 const statusFrom = (v: string): 'ACTIVE' | 'PASSIVE' | null => (v === 'ACTIVE' || v === 'PASSIVE' ? v : null)
-/** "Aktif (3)": the count is left out when it could not be read. */
+/** Just the word: no count in brackets (owner 2026-12-24). */
 function statusOption(key: StatusKey): string {
-  const n = statusCount(key)
-  return n === null ? t.students.list.statuses[key] : `${t.students.list.statuses[key]} (${n})`
+  return t.students.list.statuses[key]
 }
 const foldOpen = ref(false)
 const foldFilled = computed(() => !!filters.value.course || !!filters.value.source || statusNow.value !== 'ALL')
@@ -160,8 +159,6 @@ function setStatus(status: 'ACTIVE' | 'PASSIVE' | null): void {
   go({ ...filters.value, status })
 }
 const statusNow = computed<'ALL' | 'ACTIVE' | 'PASSIVE'>(() => filters.value.status ?? 'ALL')
-/** The numbers on the Durum switch come from the counts request and are left out when it fails. */
-const statusCount = (key: 'ALL' | 'ACTIVE' | 'PASSIVE'): number | null => (counts.value ? (key === 'ALL' ? counts.value.total : counts.value.byStatus[key]) : null)
 const summary = computed(() => (counts.value ? t.students.list.summary(counts.value.total, counts.value.byStatus.ACTIVE) : ''))
 
 // "Daha fazla filtre": Kurs and Kaynak (pattern "Filter group"); open from the start when one of them is set
@@ -286,7 +283,7 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
 <style scoped>
 /* One filter row: the three selects, then the short search field and its magnifier button (owner 2026-12-24) */
 .search { display: grid; gap: var(--gap-block); margin-bottom: var(--gap-block); }
-.search-row { display: flex; flex: 1 1 var(--w-field-short); gap: var(--s2); align-items: center; min-width: 0; }
+.search-row { display: flex; flex: 1 1 var(--w-field-short); max-width: var(--w-field); gap: var(--s2); align-items: center; min-width: 0; margin-left: auto; } /* a short search, so the three selects fit beside it (owner 2026-12-24) */
 .search-row .f-q { flex: 1 1 auto; min-width: 0; }
 .icon-only { flex: none; width: var(--field-h); padding: 0; justify-content: center; }
 .search-row .f-q input { width: 100%; max-width: 100%; }
@@ -299,12 +296,14 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
 .person { display: inline-flex; align-items: center; gap: var(--s3); }
 .link { font-size: var(--fs-item); font-weight: var(--fw-label); }
 .cname { display: inline-flex; align-items: center; gap: var(--s2); margin-inline-end: var(--s4); color: var(--ink); }
-.filters-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); }
-.filters-line > .plain-filters { flex: 0 1 auto; }
-.plain-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s3); }
-.plain-filters > .field { flex: 0 1 var(--w-field-short); min-width: 0; margin: 0; }
+.filters-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
+.filters-line > .plain-filters { flex: 0 1 auto; min-width: 0; }
+.plain-filters { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--s3); }
+.plain-filters > .field { flex: none; margin: 0; }
+.plain-filters select { width: auto; max-width: var(--w-field-short); white-space: nowrap; } /* as wide as its words, on one line */
 /* phones: the search first, the selects behind the funnel */
 @media (max-width: 599px) {
   .filters-line { flex-direction: column-reverse; align-items: stretch; }
+  .search-row { max-width: none; margin-left: 0; }
 }
 </style>
