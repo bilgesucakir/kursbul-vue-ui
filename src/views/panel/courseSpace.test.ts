@@ -81,7 +81,7 @@ describe('the Kurs alanı tab: announcements', () => {
     expect(w.find('[data-test=announcement-a1] .text').text()).toContain('Satır bir')
   })
 
-  it('has the title and "Duyuru ekle" on one line above one card that holds the list; the Yaklaşan / Geçmiş chips sit under the events heading, above the card, and there is only one segmented control', async () => {
+  it('has the title and "Duyuru ekle" on one line above one card that holds the list; Tümü / Yaklaşan / Geçmiş is one select on the title row before Etkinlik ekle, and there is only one segmented control', async () => {
     const { w } = await mountTab()
     const row = w.get('.title-row')
     expect(row.get('h3').text()).toBe('Duyurular')
@@ -92,8 +92,10 @@ describe('the Kurs alanı tab: announcements', () => {
     const card = w.get('[data-test=space-card]')
     expect(w.get('.title-row h3').text()).toBe('Etkinlikler')
     expect(w.get('.title-row').find('[data-test=new-event]').exists()).toBe(true)
-    expect(card.find('[data-test=upcoming]').exists()).toBe(false)
-    expect(w.get('[data-test=upcoming]').classes()).toContain('chip')
+    const when = w.get('.title-row').get('select[data-test=when-filter]')
+    expect((when.element as HTMLSelectElement).value).toBe('all')
+    expect(when.findAll('option').map((o) => o.text())).toEqual(['Tümü', 'Yaklaşan', 'Geçmiş'])
+    expect(card.find('[data-test=when-filter]').exists()).toBe(false)
     expect(w.findAll('.seg')).toHaveLength(1)
     expect(card.find('[data-test=new-event]').exists()).toBe(false)
   })
@@ -165,7 +167,9 @@ describe('the Kurs alanı tab: events', () => {
 
   it('lists upcoming events in Turkish time with place, description, a safe link and counts', async () => {
     const { w } = await mountTab(EVENTS)
-    expect(spaceStaffApi.events).toHaveBeenCalledWith('p1', 'c1', false, { page: 0, size: 20 })
+    // Tümü: every upcoming one, then the past ones a page at a time
+    expect(spaceStaffApi.events).toHaveBeenCalledWith('p1', 'c1', false, { page: 0, size: 100 })
+    expect(spaceStaffApi.events).toHaveBeenCalledWith('p1', 'c1', true, { page: 0, size: 20 })
     const item = w.find('[data-test=event-e1]')
     expect(item.find('[data-test=when]').text()).toBe('20 Aralık 2026 18:30 – 20:00')
     expect(item.text()).toContain('Spor salonu')
@@ -183,7 +187,7 @@ describe('the Kurs alanı tab: events', () => {
 
   it('asks for the past ones with past=true and keeps it in the address', async () => {
     const { w, router } = await mountTab(EVENTS)
-    await w.find('[data-test=past]').trigger('click')
+    await w.find('[data-test=when-filter]').setValue('past')
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ view: 'events', past: '1' })
     expect(spaceStaffApi.events).toHaveBeenLastCalledWith('p1', 'c1', true, { page: 0, size: 20 })

@@ -316,7 +316,7 @@ async function confirmDelete(): Promise<void> {
       </div>
     </section>
 
-    <div v-if="dirty && canWrite" class="save-bar tbar tone-wait" role="region" :aria-label="t.students.page.unsaved">
+    <div v-if="dirty && canWrite" class="save-bar" role="region" :aria-label="t.students.page.unsaved">
       <p>{{ t.students.page.unsaved }}</p>
       <div class="btn-row">
         <button type="button" class="btn quiet" :disabled="busy !== null" @click="discard">{{ t.students.page.discard }}</button>
@@ -340,7 +340,9 @@ async function confirmDelete(): Promise<void> {
 .head h1 { margin: 0 0 var(--s1); font-size: var(--fs-title); }
 .name { margin: 0 0 var(--s2); font-size: var(--fs-item); font-weight: var(--fw-label); overflow-wrap: anywhere; }
 .line { margin: 0; }
-.student-form { max-width: var(--w-form); }
+/* owner 2026-12-24: every section as wide as the facts card above, with the same gap under that card as between sections */
+.student-form { max-width: none; }
+.facts { margin: 0 0 var(--gap-block); }
 .block { margin-bottom: var(--gap-block); }
 .block h2 { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s3); font-size: var(--fs-item); }
 .block h2::before { content: ''; flex: none; width: var(--s3); height: var(--s3); border-radius: 50%; background: var(--accent); } /* a small dot in the section's type colour */
@@ -358,7 +360,8 @@ async function confirmDelete(): Promise<void> {
   gap: var(--s2) var(--s4);
   margin-top: var(--s5);
   padding: var(--s3) var(--s4);
-  background: var(--raised);
+  /* owner 2026-12-24: a yellowish bar, no stripe at the side; the soft yellow over --raised keeps it opaque while it sticks */
+  background: linear-gradient(var(--warning-soft), var(--warning-soft)), var(--raised);
   border-radius: var(--card-radius);
 }
 .save-bar p { margin: 0; font-weight: var(--fw-label); }

@@ -148,11 +148,11 @@ describe('/panel/students (the list)', () => {
     expect(w.find('[data-test=export-toggle]').classes()).toContain('excel')
   })
 
-  it('shows the numbers in the Durum select from one counts request that follows the search but not the status; the search button is the filled primary magnifier', async () => {
+  it('shows the Durum words without counts (owner 2026-12-24); the summary comes from one counts request that follows the search but not the status; the search button is the filled primary magnifier', async () => {
     vi.mocked(studentApi.list).mockResolvedValue(pageOf([row()]) as never)
     const { w } = await mountAt('/panel/students?q=ay&course=c1&source=JOIN_CODE&status=PASSIVE', '/panel/students', StudentsView)
     const options = w.findAll('[data-test=status-filter] option').map((a) => a.text())
-    expect(options).toEqual([`${t.students.list.statuses.ALL} (7)`, `${t.students.list.statuses.ACTIVE} (5)`, `${t.students.list.statuses.PASSIVE} (2)`])
+    expect(options).toEqual([t.students.list.statuses.ALL, t.students.list.statuses.ACTIVE, t.students.list.statuses.PASSIVE])
     expect((w.get('[data-test=status-filter]').element as HTMLSelectElement).value).toBe('PASSIVE')
     expect(w.get('[data-test=search]').attributes('aria-label')).toBe(t.students.list.search)
     expect(w.get('[data-test=search]').classes()).not.toContain('secondary')

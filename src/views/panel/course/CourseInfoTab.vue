@@ -192,7 +192,7 @@ function toggleDisability(type: DisabilityType, on: boolean): void {
       <section aria-labelledby="sec-access">
         <h2 id="sec-access">{{ t.courses.section.access }}</h2>
         <div class="surface">
-          <FormField :label="t.courses.approach" width="short" :error="errors.disabilityApproach" v-slot="f">
+          <FormField :label="t.courses.approach" width="normal" :error="errors.disabilityApproach" v-slot="f">
             <select :id="f.id" v-model="form.disabilityApproach" :aria-describedby="f.describedby" :aria-invalid="f.invalid">
               <option value="">{{ t.provider.choose }}</option>
               <option v-for="a in APPROACHES" :key="a" :value="a">{{ t.courses.approaches[a] }}</option>
@@ -232,7 +232,7 @@ function toggleDisability(type: DisabilityType, on: boolean): void {
           <FormField :label="t.courses.instructorCount" width="num" :error="errors.instructorCount" optional v-slot="f">
             <input :id="f.id" v-model="form.instructorCount" type="text" inputmode="numeric" maxlength="3" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
           </FormField>
-          <FormField :label="t.courses.instructorNames" :error="errors.instructorNames" optional v-slot="f">
+          <FormField :label="t.courses.instructorNames" :hint="t.courses.instructorNamesHint" :error="errors.instructorNames" optional v-slot="f">
             <input :id="f.id" v-model="form.instructorNames" type="text" :maxlength="LIMITS.instructorNames" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
           </FormField>
         </div>
@@ -242,7 +242,8 @@ function toggleDisability(type: DisabilityType, on: boolean): void {
 </template>
 
 <style scoped>
-.course-form { max-width: var(--w-form); }
+/* full panel width like the other panel pages (owner 2026-12-24) */
+.course-form { max-width: none; }
 .course-form section { margin-bottom: var(--s4); }
 .course-form section h2 { margin-bottom: var(--s2); font-size: var(--fs-item); }
 .bare { border: 0; padding: 0; margin: 0; min-width: 0; }

@@ -210,6 +210,7 @@ const tabItems = computed<TabItem[]>(() => {
       ...(planAccess.hides('ATTENDANCE') ? [] : [{ to: `${base.value}/attendance`, label: t.courses.tabs.attendance, exact: false }]),
       ...(planAccess.hides('DUES') ? [] : [{ to: `${base.value}/dues`, label: t.courses.tabs.dues, exact: false }]),
       { to: `${base.value}/space`, label: t.courses.tabs.space },
+      { to: `${base.value}/calendar`, label: t.courses.tabs.calendar },
     )
   }
   return items
@@ -562,7 +563,7 @@ const mineList = computed(() =>
 
     <RouterView />
 
-    <div v-if="dirty && !readOnly" class="save-bar tbar tone-wait" role="region" :aria-label="t.courses.unsaved">
+    <div v-if="dirty && !readOnly" class="save-bar" role="region" :aria-label="t.courses.unsaved">
       <p>{{ t.courses.unsaved }}</p>
       <div class="btn-row">
         <button type="button" class="btn quiet" :disabled="busy !== null" @click="discard">{{ t.courses.discard }}</button>
@@ -607,6 +608,9 @@ const mineList = computed(() =>
   box-shadow: var(--shadow-pop);
 }
 .more-list .btn { width: 100%; justify-content: flex-start; }
+/* Başvuruya kapat in the red of the menu count badge, with its dark text (owner 2026-12-24) */
+.actions .btn.danger.strong { background: var(--d3-type-art); color: var(--d3-on-type); }
+.actions .btn.danger.strong:hover:not(:disabled) { background: var(--d3-type-art); color: var(--d3-on-type); filter: brightness(1.08); }
 .mine { margin-bottom: var(--gap-block); max-width: var(--w-form); }
 .mine h2 { margin-bottom: var(--s2); }
 .mine ul { margin: 0 0 var(--s3); padding-inline-start: var(--s5); }
@@ -621,7 +625,8 @@ const mineList = computed(() =>
   gap: var(--s2) var(--s4);
   margin-top: var(--s4);
   padding: var(--s3) var(--s4);
-  background: var(--raised);
+  /* owner 2026-12-24: a yellowish bar, no stripe at the side; the soft yellow over --raised keeps it opaque while it sticks */
+  background: linear-gradient(var(--warning-soft), var(--warning-soft)), var(--raised);
   border-radius: var(--card-radius);
 }
 .save-bar p { margin: 0; font-weight: var(--fw-label); }

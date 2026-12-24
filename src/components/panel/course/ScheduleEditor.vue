@@ -37,17 +37,21 @@ function remove(i: number): void {
       <FormField :label="t.courses.end" :error="errors[`slot.${i}`]" width="time" v-slot="f">
         <TimeField v-model="s.end" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" />
       </FormField>
+      <!-- on the lesson row, after Bitiş (owner 2026-12-24) -->
+      <button type="button" class="btn quiet rm" :disabled="form.slots.length <= 1" @click="remove(i)">
+        <AppIcon name="x-circle" />{{ t.courses.removeSlot(i + 1) }}
+      </button>
     </div>
-    <button type="button" class="btn quiet rm" :disabled="form.slots.length <= 1" @click="remove(i)">
-      <AppIcon name="x-circle" />{{ t.courses.removeSlot(i + 1) }}
-    </button>
   </fieldset>
-  <button type="button" class="btn secondary" :disabled="form.slots.length >= LIMITS.slots" @click="add"><AppIcon name="plus" />{{ t.courses.addSlot }}</button>
+  <button type="button" class="btn secondary add-slot" :disabled="form.slots.length >= LIMITS.slots" @click="add"><AppIcon name="plus" />{{ t.courses.addSlot }}</button>
 </template>
 
 <style scoped>
 /* no tinted box: filled fields would disappear on it; space separates the lessons */
 .slot { border: 0; padding: 0; margin: 0 0 var(--s5); min-width: 0; }
+/* owner 2026-12-24: Ders ekle sits close under the last lesson, with the space below it before the next field */
+.slot:last-of-type { margin-bottom: var(--s3); }
+.add-slot { margin-bottom: var(--s5); }
 .slot legend { font-weight: var(--fw-label); padding: 0; float: left; width: 100%; margin-bottom: var(--s2); }
 .rm, .rm:hover:not(:disabled) { color: var(--error); } /* removing a lesson is red, as on Android (owner 2026-12-24) */
 .slot legend + * { clear: both; }

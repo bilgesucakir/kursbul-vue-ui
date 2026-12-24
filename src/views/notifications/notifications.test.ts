@@ -331,7 +331,7 @@ describe('Design 3.0 (the user page only)', () => {
     w.unmount()
   })
 
-  it('the kurum panel renders without .d3-theme, without the band and without badges', async () => {
+  it('the kurum panel renders without .d3-theme and without the band, with the same kind circle as the user side', async () => {
     session.state.accountType = 'PROVIDER_MANAGER'
     currentProvider.state.status = 'ready'
     currentProvider.state.selectedId = 'p1'
@@ -339,7 +339,7 @@ describe('Design 3.0 (the user page only)', () => {
     const { w } = await mountAt('/panel/notifications')
     expect(w.find('.d3-theme').exists()).toBe(false)
     expect(w.find('.band').exists()).toBe(false)
-    expect(w.find('[data-test=kind]').exists()).toBe(false)
+    expect(w.find('[data-test=kind]').classes()).toContain('kind-application')
     expect(w.find('[data-test=day]').exists()).toBe(false)
     expect(w.find('[data-test=row]').exists()).toBe(true)
     w.unmount()

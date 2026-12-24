@@ -175,6 +175,9 @@
   --w-bar-value: 4rem;
   --w-popup: 18rem;        /* a map popup */
   --w-chip-day: 6.5rem;
+  --h-cal-day: 6.5rem;     /* a day of the course Takvim */
+  --h-cal-day-s: 3.25rem;  /* the same on a phone */
+  --w-cal-kind: 7rem;      /* the kind column of the Takvim day list */
   /* Fields are as wide as what they hold, not as wide as the page */
   --w-field-num: 6rem;     /* age, count */
   --w-field-money: 8rem;   /* price */
