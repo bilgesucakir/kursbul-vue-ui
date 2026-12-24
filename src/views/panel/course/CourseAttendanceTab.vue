@@ -275,6 +275,9 @@ const foldOpen = ref(false)
 /* att-range, not range: DateRangeField's root is also .range and would pick up this margin. Doubled class: beats FormField's own margin, so the Filtrele button lines up with the bottom of the date box */
 .att-range :deep(.form-field.form-field) { margin-bottom: 0; }
 .range-actions { margin: 0; }
+/* as Aidat (owner 2026-12-24): no visible "Tarih aralığı" label (the box says it), and the box and Filtrele share one height with the text in the middle */
+.att-range :deep(.form-field-label) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.att-range :deep(.picker), .att-range .btn { min-height: var(--field-h); height: var(--field-h); }
 .fold-line { flex: 1 1 100%; }
 .att-card :deep(.empty) { padding: var(--s4) 0 0; }
 .summary { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); margin: 0 0 var(--s3); }
