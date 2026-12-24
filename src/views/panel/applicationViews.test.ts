@@ -118,15 +118,27 @@ describe('panel list of applications', () => {
     expect((w.find('[data-test=sort]').element as HTMLSelectElement).value).toBe('NEWEST')
   })
 
-  it('shows name, age, course, a "Yeni" word and the status word', async () => {
+  it('marks a row nobody opened with a tinted row only, no dot before the name', async () => {
+    vi.mocked(providerApplicationApi.list).mockResolvedValue(paged([row(), row({ id: 'a2', unseen: false })]) as never)
+    const { w } = await mountList()
+    const rows = w.findAll('[data-test=row]')
+    expect(rows[0]!.classes()).toContain('unseen')
+    expect(rows[0]!.find('.tdot, .unseen-dot').exists()).toBe(false)
+    expect(rows[0]!.find('td.name').text()).toContain('Görülmedi')
+    expect(rows[1]!.classes()).not.toContain('unseen')
+    expect(rows[1]!.find('td.name').text()).not.toContain('Görülmedi')
+  })
+
+  it('shows name, the bare age, course and only the status word (no extra "Yeni")', async () => {
     vi.mocked(providerApplicationApi.list).mockResolvedValue(paged([row(), row({ id: 'a2', unseen: false })]) as never)
     const { w } = await mountList()
     const rows = w.findAll('[data-test=row]')
     expect(rows).toHaveLength(2)
     expect(rows[0]!.text()).toContain('Elif Kaya')
     expect(rows[0]!.text()).toContain('Voleybol')
-    expect(rows[0]!.find('[data-test=row-new]').exists()).toBe(true)
-    expect(rows[1]!.find('[data-test=row-new]').exists()).toBe(false)
+    expect(rows[0]!.find('[data-test=row-new]').exists()).toBe(false)
+    expect(rows[0]!.findAll('[data-test=row-status]')).toHaveLength(1)
+    expect(rows[0]!.find('td.age').text()).toMatch(/^\d+$/)
     expect(rows[0]!.find('[data-test=row-link]').attributes('href')).toBe('/panel/applications/a1')
   })
 

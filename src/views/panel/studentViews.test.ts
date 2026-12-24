@@ -134,7 +134,7 @@ describe('/panel/students (the list)', () => {
     expect(w.find('table.rows').exists()).toBe(true)
   })
 
-  it('has a Durum column: Aktif, and Pasif in its own cell instead of next to the name; no sort select', async () => {
+  it('has a Durum column: Aktif, and Pasif in its own cell instead of next to the name; no sort select, no initials circle', async () => {
     vi.mocked(studentApi.list).mockResolvedValue(pageOf([row(), row({ id: 's2', firstName: 'Can', lastName: 'Demir', status: 'PASSIVE' })]) as never)
     const { w } = await mountAt('/panel/students', '/panel/students', StudentsView)
     expect(w.findAll('thead th').map((h) => h.text())).toContain(t.students.list.cols.status)
@@ -144,27 +144,27 @@ describe('/panel/students (the list)', () => {
     expect(w.find('#stu-sort').exists()).toBe(false)
     expect(w.find('table.rows').classes()).toContain('stack') // phones: the rows become cards
     expect(w.findAll('tbody td').every((c) => c.attributes('data-label') !== undefined)).toBe(true)
-    expect(w.find('td.name .av').exists()).toBe(true)
+    expect(w.find('td.name .av').exists()).toBe(false) // no initials circle before the name (owner 2026-12-24)
     expect(w.find('[data-test=export-toggle]').classes()).toContain('excel')
   })
 
-  it('shows the numbers on the Durum switch from one counts request that follows the search but not the status; Ara is the filled primary', async () => {
+  it('shows the numbers in the Durum select from one counts request that follows the search but not the status; the search button is the filled primary magnifier', async () => {
     vi.mocked(studentApi.list).mockResolvedValue(pageOf([row()]) as never)
     const { w } = await mountAt('/panel/students?q=ay&course=c1&source=JOIN_CODE&status=PASSIVE', '/panel/students', StudentsView)
-    const tabs = w.findAll('[data-test=status-filter] button').map((a) => a.text())
-    expect(tabs).toEqual([`${t.students.list.statuses.ALL}7`, `${t.students.list.statuses.ACTIVE}5`, `${t.students.list.statuses.PASSIVE}2`])
-    expect(w.get('[data-test=status-PASSIVE]').attributes('aria-pressed')).toBe('true')
-    expect(w.get('[data-test=status-ALL]').attributes('aria-pressed')).toBe('false')
+    const options = w.findAll('[data-test=status-filter] option').map((a) => a.text())
+    expect(options).toEqual([`${t.students.list.statuses.ALL} (7)`, `${t.students.list.statuses.ACTIVE} (5)`, `${t.students.list.statuses.PASSIVE} (2)`])
+    expect((w.get('[data-test=status-filter]').element as HTMLSelectElement).value).toBe('PASSIVE')
+    expect(w.get('[data-test=search]').attributes('aria-label')).toBe(t.students.list.search)
     expect(w.get('[data-test=search]').classes()).not.toContain('secondary')
     expect(w.get('.lead').text()).toBe(t.students.list.summary(7, 5))
     expect(studentApi.counts).toHaveBeenCalledTimes(1)
     expect(studentApi.counts).toHaveBeenCalledWith('p1', { courseId: 'c1', source: 'JOIN_CODE', q: 'ay' })
   })
 
-  it('the Durum switch changes the status in the address at once', async () => {
+  it('the Durum select changes the status in the address at once', async () => {
     vi.mocked(studentApi.list).mockResolvedValue(pageOf([row()]) as never)
     const { w, router } = await mountAt('/panel/students?page=2', '/panel/students', StudentsView)
-    await w.get('[data-test=status-ACTIVE]').trigger('click')
+    await w.get('[data-test=status-filter]').setValue('ACTIVE')
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ status: 'ACTIVE' })
   })
@@ -182,11 +182,11 @@ describe('/panel/students (the list)', () => {
     expect(router.currentRoute.value.query).toEqual({ q: 'ay' })
   })
 
-  it('leaves the numbers out of the Durum switch when the counts request fails', async () => {
+  it('leaves the numbers out of the Durum select when the counts request fails', async () => {
     vi.mocked(studentApi.list).mockResolvedValue(pageOf([row()]) as never)
     vi.mocked(studentApi.counts).mockRejectedValue(new Error('x'))
     const { w } = await mountAt('/panel/students', '/panel/students', StudentsView)
-    expect(w.findAll('[data-test=status-filter] button').map((a) => a.text())).toEqual([t.students.list.statuses.ALL, t.students.list.statuses.ACTIVE, t.students.list.statuses.PASSIVE])
+    expect(w.findAll('[data-test=status-filter] option').map((a) => a.text())).toEqual([t.students.list.statuses.ALL, t.students.list.statuses.ACTIVE, t.students.list.statuses.PASSIVE])
     expect(w.find('.lead').exists()).toBe(false)
   })
 
@@ -510,25 +510,25 @@ describe('/panel/students/:id', () => {
     expect(studentApi.endEnrolment).toHaveBeenCalledWith('p1', 's1', 'e1', undefined)
   })
 
-  it('delete is offered only for a manual student; the others show the rule', async () => {
+  it('delete is offered only for a manual student; for the others the section is not there', async () => {
     vi.mocked(studentApi.get).mockResolvedValue(student() as never)
     const first = await open()
     expect(first.w.text()).toContain(t.students.remove.ruleManual)
-    expect(first.w.findAll('section .surface > button.danger')).toHaveLength(1)
+    expect(first.w.findAll('.sec-remove button.danger')).toHaveLength(1)
     first.w.unmount()
     document.body.innerHTML = ''
 
     vi.mocked(studentApi.get).mockResolvedValue(student({ source: 'APPLICATION', appliedViaApp: true }) as never)
     const second = await open()
-    expect(second.w.text()).toContain(t.students.remove.ruleApplication)
-    expect(second.w.findAll('section .surface > button.danger')).toHaveLength(0)
+    expect(second.w.find('.sec-remove').exists()).toBe(false)
+    expect(second.w.text()).not.toContain(t.students.remove.title)
   })
 
   it('deleting asks first, names the student and goes back to the list', async () => {
     vi.mocked(studentApi.get).mockResolvedValue(student() as never)
     vi.mocked(studentApi.remove).mockResolvedValue(undefined as never)
     const { w, router } = await open()
-    await w.find('section button.danger').trigger('click')
+    await w.find('.sec-remove button.danger').trigger('click')
     const dialog = w.find('dialog[open]')
     expect(dialog.text()).toContain(t.students.remove.dialogTitle('Ayşe Yılmaz'))
     expect(dialog.text()).toContain(t.dialog.irreversible)

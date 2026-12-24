@@ -127,7 +127,6 @@ function onSort(e: Event): void {
 }
 .d3-theme .preview { grid-column: 2; grid-row: 3; }
 .d3-theme .count-badge { grid-column: 3; grid-row: 3; justify-self: end; min-width: var(--d3-size-unread-dot); padding: 0 var(--s2); border-radius: var(--radius-pill); background: var(--d3-type-art); color: var(--d3-on-type); font-size: var(--fs-small); font-weight: 800; text-align: center; }
-.d3-theme .unread .name::before { content: ''; flex: none; width: var(--d3-size-unread-dot); height: var(--d3-size-unread-dot); border-radius: 50%; background: var(--d3-type-art); }
 .d3-theme .unread .time { color: var(--ink); font-weight: 700; }
 .d3-theme .go { display: block; grid-column: 4; grid-row: 1 / span 3; color: var(--muted); }
 .d3-theme .row.active .go { color: var(--d3-link); }

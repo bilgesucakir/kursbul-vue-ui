@@ -20,7 +20,8 @@ export const shownCount = (c: PrivateCount): number | null => (c.suppressed || c
 export const isHidden = (c: { count: number | null; suppressed: boolean }): boolean => c.suppressed || c.count === null
 
 /** Rows for a bar list from a distribution; hidden buckets stay in their place with no number. */
-export function distributionRows(d: Distribution, label: (range: string) => string): BarRow[] {
+export function distributionRows(d: Distribution | null | undefined, label: (range: string) => string): BarRow[] {
+  if (!d) return [] // the API sends null when it does not apply (grades for a kurum without Eğitim)
   return d.buckets.map((b) => ({ key: `${b.from}-${b.to ?? ''}`, label: label(bucketRange(b)), value: isHidden(b) ? null : b.count, hidden: isHidden(b) }))
 }
 

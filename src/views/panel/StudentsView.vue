@@ -38,7 +38,6 @@ import { currentProvider } from '@/panel/currentProvider'
 import { canManageStudents } from '@/panel/permissions'
 import { useStudentPlan } from '@/panel/studentPlan'
 import { useProviderId } from '@/panel/useProviderId'
-import { rotatingTone, typeTone } from '@/panel/typeTone'
 
 const route = useRoute()
 const router = useRouter()
@@ -54,6 +53,14 @@ const showPlanNotice = computed(() => plan.planBlocked.value && canManageStudent
 const filters = computed<StudentFilters>(() => parseStudentFilters(route.query))
 const filtered = computed(() => hasStudentFilters(filters.value))
 /** Phone: Durum, Kurs and Kaynak sit behind the funnel; it is filled while any is set */
+const STATUS_KEYS = ['ALL', 'ACTIVE', 'PASSIVE'] as const
+type StatusKey = (typeof STATUS_KEYS)[number]
+const statusFrom = (v: string): 'ACTIVE' | 'PASSIVE' | null => (v === 'ACTIVE' || v === 'PASSIVE' ? v : null)
+/** "Aktif (3)": the count is left out when it could not be read. */
+function statusOption(key: StatusKey): string {
+  const n = statusCount(key)
+  return n === null ? t.students.list.statuses[key] : `${t.students.list.statuses[key]} (${n})`
+}
 const foldOpen = ref(false)
 const foldFilled = computed(() => !!filters.value.course || !!filters.value.source || statusNow.value !== 'ALL')
 
@@ -170,9 +177,6 @@ const activeChips = computed(() => {
   return chips
 })
 
-const typeById = computed(() => new Map(courses.value.map((c) => [c.id, c.type])))
-const courseTone = (id: string): string => typeTone(typeById.value.get(id))
-const initials = (s: StudentSummary): string => `${s.firstName.charAt(0)}${s.lastName.charAt(0)}`.toLocaleUpperCase('tr')
 const empty = computed(() => items.value.length === 0 && state.value === 'ready')
 </script>
 
@@ -191,34 +195,16 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
   <StudentPlanNotice v-if="showPlanNotice" />
   <p v-if="pendingJoins > 0" class="alert info" role="note" data-test="pending-joins">{{ t.students.pendingJoins(pendingJoins) }}</p>
 
-  <!-- Pattern "Filter bar": one search field with Ara (filled primary), Durum as the switch with its counts, the rest behind "Daha fazla filtre", the set filters as removable chips -->
+  <!-- One row (owner 2026-12-24): Durum, Kurs and Kaynak as selects, then a short search field with a magnifier button. On phones the selects sit behind the funnel. -->
   <form class="search" role="search" novalidate @submit.prevent="apply">
-    <div class="search-row">
-      <div class="f f-q">
-        <label class="visually-hidden" for="stu-q">{{ t.students.list.searchLabel }}</label>
-        <input id="stu-q" v-model="draft.q" type="search" maxlength="100" autocomplete="off" :placeholder="t.students.list.searchPlaceholder" />
-      </div>
-      <button type="submit" class="btn" data-test="search"><AppIcon name="search" />{{ t.students.list.search }}</button>
-      <FilterToggle :filled="foldFilled" :expanded="foldOpen" controls="stu-fold" @click="foldOpen = !foldOpen" />
-    </div>
-    <!-- Durum, Kurs and Kaynak on one line on wide screens (owner, 2026-12-20); stacked on phones. No visible Kurs / Kaynak labels: "Tüm kurslar" / "Tüm kaynaklar" say it; screen readers still hear them -->
     <div class="filters-line">
-    <div :class="['switch-row', { 'fold-open': foldOpen }]">
-      <div class="seg" role="group" :aria-label="t.students.list.statusLabel" data-test="status-filter">
-        <button
-          v-for="key in (['ALL', 'ACTIVE', 'PASSIVE'] as const)"
-          :key="key"
-          type="button"
-          :aria-pressed="statusNow === key"
-          :data-test="'status-' + key"
-          @click="setStatus(key === 'ALL' ? null : key)"
-        >
-          {{ t.students.list.statuses[key] }}<span v-if="statusCount(key) !== null" class="count-n"> {{ statusCount(key) }}</span>
-        </button>
-      </div>
-    </div>
-    <!-- Kurs and Kaynak listed side by side, always shown (owner, 2026-12-18: no "Daha fazla filtre" on kurum pages) -->
     <FilterFold id="stu-fold" class="plain-filters" :open="foldOpen">
+      <div class="field">
+        <label class="visually-hidden" for="stu-status">{{ t.students.list.statusLabel }}</label>
+        <select id="stu-status" :value="statusNow" data-test="status-filter" @change="setStatus(statusFrom(($event.target as HTMLSelectElement).value))">
+          <option v-for="key in STATUS_KEYS" :key="key" :value="key" :data-test="'status-' + key">{{ statusOption(key) }}</option>
+        </select>
+      </div>
       <div class="field">
         <label class="visually-hidden" for="stu-course">{{ t.students.list.courseLabel }}</label>
         <select id="stu-course" v-model="draft.course" @change="apply">
@@ -230,10 +216,18 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
         <label class="visually-hidden" for="stu-source">{{ t.students.list.sourceLabel }}</label>
         <select id="stu-source" v-model="draft.source" @change="apply">
           <option value="">{{ t.students.list.allSources }}</option>
-          <option v-for="s in STUDENT_SOURCES" :key="s" :value="s">{{ t.students.list.sources[s] }}</option>
+          <option v-for="src in STUDENT_SOURCES" :key="src" :value="src">{{ t.students.list.sources[src] }}</option>
         </select>
       </div>
     </FilterFold>
+    <div class="search-row">
+      <div class="f f-q">
+        <label class="visually-hidden" for="stu-q">{{ t.students.list.searchLabel }}</label>
+        <input id="stu-q" v-model="draft.q" type="search" maxlength="100" autocomplete="off" :placeholder="t.students.list.searchPlaceholder" />
+      </div>
+      <button type="submit" class="btn icon-only" data-test="search" :aria-label="t.students.list.search" :title="t.students.list.search"><AppIcon name="search" /></button>
+      <FilterToggle :filled="foldFilled" :expanded="foldOpen" controls="stu-fold" @click="foldOpen = !foldOpen" />
+    </div>
     </div>
     <div v-if="filtered" class="chips" role="group" :aria-label="t.filterUi.active" data-test="active-filters">
       <button v-for="chip in activeChips" :key="chip.key" type="button" class="chip removable" :aria-label="t.filterUi.remove(chip.label)" :data-test="'chip-' + chip.key" @click="chip.remove">
@@ -269,13 +263,13 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
           <tr v-for="s in items" :key="s.id">
             <td class="name">
               <span class="person">
-                <span :class="['av', rotatingTone(s.id)]" aria-hidden="true">{{ initials(s) }}</span>
+                
                 <RouterLink :to="`/panel/students/${encodeURIComponent(s.id)}`" class="link">{{ s.firstName }} {{ s.lastName }}</RouterLink>
               </span>
             </td>
             <td>{{ s.age }}</td>
             <td class="courses">
-              <span v-for="c in s.openCourses" :key="c.id" class="cname"><span :class="['tdot', courseTone(c.id)]" aria-hidden="true"></span>{{ c.name }}</span>
+              <span v-for="c in s.openCourses" :key="c.id" class="cname">{{ c.name }}</span>
               <template v-if="s.openCourses.length === 0">{{ t.students.list.noCourses }}</template>
             </td>
             <td>{{ t.students.list.sources[s.source] }}</td>
@@ -290,13 +284,12 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
 </template>
 
 <style scoped>
-/* Pattern "Filter bar": search + Ara on one line, Durum switch and "Daha fazla filtre" under it, groups with space between them, chips under that */
+/* One filter row: the three selects, then the short search field and its magnifier button (owner 2026-12-24) */
 .search { display: grid; gap: var(--gap-block); margin-bottom: var(--gap-block); }
-.search-row { display: flex; gap: var(--s3); align-items: center; }
-.search-row .f-q { flex: 1 1 auto; max-width: var(--w-field-search); min-width: 0; }
+.search-row { display: flex; flex: 1 1 var(--w-field-short); gap: var(--s2); align-items: center; min-width: 0; }
+.search-row .f-q { flex: 1 1 auto; min-width: 0; }
+.icon-only { flex: none; width: var(--field-h); padding: 0; justify-content: center; }
 .search-row .f-q input { width: 100%; max-width: 100%; }
-.switch-row { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s4); align-items: center; }
-.count-n { color: var(--faint); font-weight: var(--fw-regular); }
 .fgroups { max-width: var(--w-form); }
 .fgroup .fg-body select { width: 100%; }
 .chips { align-items: center; }
@@ -304,17 +297,14 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
 .rows td { white-space: nowrap; vertical-align: middle; }
 .rows td.courses { white-space: normal; min-width: var(--w-col-s); color: var(--muted); }
 .person { display: inline-flex; align-items: center; gap: var(--s3); }
-.av { flex: none; display: inline-grid; place-items: center; width: var(--size-avatar); height: var(--size-avatar); border-radius: 50%; background: color-mix(in srgb, var(--tc, var(--d3-action)) 30%, transparent); color: var(--ink); font-size: var(--fs-tag); font-weight: var(--fw-strong); }
 .link { font-size: var(--fs-item); font-weight: var(--fw-label); }
 .cname { display: inline-flex; align-items: center; gap: var(--s2); margin-inline-end: var(--s4); color: var(--ink); }
 .filters-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); }
-.filters-line > .plain-filters { flex: 1 1 auto; }
-.seg .count-n { margin-inline-start: var(--s1); }
+.filters-line > .plain-filters { flex: 0 1 auto; }
 .plain-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s3); }
 .plain-filters > .field { flex: 0 1 var(--w-field-short); min-width: 0; margin: 0; }
-/* phones: the Durum switch is behind the funnel too (owner, 2026-12-18) */
+/* phones: the search first, the selects behind the funnel */
 @media (max-width: 599px) {
-  .filters-line { flex-direction: column; align-items: stretch; }
-  .switch-row:not(.fold-open) { display: none; }
+  .filters-line { flex-direction: column-reverse; align-items: stretch; }
 }
 </style>

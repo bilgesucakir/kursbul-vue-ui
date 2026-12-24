@@ -53,9 +53,13 @@ So the panel opens on what is waiting, not on numbers, and the rarely used thing
 Kursbul's system is already decided ([DESIGN.md](../../DESIGN.md)): Grafit with one blue `--primary`, Figtree at 16px, corners by what the thing is (`src/styles/tokens.css`), a 1200px frame, no borders or dividers, light and dark following the device. The panel adds no new colours or fonts. What makes it feel like Kursbul and not a template is **how little it shows at once**: the panel is a reception desk, not a cockpit.
 
 ### 3.1 Principles
+
+**No decorative dots (owner 2026-12-24).** A dot appears only where it says something the words around it do not: the status pill, present / absent in Yoklama, a cancelled due, overdue equipment, a type icon. No coloured dot before a course or location name, and no unread dot on a row that is already tinted or bold (Bildirimler, Başvurular). Solid red buttons (Başvuruya kapat, a delete confirm) carry dark text in the dark themes (`--on-error`).
+
 1. **Waiting things first.** The first screen lists what needs an answer, in words ("3 yeni başvuru"), each a link. No dashboard of big numbers on the first screen: numbers live in İstatistikler.
 2. **Rows on a panel, not cards.** Lists are rows on one `--surface` panel, separated by space, with no divider lines. No grid of identical cards, no shadows.
 3. **Status is a pill with a dot and a word.** "Yayında", "Taslak", "Arşivde", "Bekliyor", "Kabul edildi", shown as a `.pill` (a dot in the status colour + the word). The colour never carries meaning alone.
+   **The plan is not a status (owner 2026-12-24):** under the kurum name and role in the side card a squarer badge with a tick and no dot, "Profesyonel plan" in the band blue or "Başlangıç planı" quiet, linking to Üyelik (`PanelLayout.vue`, `t.panel.planBadge`). The Android panel home has the same badge under the kurum name.
 4. **One main button per page**, top right ("Kurs ekle", "Konum ekle", "Davet gönder"). Everything else is a quiet button or a link.
 5. **Forms are one column, 560px**, in sections with an h2 each. Only the long course form keeps a save bar at the bottom of the window while there are unsaved changes: "Kaydedilmemiş değişiklikler var · [Vazgeç] [Kaydet]". Other forms have a Kaydet button.
 6. **Every list can be sorted** by the person: date newest / oldest, name A–Z / Z–A, and status where there is one. The sort is a small select at the right of the filter row ("Sırala: En yeni") and lives in the address with the filters.

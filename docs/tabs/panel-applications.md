@@ -58,3 +58,9 @@ OWNER and STAFF are equal here.
 On one application page, under the status: **Mesaj gönder** (secondary) while the application is SUBMITTED, IN_REVIEW, TRYOUT_PENDING or ACCEPTED (else hidden; an existing thread is found under Mesajlar). It opens a small dialog with one required textarea (trimmed, at most 2000), then `POST /providers/{id}/applications/{applicationId}/conversation` and on to `/panel/messages/:id`. The text lives only in the field. Refusals are said in words: APPLICATION_NOT_ACTIVE, CONVERSATION_BLOCKED, CONVERSATION_UNAVAILABLE, TOO_MANY_REQUESTS, CHAT_START_LIMIT_REACHED, CONVERSATION_EXISTS (try again). Not built: a per-row action in the application lists.
 
 **Review fixes (2026-12-11):** a filter that hides everything shows only "Filtreye uyan başvuru yok." (no extra text, no "Tümünü göster" button). The Tarih column is left aligned. The sort select reads "İsme göre A–Z / Z–A".
+
+## 6. Owner review (2026-12-24)
+
+- **Not opened yet:** a row nobody in the kurum has opened gets a light tint (`--primary-soft`) across the row, no dot (owner 2026-12-24: a tint and a dot say the same thing twice); screen readers hear "Görülmedi" before the name. The separate "Yeni" chip in Durum is gone, so the status word stands alone.
+- **Yaş column:** the bare number ("12"), since the column already says Yaş; grades still read "5. sınıf".
+- **Filters:** no visible "Durum" and "Sırala" labels, as on Öğrenciler (the labels stay for screen readers). The status select's first option reads "Tüm durumlar", next to "Tüm kurslar".

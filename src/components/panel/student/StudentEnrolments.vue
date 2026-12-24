@@ -29,7 +29,7 @@ const props = defineProps<{ providerId: string; student: Student; courses: Cours
 const emit = defineEmits<{ changed: []; notice: [kind: 'success' | 'error', text: string] }>()
 
 const courseById = computed(() => new Map(props.courses.map((c) => [c.id, c])))
-/** The course's type colour (a dot before its name and a slim bar on the card). */
+/** The course's type colour for the slim bar on the card. */
 const tone = (courseId: string): string => typeTone(courseById.value.get(courseId)?.type)
 const open = computed(() => props.student.enrolments.filter((e) => e.open))
 const ended = computed(() => props.student.enrolments.filter((e) => !e.open))
@@ -179,7 +179,7 @@ async function enrol(): Promise<void> {
       <ul v-if="student.enrolments.length" class="list" :aria-label="t.students.enrol.title">
         <li v-for="e in [...open, ...ended]" :key="e.id" :class="['item', 'tbar', tone(e.courseId)]" :data-test="`enrolment-${e.id}`">
           <div class="head">
-            <span class="course-line"><span class="tdot" aria-hidden="true"></span><RouterLink :to="`/panel/courses/${encodeURIComponent(e.courseId)}`" class="course">{{ e.courseName }}</RouterLink></span>
+            <span class="course-line"><RouterLink :to="`/panel/courses/${encodeURIComponent(e.courseId)}`" class="course">{{ e.courseName }}</RouterLink></span>
             <span :class="['pill', { ok: e.open }]"><span class="dot" aria-hidden="true" />{{ e.open ? t.students.enrol.open : t.students.enrol.ended }}</span>
           </div>
           <p class="muted source">{{ sourceText(e) }}</p>
@@ -234,7 +234,7 @@ async function enrol(): Promise<void> {
               <DateField v-model="endDate" :id="f.id" :max="todayIso()" :invalid="!!f.invalid" :describedby="f.describedby" />
             </FormField>
             <div class="btn-row">
-              <button type="submit" class="btn" :disabled="busy"><AppIcon name="check" />{{ busy ? t.students.page.working : t.students.enrol.endConfirm }}</button>
+              <button type="submit" class="btn danger strong" :disabled="busy"><AppIcon name="x-circle" />{{ busy ? t.students.page.working : t.students.enrol.endConfirm }}</button>
               <button type="button" class="btn quiet" :disabled="busy" @click="ending = null">{{ t.students.enrol.cancel }}</button>
             </div>
           </form>
@@ -242,7 +242,7 @@ async function enrol(): Promise<void> {
           <template v-else-if="e.open">
             <div v-if="canWrite" class="btn-row">
               <button type="button" class="btn secondary" :aria-label="`${t.students.enrol.edit}: ${e.courseName}`" @click="startEdit(e)"><AppIcon name="pencil" />{{ t.students.enrol.edit }}</button>
-              <button v-if="canEndEnrolmentHere(e)" type="button" class="btn quiet rm" :aria-label="`${t.students.enrol.endTitle}: ${e.courseName}`" @click="startEnd(e)"><AppIcon name="x-circle" />{{ t.students.enrol.endTitle }}</button>
+              <button v-if="canEndEnrolmentHere(e)" type="button" class="btn danger rm" :aria-label="`${t.students.enrol.endTitle}: ${e.courseName}`" @click="startEnd(e)"><AppIcon name="x-circle" />{{ t.students.enrol.endTitle }}</button>
             </div>
             <p v-if="canWrite && !canEndEnrolmentHere(e)" class="muted">{{ t.students.enrol.fromApplication }}</p>
           </template>

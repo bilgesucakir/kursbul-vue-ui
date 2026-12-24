@@ -4,33 +4,41 @@
 
 Route `/panel/stats`. API: doc 22 (`GET /providers/{id}/stats/{overview|funnel|applications|who-applies|demand}`), doc 10 (what and why, privacy).
 
-## 1. Layout (built)
+## 1. Layout (built, rebuilt 2026-12-24 after the approved mock)
 
-`src/views/panel/StatsView.vue`; API in `src/api/stats.ts`; pure helpers and their tests in `src/stats/`; the small SVG parts in `src/components/stats/` (`BarList`, `FunnelBars`, `BarChart`). No chart library.
+The page follows the mock the owner approved on 2026-12-23 ([docs/mocks/istatistikler-mock.html](../mocks/istatistikler-mock.html)). `src/views/panel/StatsView.vue`; API in `src/api/stats.ts`; pure helpers and their tests in `src/stats/` (`cards.ts` for the tiles, steps, donut slices and course rows); the SVG parts in `src/components/stats/` (`StatCard`, `FunnelSteps`, `BarChart`, `BarList`, `DonutChart`). No chart library.
 
 ```
 İstatistikler
-Dönem: [Son 30 gün v]  Kurs: [Tüm kurslar v]
+(Son 7 gün) (Son 30 gün) (Son 90 gün) (Son 1 yıl)   [Tüm kurslar v]
 
-Görünürlük
-  Aramada görüldü 1.240 ── %25 bir sonraki adıma geçti ── Sayfası açıldı 310 ── ... ── Başvurdu 28
+[Aramada görüldü 1.240 +%18 …] [Sayfası açıldı 310] [Başvuru 28 +4] [Kabul edildi 20]
 
-Başvurular
-  bar chart per week or month (SVG: y axis with whole-number ticks and faint gridlines, date labels under the bars) + the same numbers as a table, then the current status of the applications as a table
+● Görüntülenme ve başvuru              ● Haftalık başvurular
+  Aramada görüldü → Sayfası açıldı →     bars with their number on top,
+  Başvurdu → Kabul edildi, bars and      the current week in music yellow
+  "↓ %25 bir sonraki adıma geçti"
 
-Kimler başvuruyor
-  age groups, grades (Eğitim) and gender as bars with their numbers
+● Kurslara göre
+  Kurs | Görüntülenme (mini bar) | Başvuru (mini bar) | Başvuru oranı | Kabul
 
-Talep
-  most searched branches, days, unmet demand table, accessibility
+● Başvuruların durumu (donut)   ● Yaş grupları (bars)   ● Cinsiyet (donut)
+
+● Bölgenizde talep
+  most searched branches in the kurum's districts (bars), accessibility line
 ```
 
-- **Address:** `?period=7|30|90|180|365` (default 30, left out of the address) and `?course=<id>` (drafts are not offered; they have no numbers). Changing a select changes the address and reloads every part. Periods of 180 days or more are summed by month, the others by week.
-- **Every part loads on its own** (SkeletonRows, own "Tekrar dene").
-- **Every chart has its numbers in text or in a table:** funnel steps and shares are text, the weekly bars have a table with the same numbers, the bar lists print each number. The SVG has `role="img"` and a spoken summary. The applications chart (`BarChart`, own SVG, width follows the container, height 220px) has a y axis (whole numbers 0 to a nice top, at most 5 ticks), x labels ("30 Kas", "30 Nov"; month name for monthly buckets) thinned by `labelStep` so they never touch, rounded `--primary` bars (a zero bucket is a small faded stub), and a tooltip "7 Ara 2026: 2 başvuru" on hover and focus (one tab stop, arrow keys / Home / End move between bars). Helpers and tests: `src/stats/axis.ts`, `stats.test.ts`, `components/stats/barChart.test.ts`. The "En çok: n" footer is gone; the y axis shows the scale. No gradients, no colour per category.
-- **Small groups:** a bucket or count the API marks `suppressed` shows "Yeterli veri yok" (never a number), with a note about the 5-person rule. Merged age buckets come from the API as they are.
-- **Plan gating:** funnel and demand answer 403 `PLAN_FEATURE_NOT_INCLUDED` when plans are enforced; that part shows "Bu bölüm planınızda yok…", the others still work (the weekly chart needs the funnel series, so it is missing then; the status table stays).
-- **New kurum:** when there are no applications and the funnel is all zero, the page shows only "İlk başvurular geldikçe istatistikler burada görünecek." plus Talep (demand does not depend on the kurum's own data).
+- **Every card keeps its title and sub line** (`StatCard`). While loading it shows a skeleton, on failure its own "Tekrar dene", and when the answer has nothing to draw it says **"Yeterli veri yok"** under the title (owner 2026-12-24). The old one-sentence "new kurum" page is gone: a new kurum sees every card with its title and "Yeterli veri yok".
+- **Address:** `?period=7|30|90|365` (the four chips of the mock; default 30, left out of the address; 180 is no longer offered and falls back to 30) and `?course=<id>` (drafts are not offered). A chip has `aria-pressed`; changing a chip or the course reloads every part. The year is summed by month (the card is then "Aylık başvurular"), the rest by week.
+- **Tiles:** seen in search, page opened and applications come from the funnel `total`, with the change against `previousTotal` (a percent for views, a plain difference for applications; nothing when the period before was 0; green up, red down). "Kabul edildi" is `acceptedEver` from the applications part.
+- **Görüntülenme ve başvuru:** the mock's four steps; "Kabul edildi" is the accepted count of the period's applications. Every bar is sized against "Aramada görüldü"; the share between two steps is text.
+- **Weekly bars:** `BarChart` (own SVG, full card width): y axis, thinned date labels, the number on top of every bar up to 14 bars, the last bucket in `--d3-type-music`, a tooltip on hover and focus, arrow keys move between bars, and a spoken summary. The separate week table was dropped for the mock; the numbers stay on the bars and in the tooltips.
+- **Kurslara göre:** one row per course with something in the period, most viewed first. Page opens and the rate come from the funnel's `courses`; applications and "Kabul" (`acceptedViaApp`) from `overview` (not gated). Without the funnel (Başlangıç) the views and rate columns are left out.
+- **Donuts** (`DonutChart`): the status of the period's applications (Gönderildi, İnceleniyor, Seçme bekleniyor, Kabul edildi, Kabul edilmedi, the rest as "Diğer") with the acceptance line under it, and gender (Kadın education blue, Erkek crafts). The legend names every slice with its number and share, the SVG has a spoken summary, hover dims the other pieces. Gender shows "Yeterli veri yok" when either side is hidden.
+- **Yaş grupları:** ages (and grades for Eğitim; the API sends `null` grades when no course is Eğitim) as bars with their numbers; a hidden bucket says "Yeterli veri yok" in its row, with the 5-person note. When the API merged everything into one group (for example "0+ yaş" with few applicants) the card says "Yeterli veri yok": one bar says nothing about age.
+- **Bölgenizde talep:** the most searched branches in the kurum's districts, the districts named in the sub line, plus the accessibility line. Days and the unmet-demand table of the old page are not in the mock and were dropped from the page (the API still sends them).
+- **Colours:** the cards use the Design 3.0 type colours like the mock; the dot before a card title is the panel's section-heading dot, and the donut legend swatches are the key to the ring. No other dots.
+- **Plan gating:** `planAccess.hides` leaves out the funnel cards and the demand card for a plan without them; when the API still answers 403 `PLAN_FEATURE_NOT_INCLUDED`, that card shows "Bu bölüm planınızda yok…" and the rest still work.
 
 ## 2. What the API cannot give (so the page does not show it)
 

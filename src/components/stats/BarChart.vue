@@ -13,8 +13,10 @@ import { t } from '@/i18n'
 const props = defineProps<{ points: { start: string; value: number }[]; label: string; monthly?: boolean }>()
 
 const H = 220
-const PAD = { left: 34, right: 8, top: 12, bottom: 28 }
-const MAX_BAR = 32
+const PAD = { left: 34, right: 8, top: 24, bottom: 28 }
+const MAX_BAR = 56
+/** Up to this many bars each carries its number on top (the mock); more would crowd. */
+const LABEL_ALL = 14
 const LABEL_W = 46
 
 const box = ref<HTMLElement | null>(null)
@@ -53,11 +55,13 @@ const bars = computed(() => {
       w,
       h,
       zero: p.value === 0,
+      last: i === props.points.length - 1,
       tip: t.stats.applications.tooltip(shortDayYear(p.start, props.monthly), p.value),
     }
   })
 })
 
+const valueLabels = computed(() => props.points.length <= LABEL_ALL)
 const shown = computed(() => new Set(labelIndexes(props.points.length, labelStep(slot.value, LABEL_W))))
 
 const active = ref<number | null>(null)
@@ -124,7 +128,8 @@ function hide(i: number) {
         @keydown="onKey($event, i)"
       >
         <rect :x="PAD.left + slot * i" :y="PAD.top" :width="slot" :height="plotH" class="hit" />
-        <rect :x="b.x" :y="b.y" :width="b.w" :height="b.h" :rx="Math.min(4, b.w / 2, b.h)" :class="['bar', { zero: b.zero, on: active === i }]" />
+        <rect :x="b.x" :y="b.y" :width="b.w" :height="b.h" :rx="Math.min(6, b.w / 2, b.h)" :class="['bar', { zero: b.zero, last: b.last, on: active === i }]" />
+        <text v-if="valueLabels" :x="b.cx" :y="b.y - 6" class="val" text-anchor="middle" aria-hidden="true" data-test="bar-value">{{ b.value }}</text>
       </g>
     </svg>
     <div v-if="tip" class="tip" :style="tipStyle" data-test="tooltip" aria-hidden="true">{{ tip.tip }}</div>
@@ -132,13 +137,15 @@ function hide(i: number) {
 </template>
 
 <style scoped>
-.chart { position: relative; margin: 0; max-width: var(--w-field-search); }
+.chart { position: relative; margin: 0; }
 .svg { display: block; max-width: 100%; overflow: visible; }
 .gridline { stroke: var(--field); stroke-width: 1; }
 .base { stroke: var(--faint); stroke-width: 1; }
 .tick { fill: var(--faint); font-size: var(--fs-small); font-family: inherit; }
 .hit { fill: transparent; }
-.bar { fill: var(--primary); }
+.bar { fill: var(--d3-type-education); }
+.bar.last { fill: var(--d3-type-music); } /* the current week or month (the mock) */
+.val { fill: var(--ink); font-size: var(--fs-small); font-weight: var(--fw-strong); font-family: inherit; }
 .bar.zero { opacity: 0.35; }
 .slot { outline: none; cursor: default; }
 .slot:hover .bar, .slot:focus-visible .bar, .bar.on { fill: var(--primary-hover); }

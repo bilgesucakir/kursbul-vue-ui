@@ -254,7 +254,7 @@ const title = computed(() => (props.location ? t.provider.locations.editTitle : 
 </template>
 
 <style scoped>
-.location-form { max-width: var(--w-form); }
+.location-form { max-width: none; } /* the full panel width (owner 2026-12-24) */
 .find { margin-bottom: var(--s2); }
 .geo { margin: 0 0 var(--s3); font-weight: var(--fw-label); }
 .map-area { margin: var(--s4) 0; }

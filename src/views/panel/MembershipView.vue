@@ -99,7 +99,6 @@ function valueText(v: PlanValue): string {
   if (v === true) return t.membership.yes
   if (v === false) return t.membership.no
   if (v === 'onlyOwner') return w.onlyOwner
-  if (v === 'several') return w.several
   return v.limit === null ? w.unlimited : w.upTo(v.limit)
 }
 const isOwner = computed(() => canManageTeam(currentProvider.role.value))

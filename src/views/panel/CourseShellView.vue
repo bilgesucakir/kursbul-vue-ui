@@ -46,7 +46,6 @@ import type { CourseErrors, CourseForm, CourseTab, FormKey } from '@/panel/cours
 import { currentProvider } from '@/panel/currentProvider'
 import { canManageCourses } from '@/panel/permissions'
 import { useProviderId } from '@/panel/useProviderId'
-import { typeTone } from '@/panel/typeTone'
 
 const route = useRoute()
 const router = useRouter()
@@ -250,14 +249,14 @@ interface MenuItem {
   label: string
   run: () => void
   /** Taslağa al and Arşivle are yellow, Sil red (owner 2026-12-23) */
-  tone?: 'warn' | 'danger'
+  tone?: 'danger'
 }
 const menuItems = computed<MenuItem[]>(() => {
   const c = course.value
   if (!c || !canManage.value) return []
   const items: MenuItem[] = [{ key: 'duplicate', label: t.courses.duplicate, run: () => void duplicate() }]
-  if (c.status === 'PUBLISHED') items.push({ key: 'unpublish', label: t.courses.unpublish, run: () => void unpublish(), tone: 'warn' })
-  if (c.status !== 'ARCHIVED') items.push({ key: 'archive', label: t.courses.archive, run: () => (confirm.value = 'archive'), tone: 'warn' })
+  if (c.status === 'PUBLISHED') items.push({ key: 'unpublish', label: t.courses.unpublish, run: () => void unpublish() })
+  if (c.status !== 'ARCHIVED') items.push({ key: 'archive', label: t.courses.archive, run: () => (confirm.value = 'archive') })
   items.push({ key: 'delete', label: t.dialog.delete, run: () => (confirm.value = 'delete'), tone: 'danger' })
   return items
 })
@@ -495,7 +494,7 @@ const mineList = computed(() =>
   <template v-else>
     <header class="course-head">
       <div class="titles">
-        <h1><span v-if="course" :class="['tdot', typeTone(course.type)]" aria-hidden="true"></span>{{ title }}</h1>
+        <h1>{{ title }}</h1>
         <p class="status-line">
           <StatusText :kind="statusKind" />
           <span v-if="course?.hasActiveDiscount" class="discount cbadge tone-eq">{{ t.courses.discounted }}</span>
@@ -585,9 +584,7 @@ const mineList = computed(() =>
 </template>
 
 <style scoped>
-.more-list .btn.tone-warn { color: var(--warning); }
 .more-list .btn.tone-danger { color: var(--error); }
-.more-list .btn.tone-warn:hover:not(:disabled) { background: var(--warning-soft); color: var(--warning); }
 .more-list .btn.tone-danger:hover:not(:disabled) { background: var(--error-soft); color: var(--error); }
 .course-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3) var(--s4); margin-bottom: var(--gap-block); }
 .titles { flex: 1 1 var(--w-col); min-width: 0; }
@@ -595,7 +592,6 @@ const mineList = computed(() =>
 .titles h1 { margin: 0 0 var(--s1); overflow-wrap: anywhere; font-size: var(--d3-fs-h2); letter-spacing: normal; }
 .status-line { margin: 0; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s3); }
 .discount { color: var(--ink); font-weight: var(--fw-label); }
-.titles h1 .tdot { margin-inline-end: var(--s3); vertical-align: middle; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
 .more { position: relative; }
 .more-list {

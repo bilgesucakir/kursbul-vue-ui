@@ -3,7 +3,7 @@
  * caller's own plan, so the comparison of Başlangıç and Profesyonel is this small static list. FEATURED_PLACEMENT is left out
  * (a placeholder in the doc, nothing uses it). Change it together with doc 27.
  */
-export type PlanValue = boolean | { limit: number | null } | 'onlyOwner' | 'several'
+export type PlanValue = boolean | { limit: number | null } | 'onlyOwner'
 
 export interface PlanFeature {
   key: string
@@ -12,7 +12,7 @@ export interface PlanFeature {
 }
 
 export const PLAN_FEATURES: PlanFeature[] = [
-  { key: 'MAX_MANAGERS', starter: 'onlyOwner', pro: 'several' },
+  { key: 'MAX_MANAGERS', starter: 'onlyOwner', pro: { limit: 10 } },
   { key: 'MAX_COURSES', starter: { limit: 10 }, pro: { limit: null } },
   { key: 'MAX_LOCATIONS', starter: { limit: 2 }, pro: { limit: null } },
   { key: 'STATS_FUNNEL', starter: false, pro: true },

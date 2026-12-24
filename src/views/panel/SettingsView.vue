@@ -156,7 +156,7 @@ async function confirm(value: string): Promise<void> {
 </template>
 
 <style scoped>
-.danger-zone { max-width: var(--w-form); }
+.danger-zone { max-width: none; } /* the full panel width (owner 2026-12-24) */
 .danger-zone p { margin-top: 0; }
 .danger-zone h2 { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s2); font-size: var(--fs-item); }
 .danger-zone h2::before { content: ''; flex: none; width: var(--s3); height: var(--s3); border-radius: 50%; background: var(--d3-type-art); }

@@ -49,6 +49,7 @@ function remove(i: number): void {
 /* no tinted box: filled fields would disappear on it; space separates the lessons */
 .slot { border: 0; padding: 0; margin: 0 0 var(--s5); min-width: 0; }
 .slot legend { font-weight: var(--fw-label); padding: 0; float: left; width: 100%; margin-bottom: var(--s2); }
+.rm, .rm:hover:not(:disabled) { color: var(--error); } /* removing a lesson is red, as on Android (owner 2026-12-24) */
 .slot legend + * { clear: both; }
 .slot-grid { margin-bottom: var(--s2); }
 .field-error { color: var(--d3-saved); font-weight: var(--fw-label); font-size: var(--fs-small); margin: 0 0 var(--s3); }

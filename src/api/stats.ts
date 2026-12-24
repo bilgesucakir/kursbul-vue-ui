@@ -43,9 +43,17 @@ export interface FunnelStats {
   period: StatsPeriod
   previousPeriod: StatsPeriod
   granularity: 'WEEK' | 'MONTH'
+  /** One row per published or archived course: this period and the one before. */
+  courses: { courseId: string; name: string; current: FunnelNumbers; previous: FunnelNumbers }[]
   total: FunnelNumbers
   previousTotal: FunnelNumbers
   series: FunnelSeriesPoint[]
+}
+
+/** `overview`: a row per course (not gated by the plan). Only the fields the page reads are listed. */
+export interface OverviewStats {
+  period: StatsPeriod
+  courses: { courseId: string; name: string; type: string; applications: number; acceptedViaApp: number }[]
 }
 
 export interface ApplicationStatsSummary {
@@ -71,9 +79,9 @@ export interface Distribution {
 
 export interface WhoApplies {
   period: StatsPeriod
-  ageDistribution: Distribution
-  gradeDistribution: Distribution
-  genderSplit: { total: PrivateCount; male: PrivateCount; female: PrivateCount }
+  ageDistribution: Distribution | null
+  gradeDistribution: Distribution | null // null when no course is Eğitim
+  genderSplit: { total: PrivateCount; male: PrivateCount; female: PrivateCount } | null
   supportNeeds: { applicants: PrivateCount; withSupportNeeds: PrivateCount }
 }
 
@@ -113,6 +121,7 @@ function query(q: StatsQuery, extra: Record<string, string> = {}, withCourse = t
 const base = (providerId: string) => `/api/v1/providers/${enc(providerId)}/stats`
 
 export const statsApi = {
+  overview: (providerId: string, q: StatsQuery) => api<OverviewStats>(`${base(providerId)}/overview?${query(q)}`),
   /** Needs the STATS_FUNNEL feature: 403 PLAN_FEATURE_NOT_INCLUDED once plans are enforced. */
   funnel: (providerId: string, q: StatsQuery, granularity: 'WEEK' | 'MONTH' = 'WEEK') =>
     api<FunnelStats>(`${base(providerId)}/funnel?${query(q, { granularity })}`),

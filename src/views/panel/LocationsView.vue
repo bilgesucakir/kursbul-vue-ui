@@ -140,7 +140,7 @@ const deleteTitle = computed(() => t.provider.locations.deleteTitle(toDelete.val
     <ul v-else class="rows surface" :aria-label="t.provider.locations.listLabel">
       <li v-for="l in locations" :key="l.id" class="row">
         <div class="grow">
-          <strong class="name"><span class="tdot tone-eq" aria-hidden="true"></span> {{ l.label || t.provider.locations.unnamed }}</strong>
+          <strong class="name">{{ l.label || t.provider.locations.unnamed }}</strong>
           <span class="muted line">{{ describe(l) }}</span>
         </div>
         <div class="btn-row">
