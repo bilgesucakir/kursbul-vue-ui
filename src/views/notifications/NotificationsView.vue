@@ -243,7 +243,6 @@ const to = (unread: boolean) => ({ path: route.path, query: unread ? { unread: '
                 data-test="row-open"
                 @click.prevent="open(n)"
               >
-                <span class="dot" aria-hidden="true" />
                 <span v-if="!providerSide" :class="['kind', `kind-${kindOf(n)}`]" :data-kind="kindOf(n)" data-test="kind" aria-hidden="true"><AppIcon :name="KIND_ICON[kindOf(n)]" /></span>
                 <span class="main">
                   <span v-if="!n.read" class="visually-hidden">{{ t.notifications.unreadMark }}: </span>
@@ -273,8 +272,6 @@ const to = (unread: boolean) => ({ path: route.path, query: unread ? { unread: '
 a.row, button.row { cursor: pointer; }
 a.row:hover, button.row:hover { background: var(--sunk); text-decoration: none; }
 /* A small dot marks an unread row; read rows keep the space so the text lines up */
-.dot { flex: none; width: var(--s2); height: var(--s2); border-radius: 50%; background: transparent; }
-.unread .dot { background: var(--primary); }
 .main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--s1); }
 .sentence { overflow-wrap: anywhere; }
 .unread .sentence { font-weight: var(--fw-strong); }
@@ -315,8 +312,6 @@ a.row:hover, button.row:hover { background: var(--sunk); text-decoration: none; 
 .d3-theme .row-unread { background: var(--d3-field); }
 .d3-theme a.row:hover, .d3-theme button.row:hover { background: var(--d3-field-hover); }
 .d3-theme a.row:focus-visible, .d3-theme button.row:focus-visible { outline: var(--ring) solid var(--d3-focus); outline-offset: var(--ring-offset); }
-.d3-theme .dot { position: absolute; inset-inline-start: calc(var(--s4) + var(--d3-size-kind) - var(--d3-size-unread-dot)); top: calc(50% - var(--d3-size-kind) / 2 - var(--d3-size-unread-dot) / 4); width: var(--d3-size-unread-dot); height: var(--d3-size-unread-dot); z-index: 1; }
-.d3-theme .unread .dot { background: var(--d3-saved); box-sizing: border-box; border: calc(var(--s1) / 2) solid var(--d3-field); }
 .d3-theme .kind { display: grid; place-items: center; width: var(--d3-size-kind); height: var(--d3-size-kind); border-radius: 50%; background: var(--d3-field); color: var(--muted); }
 .d3-theme .kind :deep(svg) { width: var(--d3-size-kind-icon); height: var(--d3-size-kind-icon); }
 .d3-theme .row-unread .kind-other { background: var(--d3-field-hover); }
@@ -356,7 +351,6 @@ a.row:hover, button.row:hover { background: var(--sunk); text-decoration: none; 
   /* phone: the time goes under the title, the chevron stays at the right */
   .d3-theme .row { grid-template-columns: var(--d3-size-kind) minmax(0, 1fr) auto; column-gap: var(--s3); }
   .d3-theme .kind { grid-row: 1 / span 2; align-self: start; }
-  .d3-theme .dot { top: calc(var(--s3) - var(--d3-size-unread-dot) / 4); }
   .d3-theme .main { grid-column: 2; }
   .d3-theme .time { grid-column: 2; grid-row: 2; justify-self: start; text-align: start; }
   .d3-theme .go { grid-column: 3; grid-row: 1 / span 2; }
@@ -382,8 +376,6 @@ a.row:hover, button.row:hover { background: var(--sunk); text-decoration: none; 
 .inbox.quiet .k-dues { --kind: var(--d3-type-crafts); }
 .inbox.quiet .k-cancel { --kind: var(--d3-type-art); }
 .inbox.quiet .k-match { --kind: var(--d3-type-education); }
-.inbox.quiet .dot { position: static; width: var(--s2); height: var(--s2); border: 0; }
-.inbox.quiet .unread .dot { border: 0; background: var(--d3-saved); }
 .inbox.quiet .sentence { font-weight: var(--fw-label); }
 .inbox.quiet .unread .sentence { font-weight: var(--fw-strong); }
 .inbox.quiet .time { font-size: var(--fs-small); }

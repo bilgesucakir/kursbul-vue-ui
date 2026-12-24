@@ -111,7 +111,7 @@ async function save(): Promise<void> {
 </template>
 
 <style scoped>
-.areas { margin-top: var(--s5); max-width: var(--w-form); }
+.areas { margin-top: var(--s5); }
 .rows { margin: 0 0 var(--s4); }
 .row { display: flex; align-items: center; gap: var(--s3); padding: var(--s2) var(--s3); border-radius: var(--radius); }
 .row:hover { background: var(--sunk); }

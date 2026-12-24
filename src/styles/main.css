@@ -212,10 +212,12 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--primary); widt
 .btn.go:hover:not(:disabled) { background: var(--success); color: var(--on-primary); filter: brightness(1.1); }
 .btn.excel { background: var(--excel-soft); color: var(--excel-text); } /* every Excel button: import, export, template */
 .btn.excel:hover:not(:disabled) { background: var(--excel-soft-hover); color: var(--excel-text); }
+.btn.warn { background: var(--warning-soft); color: var(--warning); } /* a step back that keeps the data, e.g. Pasife al (owner 2026-12-24) */
+.btn.warn:hover:not(:disabled) { background: var(--warning-soft); color: var(--warning); filter: brightness(1.15); }
 .btn.danger, .btn.flag { background: var(--error-soft); color: var(--error); } /* `.flag`: Şikayet et, a red flag with its word */
 .btn.danger:hover:not(:disabled), .btn.flag:hover:not(:disabled) { background: var(--error-soft-hover); color: var(--error); }
-.btn.danger.strong { background: var(--error); color: var(--on-primary); } /* the confirm button inside a delete dialog */
-.btn.danger.strong:hover:not(:disabled) { background: var(--error); color: var(--on-primary); filter: brightness(1.1); }
+.btn.danger.strong { background: var(--error); color: var(--on-error); } /* the confirm button inside a delete dialog */
+.btn.danger.strong:hover:not(:disabled) { background: var(--error); color: var(--on-error); filter: brightness(1.1); }
 /* Sign in with Apple drawn as the twin of Google's "large outline" pill button (Apple allows white with an outline), on every page
    (sign-in, sign-up, Giriş yöntemleri; owner 2026-12-23): Google's 40px height, pill corners, 14px medium text, white face, grey outline,
    at most 400px wide like Google's. The Apple glyph fills ~70% of its box, so its box is bigger than Google's 18px "G" to look the same size. */

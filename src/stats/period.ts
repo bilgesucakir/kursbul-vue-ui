@@ -1,7 +1,7 @@
 /** The period and course filter of the stats page, kept in the address (?period=90&course=...). */
 import { addDays } from '@/panel/attendanceTime'
 
-export const PERIOD_KEYS = ['7', '30', '90', '180', '365'] as const
+export const PERIOD_KEYS = ['7', '30', '90', '365'] as const // the four chips of the 2026-12-23 mock
 export type PeriodKey = (typeof PERIOD_KEYS)[number]
 export const DEFAULT_PERIOD: PeriodKey = '30'
 

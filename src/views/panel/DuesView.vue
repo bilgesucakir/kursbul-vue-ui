@@ -40,7 +40,6 @@ import { inclusiveDays, turkishNow } from '@/panel/attendanceTime'
 import { totalsErrorMessage } from '@/panel/duesErrors'
 import { periodWords } from '@/panel/duesPeriod'
 import { useProviderId } from '@/panel/useProviderId'
-import { typeTone } from '@/panel/typeTone'
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 
@@ -68,8 +67,6 @@ const statusCourse = computed(() => one(route.query.statusCourse))
 
 const courses = ref<CourseSummary[]>([])
 const coursesState = ref<'loading' | 'ready' | 'error'>('loading')
-/** A course's type colour for the dot before its name (blue until the course list has loaded). */
-const courseTone = (id: string): string => typeTone(courses.value.find((c) => c.id === id)?.type)
 const coursesError = ref<string | null>(null)
 
 async function loadCourses(): Promise<void> {
@@ -265,15 +262,15 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
       <FormField width="range" :label="t.dues.page.range" :error="rangeError" v-slot="f">
         <DateRangeField v-model="draft.range" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" data-test="range" />
       </FormField>
-      <div class="range-actions"><button type="submit" class="btn" data-test="apply"><AppIcon name="filter" />{{ t.dues.page.filter }}</button></div>
       <FilterFold id="dues-totals-fold" class="fold-line" :open="totalsFoldOpen">
         <FilterFields plain :fields="totalsFields" :all-label="t.dues.page.allCourses" />
       </FilterFold>
+      <div class="range-actions"><button type="submit" class="btn" data-test="apply"><AppIcon name="filter" />{{ t.dues.page.filter }}</button></div>
     </form>
     <ActiveChips :chips="totalsChips" @remove="clearTotalsCourse" @clear="clearTotalsCourse" />
 
     <section aria-labelledby="dues-totals" class="block sec-totals">
-      <h2 id="dues-totals" class="visually-hidden">{{ t.dues.page.totalsTitle }}</h2>
+      <h2 id="dues-totals">{{ t.dues.page.totalsTitle }}</h2>
       <SkeletonRows v-if="state === 'loading'" :rows="3" />
       <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
       <div v-else class="surface totals">
@@ -324,7 +321,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
           </thead>
           <tbody>
             <tr v-for="c in totals.courses" :key="c.courseId" data-test="by-course-row">
-              <th scope="row"><span class="with-dot"><span :class="['tdot', courseTone(c.courseId)]" aria-hidden="true"></span><RouterLink :to="`/panel/courses/${encodeURIComponent(c.courseId)}/dues`" class="course-name">{{ c.courseName }}</RouterLink></span></th>
+              <th scope="row"><span class="with-dot"><RouterLink :to="`/panel/courses/${encodeURIComponent(c.courseId)}/dues`" class="course-name">{{ c.courseName }}</RouterLink></span></th>
               <td class="num">{{ c.count }}</td>
               <td class="num">{{ formatLira(c.total) }}</td>
             </tr>
@@ -360,7 +357,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
             <tbody>
               <tr v-for="r in statusRows" :key="r.enrolmentId" data-test="status-row">
                 <th scope="row"><RouterLink :to="`/panel/students/${encodeURIComponent(r.studentId)}`" class="course-name">{{ r.firstName }} {{ r.lastName }}</RouterLink></th>
-                <td><span class="with-dot"><span :class="['tdot', courseTone(r.courseId)]" aria-hidden="true"></span><RouterLink :to="`/panel/courses/${encodeURIComponent(r.courseId)}/dues`">{{ r.courseName }}</RouterLink></span></td>
+                <td><span class="with-dot"><RouterLink :to="`/panel/courses/${encodeURIComponent(r.courseId)}/dues`">{{ r.courseName }}</RouterLink></span></td>
                 <td>{{ paidUntilText(r) }}</td>
                 <td>
                   <StatusText v-if="r.overdue === true" kind="overdue" />
@@ -382,7 +379,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
       <p v-else-if="courses.length === 0" class="muted" data-test="courses-none">{{ t.dues.page.coursesNone }}</p>
       <ul v-else class="courses" :aria-label="t.dues.page.coursesLabel" data-test="courses">
         <li v-for="c in courses" :key="c.id">
-          <span class="with-dot"><span :class="['tdot', typeTone(c.type)]" aria-hidden="true"></span><RouterLink :to="`/panel/courses/${encodeURIComponent(c.id)}/dues`" :aria-label="t.dues.page.coursesOpen(c.name)" class="course-name">{{ c.name }}</RouterLink></span>
+          <span class="with-dot"><RouterLink :to="`/panel/courses/${encodeURIComponent(c.id)}/dues`" :aria-label="t.dues.page.coursesOpen(c.name)" class="course-name">{{ c.name }}</RouterLink></span>
           <span class="muted">{{ t.dues.page.courseLine(billingText(c), priceText(c)) }}</span>
         </li>
       </ul>
@@ -397,13 +394,16 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 .block > h2, .head-row > h2 { display: flex; align-items: center; gap: var(--s2); font-size: var(--fs-item); }
 .block > h2 { margin: 0 0 var(--gap-head); }
 .block > h2::before, .head-row > h2::before { content: ''; flex: none; width: var(--s3); height: var(--s3); border-radius: 50%; background: var(--accent); } /* a small dot in the section's type colour */
-.sec-totals { --accent: var(--d3-type-music); }
+.sec-totals { --accent: var(--d3-type-education); } /* Kayıtlar: a titled section with a blue dot, like Ödeme durumu under it (owner 2026-12-24) */
 .sec-course { --accent: var(--d3-type-education); }
 .sec-status { --accent: var(--d3-type-art); }
 .sec-courses { --accent: var(--d3-type-sports); }
 .dues-range { margin-bottom: var(--gap-block); align-items: flex-end; } /* the Göster button lines up with the bottom of the boxes, not the label row; not .range: DateRangeField's root is also .range */
 .range-actions { margin-bottom: 0; }
-.fold-line { flex: 1 1 100%; }
+.fold-line { flex: 0 1 auto; } /* Tüm kurslar right after the dates, Göster after it, one row (owner 2026-12-24) */
+/* The dates say what they are: no visible "Tarih aralığı" (screen readers still hear it); the boxes and Göster share one height */
+.dues-range :deep(.form-field-label) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.dues-range :deep(.picker), .dues-range :deep(select), .dues-range .btn { min-height: var(--field-h); height: var(--field-h); }
 .head-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin-bottom: var(--gap-head); }
 .head-row > h2 { margin: 0; }
 .totals { padding: var(--s4); }

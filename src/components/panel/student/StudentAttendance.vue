@@ -141,9 +141,9 @@ const to = (c: string, s: string) => `/panel/courses/${encodeURIComponent(c)}/at
       <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
       <template v-else-if="data">
         <dl v-if="summary" class="summary" data-test="att-summary" :aria-label="t.students.attendance.summaryLabel">
-          <div class="tile tone-info"><dt>{{ t.students.attendance.sessions }}</dt><dd>{{ summary.sessionCount }}</dd></div>
-          <div class="tile tone-ok"><dt>{{ t.students.attendance.present }}</dt><dd>{{ summary.presentCount }}</dd></div>
-          <div class="tile tone-bad"><dt>{{ t.students.attendance.absent }}</dt><dd>{{ summary.absentCount }}</dd></div>
+          <div class="chip tone-info"><dt>{{ t.students.attendance.sessions }}</dt><dd>{{ summary.sessionCount }}</dd></div>
+          <div class="chip tone-ok"><dt>{{ t.students.attendance.present }}</dt><dd>{{ summary.presentCount }}</dd></div>
+          <div class="chip tone-bad"><dt>{{ t.students.attendance.absent }}</dt><dd>{{ summary.absentCount }}</dd></div>
         </dl>
         <p v-if="empty" class="muted" data-test="att-empty">{{ filtered ? t.students.attendance.emptyFilter : t.students.attendance.empty }}</p>
         <ul v-else class="rows" :aria-label="t.students.attendance.listLabel">
@@ -177,8 +177,8 @@ const to = (c: string, s: string) => `/panel/courses/${encodeURIComponent(c)}/at
 .head-row > h2 { display: flex; align-items: center; gap: var(--s2); margin: 0; font-size: var(--fs-item); }
 .head-row > h2::before { content: ''; flex: none; width: var(--s3); height: var(--s3); border-radius: 50%; background: var(--accent); } /* a small dot in the section's type colour */
 .summary { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); margin: 0 0 var(--s3); }
-.summary div { display: flex; align-items: baseline; gap: var(--s2); } /* a soft tile per number: blue sessions, green present, coral absent */
-.summary dt { color: var(--muted); }
+.summary .chip { display: flex; align-items: baseline; gap: var(--s2); padding: var(--s1) var(--s3); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--tc, var(--primary)) 32%, var(--surface)); } /* plain chips: blue Yoklama, green Geldi, red Gelmedi (owner 2026-12-24) */
+.summary dt { color: var(--ink); }
 .summary dd { margin: 0; font-weight: var(--fw-label); font-variant-numeric: tabular-nums; }
 .rows { margin: 0 0 var(--s3); }
 .line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s4); }

@@ -220,13 +220,9 @@ async function onChanged(): Promise<void> {
   }
 }
 
-// ---- delete (manual students only) ----
+// ---- delete (manual students only; for the others the section is not shown, owner 2026-12-24) ----
 
 const deleteOpen = ref(false)
-const deleteRule = computed(() => {
-  const s = student.value?.source
-  return s === 'APPLICATION' ? t.students.remove.ruleApplication : s === 'JOIN_CODE' ? t.students.remove.ruleJoinCode : t.students.remove.ruleManual
-})
 
 async function confirmDelete(): Promise<void> {
   const id = pid.value
@@ -285,7 +281,7 @@ async function confirmDelete(): Promise<void> {
         <button
           v-if="student.status === 'ACTIVE'"
           type="button"
-          class="btn secondary"
+          class="btn warn"
           :disabled="busy !== null"
           @click="changeStatus('PASSIVE')"
         >
@@ -310,11 +306,11 @@ async function confirmDelete(): Promise<void> {
     <StudentAttendance :provider-id="pid ?? ''" :student-id="student.id" :courses="attendanceCourses" />
     <StudentEquipment :provider-id="pid ?? ''" :student-id="student.id" />
 
-    <section v-if="canWrite" aria-labelledby="stu-remove" class="block sec-remove">
+    <section v-if="canWrite && canDeleteStudent(student.source)" aria-labelledby="stu-remove" class="block sec-remove">
       <h2 id="stu-remove">{{ t.students.remove.title }}</h2>
       <div class="surface">
-        <p class="hint">{{ deleteRule }}</p>
-        <button v-if="canDeleteStudent(student.source)" type="button" class="btn danger" :disabled="busy !== null" @click="deleteOpen = true">
+        <p class="hint">{{ t.students.remove.ruleManual }}</p>
+        <button type="button" class="btn danger" :disabled="busy !== null" @click="deleteOpen = true">
           <AppIcon name="x-circle" />{{ t.students.remove.button }}
         </button>
       </div>

@@ -39,7 +39,6 @@ import {
 import type { ProviderFilters, ProviderStatusFilter } from '@/applications/status'
 import { formatDate, formatRelative } from '@/format'
 import { errorMessage, t } from '@/i18n'
-import { typeTone } from '@/panel/typeTone'
 
 /** `title`: the page title; with it the list draws its own PageHeader, so the phone filter button sits on the title row */
 const props = defineProps<{ providerId: string; courseId?: string; title?: string }>()
@@ -131,13 +130,13 @@ const filterId = (n: string): string => `app-filter-${n}`
   <div v-else class="fold-bar"><FilterToggle :filled="foldFilled" :expanded="foldOpen" controls="app-fold" @click="foldOpen = !foldOpen" /></div>
   <FilterFold id="app-fold" class="filters field-row" :open="foldOpen">
     <div class="f">
-      <label :for="filterId('status')">{{ t.panelApps.status }}</label>
+      <label class="visually-hidden" :for="filterId('status')">{{ t.panelApps.status }}</label>
       <select :id="filterId('status')" :value="filters.status" data-test="status-filter" @change="onStatus">
         <option v-for="s in PROVIDER_STATUS_FILTERS" :key="s" :value="s">{{ statusOptionLabel(s) }}</option>
       </select>
     </div>
     <div class="f">
-      <label :for="filterId('sort')">{{ t.panelApps.sort }}</label>
+      <label class="visually-hidden" :for="filterId('sort')">{{ t.panelApps.sort }}</label>
       <select :id="filterId('sort')" :value="filters.sort" data-test="sort" @change="onSort">
         <option v-for="s in APPLICATION_SORTS" :key="s" :value="s">{{ t.panelApps.sorts[s] }}</option>
       </select>
@@ -166,14 +165,13 @@ const filterId = (n: string): string => `app-filter-${n}`
           </tr>
         </thead>
         <tbody>
-          <tr v-for="a in items" :key="a.id" data-test="row">
+          <tr v-for="a in items" :key="a.id" :class="{ unseen: a.unseen }" data-test="row">
             <td class="name">
-              <RouterLink :to="`/panel/applications/${encodeURIComponent(a.id)}`" class="link" data-test="row-link">{{ fullName({ firstName: a.applicantFirstName, lastName: a.applicantLastName }) }}</RouterLink>
+              <span v-if="a.unseen" class="visually-hidden">{{ t.panelApps.unseen }}</span><RouterLink :to="`/panel/applications/${encodeURIComponent(a.id)}`" class="link" data-test="row-link">{{ fullName({ firstName: a.applicantFirstName, lastName: a.applicantLastName }) }}</RouterLink>
             </td>
             <td class="age">{{ ageText(a) }}</td>
-            <td v-if="!oneCourse" class="course"><span :class="['tdot', typeTone(a.courseType)]" aria-hidden="true"></span> {{ a.courseName }}</td>
+            <td v-if="!oneCourse" class="course"> {{ a.courseName }}</td>
             <td><div class="status">
-              <StatusText v-if="a.unseen" kind="new" data-test="row-new" />
               <StatusText :kind="statusKind(a.status)" data-test="row-status" />
             </div></td>
             <td><time :datetime="a.submittedAt" :title="formatDate(a.submittedAt)">{{ formatRelative(a.submittedAt) }}</time></td>
@@ -217,4 +215,6 @@ const filterId = (n: string): string => `app-filter-${n}`
 .course { color: var(--muted); }
 .act { text-align: right; }
 .status { display: flex; flex-wrap: nowrap; gap: var(--s2); }
+/* Not opened by anyone in the kurum yet (owner 2026-12-24): the Mesajlar unread dot before the name and a light row tint, no "Yeni" chip. */
+.rows tr.unseen td { background: var(--primary-soft); }
 </style>

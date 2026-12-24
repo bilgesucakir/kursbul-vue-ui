@@ -32,6 +32,7 @@
   --primary-soft: rgb(36 86 201 / 0.09);  /* secondary button, current menu item, info message */
   --primary-soft-hover: rgb(36 86 201 / 0.15);
   --error: #b42323;         /* errors, deleting */
+  --on-error: #ffffff;      /* text on a solid red button (Başvuruya kapat, a delete confirm) */
   --error-soft: rgb(180 35 35 / 0.09);
   --error-soft-hover: rgb(180 35 35 / 0.16);
   --success: #157347;       /* accepted, saved, paid */
@@ -373,6 +374,7 @@
     --primary-soft: rgb(108 155 255 / 0.13);
     --primary-soft-hover: rgb(108 155 255 / 0.21);
     --error: #ff8a8a;
+    --on-error: #0e0f12;
     --error-soft: rgb(255 122 122 / 0.13);
     --error-soft-hover: rgb(255 122 122 / 0.22);
     --success: #4ade9a;
@@ -425,6 +427,7 @@
   --primary-soft: rgb(108 155 255 / 0.13);
   --primary-soft-hover: rgb(108 155 255 / 0.21);
   --error: #ff8a8a;
+  --on-error: #0e0f12;
   --error-soft: rgb(255 122 122 / 0.13);
   --error-soft-hover: rgb(255 122 122 / 0.22);
   --success: #4ade9a;
@@ -487,6 +490,7 @@
   --btn-h: var(--d3-h-btn-quiet);
   --field-h: var(--d3-h-btn-quiet);
   --error: var(--d3-error-text);
+  --on-error: var(--d3-on-type); /* dark text: the light red would make white unreadable (owner 2026-12-24) */
 }
 @media (pointer: coarse) {
   .d3-quiet { --btn-h: 44px; --field-h: 44px; }

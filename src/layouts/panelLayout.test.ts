@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { currentProvider } from '@/panel/currentProvider'
+import { planAccess } from '@/panel/planAccess'
+import type { Membership } from '@/api/types'
 import { setLang, t } from '@/i18n'
 import PanelLayout from './PanelLayout.vue'
 
@@ -73,5 +75,22 @@ describe('the panel frame (Design 3.0, quiet)', () => {
     const w = await mountAt('/panel/courses')
     const current = w.findAll('.menu a[aria-current="page"]').map((a) => a.text())
     expect(current).toEqual([t.panel.courses])
+  })
+
+  it('shows the plan as its own badge under the kurum, linking to Üyelik', async () => {
+    const w = await mountAt('/panel/courses')
+    planAccess.state.membership = { planCode: 'PRO', state: 'ACTIVE' } as Membership
+    await flushPromises()
+    const badge = w.get('[data-test=plan-badge]')
+    expect(badge.text()).toBe('Profesyonel plan')
+    expect(badge.attributes('href')).toBe('/panel/membership')
+    expect(badge.classes()).toContain('pro')
+    planAccess.state.membership = { planCode: 'STARTER', state: 'ACTIVE' } as Membership
+    await flushPromises()
+    expect(w.get('[data-test=plan-badge]').text()).toBe('Başlangıç planı')
+    expect(w.get('[data-test=plan-badge]').classes()).not.toContain('pro')
+    planAccess.state.membership = null
+    await flushPromises()
+    expect(w.find('[data-test=plan-badge]').exists()).toBe(false)
   })
 })

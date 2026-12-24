@@ -16,7 +16,7 @@ vi.mock('@/api/applications', () => ({ providerApplicationApi: { list: vi.fn() }
 vi.mock('@/api/chat', () => ({ providerChatApi: { list: vi.fn() } }))
 vi.mock('@/api/courses', () => ({ courseApi: { list: vi.fn() } }))
 vi.mock('@/api/providers', () => ({ providerApi: { locations: vi.fn(), membership: vi.fn() } }))
-vi.mock('@/api/stats', () => ({ statsApi: { funnel: vi.fn(), applications: vi.fn(), whoApplies: vi.fn(), demand: vi.fn() } }))
+vi.mock('@/api/stats', () => ({ statsApi: { funnel: vi.fn(), overview: vi.fn(), applications: vi.fn(), whoApplies: vi.fn(), demand: vi.fn() } }))
 
 setLang('tr')
 
@@ -128,18 +128,24 @@ const NUMS = { impressions: 1240, pageViews: 310, contactTaps: 4, applyStarts: 4
 const ZERO = { impressions: 0, pageViews: 0, contactTaps: 0, applyStarts: 0, applications: 0 }
 const period = { from: '2026-11-10', to: '2026-12-09' }
 
-function statsMocks(o: { funnel?: unknown; apps?: unknown; who?: unknown; demand?: unknown } = {}) {
+const VOLLEY = '123e4567-e89b-12d3-a456-426614174000'
+
+function statsMocks(o: { funnel?: unknown; overview?: unknown; apps?: unknown; who?: unknown; demand?: unknown } = {}) {
   vi.mocked(courseApi.list).mockResolvedValue(
-    paged([{ id: '123e4567-e89b-12d3-a456-426614174000', name: 'Voleybol', status: 'PUBLISHED' }, { id: 'd', name: 'Taslak', status: 'DRAFT' }]) as never,
+    paged([{ id: VOLLEY, name: 'Voleybol', status: 'PUBLISHED' }, { id: 'd', name: 'Taslak', status: 'DRAFT' }]) as never,
   )
   vi.mocked(statsApi.funnel).mockImplementation(async () =>
     (o.funnel ?? {
-      period, previousPeriod: period, granularity: 'WEEK', total: NUMS, previousTotal: ZERO,
+      period, previousPeriod: period, granularity: 'WEEK', total: NUMS, previousTotal: { ...NUMS, impressions: 1000, applications: 24 },
+      courses: [{ courseId: VOLLEY, name: 'Voleybol', current: { ...NUMS, pageViews: 300, applications: 27 }, previous: ZERO }],
       series: [
         { bucketStart: '2026-11-30', numbers: { ...ZERO, applications: 11 } },
         { bucketStart: '2026-12-07', numbers: { ...ZERO, applications: 17 } },
       ],
     }) as never,
+  )
+  vi.mocked(statsApi.overview).mockImplementation(async () =>
+    (o.overview ?? { period, courses: [{ courseId: VOLLEY, name: 'Voleybol', type: 'SPORTS', applications: 27, acceptedViaApp: 19 }] }) as never,
   )
   vi.mocked(statsApi.applications).mockImplementation(async () =>
     (o.apps ?? { period, total: { applications: 28, byStatus: { SUBMITTED: 5, ACCEPTED: 20, REJECTED: 3 }, acceptedEver: 20, rejected: 3, acceptanceRate: 0.8696, rejectionReasons: {} } }) as never,
@@ -151,7 +157,8 @@ function statsMocks(o: { funnel?: unknown; apps?: unknown; who?: unknown; demand
         total: { count: 28, suppressed: false },
         buckets: [{ from: 6, to: 9, count: 12, suppressed: false }, { from: 10, to: 12, count: 4, suppressed: true }, { from: 13, to: null, count: 8, suppressed: false }],
       },
-      gradeDistribution: { total: { count: 0, suppressed: false }, buckets: [] },
+      // the API sends null for grades when no course is Eğitim
+      gradeDistribution: null,
       genderSplit: { total: { count: 28, suppressed: false }, male: { count: 15, suppressed: false }, female: { count: 13, suppressed: false } },
       supportNeeds: { applicants: { count: 28, suppressed: false }, withSupportNeeds: { count: null, suppressed: true } },
     }) as never,
@@ -160,86 +167,117 @@ function statsMocks(o: { funnel?: unknown; apps?: unknown; who?: unknown; demand
     (o.demand ?? {
       period, districts: [{ id: 1, name: 'Kadıköy', cityName: 'İstanbul' }],
       topBranches: [{ branchId: 1, name: 'Voleybol', searches: { count: 140, suppressed: false } }],
-      ageBands: [], peakDays: [{ dayOfWeek: 1, searches: { count: 30, suppressed: false } }],
-      unmetDemand: [{ branchId: 1, branchName: 'Voleybol', districtId: 1, districtName: 'Kadıköy', searches: { count: 140, suppressed: false }, zeroResultSearches: { count: null, suppressed: true }, averageResults: 1 }],
+      ageBands: [], peakDays: [], unmetDemand: [],
       accessibility: { searchesWithDisabilityFilter: { count: 9, suppressed: false }, sharePercent: 6.4 },
     }) as never,
   )
 }
 
+const card = (w: { find: (s: string) => { text: () => string; exists: () => boolean } }, id: string) => w.find(`section[aria-labelledby="${id}"]`)
+
 describe('İstatistikler', () => {
-  it('shows the numbers in text and tables', async () => {
+  it('shows the tiles with the change from the period before, and the funnel from seen to accepted', async () => {
     statsMocks()
     const { w } = await mountAt('/panel/stats', StatsView)
+    expect(w.find('[data-test="tile-impressions"]').text()).toContain('1.240')
+    expect(w.find('[data-test="tile-impressions"]').text()).toContain('+%24')
+    expect(w.find('[data-test="tile-applications"]').text()).toContain('+4')
+    expect(w.find('[data-test="tile-accepted"]').text()).toContain('20')
     const steps = w.findAll('[data-test="funnel-step"]')
-    expect(steps).toHaveLength(4)
-    expect(steps[0]!.text()).toContain('1.240')
+    expect(steps.map((x) => x.text())).toEqual([
+      expect.stringContaining('1.240'), expect.stringContaining('310'), expect.stringContaining('28'), expect.stringContaining('20'),
+    ])
     expect(w.findAll('[data-test="funnel-rate"]')).toHaveLength(3)
-    // the weekly table repeats the chart
-    const weeks = w.findAll('[data-test="week-row"]')
-    expect(weeks.map((r) => r.findAll('th, td')[1]!.text())).toEqual(['11', '17'])
-    expect(w.find('[data-test="chart"] svg').attributes('role')).toBe('img')
-    expect(w.find('[data-test="chart"] svg').attributes('aria-label')).toContain('toplam 28')
-    expect(w.findAll('[data-test="status-row"]')).toHaveLength(3)
-    expect(w.find('[data-test="acceptance"]').text()).toContain('%87')
   })
 
-  it('hides small groups: words instead of a number', async () => {
+  it('draws the weekly bars with their numbers, the course table, the status and gender donuts', async () => {
     statsMocks()
     const { w } = await mountAt('/panel/stats', StatsView)
-    const rows = w.findAll('[data-test="bar-row"]')
-    const hidden = rows.filter((r) => r.find('[data-test="bar-hidden"]').exists())
+    expect(w.find('[data-test="chart"] svg').attributes('aria-label')).toContain('toplam 28')
+    expect(w.findAll('[data-test="chart"] [data-test="bar-value"]').map((x) => x.text())).toEqual(['11', '17'])
+    const row = w.find('[data-test="course-row"]')
+    expect(row.text()).toContain('Voleybol')
+    expect(row.text()).toContain('300')
+    expect(row.text()).toContain('19')
+    const donuts = w.findAll('[data-test="donut"]')
+    expect(donuts).toHaveLength(2)
+    expect(donuts[0]!.findAll('[data-test="legend-row"]')).toHaveLength(3)
+    expect(donuts[0]!.find('svg').attributes('aria-label')).toContain(t.stats.applications.statuses.ACCEPTED!)
+    expect(w.find('[data-test="acceptance"]').text()).toContain('%87')
+    expect(donuts[1]!.text()).toContain(t.stats.who.female)
+  })
+
+  it('hides small groups: words instead of a number, with the privacy note', async () => {
+    statsMocks()
+    const { w } = await mountAt('/panel/stats', StatsView)
+    const hidden = w.findAll('[data-test="bar-row"]').filter((r) => r.find('[data-test="bar-hidden"]').exists())
     expect(hidden.length).toBeGreaterThanOrEqual(1)
     expect(hidden[0]!.text()).toContain(t.stats.notEnough)
     expect(hidden[0]!.text()).not.toContain('4')
-    expect(w.find('[data-test="unmet-row"]').text()).toContain(t.stats.notEnough)
     expect(w.text()).toContain(t.stats.privacyNote)
   })
 
   it('asks the API for the period and course in the address', async () => {
     statsMocks()
-    const id = '123e4567-e89b-12d3-a456-426614174000'
-    await mountAt(`/panel/stats?period=90&course=${id}`, StatsView)
+    await mountAt(`/panel/stats?period=90&course=${VOLLEY}`, StatsView)
     const q = vi.mocked(statsApi.applications).mock.calls[0]![1]
-    expect(q.courseId).toBe(id)
+    expect(q.courseId).toBe(VOLLEY)
     expect(q.from < q.to).toBe(true)
-    // demand has no course filter in the API, the page still sends a query shape without using it
     expect(vi.mocked(statsApi.funnel).mock.calls[0]![2]).toBe('WEEK')
+    expect(vi.mocked(statsApi.overview).mock.calls[0]![1].courseId).toBe(VOLLEY)
   })
 
-  it('writes a changed period and course back to the address', async () => {
+  it('the period chips and the course select write back to the address', async () => {
     statsMocks()
     const { w, router } = await mountAt('/panel/stats', StatsView)
-    await w.find('[data-test="period"]').setValue('90')
+    expect(w.findAll('[data-test="period"] button').map((b) => b.text())).toEqual(['Son 7 gün', 'Son 30 gün', 'Son 90 gün', 'Son 1 yıl'])
+    expect(w.find('[data-test="period-30"]').attributes('aria-pressed')).toBe('true')
+    await w.find('[data-test="period-90"]').trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.query.period).toBe('90')
-    await w.find('[data-test="course"]').setValue('123e4567-e89b-12d3-a456-426614174000')
+    await w.find('[data-test="course"]').setValue(VOLLEY)
     await flushPromises()
-    expect(router.currentRoute.value.query.course).toBe('123e4567-e89b-12d3-a456-426614174000')
+    expect(router.currentRoute.value.query.course).toBe(VOLLEY)
     expect(router.currentRoute.value.query.period).toBe('90')
-    // a draft is not offered
     expect(w.find('[data-test="course"]').text()).not.toContain('Taslak')
   })
 
-  it('a new kurum sees the one sentence, and demand stays', async () => {
+  it('a new kurum sees every card with its title and "Yeterli veri yok"', async () => {
     statsMocks({
-      funnel: { period, previousPeriod: period, granularity: 'WEEK', total: ZERO, previousTotal: ZERO, series: [] },
+      funnel: { period, previousPeriod: period, granularity: 'WEEK', total: ZERO, previousTotal: ZERO, courses: [], series: [] },
+      overview: { period, courses: [] },
       apps: { period, total: { applications: 0, byStatus: {}, acceptedEver: 0, rejected: 0, acceptanceRate: null, rejectionReasons: {} } },
+      who: {
+        period,
+        ageDistribution: { total: { count: 0, suppressed: false }, buckets: [] },
+        gradeDistribution: { total: { count: 0, suppressed: false }, buckets: [] },
+        genderSplit: { total: { count: 0, suppressed: false }, male: { count: 0, suppressed: false }, female: { count: 0, suppressed: false } },
+        supportNeeds: { applicants: { count: 0, suppressed: false }, withSupportNeeds: { count: 0, suppressed: false } },
+      },
+      demand: { period, districts: [], topBranches: [], ageBands: [], peakDays: [], unmetDemand: [], accessibility: { searchesWithDisabilityFilter: { count: 0, suppressed: false }, sharePercent: null } },
     })
     const { w } = await mountAt('/panel/stats', StatsView)
-    expect(w.find('[data-test="stats-empty"]').text()).toContain(t.stats.empty)
+    for (const [id, title] of [
+      ['st-funnel', t.stats.cards.funnelTitle], ['st-weekly', t.stats.cards.weeklyTitle], ['st-courses', t.stats.cards.coursesTitle],
+      ['st-status', t.stats.cards.statusTitle], ['st-ages', t.stats.cards.agesTitle], ['st-gender', t.stats.cards.genderTitle], ['st-demand', t.stats.cards.demandTitle],
+    ] as const) {
+      expect(card(w, id).text(), id).toContain(title)
+      expect(card(w, id).text(), id).toContain(t.stats.notEnough)
+    }
     expect(w.find('[data-test="funnel"]').exists()).toBe(false)
-    expect(w.find('[data-test="unmet"]').exists()).toBe(true)
+    expect(w.find('[data-test="donut"]').exists()).toBe(false)
   })
 
-  it('a plan without the funnel or demand shows a note, the rest still works', async () => {
+  it('a plan without the funnel or demand shows a note there, the rest still works', async () => {
     statsMocks()
     vi.mocked(statsApi.funnel).mockRejectedValue(new ApiError(403, 'PLAN_FEATURE_NOT_INCLUDED', 'x'))
     vi.mocked(statsApi.demand).mockRejectedValue(new ApiError(403, 'PLAN_FEATURE_NOT_INCLUDED', 'x'))
     const { w } = await mountAt('/panel/stats', StatsView)
-    expect(w.find('[data-test="funnel-locked"]').text()).toBe(t.stats.locked)
-    expect(w.find('[data-test="demand-locked"]').text()).toBe(t.stats.locked)
-    expect(w.find('[data-test="statuses"]').exists()).toBe(true)
-    expect(w.find('[data-test="weeks"]').exists()).toBe(false)
+    expect(card(w, 'st-funnel').text()).toContain(t.stats.locked)
+    expect(card(w, 'st-demand').text()).toContain(t.stats.locked)
+    expect(w.findAll('[data-test="donut"]')).toHaveLength(2)
+    // the course table still has applications and accepted, without the views column
+    expect(w.find('[data-test="course-row"]').text()).toContain('27')
+    expect(w.find('[data-test="course-table"]').text()).not.toContain(t.stats.cards.cols.views)
   })
 })

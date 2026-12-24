@@ -150,7 +150,6 @@ const noCourses = computed(() => total.value === 0 && status.value === null)
           <tr v-for="c in items" :key="c.id">
             <td class="name">
               <div :class="['name-cell', `type-${c.type}`]">
-                <span class="dot" aria-hidden="true"></span>
                 <span class="name-text">
                   <RouterLink :to="`/panel/courses/${encodeURIComponent(c.id)}`" class="link">{{ c.name }}</RouterLink>
                   <span class="muted line">{{ kindLine(c) }}</span>
@@ -190,7 +189,6 @@ const noCourses = computed(() => total.value === 0 && status.value === null)
 .type-MUSIC { --accent: var(--d3-type-music); }
 .type-CRAFTS_HOBBIES { --accent: var(--d3-type-crafts); }
 .type-EDUCATION { --accent: var(--d3-type-education); }
-.dot { flex: none; width: var(--s3); height: var(--s3); margin-top: var(--s1); border-radius: 50%; background: var(--accent); }
 .link { font-size: var(--fs-item); font-weight: var(--fw-label); }
 .line { display: block; }
 .discount { margin-inline-start: var(--s2); font-weight: var(--fw-label); color: var(--d3-link); font-size: var(--fs-small); }

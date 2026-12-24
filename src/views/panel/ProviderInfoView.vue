@@ -349,7 +349,7 @@ async function onChildNotice(kind: 'success' | 'error', text: string): Promise<v
 </template>
 
 <style scoped>
-.provider-form { max-width: var(--w-form); }
+.provider-form { max-width: none; } /* the full panel width, like Konumlar and Ekip (owner 2026-12-24) */
 /* Quiet Design 3.0: a white card per section, a small dot (type colour) before its title */
 .provider-form section { --accent: var(--d3-action); margin-bottom: var(--s4); }
 .provider-form section > h2 { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s2); font-size: var(--fs-item); }

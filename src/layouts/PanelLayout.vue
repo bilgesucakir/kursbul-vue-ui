@@ -114,6 +114,12 @@ watch(
 )
 
 /** The logo next to the name; without one, the first letters of the first two words in a tinted square. */
+/** The plan under the kurum name: its own badge, not a status pill (owner 2026-12-24). */
+const planBadge = computed(() => {
+  const code = planAccess.state.membership?.planCode
+  const text = code ? t.panel.planBadge[code] : undefined
+  return text ? { text, pro: code === "PRO" } : null
+})
 const logoUrl = computed(() => currentProvider.current.value?.logo?.urls.small ?? null)
 /** A logo file that does not load (missing on the image host) shows the initials instead of a broken image. */
 const logoFailed = ref(false)
@@ -140,6 +146,9 @@ function onSelect(e: Event): void {
           <div class="who-text">
             <p class="provider-name">{{ currentProvider.current.value?.name }}</p>
             <p v-if="currentProvider.role.value" class="your-role" data-test="your-role">{{ t.provider.roles[currentProvider.role.value] }}</p>
+            <RouterLink v-if="planBadge" to="/panel/membership" :class="['plan-badge', { pro: planBadge.pro }]" :title="t.panel.membership" data-test="plan-badge">
+              <AppIcon name="check" class="plan-tick" />{{ planBadge.text }}
+            </RouterLink>
           </div>
         </div>
         <div v-if="store.providers.length > 1" class="switcher">
@@ -218,6 +227,11 @@ function onSelect(e: Event): void {
 .who-text { min-width: 0; }
 .provider-name { margin: 0; font-weight: var(--fw-strong); line-height: 1.25; overflow-wrap: anywhere; }
 .your-role { margin: var(--s0) 0 0; font-size: var(--fs-small); color: var(--d3-on-band-soft); }
+/* The plan: squarer than a pill, no dot, a tick; Pro in the band blue, Başlangıç quiet. */
+.plan-badge { display: inline-flex; align-items: center; gap: var(--s1); margin-top: var(--s2); padding: var(--s1) var(--s3); border-radius: var(--d3-radius-quiet); background: var(--d3-glass); color: var(--d3-on-band-soft); font-size: var(--fs-small); font-weight: var(--fw-strong); text-decoration: none; }
+.plan-badge.pro { color: var(--d3-type-education); }
+.plan-badge:hover { background: var(--d3-glass-hover); text-decoration: none; }
+.plan-tick { width: 1em; height: 1em; }
 .provider-label { display: block; font-size: var(--fs-small); color: var(--d3-on-band-soft); margin-bottom: var(--s1); }
 .switcher select { width: 100%; }
 .menu ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s0); }
