@@ -2,7 +2,7 @@
 
 Kursbul web client (Vue). **Read this first if you're new.** It says what's done, what's next and how to contribute. Updated in the same change as the work it describes.
 
-_Last updated: 2026-12-18_
+_Last updated: 2026-12-26_
 
 ## 1. Where we are
 
@@ -22,6 +22,7 @@ _Last updated: 2026-12-18_
 
 | Date | What |
 |---|---|
+| 2026-12-26 | **Excel download on Başvurular and İstatistikler** (branch `feat/excel-buttons`): the green "Excel’e aktar" button. Başvurular (the page and the course tab, `ApplicationsExport.vue`) opens the shared form: the page asks for the course first, then the KVKK tick. İstatistikler downloads the period on the page straight away; the file has every course and no person, so no tick. The files' new look and dated names come from the API branch `feat/excel-design` |
 | 2026-12-02 | Skeleton and all auth screens (Turkish UI), router guards, docs |
 | 2026-12-02 | Product renamed from Courseman to Kursbul (names, domains kursbul.app / api.kursbul.app, Apple Services ID com.kursbul.web, repo names) |
 | 2026-12-03 | Cloudflare Workers deploy prepared: wrangler config, CSP and cache headers, API base URL joining, deploy guide (PR #16, `cbb5f56`) |

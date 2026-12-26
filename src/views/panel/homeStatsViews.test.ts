@@ -16,7 +16,7 @@ vi.mock('@/api/applications', () => ({ providerApplicationApi: { list: vi.fn() }
 vi.mock('@/api/chat', () => ({ providerChatApi: { list: vi.fn() } }))
 vi.mock('@/api/courses', () => ({ courseApi: { list: vi.fn() } }))
 vi.mock('@/api/providers', () => ({ providerApi: { locations: vi.fn(), membership: vi.fn() } }))
-vi.mock('@/api/stats', () => ({ statsApi: { funnel: vi.fn(), overview: vi.fn(), applications: vi.fn(), whoApplies: vi.fn(), demand: vi.fn() } }))
+vi.mock('@/api/stats', () => ({ statsApi: { funnel: vi.fn(), overview: vi.fn(), applications: vi.fn(), whoApplies: vi.fn(), demand: vi.fn(), export: vi.fn() } }))
 
 setLang('tr')
 
@@ -188,6 +188,28 @@ describe('İstatistikler', () => {
       expect.stringContaining('1.240'), expect.stringContaining('310'), expect.stringContaining('28'), expect.stringContaining('20'),
     ])
     expect(w.findAll('[data-test="funnel-rate"]')).toHaveLength(3)
+  })
+
+  it('downloads the period on the page as Excel, and says that the file has every course when one is chosen', async () => {
+    statsMocks()
+    vi.mocked(statsApi.export).mockResolvedValue('istatistikler-26-12-2026.xlsx')
+    const { w } = await mountAt('/panel/stats?period=90&course=3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b', StatsView)
+    await w.find('[data-test=export]').trigger('click')
+    await flushPromises()
+    const [provider, q] = vi.mocked(statsApi.export).mock.calls[0]!
+    expect(provider).toBe('p1')
+    expect((Date.parse(q.to) - Date.parse(q.from)) / 86_400_000).toBe(89)
+    expect(w.text()).toContain(t.stats.export.doneAllCourses('istatistikler-26-12-2026.xlsx'))
+  })
+
+  it('says so when the hourly download limit is reached, and the button works again', async () => {
+    statsMocks()
+    vi.mocked(statsApi.export).mockRejectedValue(new ApiError(429, 'RATE_LIMITED', ''))
+    const { w } = await mountAt('/panel/stats', StatsView)
+    await w.find('[data-test=export]').trigger('click')
+    await flushPromises()
+    expect(w.text()).toContain(t.stats.export.rateLimited)
+    expect(w.find('[data-test=export]').attributes('disabled')).toBeUndefined()
   })
 
   it('draws the weekly bars with their numbers, the course table, the status and gender donuts', async () => {

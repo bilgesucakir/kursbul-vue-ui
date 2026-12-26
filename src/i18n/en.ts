@@ -3957,6 +3957,19 @@ export const en: Strings = {
   },
   panelApps: {
     filterLabel: 'Application filters',
+    export: {
+      open: 'Export to Excel',
+      title: 'Export to Excel',
+      course: 'Course',
+      chooseCourse: 'Choose a course',
+      kvkk: 'The file has applicants’ names, phone numbers and application details. Keep it safe and share it only with those who need it.',
+      ack: 'I have read this and take responsibility',
+      kvkkRequired: 'Tick the box to download.',
+      download: 'Download',
+      downloading: 'Preparing…',
+      done: (name: string) => `${name} was downloaded.`,
+      rateLimited: 'You can download at most 30 files an hour. Try again in a moment.',
+    },
     course: 'Course',
     allCourses: 'All courses',
     status: 'Status',
@@ -4142,6 +4155,13 @@ export const en: Strings = {
   stats: {
     title: 'Statistics',
     filtersLabel: 'Period and course',
+    export: {
+      open: 'Export to Excel',
+      downloading: 'Preparing…',
+      done: (name: string) => `${name} was downloaded.`,
+      doneAllCourses: (name: string) => `${name} was downloaded. The file has all your courses.`,
+      rateLimited: 'You can download at most 30 files an hour. Try again in a moment.',
+    },
     period: 'Period',
     periods: { '7': 'Last 7 days', '30': 'Last 30 days', '90': 'Last 90 days', '180': 'Last 6 months', '365': 'Last year' } as Record<string, string>,
     course: 'Course',

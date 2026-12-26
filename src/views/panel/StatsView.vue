@@ -11,6 +11,7 @@ import { vStack } from '@/components/ui/stack'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { courseApi } from '@/api/courses'
+import { ApiError } from '@/api/client'
 import { statsApi } from '@/api/stats'
 import type { StatsQuery } from '@/api/stats'
 import type { CourseSummary } from '@/api/types'
@@ -19,10 +20,13 @@ import BarList from '@/components/stats/BarList.vue'
 import DonutChart from '@/components/stats/DonutChart.vue'
 import FunnelSteps from '@/components/stats/FunnelSteps.vue'
 import StatCard from '@/components/stats/StatCard.vue'
+import NoticeBar from '@/components/panel/NoticeBar.vue'
 import PageHeader from '@/components/panel/PageHeader.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
+import { useNotice } from '@/composables/useNotice'
 import { usePageTitle } from '@/composables/usePageTitle'
 import { formatDay } from '@/format'
-import { t } from '@/i18n'
+import { errorMessage, t } from '@/i18n'
 import { turkishNow } from '@/panel/attendanceTime'
 import { useProviderId } from '@/panel/useProviderId'
 import { planAccess } from '@/panel/planAccess'
@@ -87,6 +91,23 @@ function choose(next: { period?: PeriodKey; course?: string }): void {
 }
 
 // ---- the tiles ----
+// ---- Excel'e aktar: the period on the page, every course; counts only, so no KVKK tick and no form ----
+const { notice, show, focusTitle } = useNotice()
+const exporting = ref(false)
+async function exportStats(): Promise<void> {
+  if (exporting.value || !pid.value) return
+  exporting.value = true
+  try {
+    const name = await statsApi.export(pid.value, query.value)
+    show('success', course.value ? t.stats.export.doneAllCourses(name) : t.stats.export.done(name))
+  } catch (e) {
+    show('error', e instanceof ApiError && e.status === 429 ? t.stats.export.rateLimited : errorMessage(e))
+  } finally {
+    exporting.value = false
+  }
+  void focusTitle()
+}
+
 interface Tile {
   key: string
   value: number
@@ -168,7 +189,12 @@ const accessibilityLine = computed(() => {
 
 <template>
   <div class="stats-page">
-    <PageHeader :title="t.stats.title" />
+    <PageHeader :title="t.stats.title">
+      <button type="button" class="btn excel" :disabled="exporting" data-test="export" @click="exportStats">
+        <AppIcon name="download" />{{ exporting ? t.stats.export.downloading : t.stats.export.open }}
+      </button>
+    </PageHeader>
+    <NoticeBar :notice="notice" />
 
     <div class="filters" role="group" :aria-label="t.stats.filtersLabel">
       <div class="chips" role="group" :aria-label="t.stats.cards.periodsLabel" data-test="period">

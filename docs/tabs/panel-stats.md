@@ -53,3 +53,7 @@ The page follows the mock the owner approved on 2026-12-23 ([docs/mocks/istatist
 ## 3. Later
 
 **Later: a visual İstatistikler (owner 2026-12-23), web and Android.** Redo the page as clear, plain charts: bar charts, circle (donut) charts and similar, good-looking and simple, few words, no clutter. Show the views of each course (görüntülenme sayısı; the API already counts views, doc 22 overview / funnel) next to its applications. Same design on the web panel and the Android İstatistikler page. Not started; do it after the Android panel steps. **Design chosen (owner 2026-12-23):** build it like docs/mocks/istatistikler-mock.html (kursbul-vue-ui): top tiles with change against the previous period, Görüntülenme ve başvuru steps, weekly bars, Kurslara göre (views, applications, rate, accepted), status and gender rings, age and demand bars; type colours with every number written next to its colour.
+
+## Excel (2026-12-26)
+
+"Excel’e aktar" (green) on the title row downloads the period on the page: `GET /providers/{id}/exports/stats.xlsx?from=&to=` (API doc 24). The file always has every course; when a course is chosen on the page, the message says so. Counts only, so there is no KVKK tick. 429 has its own words (30 files an hour).

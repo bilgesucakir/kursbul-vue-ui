@@ -64,3 +64,7 @@ On one application page, under the status: **Mesaj gönder** (secondary) while t
 - **Not opened yet:** a row nobody in the kurum has opened gets a light tint (`--primary-soft`) across the row, no dot (owner 2026-12-24: a tint and a dot say the same thing twice); screen readers hear "Görülmedi" before the name. The separate "Yeni" chip in Durum is gone, so the status word stands alone.
 - **Yaş column:** the bare number ("12"), since the column already says Yaş; grades still read "5. sınıf".
 - **Filters:** no visible "Durum" and "Sırala" labels, as on Öğrenciler (the labels stay for screen readers). The status select's first option reads "Tüm durumlar", next to "Tüm kurslar".
+
+## Excel (2026-12-26)
+
+"Excel’e aktar" (green) on the title row, and above the filters in the course tab, opens the shared export form without dates (`ApplicationsExport.vue`, `ExportForm.vue`). One file is every application of one course (`GET /providers/{id}/courses/{id}/exports/applicants.xlsx`, API doc 24), so the page asks for the course first; it starts with the course the list is filtered by, and drafts are not offered. The KVKK tick is required.
