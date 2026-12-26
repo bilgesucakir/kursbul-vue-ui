@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * A status is always a word in a pill with a dot; colour only helps (DESIGN.md 5).
+ * A status is always a word in a pill; the tint only helps, and a tinted pill has no dot (DESIGN.md 5).
  * The colour follows the meaning: good = green, a negative end (not accepted, withdrawn, left, removed, cancelled, gone) = red,
  * "waiting for the tryout" = amber, sent / waiting / in review = grey.
  */
@@ -45,7 +45,6 @@ const tone = computed(() => TONES[props.kind])
 
 <template>
   <span :class="['pill', tone === 'neutral' ? '' : tone, kind]">
-    <span class="dot" aria-hidden="true" />
     <span>{{ t.status[kind] }}</span>
   </span>
 </template>

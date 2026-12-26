@@ -7,6 +7,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { providerApi } from '@/api/providers'
 import type { Entitlement, Membership } from '@/api/types'
 import PageHeader from '@/components/panel/PageHeader.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import { formatDate } from '@/format'
@@ -43,10 +44,15 @@ const planName = computed(() => {
   const m = membership.value
   if (!m) return ''
   if (m.state === 'NONE') return t.provider.membership.states.NONE ?? ''
-  const name = t.provider.membership.planNames[m.planCode] ?? m.planCode
-  // Başlangıç or Pro, each with or without its free month (API doc 27, owner 2026-12-23)
-  return m.freeTrial ? t.provider.membership.inFreeMonth(name) : name
+  // The badge above it names the plan, so this line says what it is now (API doc 27; the same card as Android, owner 2026-12-26)
+  return m.freeTrial ? t.provider.membership.freeMonth : stateName.value
 })
+/** The plan's name on its badge; none without a plan. */
+const badge = computed(() => {
+  const m = membership.value
+  return m && m.state !== 'NONE' && m.planCode ? (t.provider.membership.planNames[m.planCode] ?? m.planCode) : ''
+})
+const isPro = computed(() => badge.value !== '' && membership.value?.planCode === 'PRO')
 const stateName = computed(() => t.provider.membership.states[membership.value?.state ?? 'NONE'] ?? '')
 /** The state row is left out when it would only repeat the plan row ("Ücretsiz dönem" twice, "Üyelik yok" twice). */
 const showState = computed(() => stateName.value !== planName.value)
@@ -110,10 +116,11 @@ const isOwner = computed(() => canManageTeam(currentProvider.role.value))
   <SkeletonRows v-if="status === 'loading'" :rows="3" />
   <ErrorState v-else-if="status === 'error'" :message="loadError" @retry="load" />
   <template v-else-if="membership">
-    <section class="plan-card" :aria-label="t.provider.membership.plan" data-test="plan-card">
-      <p class="plan-label">{{ t.provider.membership.plan }}</p>
+    <section class="plan-card" :class="{ pro: isPro }" :aria-label="t.provider.membership.plan" data-test="plan-card">
+      <p v-if="badge" class="plan-badge" data-test="plan-badge"><AppIcon v-if="isPro" name="sparkle" />{{ badge }}</p>
+      <p v-else class="plan-label">{{ t.provider.membership.plan }}</p>
       <p class="plan-name" data-test="plan-name">{{ planName }}</p>
-      <p v-if="showState" class="plan-state"><span class="pill info">{{ stateName }}</span></p>
+      <p v-if="showState" class="plan-state">{{ stateName }}</p>
       <p v-if="endLine" class="plan-end" data-test="plan-end">{{ endLine }}</p>
       <p v-if="renewLine" class="plan-more">{{ renewLine }}</p>
       <p v-if="sourceLine" class="plan-more">{{ sourceLine }}</p>
@@ -162,15 +169,18 @@ const isOwner = computed(() => canManageTeam(currentProvider.role.value))
 </template>
 
 <style scoped>
-/* The plan: a quiet card on surface with a slim blue bar (this is the plan you are on), the name, the end date as its own clear line */
-.plan-card { position: relative; background: var(--surface); border-radius: var(--d3-radius-card); padding: var(--s4) var(--s5); }
-.plan-card::before { content: ''; position: absolute; inset-block: var(--s4); inset-inline-start: var(--s2); width: var(--s1); border-radius: var(--radius-pill); background: var(--d3-action); }
+/* The plan, the same card as Android (owner 2026-12-26): Profesyonel a full blue card with a yellow badge, Başlangıç a plain card with a quiet badge; the end date is its own clear line */
+.plan-card { background: var(--surface); border-radius: var(--d3-radius-card); padding: var(--s4) var(--s5); }
+.plan-card.pro { background: var(--d3-action); color: var(--d3-on-action); }
 .plan-card p { margin: 0; }
+.plan-card .plan-badge { display: inline-flex; align-items: center; gap: var(--s1); margin-bottom: var(--s1); padding: var(--s1) var(--s3); border-radius: var(--radius-pill); background: var(--d3-field); color: var(--ink); font-weight: var(--fw-strong); }
+.plan-card.pro .plan-badge { background: var(--d3-type-music); color: var(--d3-on-type); }
 .plan-label { color: var(--primary-text); font-size: var(--fs-small); font-weight: var(--fw-label); }
 .plan-name { margin-top: var(--s0); font-size: var(--fs-title); font-weight: var(--fw-title); line-height: 1.2; }
 .plan-state { margin-top: var(--s2); }
 .plan-end { margin-top: var(--s2); font-size: var(--fs-text); font-weight: var(--fw-label); }
 .plan-more { margin-top: var(--s2); color: var(--muted); }
+.plan-card.pro .plan-more { color: color-mix(in srgb, var(--d3-on-action) 85%, var(--d3-action)); }
 .plan-card { margin-bottom: var(--s5); }
 .sec { margin-bottom: var(--s5); }
 .sec h2 { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s2); font-size: var(--fs-item); }

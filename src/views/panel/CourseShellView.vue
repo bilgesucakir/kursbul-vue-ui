@@ -22,9 +22,11 @@ import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import StatusText from '@/components/ui/StatusText.vue'
 import type { StatusKind } from '@/components/ui/StatusText.vue'
 import TabNav from '@/components/ui/TabNav.vue'
+import UnsavedDialog from '@/components/ui/UnsavedDialog.vue'
 import type { TabItem } from '@/components/ui/TabNav.vue'
 import { flashText, setFlash, takeFlash } from '@/auth/flash'
 import { useNotice } from '@/composables/useNotice'
+import { useUnsavedGuard } from '@/composables/useUnsavedGuard'
 import { errorMessage, lang, t } from '@/i18n'
 import { COURSE_EDITOR } from '@/panel/courseEditor'
 import { planAccess } from '@/panel/planAccess'
@@ -81,6 +83,8 @@ const canManage = computed(() => canManageCourses(role.value))
 const archived = computed(() => course.value?.status === 'ARCHIVED')
 const readOnly = computed(() => !canManage.value || archived.value)
 const dirty = computed(() => snapshot(form) !== baseline.value)
+/** Asks before the page is left; moving between the tabs keeps the form and does not ask. */
+const unsaved = useUnsavedGuard(() => dirty.value && !readOnly.value)
 
 function fill(c: Course): void {
   course.value = c
@@ -319,6 +323,7 @@ async function save(): Promise<boolean> {
     if (courseId.value === null) {
       const created = await courseApi.create(id, body)
       setFlash('courseCreated')
+      unsaved.release()
       const tab = currentTab.value === 'schedule' ? '/schedule' : ''
       await router.replace(`/panel/courses/${encodeURIComponent(created.id)}${tab}`)
       return true
@@ -462,6 +467,7 @@ async function confirmed(): Promise<void> {
     } else {
       await courseApi.remove(id, c.id)
       setFlash('courseDeleted')
+      unsaved.release()
       confirm.value = null
       await router.push('/panel/courses')
       return
@@ -581,6 +587,7 @@ const mineList = computed(() =>
       @confirm="confirmed"
       @cancel="confirm = null"
     />
+    <UnsavedDialog :guard="unsaved" />
   </template>
 </template>
 

@@ -121,7 +121,7 @@ describe('Çalışma saatleri on the kurum page: hours already set', () => {
     expect(timeInputs(w).map((i) => i.element.value)).toEqual(['08:00', '17:00'])
     expect(w.text()).toContain('Hafta içi 08:00–17:00')
     expect(w.text()).toContain('Hafta sonu kapalı')
-    expect(button(w, t.provider.hours.cancel)).toBeUndefined()
+    expect(w.find('fieldset.hours').text()).not.toContain(t.provider.hours.cancel)
     expect(button(w, t.provider.hours.add)).toBeUndefined()
     expect(w.find('fieldset.hours').text()).not.toContain(t.provider.hours.none)
   })

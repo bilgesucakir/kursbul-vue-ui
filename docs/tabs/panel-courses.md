@@ -131,3 +131,5 @@ The last tab, on a saved course: `/panel/courses/:id/calendar`. One month, Monda
 - **Etkinlik** (sports green): the day it starts, with the time and title; hidden on Başlangıç (COURSE_SPACE_EVENTS).
 - Each kind is a soft tint of its colour with ink text, never a dot (owner 2026-12-24). A day shows at most three lines and "+n daha"; on a phone the lines are thin colour bars and the list under the month has the words.
 - Data: the course (program and dates), the newest 100 announcements, 100 upcoming and 100 past events, and the dues reminder.
+
+**Unsaved changes (2026-12-26):** leaving the form with changes that are not saved asks "Kaydedilmemiş değişiklikler var" (Çık / Vazgeç); closing the tab shows the browser's own question. After a save or a delete it does not ask (`useUnsavedGuard`).

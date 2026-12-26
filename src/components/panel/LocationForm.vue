@@ -13,7 +13,9 @@ import type { District, GeocodeCandidate, ProviderLocation } from '@/api/types'
 import AreaSelect from '@/components/panel/AreaSelect.vue'
 import TransitStopsEditor from '@/components/panel/TransitStopsEditor.vue'
 import FormField from '@/components/ui/FormField.vue'
+import UnsavedDialog from '@/components/ui/UnsavedDialog.vue'
 import { useNotice } from '@/composables/useNotice'
+import { useUnsavedGuard } from '@/composables/useUnsavedGuard'
 import { errorMessage, t } from '@/i18n'
 import {
   ACCESSIBILITY_FEATURES,
@@ -43,6 +45,12 @@ const emit = defineEmits<{
 
 const formEl = ref<HTMLFormElement | null>(null)
 const form = reactive(props.location ? locationToForm(props.location) : emptyLocationForm())
+const snapshot = (): string => JSON.stringify(formToLocationRequest(form))
+const baseline = ref(snapshot())
+const unsaved = useUnsavedGuard(() => snapshot() !== baseline.value)
+async function cancel(): Promise<void> {
+  if (await unsaved.ask()) emit('cancel')
+}
 const errors = ref<LocationErrors>({})
 const busy = ref(false)
 const { focusFirstError } = useNotice()
@@ -124,6 +132,7 @@ async function submit(): Promise<void> {
       ? await providerApi.updateLocation(props.providerId, savedLocation.value.id, body)
       : await providerApi.createLocation(props.providerId, body)
     savedLocation.value = saved
+    baseline.value = snapshot()
     emit('saved', saved, wasCreate)
   } catch (e) {
     const field = e instanceof ApiError ? fieldForErrorCode(e.code) : null
@@ -248,8 +257,10 @@ const title = computed(() => (props.location ? t.provider.locations.editTitle : 
       <!-- Below the transit stops, the last thing on the page; it belongs to the form above through its id -->
       <div class="btn-row actions">
         <button class="btn" type="submit" :form="formId" :disabled="busy" data-test="save-location"><AppIcon name="check" />{{ busy ? t.provider.saving : t.provider.save }}</button>
+        <button class="btn quiet" type="button" :disabled="busy" data-test="cancel-location" @click="cancel">{{ t.dialog.cancel }}</button>
       </div>
     </div>
+    <UnsavedDialog :guard="unsaved" />
   </section>
 </template>
 

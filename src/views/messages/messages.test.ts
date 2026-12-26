@@ -484,11 +484,11 @@ describe('the thread page', () => {
     w.unmount()
   })
 
-  it('the kurum side has no such links (its other side is a person)', async () => {
+  it('on the kurum side the person is no link, and the course opens in the panel', async () => {
     session.state.accountType = 'PROVIDER_MANAGER'
     const { w } = await mountAt('/panel/messages/cv1')
     expect(w.find('[data-test=thread-provider-link]').exists()).toBe(false)
-    expect(w.find('[data-test=thread-course-link]').exists()).toBe(false)
+    expect(w.find('[data-test=thread-course-link]').attributes('href')).toMatch(/^\/panel\/courses\//)
     w.unmount()
   })
 

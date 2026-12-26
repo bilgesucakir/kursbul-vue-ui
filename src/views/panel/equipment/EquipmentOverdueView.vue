@@ -94,7 +94,7 @@ const canWrite = computed(() => plan.canWrite.value)
           <td :data-label="t.equipment.overdue.cols.item" class="name"><RouterLink :to="itemPath(l)">{{ l.itemName }}</RouterLink></td>
           <td class="num" :data-label="t.equipment.overdue.cols.quantity">{{ l.outstandingQuantity }}</td>
           <td :data-label="t.equipment.overdue.cols.expected">
-            <span v-if="l.expectedBackOn" class="pill bad"><span class="dot" aria-hidden="true" />{{ formatDay(l.expectedBackOn) }}</span>
+            <span v-if="l.expectedBackOn" class="pill bad">{{ formatDay(l.expectedBackOn) }}</span>
             <template v-else>{{ t.equipment.item.noExpected }}</template>
           </td>
           <td v-if="canWrite">

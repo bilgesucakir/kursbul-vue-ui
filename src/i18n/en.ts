@@ -1554,6 +1554,9 @@ export const en: Strings = {
     cancel: 'Cancel',
     delete: 'Delete',
     irreversible: 'This cannot be undone.',
+    unsavedTitle: 'There are unsaved changes',
+    unsavedText: 'If you leave, what you typed is not saved.',
+    leave: 'Leave',
   },
   pager: {
     label: 'Pages',
@@ -1910,7 +1913,8 @@ export const en: Strings = {
       planNames: { DEFAULT: 'Default', STARTER: 'Starter', PRO: 'Pro' } as Record<string, string>,
       states: { ACTIVE: 'Active', GRACE: 'Payment pending (grace period)', NONE: 'No membership' } as Record<string, string>,
       freeUntil: (date: string) => `The free month ends on ${date}.`,
-      /** A plan in its free month (the store's free trial). */
+      /** The plan card's title in the free month (the store's free trial); the badge above it names the plan. */
+      freeMonth: 'Free month',
       inFreeMonth: (plan: string) => `${plan} · free month`,
       until: (date: string) => `Ends on: ${date}`,
       autoRenewOn: 'Renews automatically.',

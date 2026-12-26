@@ -246,7 +246,7 @@ const foldOpen = ref(false)
       <ul class="sessions" :aria-label="t.attendance.list.label">
         <li v-for="s in items" :key="s.id" :data-test="`session-${s.id}`">
           <RouterLink :to="`${base}/${encodeURIComponent(s.id)}`" class="when">{{ when(s) }}</RouterLink>
-          <span v-if="student && s.studentPresent !== null && s.studentPresent !== undefined" :class="['pill', s.studentPresent ? 'ok' : 'bad']" data-test="student-mark"><span class="dot" aria-hidden="true" />{{ s.studentPresent ? t.students.attendance.came : t.students.attendance.missed }}</span>
+          <span v-if="student && s.studentPresent !== null && s.studentPresent !== undefined" :class="['pill', s.studentPresent ? 'ok' : 'bad']" data-test="student-mark">{{ s.studentPresent ? t.students.attendance.came : t.students.attendance.missed }}</span>
           <p class="counts">
             <span class="cnt"><span class="tdot tone-ok" aria-hidden="true"></span>{{ t.attendance.list.present(s.presentCount) }}</span>
             <span class="cnt"><span class="tdot tone-bad" aria-hidden="true"></span>{{ t.attendance.list.absent(s.absentCount) }}</span>

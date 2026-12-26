@@ -180,7 +180,7 @@ async function enrol(): Promise<void> {
         <li v-for="e in [...open, ...ended]" :key="e.id" :class="['item', 'tbar', tone(e.courseId)]" :data-test="`enrolment-${e.id}`">
           <div class="head">
             <span class="course-line"><RouterLink :to="`/panel/courses/${encodeURIComponent(e.courseId)}`" class="course">{{ e.courseName }}</RouterLink></span>
-            <span :class="['pill', { ok: e.open }]"><span class="dot" aria-hidden="true" />{{ e.open ? t.students.enrol.open : t.students.enrol.ended }}</span>
+            <span :class="['pill', { ok: e.open }]">{{ e.open ? t.students.enrol.open : t.students.enrol.ended }}</span>
           </div>
           <p class="muted source">{{ sourceText(e) }}</p>
 

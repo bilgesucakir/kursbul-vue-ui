@@ -364,7 +364,7 @@ const accessibilityLine = computed(() => {
 .kpi { display: grid; gap: var(--s1); padding: var(--s4) var(--s5); border-radius: var(--d3-radius-card); }
 .kpi .k { color: var(--muted); font-size: var(--fs-small); }
 .kpi .v { font-size: calc(var(--fs-item) * 1.9); font-weight: 900; line-height: 1.15; font-variant-numeric: tabular-nums; }
-.kpi .d { color: var(--d3-type-sports); font-size: var(--fs-small); font-weight: var(--fw-label); }
+.kpi .d { color: var(--d3-ok-text); font-size: var(--fs-small); font-weight: var(--fw-label); }
 .kpi .d.down { color: var(--error); }
 
 .grid2, .grid3 { display: grid; gap: var(--s4); margin-bottom: var(--s4); }

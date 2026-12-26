@@ -57,7 +57,7 @@ describe('StatusText', () => {
       const w = mount(StatusText, { props: { kind } })
       expect(w.text().trim()).toBe(t.status[kind])
       expect(w.classes()).toContain('pill')
-      expect(w.find('.dot').attributes('aria-hidden')).toBe('true')
+      expect(w.find('.dot').exists()).toBe(false) // never a tint and a dot
     }
   })
 
