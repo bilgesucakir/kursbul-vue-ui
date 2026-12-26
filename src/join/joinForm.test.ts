@@ -105,6 +105,7 @@ describe('the API errors in words', () => {
     expect(joinErrorMessage(new ApiError(429, 'TOO_MANY_REQUESTS', ''))).toContain('Çok fazla')
     expect(fieldForJoinErrorCode('GENDER_MISMATCH')).toBe('gender')
     expect(fieldForJoinErrorCode('GRADE_OUT_OF_RANGE')).toBe('grade')
+    expect(fieldForJoinErrorCode('INVALID_PHONE')).toBe('guardianPhone')
     expect(fieldForJoinErrorCode('DUPLICATE_JOIN')).toBeNull()
   })
 })

@@ -45,5 +45,8 @@ describe('birth date', () => {
     expect(checkBirthDate('1899-12-31', TODAY)).toBe(t.validation.birthDateInvalid)
     expect(checkBirthDate('2008-12-07', TODAY)).toBe(t.register.adultNote)
     expect(checkBirthDate('2008-12-06', TODAY)).toBeNull()
+    // 22.30 UTC on the 5th is already the 6th in Türkiye
+    expect(checkBirthDate('2008-12-06', new Date('2026-12-05T22:30:00Z'))).toBeNull()
+    expect(checkBirthDate('2008-12-06', new Date('2026-12-05T20:30:00Z'))).toBe(t.register.adultNote)
   })
 })

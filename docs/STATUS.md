@@ -22,6 +22,8 @@ _Last updated: 2026-12-26_
 
 | Date | What |
 |---|---|
+| 2026-12-26 | **Aidat reminders in Bildirimler, shorter** (branch `feat/push-wording`): "… aidat ödeme tarihi: 1-5 Aralık" and "… son ödeme günü bugün." without the day number, the same as the push |
+| 2026-12-26 | **Kurslarım has pages** and the courses start higher (same branch) ([tabs/my-courses.md](tabs/my-courses.md)). **Field checks**: "Şifremi unuttum" checks e-mail, code and new password at the field; a refused phone shows at the phone (Profil, davet kodu); "gender required" shows at the gender (Başvur); the 18+ check uses the date in Türkiye |
 | 2026-12-26 | **Apple sign-in for the Play version of the Android app** (PR #85, live; Google's own checker confirms all three): `assetlinks.json` now also names the three Play app signing keys, so Android opens the installed app after Apple sign-in ([auth.md](auth.md)). |
 | 2026-12-26 | **Excel download on Başvurular and İstatistikler** (PR #84, live): the green "Excel’e aktar" button. Başvurular (the page and the course tab, `ApplicationsExport.vue`) opens the shared form: the page asks for the course first, then the KVKK tick. İstatistikler downloads the period on the page straight away; the file has every course and no person, so no tick. The files' new look and dated names come from the API (kursbul-api PR #91, live) |
 | 2026-12-02 | Skeleton and all auth screens (Turkish UI), router guards, docs |

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { accountApi } from '@/api/auth'
+import { ApiError } from '@/api/client'
 import AppearanceSection from '@/components/account/AppearanceSection.vue'
 import FormField from '@/components/ui/FormField.vue'
 import { useAccountContext } from '@/account/context'
@@ -14,7 +15,7 @@ const current = ctx.account.value
 const firstName = ref(current?.firstName ?? '')
 const lastName = ref(current?.lastName ?? '')
 const phone = ref(current?.phone ?? '')
-const errs = ref<{ firstName: string | null; lastName: string | null }>({ firstName: null, lastName: null })
+const errs = ref<{ firstName: string | null; lastName: string | null; phone: string | null }>({ firstName: null, lastName: null, phone: null })
 const busy = ref(false)
 
 async function submit(): Promise<void> {
@@ -22,7 +23,7 @@ async function submit(): Promise<void> {
   const account = ctx.account.value
   if (!id || !account) return
   ctx.notify(null)
-  errs.value = { firstName: checkName(firstName.value), lastName: checkName(lastName.value) }
+  errs.value = { firstName: checkName(firstName.value), lastName: checkName(lastName.value), phone: null }
   if (errs.value.firstName || errs.value.lastName) {
     ctx.notify({ kind: 'error', text: t.validation.fixFields })
     return
@@ -45,7 +46,9 @@ async function submit(): Promise<void> {
     phone.value = saved.phone ?? ''
     ctx.notify({ kind: 'success', text: t.account.profile.saved })
   } catch (e) {
-    ctx.notify({ kind: 'error', text: errorMessage(e) })
+    const badPhone = e instanceof ApiError && e.code === 'INVALID_PHONE'
+    if (badPhone) errs.value.phone = errorMessage(e)
+    ctx.notify({ kind: 'error', text: badPhone ? t.validation.fixFields : errorMessage(e) })
   } finally {
     busy.value = false
   }
@@ -67,7 +70,7 @@ async function submit(): Promise<void> {
               :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
           </FormField>
         </div>
-        <FormField :label="t.account.profile.phone" optional width="short" v-slot="f">
+        <FormField :label="t.account.profile.phone" :error="errs.phone" optional width="short" v-slot="f">
           <input :id="f.id" v-model="phone" type="tel" autocomplete="tel" maxlength="30" :placeholder="t.common.phoneExample"
             :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
         </FormField>

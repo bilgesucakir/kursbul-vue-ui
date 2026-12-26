@@ -137,6 +137,8 @@ export function fieldForJoinErrorCode(code: string): JoinField | null {
       return 'guardianFirstName'
     case 'GUARDIAN_CONSENT_REQUIRED':
       return 'guardianConsent'
+    case 'INVALID_PHONE':
+      return 'guardianPhone' // the only phone field of this form
     default:
       return null
   }

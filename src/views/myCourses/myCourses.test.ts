@@ -10,6 +10,8 @@ import { router as appRouter } from '@/router'
 import { takeFlash } from '@/auth/flash'
 import { session } from '@/auth/session'
 import { setLang, t } from '@/i18n'
+import PagerNav from '@/components/ui/PagerNav.vue'
+import { LIST_SIZE } from '@/pageSize'
 import MyCoursesView from './MyCoursesView.vue'
 import MyCourseSpaceView from './MyCourseSpaceView.vue'
 
@@ -83,10 +85,10 @@ async function mountAt(path: string, component: typeof MyCoursesView | typeof My
 }
 
 describe('Kurslarım', () => {
-  it('lists the courses with a link to each space, the provider, and asks for 100 rows', async () => {
+  it('lists the courses with a link to each space, the provider, and asks for the first page', async () => {
     vi.mocked(spaceMemberApi.myCourses).mockResolvedValue(paged([course()]) as never)
     const { w } = await mountAt('/my-courses', MyCoursesView)
-    expect(spaceMemberApi.myCourses).toHaveBeenCalledWith('acc-1', { page: 0, size: 100 })
+    expect(spaceMemberApi.myCourses).toHaveBeenCalledWith('acc-1', { page: 0, size: LIST_SIZE })
     const cards = w.findAll('[data-test=course]')
     expect(cards).toHaveLength(1)
     expect(cards[0]!.find('[data-test=course-link]').attributes('href')).toBe('/courses/c1')
@@ -97,6 +99,22 @@ describe('Kurslarım', () => {
     expect(cards[0]!.find('[data-test=provider-link]').attributes('href')).toBe('/providers/p1')
     expect(w.find('[data-test=for-whom]').exists()).toBe(false)
     expect(w.find('[data-test=upcoming]').exists()).toBe(false)
+  })
+
+  it('shows the pages, opens another one from the address and falls back to the last page that exists', async () => {
+    vi.mocked(spaceMemberApi.myCourses).mockImplementation((async (_id: string, p: { page: number }) =>
+      p.page < 3 ? paged([course({ applicationId: `ap${p.page}`, courseName: `Kurs ${p.page + 1}` })], 3) : paged([], 3)) as never)
+    const { w, router } = await mountAt('/my-courses?page=2', MyCoursesView)
+    expect(spaceMemberApi.myCourses).toHaveBeenLastCalledWith('acc-1', { page: 1, size: LIST_SIZE })
+    expect(w.find('[data-test=course]').text()).toContain('Kurs 2')
+    expect(w.findComponent(PagerNav).props('totalPages')).toBe(3)
+    await router.push('/my-courses?page=3')
+    await flushPromises()
+    expect(w.find('[data-test=course]').text()).toContain('Kurs 3')
+    await router.push('/my-courses?page=9')
+    await flushPromises()
+    expect(router.currentRoute.value.query.page).toBe('3')
+    expect(w.find('[data-test=course]').text()).toContain('Kurs 3')
   })
 
   it('says "X için" only when the applicant is not the account itself; two children are two cards', async () => {
