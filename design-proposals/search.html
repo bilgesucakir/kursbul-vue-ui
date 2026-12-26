@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kurs ara · Kursbul (öneri)</title>
+<!-- PROPOSAL MOCKUP. Static. Results 1-2 are demo data, 3-5 are illustrative. Only network use: Figtree from Google Fonts. -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0e0f12;--surface:#17191e;--raised:#1f2228;--sunk:#1b1d22;--field:#272b33;--field-hover:#30343d;
+  --ink:#f2f3f5;--muted:#adb2bc;--faint:#8b919b;
+  --primary:#6c9bff;--primary-hover:#8db2ff;--on-primary:#0e0f12;--primary-text:#93b5ff;
+  --primary-soft:rgb(108 155 255/.13);--primary-soft-hover:rgb(108 155 255/.21);
+  --error:#ff8a8a;--error-soft:rgb(255 122 122/.13);--success:#4ade9a;--success-soft:rgb(74 222 154/.13);
+  --warning:#f5b84a;--warning-soft:rgb(245 184 74/.12);--neutral-soft:rgb(173 178 188/.12);
+  --font:'Figtree',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --fs-base:15px;--fs-title:1.6rem;--fs-section:1.15rem;--fs-item:1.0625rem;
+  --fs-small:.9667rem; /* 14.5px: proposed floor, today 13.1px */
+  --s1:4px;--s2:7px;--s3:11px;--s4:14px;--s5:22px;--s6:30px;--s7:44px;
+  --gap-section:var(--s6);--gap-block:var(--s4);--gap-head:var(--s2);
+  --radius:8px;--radius-card:12px;--radius-pill:999px;
+  --target:40px;--btn-h:40px;--w-site:1200px;--w-text:42rem;--w-side:21rem;
+}
+@media (pointer:coarse){:root{--target:44px;--btn-h:44px}}
+*{box-sizing:border-box}
+html{font-size:var(--fs-base)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);line-height:1.5;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+a{color:var(--primary);text-decoration:none}a:hover{color:var(--primary-hover);text-decoration:underline;text-underline-offset:.18em}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:-999px;top:0;background:var(--raised);padding:var(--s2) var(--s3);border-radius:var(--radius)}.skip:focus{left:var(--s2);top:var(--s2);z-index:50}
+svg.i{width:1.2rem;height:1.2rem;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+
+/* header (as today) */
+.site{max-width:var(--w-site);margin:0 auto;padding:var(--s4) var(--s4);display:flex;align-items:center;justify-content:space-between;gap:var(--s4)}
+.brand{font-weight:800;font-size:1.5rem;letter-spacing:-.03em;color:var(--ink)}.brand b{color:var(--primary);font-weight:800}
+.site nav{display:flex;align-items:center;gap:var(--s2)}
+.nav-link{min-height:var(--btn-h);display:inline-flex;align-items:center;padding:0 var(--s3);border-radius:var(--radius);color:var(--ink)}
+.nav-link[aria-current]{background:var(--sunk)}
+
+/* buttons: ONE size, from tokens. 40px high, 15px text (today 32px high, 13px text) */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);min-height:var(--btn-h);padding:0 var(--s4);font:inherit;font-size:1rem;font-weight:650;border:0;border-radius:var(--radius);background:var(--primary);color:var(--on-primary);cursor:pointer;white-space:nowrap;text-decoration:none}
+.btn:hover{background:var(--primary-hover);color:var(--on-primary);text-decoration:none}
+.btn.secondary{background:var(--primary-soft);color:var(--primary-text)}.btn.secondary:hover{background:var(--primary-soft-hover);color:var(--primary-text)}
+.btn.contact{background:var(--success-soft);color:var(--success)}.btn.contact:hover{background:var(--success-soft);color:var(--success);filter:brightness(1.15)}
+.btn.quiet{background:transparent;color:var(--primary-text)}.btn.quiet:hover{background:var(--primary-soft);color:var(--primary-text)}
+.btn.block{display:flex;width:100%}
+.btn.icon{padding:0;width:var(--btn-h)}
+.btn.flag{background:var(--error-soft);color:var(--error)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 11px;border-radius:var(--radius-pill);font-size:var(--fs-small);font-weight:650;color:var(--muted);background:var(--neutral-soft)}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill.ok{color:var(--success);background:var(--success-soft)}.pill.info{color:var(--primary-text);background:var(--primary-soft)}.pill.bad{color:var(--error);background:var(--error-soft)}
+
+
+/* page */
+main{max-width:var(--w-site);margin:0 auto;padding:var(--s4) var(--s4) var(--s7)}
+h1{font-size:var(--fs-title);font-weight:750;letter-spacing:-.02em;margin-bottom:var(--s4)}
+.bar{display:flex;gap:var(--s3);margin-bottom:var(--gap-section)}
+.search{position:relative;flex:1;min-width:0}
+.search svg{position:absolute;left:var(--s4);top:50%;translate:0 -50%;color:var(--faint);pointer-events:none}
+input[type=search],select{font:inherit;font-size:1rem;min-height:var(--target);padding:8px 12px;border:1px solid transparent;border-radius:var(--radius);background:var(--field);color:var(--ink)}
+input[type=search]{width:100%;padding-left:2.9rem}
+input::placeholder{color:var(--faint)}
+input:hover,select:hover{background:var(--field-hover)}
+input:focus,select:focus{outline:none;border-color:var(--primary)}
+select{appearance:none;padding-right:2.2rem;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238b919b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+select:focus-visible,input:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+
+.layout{display:grid;gap:var(--gap-section);grid-template-columns:minmax(0,1fr)}
+@media(min-width:960px){.layout{grid-template-columns:19rem minmax(0,1fr);column-gap:var(--s6);align-items:start}.rail{position:sticky;top:var(--s4);max-height:calc(100vh - 2rem);overflow:auto}}
+
+/* filters: no box. Groups on the page background, each a quiet disclosure with its choice shown in the summary */
+.rail-head{display:flex;justify-content:space-between;align-items:center;min-height:var(--target);margin-bottom:var(--s2)}
+.rail-head h2{font-size:var(--fs-section)}
+.group{border-radius:var(--radius)}
+.group+.group{margin-top:var(--s3)} /* owner: groups touched each other */
+.group>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:var(--s3);min-height:var(--target);padding:0 var(--s3);border-radius:var(--radius);font-weight:600}
+.group>summary::-webkit-details-marker{display:none}
+.group>summary:hover{background:var(--surface)}
+.group>summary .val{margin-left:auto;color:var(--primary-text);font-weight:500;font-size:var(--fs-small);max-width:9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.group>summary .chev{color:var(--faint);transition:transform .12s}
+.group[open]>summary .chev{transform:rotate(180deg)}
+.group[open]{background:var(--surface);padding-bottom:var(--s3)}
+.group[open]>summary:hover{background:transparent}
+.group .body{padding:var(--s2) var(--s3) 0;display:grid;gap:var(--s3)}
+.chips{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.chip{display:inline-flex;align-items:center;min-height:36px;padding:0 var(--s4);border:0;border-radius:var(--radius-pill);background:var(--field);color:var(--muted);font:inherit;font-weight:550;cursor:pointer}
+.chip:hover{background:var(--field-hover);color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--primary);color:var(--on-primary)}
+.field label{display:block;font-weight:600;margin-bottom:var(--s1)}
+.field select,.field input{width:100%}
+.rail-actions{display:none}
+
+/* results */
+.res-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s3);margin-bottom:var(--gap-block)}
+.count{font-size:var(--fs-section);font-weight:700}
+.tools{display:flex;flex-wrap:wrap;gap:var(--s3);align-items:center}
+.seg{display:inline-flex;gap:2px;padding:var(--s1);background:var(--sunk);border-radius:10px}
+.seg button{border:0;background:none;min-height:calc(var(--btn-h) - 8px);padding:0 var(--s4);border-radius:var(--radius);color:var(--muted);font:inherit;font-weight:600;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--surface);color:var(--ink)}
+.active{display:flex;flex-wrap:wrap;gap:var(--s2);margin:0 0 var(--gap-block);list-style:none;padding:0}
+.active:empty{display:none}
+.x{display:inline-flex;align-items:center;gap:var(--s2);min-height:36px;padding:0 var(--s3) 0 var(--s4);border:0;border-radius:var(--radius-pill);background:var(--primary-soft);color:var(--primary-text);font:inherit;font-weight:600;cursor:pointer}
+.x:hover{background:var(--primary-soft-hover)}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:var(--s3)}
+
+/* a result: name, then the three things a parent compares (where, who, when); the price is its own column */
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s2) var(--s5);padding:var(--s4) var(--s5);background:var(--surface);border-radius:var(--radius-card);position:relative}
+.row[hidden]{display:none}
+.row:hover{background:var(--sunk)}
+.row:has(h3 a:focus-visible){outline:2px solid var(--primary);outline-offset:2px}
+.row h3 a:focus-visible{outline:none}
+.branch{font-size:var(--fs-small);font-weight:650;color:var(--primary-text)}
+.row h3{font-size:1.2rem;font-weight:700;letter-spacing:-.01em;line-height:1.25;margin:var(--s1) 0 0}
+.row h3 a{color:var(--ink)}.row h3 a::after{content:"";position:absolute;inset:0;border-radius:var(--radius-card)}
+.row h3 a:hover{text-decoration:none}
+.prov{color:var(--muted)}
+.facts{list-style:none;margin:var(--s3) 0 0;padding:0;display:flex;flex-wrap:wrap;gap:var(--s1) var(--s5)}
+.facts li{display:inline-flex;align-items:center;gap:var(--s2)}
+.facts svg{color:var(--faint);width:1.1rem;height:1.1rem}
+.side{display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between;gap:var(--s3);position:relative;z-index:1}
+.save{width:var(--target);height:var(--target);display:grid;place-items:center;border:0;border-radius:var(--radius);background:transparent;color:var(--muted);cursor:pointer}
+.save:hover{background:var(--field);color:var(--ink)}
+.save[aria-pressed=true]{color:var(--primary)}.save[aria-pressed=true] svg{fill:currentColor}
+.cost{text-align:right;line-height:1.15}.cost strong{font-size:1.35rem;font-weight:800;letter-spacing:-.01em}.cost span{display:block;color:var(--muted);font-size:var(--fs-small)}
+.pager{display:flex;justify-content:center;gap:var(--s2);margin-top:var(--gap-block)}
+.pager a,.pager span{min-width:var(--target);min-height:var(--target);display:inline-grid;place-items:center;border-radius:var(--radius);color:var(--muted)}
+.pager a:hover{background:var(--surface);text-decoration:none;color:var(--ink)}
+.pager [aria-current]{background:var(--primary-soft);color:var(--primary-text);font-weight:700}
+.pager [aria-disabled]{opacity:.4}
+.filters-open{display:inline-flex}
+@media(min-width:960px){.filters-open{display:none}}
+
+/* phone and tablet: the filters are a full-screen sheet; the summaries stay so you see what is set */
+@media(max-width:959px){
+  .rail{display:none}
+  .rail.open{display:block;position:fixed;inset:0;z-index:30;overflow:auto;background:var(--bg);padding:var(--s4) var(--s4) 0}
+  .rail-actions{display:flex;gap:var(--s3);position:sticky;bottom:0;background:var(--bg);padding:var(--s3) 0}
+  .rail-actions .btn{flex:1}
+}
+@media(max-width:599px){
+  .bar{margin-bottom:var(--s5)}
+  .row{grid-template-columns:minmax(0,1fr);padding:var(--s4)}
+  .side{position:static;flex-direction:row;align-items:center}
+  .cost{text-align:left}.cost span{display:inline;margin-left:var(--s1)}
+  .save{position:absolute;top:var(--s2);right:var(--s2);z-index:1}
+  .row h3{padding-right:2.6rem}
+  .facts{gap:var(--s1) var(--s4)}
+  .nav-link.hide-s{display:none}
+}
+@media(prefers-reduced-motion:no-preference){.btn,.row{transition:background-color .12s}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">İçeriğe geç</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+  <symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.3 2.8-5 5.5-5s4.9 1.7 5.5 5"/><path d="M16 5.2a3 3 0 0 1 0 5.6M17.5 14.4c1.9.6 3 2.3 3.5 4.6"/></symbol>
+  <symbol id="apply" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5h6M9 11h6M9 15h4"/></symbol>
+  <symbol id="send" viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4 18-7Z"/></symbol>
+  <symbol id="heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z"/></symbol>
+  <symbol id="flag" viewBox="0 0 24 24"><path d="M6 21V4M6 5h11l-2 4 2 4H6"/></symbol>
+  <symbol id="phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2Z"/></symbol>
+  <symbol id="mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+  <symbol id="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+</svg>
+<header class="site">
+  <a class="brand" href="#" aria-label="Kursbul ana sayfa">kurs<b>bul</b></a>
+  <nav aria-label="Ana menü"><a class="nav-link" href="#" aria-current="page">Kurs ara</a><a class="nav-link hide-s" href="#">Giriş yap</a><a class="btn" href="#">Kayıt ol</a></nav>
+</header>
+<main id="main">
+  <h1>Kurs ara</h1>
+  <form class="bar" role="search" onsubmit="return false">
+    <div class="search"><svg class="i"><use href="#search"/></svg><label class="visually-hidden" for="q">Ne öğrenmek istersiniz?</label><input id="q" type="search" placeholder="Ne öğrenmek istersiniz? Voleybol, piyano, resim…" autocomplete="off"></div>
+    <button class="btn" type="submit">Ara</button>
+  </form>
+  <div class="layout">
+    <aside class="rail" id="rail" aria-label="Filtreler">
+      <div class="rail-head"><h2>Filtreler</h2><button class="btn quiet" type="button" id="clear">Temizle</button></div>
+      <details class="group" open>
+        <summary>Konum <span class="val">Tüm Türkiye</span><svg class="i chev"><use href="#chev"/></svg></summary>
+        <div class="body"><div class="field"><label for="city">İl</label><select id="city"><option>Tüm Türkiye</option><option>İstanbul</option><option>İzmir</option><option>Ankara</option></select></div><button class="btn quiet" type="button" style="justify-self:start;padding-left:0"><svg class="i"><use href="#pin"/></svg>Konumumu kullan</button></div>
+      </details>
+      <details class="group" open>
+        <summary>Kurs türü <span class="val" id="v-type">Hepsi</span><svg class="i chev"><use href="#chev"/></svg></summary>
+        <div class="body"><div class="chips" role="group" aria-label="Kurs türü"><button class="chip" type="button" aria-pressed="false" data-f="Spor">Spor</button><button class="chip" type="button" aria-pressed="false" data-f="Sanat">Sanat</button><button class="chip" type="button" aria-pressed="false" data-f="Müzik">Müzik</button><button class="chip" type="button" aria-pressed="false" data-f="El işi ve hobi">El işi ve hobi</button><button class="chip" type="button" aria-pressed="false" data-f="Eğitim">Eğitim</button></div></div>
+      </details>
+      <details class="group">
+        <summary>Yaş ve sınıf <span class="val">Fark etmez</span><svg class="i chev"><use href="#chev"/></svg></summary>
+        <div class="body"><div class="field"><label for="age">Yaş</label><input id="age" type="search" inputmode="numeric" style="padding-left:12px;width:6rem"></div><div class="field"><label for="grade">Sınıf</label><select id="grade"><option>Fark etmez</option><option>5. sınıf</option><option>6. sınıf</option></select></div></div>
+      </details>
+      <details class="group">
+        <summary>Ders biçimi <span class="val">Fark etmez</span><svg class="i chev"><use href="#chev"/></svg></summary>
+        <div class="body"><div class="chips" role="group" aria-label="Ders biçimi"><button class="chip" type="button" aria-pressed="false" data-f="Grup">Grup</button><button class="chip" type="button" aria-pressed="false" data-f="Birebir">Birebir</button><button class="chip" type="button" aria-pressed="false" data-f="Çevrimiçi">Çevrimiçi</button></div></div>
+      </details>
+      <details class="group">
+        <summary>Fiyat <span class="val">Fark etmez</span><svg class="i chev"><use href="#chev"/></svg></summary>
+        <div class="body"><div class="chips" role="group" aria-label="Fiyat"><button class="chip" type="button" aria-pressed="false" data-f="Ücretsiz deneme">Ücretsiz deneme</button></div></div>
+      </details>
+      <details class="group">
+        <summary>Günler ve saatler <span class="val">Fark etmez</span><svg class="i chev"><use href="#chev"/></svg></summary>
+        <div class="body"><p style="color:var(--muted)">Örnek: seçenekler burada açılır.</p></div>
+      </details>
+      <details class="group">
+        <summary>Erişilebilirlik <span class="val">Fark etmez</span><svg class="i chev"><use href="#chev"/></svg></summary>
+        <div class="body"><p style="color:var(--muted)">Örnek: seçenekler burada açılır.</p></div>
+      </details>
+      <div class="rail-actions"><button class="btn" type="button" id="show">Sonuçları göster (<span class="n">5</span>)</button></div>
+    </aside>
+    <section aria-labelledby="res">
+      <div class="res-head">
+        <h2 class="count" id="res" aria-live="polite">Sonuçlar (<span id="n">5</span> kurs)</h2>
+        <div class="tools">
+          <button class="btn secondary filters-open" type="button" id="open" aria-controls="rail" aria-expanded="false">Filtreler</button>
+          <label class="visually-hidden" for="sort">Sırala</label>
+          <select id="sort"><option>En yeni</option><option>En yakın</option><option>Fiyat: artan</option><option>Fiyat: azalan</option></select>
+          <div class="seg" role="group" aria-label="Görünüm"><button type="button" aria-pressed="true">Liste</button><button type="button" aria-pressed="false">Harita</button></div>
+        </div>
+      </div>
+      <ul class="active" id="active" aria-label="Seçili filtreler"></ul>
+      <ul class="list" id="list">
+        <li class="row" data-kind="Spor" data-fmt="Grup">
+          <div><p class="branch">Voleybol</p><h3><a href="course-detail.html">Kız Voleybol Okulu (10-14 yaş)</a></h3><p class="prov">Demo · Kadıköy Voleybol Kulübü</p>
+            <ul class="facts"><li><svg class="i"><use href="#pin"/></svg>Kadıköy</li><li><svg class="i"><use href="#people"/></svg>10–14 yaş, Grup</li><li><svg class="i"><use href="#clock"/></svg>Salı, Perşembe 17:30–19:00</li></ul></div>
+          <div class="side"><button class="save" type="button" aria-pressed="false" aria-label="Kaydet: Kız Voleybol Okulu (10-14 yaş)"><svg class="i"><use href="#heart"/></svg></button><p class="cost"><strong>1.800 TL</strong><span>/ ay</span></p></div>
+        </li>
+        <li class="row" data-kind="Eğitim" data-fmt="Birebir">
+          <div><p class="branch">Matematik</p><h3><a href="#">Ortaokul Matematik Özel Ders (5.-8. sınıf)</a></h3><p class="prov">Demo · Karşıyaka Matematik Özel Ders</p>
+            <ul class="facts"><li><svg class="i"><use href="#pin"/></svg>Karşıyaka</li><li><svg class="i"><use href="#people"/></svg>5. sınıf – 8. sınıf, Birebir</li><li><svg class="i"><use href="#clock"/></svg>Pazartesi, Çarşamba 17:00–18:00 · Cumartesi 11:00–12:00</li></ul><p style="margin-top:var(--s3)"><span class="pill ok">Ücretsiz deneme</span></p></div>
+          <div class="side"><button class="save" type="button" aria-pressed="false" aria-label="Kaydet: Ortaokul Matematik Özel Ders (5.-8. sınıf)"><svg class="i"><use href="#heart"/></svg></button><p class="cost"><strong>600 TL</strong><span>/ ders</span></p></div>
+        </li>
+        <li class="row" data-kind="Sanat" data-fmt="Grup">
+          <div><p class="branch">Resim</p><h3><a href="#">Çocuklar İçin Resim Atölyesi</a></h3><p class="prov">Demo · Çankaya Sanat ve Müzik Atölyesi</p>
+            <ul class="facts"><li><svg class="i"><use href="#pin"/></svg>Çankaya</li><li><svg class="i"><use href="#people"/></svg>7–12 yaş, Grup</li><li><svg class="i"><use href="#clock"/></svg>Cumartesi 10:00–12:00</li></ul></div>
+          <div class="side"><button class="save" type="button" aria-pressed="false" aria-label="Kaydet: Çocuklar İçin Resim Atölyesi"><svg class="i"><use href="#heart"/></svg></button><p class="cost"><strong>900 TL</strong><span>/ ay</span></p></div>
+        </li>
+        <li class="row" data-kind="Müzik" data-fmt="Birebir">
+          <div><p class="branch">Piyano</p><h3><a href="#">Yetişkinler İçin Piyano (başlangıç)</a></h3><p class="prov">Demo · Çankaya Sanat ve Müzik Atölyesi</p>
+            <ul class="facts"><li><svg class="i"><use href="#pin"/></svg>Çankaya</li><li><svg class="i"><use href="#people"/></svg>18 yaş ve üzeri, Birebir</li><li><svg class="i"><use href="#clock"/></svg>Perşembe 19:00–20:00</li></ul><p style="margin-top:var(--s3)"><span class="pill ok">Ücretsiz deneme</span></p></div>
+          <div class="side"><button class="save" type="button" aria-pressed="false" aria-label="Kaydet: Yetişkinler İçin Piyano (başlangıç)"><svg class="i"><use href="#heart"/></svg></button><p class="cost"><strong>750 TL</strong><span>/ ders</span></p></div>
+        </li>
+        <li class="row" data-kind="El işi ve hobi" data-fmt="Grup">
+          <div><p class="branch">Seramik</p><h3><a href="#">Hafta Sonu Seramik Atölyesi</a></h3><p class="prov">Demo · Kadıköy Sanat Evi</p>
+            <ul class="facts"><li><svg class="i"><use href="#pin"/></svg>Kadıköy</li><li><svg class="i"><use href="#people"/></svg>16 yaş ve üzeri, Grup</li><li><svg class="i"><use href="#clock"/></svg>Pazar 11:00–14:00</li></ul></div>
+          <div class="side"><button class="save" type="button" aria-pressed="false" aria-label="Kaydet: Hafta Sonu Seramik Atölyesi"><svg class="i"><use href="#heart"/></svg></button><p class="cost"><strong>1.400 TL</strong><span>/ ay</span></p></div>
+        </li>
+      </ul>
+      <nav class="pager" aria-label="Sayfalar"><span aria-disabled="true" aria-label="Önceki sayfa">‹</span><a href="#" aria-current="page">1</a><span aria-disabled="true" aria-label="Sonraki sayfa">›</span></nav>
+    </section>
+  </div>
+</main>
+<script>
+/* small demo: type, format and trial chips filter the sample rows; the group summary and the removable chips follow */
+const chips=[...document.querySelectorAll('.chip')],rows=[...document.querySelectorAll('.row')],act=document.getElementById('active');
+const KINDS=['Spor','Sanat','Müzik','El işi ve hobi','Eğitim'],FMTS=['Grup','Birebir','Çevrimiçi'];
+function render(){
+  const on=chips.filter(c=>c.getAttribute('aria-pressed')==='true').map(c=>c.dataset.f);
+  const kinds=on.filter(f=>KINDS.includes(f)),fmts=on.filter(f=>FMTS.includes(f)),trial=on.includes('Ücretsiz deneme');
+  let n=0;
+  rows.forEach(r=>{const ok=(!kinds.length||kinds.includes(r.dataset.kind))&&(!fmts.length||fmts.includes(r.dataset.fmt))&&(!trial||r.querySelector('.pill.ok'));r.hidden=!ok;if(ok)n++});
+  document.getElementById('n').textContent=n;document.querySelector('.rail-actions .n').textContent=n;
+  document.getElementById('v-type').textContent=kinds.length?kinds.join(', '):'Hepsi';
+  act.innerHTML='';
+  on.forEach(f=>{const li=document.createElement('li'),b=document.createElement('button');b.type='button';b.className='x';b.innerHTML=f+' <svg class="i" aria-hidden="true"><use href="#x"/></svg><span class="visually-hidden"> filtresini kaldır</span>';b.onclick=()=>{chips.find(c=>c.dataset.f===f).setAttribute('aria-pressed','false');render()};li.appendChild(b);act.appendChild(li)});
+}
+chips.forEach(c=>c.addEventListener('click',()=>{c.setAttribute('aria-pressed',c.getAttribute('aria-pressed')==='true'?'false':'true');render()}));
+document.getElementById('clear').onclick=()=>{chips.forEach(c=>c.setAttribute('aria-pressed','false'));render()};
+document.querySelectorAll('.save').forEach(b=>b.addEventListener('click',()=>b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true'?'false':'true')));
+const rail=document.getElementById('rail'),open=document.getElementById('open');
+open.onclick=()=>{rail.classList.add('open');open.setAttribute('aria-expanded','true');rail.querySelector('summary').focus()};
+document.getElementById('show').onclick=()=>{rail.classList.remove('open');open.setAttribute('aria-expanded','false');open.focus()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&rail.classList.contains('open'))document.getElementById('show').click()});
+</script>
+<!-- preview only: compare button heights -->
+<div id="btn-compare" style="position:fixed;left:12px;bottom:12px;z-index:999;display:flex;gap:4px;padding:4px;border-radius:10px;background:#1F2228;box-shadow:0 6px 24px rgb(0 0 0/.5);font:600 13px system-ui;color:#ADB2BC;align-items:center">
+  <span style="padding:0 8px">Düğme</span>
+  <button type="button" data-h="32" style="border:0;border-radius:7px;padding:6px 10px;cursor:pointer;font:inherit">32px (bugün)</button>
+  <button type="button" data-h="40" style="border:0;border-radius:7px;padding:6px 10px;cursor:pointer;font:inherit">40px (öneri)</button>
+</div>
+<script>
+(function(){const r=document.documentElement,bs=document.querySelectorAll('#btn-compare button');
+function set(h){r.style.setProperty('--btn-h',h+'px');r.style.setProperty('--target',h+'px');bs.forEach(b=>{const on=b.dataset.h==h;b.style.background=on?'#6C9BFF':'transparent';b.style.color=on?'#0E0F12':'#ADB2BC'});try{localStorage.setItem('btnH',h)}catch(e){}}
+bs.forEach(b=>b.onclick=()=>set(b.dataset.h));set(localStorage.getItem('btnH')||40)})();
+</script>
+</body>
+</html>

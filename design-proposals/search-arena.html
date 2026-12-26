@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kurs ara · Kursbul (Arena önerisi)</title>
+<!-- PROPOSAL MOCKUP, see DESIGN-3.0.md. Static. Courses are demo-like data. Only network use: Figtree from Google Fonts. -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --band:#002a5e;--band-2:#0a3772;--action:#0067e6;--action-hover:#0056c2;--link:#0060d6;
+  --t1:#2ee88f;--t2:#ff5a5a;--t3:#ffdd00;--t4:#ff9f1c;--t5:#5ab8ff;--on-t:#001a3d;
+  --bg:#eef2f7;--surface:#fff;--field:#e6ebf2;--ink:#0d1726;--muted:#46536a;--faint:#66728a;
+  --font:'Figtree',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;--s8:72px;
+  --r:10px;--r-card:16px;--target:42px;--w:1160px;
+}
+:root[data-theme=dark]{color-scheme:dark;--bg:#07111f;--surface:#0f1c30;--field:#1a2a42;--ink:#eef3fa;--muted:#a9b6c8;--faint:#8494aa;--link:#5aa6ff}
+*{box-sizing:border-box}
+html{font-size:15px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);line-height:1.5;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+h1,h2,h3,p{margin:0}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline;text-underline-offset:.18em}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+:focus-visible{outline:3px solid var(--t3);outline-offset:2px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+svg.i{width:1.25rem;height:1.25rem;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.wrap{max-width:var(--w);margin:0 auto;padding:0 var(--s4)}
+.c1{--c:var(--t1)}.c2{--c:var(--t2)}.c3{--c:var(--t3)}.c4{--c:var(--t4)}.c5{--c:var(--t5)}
+
+/* ---------- band ---------- */
+.band{background:var(--band);color:#fff;position:relative;overflow:hidden;padding-bottom:calc(var(--s8) + var(--s4))}
+.band::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:linear-gradient(90deg,var(--t1) 0 20%,var(--t2) 0 40%,var(--t3) 0 60%,var(--t4) 0 80%,var(--t5) 0)}
+.band .court{position:absolute;inset:0;pointer-events:none;opacity:.08}
+header.site{display:flex;align-items:center;justify-content:space-between;gap:var(--s4);padding:var(--s4) 0;position:relative}
+.brand{font-weight:900;font-size:2.2rem;line-height:1;letter-spacing:-.04em;color:#fff}.brand b{color:#5ab8ff}.brand:hover{text-decoration:none}
+.nav{display:flex;gap:var(--s1);align-items:center}
+.nav a,.nav button{display:inline-flex;align-items:center;gap:var(--s2);min-height:var(--target);padding:0 var(--s3);border-radius:999px;color:#fff;font-weight:700}
+.nav a:hover,.nav button:hover{background:rgb(255 255 255/.12);text-decoration:none}
+.nav .cta{background:#fff;color:var(--band);padding:0 var(--s4)}.nav .cta:hover{background:#fff}
+.hero{position:relative;padding:var(--s6) 0 0 var(--s6);margin-top:var(--s4)}
+.hero::before{content:"";position:absolute;left:0;top:0;width:150px;height:150px;border-left:8px solid var(--t2);border-top:8px solid var(--t2)}
+.hero::after{content:"";position:absolute;left:0;bottom:-28px;width:150px;height:60px;border-left:8px solid var(--t2);border-bottom:8px solid var(--t2)}
+.hello{font-size:1.15rem;color:rgb(255 255 255/.85);font-weight:600}
+h1{font-size:clamp(2.2rem,6vw,4rem);font-weight:900;letter-spacing:-.04em;line-height:1;margin-top:var(--s2)}
+.searchbar{display:flex;gap:var(--s2);margin-top:var(--s5);max-width:780px}
+.field{flex:1;display:flex;align-items:center;gap:var(--s2);background:#fff;border-radius:999px;padding:0 var(--s5);min-height:56px;color:#66728a}
+.field input{flex:1;border:0;background:none;font:inherit;font-size:1.0667rem;color:#0d1726;outline:0;min-width:0}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);min-height:56px;padding:0 var(--s6);border-radius:999px;background:var(--action);color:#fff;font-weight:800;font-size:1.0667rem;white-space:nowrap}
+.pill:hover{background:var(--action-hover);text-decoration:none}
+.pill.white{background:#fff;color:var(--band)}.pill.white:hover{background:#e9f0fb}
+.pill.round{padding:0;width:56px;background:rgb(255 255 255/.14);color:#fff}.pill.round:hover{background:rgb(255 255 255/.22)}
+.cta-row{display:flex;flex-wrap:wrap;gap:var(--s3);align-items:center;margin-top:var(--s4)}
+.cta-row .note{color:rgb(255 255 255/.75)}
+.types{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s5)}
+.type{display:inline-flex;align-items:center;gap:var(--s2);min-height:46px;padding:0 var(--s4) 0 var(--s2);border-radius:999px;background:rgb(255 255 255/.1);color:#fff;font-weight:700}
+.type .dot{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:var(--on-t)}
+.type .dot svg{width:16px;height:16px;stroke-width:2.2}
+.type:hover{background:rgb(255 255 255/.18)}
+.type[aria-pressed=true]{background:var(--c);color:var(--on-t)}
+.type[aria-pressed=true] .dot{background:var(--on-t);color:var(--c)}
+.type .n{opacity:.75;font-weight:600}
+
+/* ---------- section heading with a coloured bar ---------- */
+.h{display:flex;align-items:center;gap:var(--s3);font-size:1.5rem;font-weight:900;letter-spacing:-.025em}
+.h::before{content:"";width:6px;height:1.3em;border-radius:3px;background:var(--c,var(--action))}
+
+/* ---------- results ---------- */
+.layout{display:grid;grid-template-columns:1fr 20rem;gap:var(--s5);align-items:start;margin-top:calc(-1*var(--s8));position:relative}
+.results{background:var(--surface);border-radius:var(--r-card);overflow:hidden}
+.results .top{padding:var(--s5) var(--s5) var(--s3)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:var(--s3)}
+.count{color:var(--muted);font-weight:700;margin-top:var(--s1)}
+.sort{display:inline-flex;align-items:center;gap:var(--s1);color:var(--ink);font-weight:700;min-height:var(--target);padding:0 var(--s3);border-radius:999px;background:var(--field)}
+.chips{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s3)}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 var(--s3);border-radius:999px;background:var(--field);font-weight:700;font-size:.9667rem}
+.chip.typed{background:var(--c);color:var(--on-t)}
+.list{list-style:none;margin:0;padding:0 var(--s3)}
+.row{display:grid;grid-template-columns:64px 1fr auto;gap:var(--s4);align-items:center;padding:var(--s3);border-radius:var(--r-card)}
+.row:hover{background:var(--field)}
+.row > div{min-width:0}
+.logo{width:64px;height:64px;border-radius:14px;display:grid;place-items:center;font-weight:900;font-size:1.2rem;background:var(--c);color:var(--on-t)}
+.tag{display:inline-flex;align-items:center;min-height:24px;padding:0 10px;border-radius:999px;background:color-mix(in srgb,var(--c) 28%,transparent);font-weight:800;font-size:.9rem}
+.title{overflow-wrap:anywhere;font-size:1.2rem;font-weight:800;margin-top:4px;letter-spacing:-.01em}
+.title a{color:var(--ink)}
+.meta{color:var(--muted);font-size:.9667rem}
+.meta b{color:var(--ink);font-weight:700}
+.side{display:flex;align-items:center;gap:var(--s2)}
+.price{font-weight:900;font-size:1.25rem;white-space:nowrap}.price small{font-weight:600;color:var(--muted);font-size:.9667rem}
+.free{display:inline-flex;align-items:center;min-height:30px;padding:0 14px;border-radius:999px;background:var(--t1);color:var(--on-t);font-weight:900}
+.heart{width:var(--target);height:var(--target);display:grid;place-items:center;border-radius:999px;color:var(--faint)}
+.heart:hover{background:var(--surface)}
+.heart[aria-pressed=true]{color:var(--t2)}.heart[aria-pressed=true] svg{fill:currentColor}
+.pager{display:flex;justify-content:center;align-items:center;gap:var(--s1);padding:var(--s4) 0 var(--s5)}
+.pager a,.pager span{min-width:var(--target);height:var(--target);display:grid;place-items:center;border-radius:999px;font-weight:800;color:var(--ink)}
+.pager a:hover{background:var(--field);text-decoration:none}
+.pager .cur{background:var(--action);color:#fff}
+.pager .off{color:var(--faint);opacity:.55}
+.tools{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap;justify-content:flex-end}
+.view{display:inline-flex;padding:4px;border-radius:999px;background:var(--field)}
+.view button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 var(--s4);border-radius:999px;font-weight:800;color:var(--muted)}
+.view button:hover{color:var(--ink)}
+.view button[aria-pressed=true]{background:var(--action);color:#fff}
+.allbar{display:flex;justify-content:center;align-items:center;gap:var(--s2);min-height:52px;background:var(--band);color:#fff;font-weight:800}
+.allbar:hover{background:var(--band-2);text-decoration:none}
+
+/* ---------- side ---------- */
+aside{display:grid;gap:var(--s4)}
+.finder{border-radius:var(--r-card);padding:var(--s5);background:var(--t3);color:var(--on-t)}
+.finder h2{font-size:1.5rem;font-weight:900;letter-spacing:-.03em;line-height:1.1}
+.finder p{margin-top:var(--s2);font-weight:500}
+.finder ol{list-style:none;padding:0;margin:var(--s4) 0 0;display:flex;gap:0}
+.finder ol li{flex:1;height:8px;background:rgb(0 26 61/.18);clip-path:polygon(0 0,calc(100% - 4px) 0,100% 50%,calc(100% - 4px) 100%,0 100%,4px 50%)}
+.finder ol li:first-child{background:var(--on-t)}
+.finder .go{margin-top:var(--s4);display:inline-flex;align-items:center;gap:var(--s2);min-height:48px;padding:0 var(--s5);border-radius:999px;background:var(--band);color:#fff;font-weight:800}
+.finder .go:hover{text-decoration:none;filter:brightness(1.2)}
+.box{background:var(--surface);border-radius:var(--r-card);padding:var(--s5)}
+.rank{list-style:none;margin:var(--s3) 0 0;padding:0;display:grid;gap:var(--s1)}
+.rank a{display:grid;grid-template-columns:40px 1fr auto;gap:var(--s3);align-items:center;padding:var(--s2);margin:0 calc(-1*var(--s2));border-radius:var(--r);color:var(--ink)}
+.rank a:hover{background:var(--field);text-decoration:none}
+.rank .ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:var(--on-t)}
+.rank b{font-weight:800}
+.rank .num{font-weight:900;font-size:1.35rem;letter-spacing:-.02em}.rank .num small{font-size:.9rem;font-weight:600;color:var(--muted)}
+.map{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);margin-top:var(--s3)}
+
+/* ---------- this week (dark band, like a fixtures strip) ---------- */
+.week{background:var(--band);color:#fff;margin-top:var(--s8);padding:var(--s7) 0}
+.week .h{color:#fff}
+.week .lead{color:rgb(255 255 255/.75);margin-top:var(--s1)}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s4);margin-top:var(--s5)}
+.wk{border-radius:var(--r-card);background:rgb(255 255 255/.07);padding:var(--s5);display:grid;gap:var(--s3);color:#fff}
+.wk:hover{background:rgb(255 255 255/.12);text-decoration:none}
+.wk .vs{display:flex;align-items:center;gap:var(--s3)}
+.wk .logo{width:52px;height:52px;font-size:1rem}
+.wk .date{display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:#fff;color:var(--band);line-height:1}
+.wk .date b{font-size:1.35rem;font-weight:900}.wk .date small{font-size:.8rem;font-weight:700}
+.wk h3{font-size:1.15rem;font-weight:800}
+.wk p{color:rgb(255 255 255/.75);font-size:.9667rem}
+.wk .more{display:inline-flex;align-self:start;justify-self:start;align-items:center;min-height:38px;padding:0 var(--s4);border-radius:999px;box-shadow:inset 0 0 0 2px var(--c);font-weight:800}
+
+footer{color:var(--muted);font-size:.9667rem;padding:var(--s5) 0;display:flex;justify-content:space-between;gap:var(--s3)}
+.toggle{position:fixed;right:var(--s3);bottom:var(--s3);padding:8px 14px;border-radius:999px;background:#0d1726;color:#fff;font-weight:700;font-size:.9rem;box-shadow:0 6px 24px rgb(0 0 0/.25)}
+
+@media (max-width:960px){
+  .layout{grid-template-columns:1fr}
+  .cards{grid-template-columns:1fr 1fr}
+}
+@media (max-width:600px){
+  .hero{padding:var(--s5) 0 0 var(--s4)}
+  .hero::before{width:90px;height:90px;border-width:6px}
+  .hero::after{width:90px;height:40px;border-width:6px;bottom:-20px}
+  .band{padding-bottom:calc(var(--s7) + var(--s4))}
+  .layout{margin-top:calc(-1*var(--s7))}
+  .searchbar .pill:not(.round){display:none}
+  .bar{flex-wrap:wrap}
+  .tools{width:100%;justify-content:space-between}
+  .types{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:calc(-1*var(--s4));padding-inline:var(--s4)}
+  .type{flex:none}
+  .results .top{padding:var(--s4) var(--s4) var(--s2)}
+  .list{padding:0 var(--s1)}
+  .row{grid-template-columns:52px 1fr;gap:var(--s3);align-items:start}
+  .logo{width:52px;height:52px;font-size:1rem;border-radius:12px}
+  .side{grid-column:2;justify-content:space-between}
+  .nav .wide{display:none}
+  .brand{font-size:1.9rem}
+  .cards{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+  <symbol id="funnel" viewBox="0 0 24 24"><path d="M4 5h16l-6 8v5l-4 2v-7z"/></symbol>
+  <symbol id="heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></symbol>
+  <symbol id="ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4.5 9.5c4 1 11 1 15 0M4.5 14.5c4-1 11-1 15 0M12 4v16"/></symbol>
+  <symbol id="brush" viewBox="0 0 24 24"><path d="M14 4l6 6-8 8-6-6z"/><path d="M6 12c-2 1-2 4-3 7 3-1 6-1 7-3"/></symbol>
+  <symbol id="note" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></symbol>
+  <symbol id="scissors" viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8 8.5 20 18M8 15.5 20 6"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></symbol>
+  <symbol id="map" viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+  <symbol id="left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="spark" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></symbol>
+</svg>
+
+<div class="band">
+  <!-- faint court lines: drawn, not a photo -->
+  <svg class="court" viewBox="0 0 1200 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="3"><rect x="40" y="40" width="1120" height="440"/><path d="M600 40v440"/><circle cx="600" cy="260" r="90"/><rect x="40" y="150" width="150" height="220"/><rect x="1010" y="150" width="150" height="220"/></g></svg>
+  <div class="wrap">
+    <header class="site">
+      <a class="brand" href="#">kurs<b>bul</b></a>
+      <nav class="nav" aria-label="Ana menü">
+        <a class="wide" href="#">Kurumlar için</a>
+        <a class="cta" href="#">Giriş yap</a>
+      </nav>
+    </header>
+    <section class="hero">
+      <p class="hello">Spordan müziğe, yakınınızda</p>
+      <h1>Kurs ara</h1>
+      <form class="searchbar" role="search" onsubmit="return false">
+        <label class="field"><svg class="i"><use href="#search"/></svg><span class="vh">Kurs ara</span><input placeholder="Kurs, branş ya da kurum adı"></label>
+        <button type="button" class="pill round" aria-label="Filtreler"><svg class="i"><use href="#funnel"/></svg></button>
+        <button type="submit" class="pill">Ara</button>
+      </form>
+          </section>
+    <div class="types" role="group" aria-label="Kurs türü">
+      <button type="button" class="type c1" aria-pressed="true"><span class="dot"><svg class="i"><use href="#ball"/></svg></span>Spor <span class="n">14</span></button>
+      <button type="button" class="type c2" aria-pressed="false"><span class="dot"><svg class="i"><use href="#brush"/></svg></span>Sanat <span class="n">5</span></button>
+      <button type="button" class="type c3" aria-pressed="false"><span class="dot"><svg class="i"><use href="#note"/></svg></span>Müzik <span class="n">5</span></button>
+      <button type="button" class="type c4" aria-pressed="false"><span class="dot"><svg class="i"><use href="#scissors"/></svg></span>El sanatları <span class="n">3</span></button>
+      <button type="button" class="type c5" aria-pressed="false"><span class="dot"><svg class="i"><use href="#book"/></svg></span>Eğitim <span class="n">4</span></button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="layout">
+    <main class="results">
+      <div class="top">
+        <div class="bar">
+          <div><h2 class="h c1">Spor kursları</h2><p class="count">14 kurs bulundu · İstanbul</p></div>
+          <div class="tools">
+            <div class="view" role="group" aria-label="Görünüm">
+              <button type="button" aria-pressed="true"><svg class="i"><use href="#i-list"/></svg>Liste</button>
+              <button type="button" aria-pressed="false"><svg class="i"><use href="#map"/></svg>Harita</button>
+            </div>
+            <button type="button" class="sort">En yeni <svg class="i"><use href="#down"/></svg></button>
+          </div>
+        </div>
+        <div class="chips"><span class="chip typed c1">Spor ×</span><span class="chip">İstanbul ×</span><span class="chip">7–12 yaş ×</span></div>
+      </div>
+      <ul class="list" id="list"></ul>
+      <nav class="pager" aria-label="Sayfalar">
+        <span class="off" aria-disabled="true"><svg class="i"><use href="#left"/></svg></span>
+        <span class="cur" aria-current="page">1</span><a href="#">2</a>
+        <a href="#" aria-label="Sonraki sayfa"><svg class="i"><use href="#right"/></svg></a>
+      </nav>
+    </main>
+    <aside>
+      <section class="finder">
+        <h2>Ne arayacağınızı bilmiyor musunuz?</h2>
+        <p>Kim için, yaş, ilgi alanı, yer ve gün. Gerisini biz bulalım.</p>
+        <ol aria-hidden="true"><li></li><li></li><li></li><li></li><li></li></ol>
+        <a class="go" href="#">Başla <svg class="i"><use href="#right"/></svg></a>
+      </section>
+      <section class="box">
+        <h2 class="h c3" style="font-size:1.2rem">Popüler branşlar</h2>
+        <ol class="rank">
+          <li class="c1"><a href="#"><span class="ic"><svg class="i"><use href="#ball"/></svg></span><b>Voleybol</b><span class="num">6 <small>kurs</small></span></a></li>
+          <li class="c3"><a href="#"><span class="ic"><svg class="i"><use href="#note"/></svg></span><b>Gitar</b><span class="num">4 <small>kurs</small></span></a></li>
+          <li class="c2"><a href="#"><span class="ic"><svg class="i"><use href="#brush"/></svg></span><b>Resim</b><span class="num">3 <small>kurs</small></span></a></li>
+          <li class="c5"><a href="#"><span class="ic"><svg class="i"><use href="#book"/></svg></span><b>Matematik</b><span class="num">3 <small>kurs</small></span></a></li>
+        </ol>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<section class="week">
+  <div class="wrap">
+    <h2 class="h c2">Bu hafta başlayanlar</h2>
+    <p class="lead">Kaydı açık, ilk dersi bu hafta olan kurslar.</p>
+    <div class="cards">
+      <a class="wk c1" href="#"><div class="vs"><span class="date"><b>22</b><small>Ara</small></span><span class="logo" aria-hidden="true">KV</span></div><h3>Mini Voleybol (7–10 yaş)</h3><p>Demo · Kadıköy Voleybol Kulübü · Salı 17:00</p><span class="more">Kursa git</span></a>
+      <a class="wk c3" href="#"><div class="vs"><span class="date"><b>23</b><small>Ara</small></span><span class="logo" aria-hidden="true">ÇS</span></div><h3>Başlangıç Gitar</h3><p>Demo · Çankaya Sanat ve Müzik Atölyesi · Çarşamba 18:30</p><span class="more">Kursa git</span></a>
+      <a class="wk c4" href="#"><div class="vs"><span class="date"><b>27</b><small>Ara</small></span><span class="logo" aria-hidden="true">ÇS</span></div><h3>Çömlek ve Sırlama</h3><p>Demo · Çankaya Sanat ve Müzik Atölyesi · Cumartesi 14:00</p><span class="more">Kursa git</span></a>
+    </div>
+  </div>
+</section>
+
+<div class="wrap"><footer><span>© Kursbul</span><a href="#">support@kursbul.app</a></footer></div>
+<button type="button" class="toggle" id="theme">Koyu</button>
+
+<script>
+const rows=[
+ ['c1','KV','Voleybol','Mini Voleybol (7–10 yaş)','Demo · Kadıköy Voleybol Kulübü','Kadıköy, İstanbul','Salı, Perşembe 17:00','1.200 ₺','/ ay',true],
+ ['c1','KV','Voleybol','Kadın Voleybol Takımı (18+)','Demo · Kadıköy Voleybol Kulübü','Kadıköy, İstanbul','Pazartesi, Çarşamba 20:00','1.400 ₺','/ ay',false],
+ ['c1','KV','Futbol','Futsal Takımı (12–16 yaş, erkek)','Demo · Kadıköy Voleybol Kulübü','Kadıköy, İstanbul','Cumartesi 10:00','950 ₺','/ ay',false],
+ ['c1','KV','Yüzme','Çocuklar için Yüzme','Demo · Kadıköy Voleybol Kulübü','Moda, İstanbul','Pazar 09:30','',''],
+ ['c1','KV','Basketbol','Basketbol Altyapı (10–14 yaş)','Demo · Kadıköy Voleybol Kulübü','Kadıköy, İstanbul','Salı, Cuma 18:00','1.100 ₺','/ ay',true],
+];
+document.getElementById('list').innerHTML=rows.map(([c,ini,branch,title,kurum,place,when,price,per,saved])=>`
+ <li class="row ${c}">
+  <div class="logo" aria-hidden="true">${ini}</div>
+  <div><span class="tag">${branch}</span><p class="title"><a href="#">${title}</a></p><p class="meta">${kurum}</p><p class="meta"><b>${when}</b> · ${place}</p></div>
+  <div class="side">${price?`<span class="price">${price} <small>${per}</small></span>`:'<span class="free">Ücretsiz</span>'}
+   <button type="button" class="heart" aria-pressed="${!!saved}" aria-label="Kaydet: ${title}"><svg class="i"><use href="#heart"/></svg></button></div>
+ </li>`).join('');
+const toggle=b=>b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');
+document.querySelectorAll('.view button').forEach(b=>b.addEventListener('click',()=>document.querySelectorAll('.view button').forEach(x=>x.setAttribute('aria-pressed',x===b))));
+document.querySelectorAll('.heart,.type').forEach(b=>b.onclick=()=>toggle(b));
+const root=document.documentElement,tb=document.getElementById('theme');
+if(matchMedia('(prefers-color-scheme:dark)').matches) root.dataset.theme='dark';
+const sync=()=>tb.textContent=root.dataset.theme==='dark'?'Açık':'Koyu';sync();
+tb.onclick=()=>{root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';sync()};
+</script>
+</body>
+</html>

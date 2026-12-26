@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kız Voleybol Okulu (10-14 yaş) · Kursbul (öneri)</title>
+<!-- PROPOSAL MOCKUP. Static. Values mirror src/styles/tokens.css (dark Grafit). Only network use: Figtree from Google Fonts (falls back to system-ui). -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0e0f12;--surface:#17191e;--raised:#1f2228;--sunk:#1b1d22;--field:#272b33;--field-hover:#30343d;
+  --ink:#f2f3f5;--muted:#adb2bc;--faint:#8b919b;
+  --primary:#6c9bff;--primary-hover:#8db2ff;--on-primary:#0e0f12;--primary-text:#93b5ff;
+  --primary-soft:rgb(108 155 255/.13);--primary-soft-hover:rgb(108 155 255/.21);
+  --error:#ff8a8a;--error-soft:rgb(255 122 122/.13);--success:#4ade9a;--success-soft:rgb(74 222 154/.13);
+  --warning:#f5b84a;--warning-soft:rgb(245 184 74/.12);--neutral-soft:rgb(173 178 188/.12);
+  --font:'Figtree',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --fs-base:15px;--fs-title:1.6rem;--fs-section:1.15rem;--fs-item:1.0625rem;
+  --fs-small:.9667rem; /* 14.5px: proposed floor, today 13.1px */
+  --s1:4px;--s2:7px;--s3:11px;--s4:14px;--s5:22px;--s6:30px;--s7:44px;
+  --gap-section:var(--s6);--gap-block:var(--s4);--gap-head:var(--s2);
+  --radius:8px;--radius-card:12px;--radius-pill:999px;
+  --target:40px;--btn-h:40px;--w-site:1200px;--w-text:42rem;--w-side:21rem;
+}
+@media (pointer:coarse){:root{--target:44px;--btn-h:44px}}
+*{box-sizing:border-box}
+html{font-size:var(--fs-base)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);line-height:1.5;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+a{color:var(--primary);text-decoration:none}a:hover{color:var(--primary-hover);text-decoration:underline;text-underline-offset:.18em}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:-999px;top:0;background:var(--raised);padding:var(--s2) var(--s3);border-radius:var(--radius)}.skip:focus{left:var(--s2);top:var(--s2);z-index:50}
+svg.i{width:1.2rem;height:1.2rem;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+
+/* header (as today) */
+.site{max-width:var(--w-site);margin:0 auto;padding:var(--s4) var(--s4);display:flex;align-items:center;justify-content:space-between;gap:var(--s4)}
+.brand{font-weight:800;font-size:1.5rem;letter-spacing:-.03em;color:var(--ink)}.brand b{color:var(--primary);font-weight:800}
+.site nav{display:flex;align-items:center;gap:var(--s2)}
+.nav-link{min-height:var(--btn-h);display:inline-flex;align-items:center;padding:0 var(--s3);border-radius:var(--radius);color:var(--ink)}
+.nav-link[aria-current]{background:var(--sunk)}
+
+/* buttons: ONE size, from tokens. 40px high, 15px text (today 32px high, 13px text) */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);min-height:var(--btn-h);padding:0 var(--s4);font:inherit;font-size:1rem;font-weight:650;border:0;border-radius:var(--radius);background:var(--primary);color:var(--on-primary);cursor:pointer;white-space:nowrap;text-decoration:none}
+.btn:hover{background:var(--primary-hover);color:var(--on-primary);text-decoration:none}
+.btn.secondary{background:var(--primary-soft);color:var(--primary-text)}.btn.secondary:hover{background:var(--primary-soft-hover);color:var(--primary-text)}
+.btn.contact{background:var(--success-soft);color:var(--success)}.btn.contact:hover{background:var(--success-soft);color:var(--success);filter:brightness(1.15)}
+.btn.quiet{background:transparent;color:var(--primary-text)}.btn.quiet:hover{background:var(--primary-soft);color:var(--primary-text)}
+.btn.block{display:flex;width:100%}
+.btn.icon{padding:0;width:var(--btn-h)}
+.btn.flag{background:var(--error-soft);color:var(--error)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 11px;border-radius:var(--radius-pill);font-size:var(--fs-small);font-weight:650;color:var(--muted);background:var(--neutral-soft)}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill.ok{color:var(--success);background:var(--success-soft)}.pill.info{color:var(--primary-text);background:var(--primary-soft)}.pill.bad{color:var(--error);background:var(--error-soft)}
+
+/* page */
+main{max-width:var(--w-site);margin:0 auto;padding:var(--s4) var(--s4) var(--s7)}
+.back{display:inline-flex;align-items:center;gap:var(--s2);min-height:var(--target);color:var(--muted)}
+.hero{margin:var(--s2) 0 var(--gap-section)}
+.hero h1{font-size:clamp(1.6rem,2.4vw+1rem,2.2rem);font-weight:750;letter-spacing:-.02em;line-height:1.15;text-wrap:balance}
+.by{margin-top:var(--s2);font-size:var(--fs-item)}
+.by a{font-weight:700}
+.tags{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s3)}
+
+.layout{display:grid;gap:var(--gap-section);grid-template-columns:minmax(0,1fr)}
+@media(min-width:960px){.layout{grid-template-columns:minmax(0,1fr) var(--w-side);column-gap:var(--s6);align-items:start}.decide{position:sticky;top:var(--s4);order:2}.content{order:1}}
+
+/* the decision card: what a parent needs before anything else */
+.decide{background:var(--surface);border-radius:var(--radius-card);padding:var(--s5)}
+.price{display:flex;align-items:baseline;gap:var(--s2)}
+.price strong{font-size:2rem;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.price span{color:var(--muted)}
+.key{list-style:none;margin:var(--s4) 0 var(--s5);padding:0;display:grid;gap:var(--s3)}
+.key li{display:grid;grid-template-columns:1.2rem 1fr;gap:var(--s3);align-items:start}
+.key svg{margin-top:.2em;color:var(--faint)}
+.key small{display:block;color:var(--muted);font-size:var(--fs-small)}
+.acts{display:grid;gap:var(--s3)}
+.acts-row{display:flex;gap:var(--s3)}
+.acts-row .btn{flex:1}
+.reach{margin-top:var(--s5);padding-top:0;display:grid;gap:var(--s1);font-size:var(--fs-small);color:var(--muted)}
+.reach a{display:inline-flex;align-items:center;min-height:var(--target)}
+.reach h2{font-size:var(--fs-small);font-weight:600;color:var(--muted)}
+
+/* sections: space between, a surface only where there are facts */
+.content > section{margin-bottom:var(--gap-section)}
+.content h2{font-size:var(--fs-section);font-weight:700;margin-bottom:var(--gap-head)}
+.about p{max-width:var(--w-text);font-size:1.0625rem;line-height:1.65}
+.surface{background:var(--surface);border-radius:var(--radius-card);padding:var(--s5)}
+.surface + .surface{margin-top:var(--gap-block)}
+.sub{font-size:var(--fs-item);font-weight:700;margin:0 0 var(--s2)}
+.sub:not(:first-child){margin-top:var(--s5)}
+.days{list-style:none;margin:0;padding:0;display:grid;gap:var(--s2)}
+.days li{display:flex;gap:var(--s4);align-items:baseline}
+.days strong{min-width:7rem}
+.note{color:var(--muted);font-size:var(--fs-small);margin-top:var(--s3)}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));gap:var(--s4) var(--s5);margin:0}
+.facts div{min-width:0}
+.facts dt{color:var(--muted);font-size:var(--fs-small)}
+.facts dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.addr strong{font-size:var(--fs-item)}
+.addr p{color:var(--muted)}
+.map{margin-top:var(--s4);height:11rem;border-radius:var(--radius);background:var(--sunk);position:relative;overflow:hidden}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.map-label{position:absolute;left:var(--s3);bottom:var(--s2);font-size:var(--fs-small);color:var(--faint)}
+.two{display:grid;gap:var(--gap-block)}
+@media(min-width:720px){.two{grid-template-columns:1fr 1fr}.two .surface+.surface{margin-top:0}}
+.acc{list-style:none;margin:0;padding:0;display:grid;gap:var(--s3)}
+.acc li{display:flex;justify-content:space-between;gap:var(--s4);align-items:flex-start}
+.acc .pill{flex:none}
+.alert{background:var(--warning-soft);border-radius:var(--radius-card);padding:var(--s4) var(--s5);margin-top:var(--s4)}
+.alert strong{display:block;margin-bottom:var(--s1)}
+
+/* phone: the price and Başvur stay in reach */
+.bar{display:none}
+@media(max-width:959px){
+  .decide{order:0}
+  .bar{display:flex;position:fixed;inset:auto 0 0 0;z-index:20;gap:var(--s3);align-items:center;padding:var(--s3) var(--s4);background:var(--raised);box-shadow:0 -10px 30px rgb(0 0 0/.35)}
+  .bar .p{flex:1;line-height:1.2}.bar .p strong{font-size:1.25rem;font-weight:800}.bar .p span{color:var(--muted);font-size:var(--fs-small)}
+  main{padding-bottom:7rem}
+  .acts .btn.block.sticky-dup{display:none}
+}
+@media(max-width:599px){.surface,.decide{padding:var(--s4)}.days strong{min-width:6rem}.hero h1{font-size:1.55rem}.nav-link.hide-s{display:none}}
+@media(prefers-reduced-motion:no-preference){.btn{transition:background-color .12s}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">İçeriğe geç</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+  <symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.3 2.8-5 5.5-5s4.9 1.7 5.5 5"/><path d="M16 5.2a3 3 0 0 1 0 5.6M17.5 14.4c1.9.6 3 2.3 3.5 4.6"/></symbol>
+  <symbol id="apply" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5h6M9 11h6M9 15h4"/></symbol>
+  <symbol id="send" viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4 18-7Z"/></symbol>
+  <symbol id="heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z"/></symbol>
+  <symbol id="flag" viewBox="0 0 24 24"><path d="M6 21V4M6 5h11l-2 4 2 4H6"/></symbol>
+  <symbol id="phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2Z"/></symbol>
+  <symbol id="mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></symbol>
+</svg>
+
+<header class="site">
+  <a class="brand" href="#" aria-label="Kursbul ana sayfa">kurs<b>bul</b></a>
+  <nav aria-label="Ana menü">
+    <a class="nav-link" href="#" aria-current="page">Kurs ara</a>
+    <a class="nav-link hide-s" href="#">Giriş yap</a>
+    <a class="btn" href="#">Kayıt ol</a>
+  </nav>
+</header>
+
+<main id="main">
+  <a class="back" href="#"><svg class="i"><use href="#back"/></svg>Kurs ara</a>
+
+  <article>
+    <header class="hero">
+      <h1>Kız Voleybol Okulu (10-14 yaş)</h1>
+      <p class="by"><span class="visually-hidden">Kurum: </span><a href="#">Demo · Kadıköy Voleybol Kulübü</a></p>
+      <ul class="tags" style="list-style:none;padding:0;margin-bottom:0">
+        <li class="pill info">Seçme (deneme) gerekir</li>
+        <li class="pill ok">Başvurular açık</li>
+      </ul>
+    </header>
+
+    <div class="layout">
+      <!-- 1. The decision card comes first: price, when, where, who, and the two actions -->
+      <aside class="decide" aria-label="Özet ve başvuru">
+        <p class="price"><strong>1.800 TL</strong><span>/ ay</span></p>
+        <ul class="key">
+          <li><svg class="i"><use href="#clock"/></svg><span>Salı, Perşembe 17:30–19:00<small>Haftada 2 ders, toplam 3 saat</small></span></li>
+          <li><svg class="i"><use href="#pin"/></svg><span>Kadıköy Rıhtım<small>Caferağa, Kadıköy, İstanbul</small></span></li>
+          <li><svg class="i"><use href="#people"/></svg><span>10–14 yaş, Grup, Başlangıç<small>20 kişilik kontenjan</small></span></li>
+        </ul>
+        <div class="acts">
+          <a class="btn block sticky-dup" href="#"><svg class="i"><use href="#apply"/></svg>Başvur</a>
+          <div class="acts-row">
+            <a class="btn contact" href="#"><svg class="i"><use href="#send"/></svg>Mesaj gönder</a>
+            <button class="btn secondary icon" type="button" aria-label="Kaydet: Kız Voleybol Okulu (10-14 yaş)"><svg class="i"><use href="#heart"/></svg></button>
+            <button class="btn flag icon" type="button" aria-label="Şikayet et" title="Şikayet et"><svg class="i"><use href="#flag"/></svg></button>
+          </div>
+        </div>
+        <div class="reach">
+          <h2>Kurumun iletişim bilgileri</h2>
+          <a href="#"><svg class="i" style="margin-right:7px"><use href="#phone"/></svg>+90 850 000 00 01</a>
+          <a href="#"><svg class="i" style="margin-right:7px"><use href="#mail"/></svg>iletisim-1@demo.kursbul.app</a>
+        </div>
+      </aside>
+
+      <div class="content">
+        <!-- 2. The words on the page background: no box around a paragraph -->
+        <section class="about" aria-labelledby="h-about">
+          <h2 id="h-about">Kurs hakkında</h2>
+          <p>Voleybolla yeni tanışan ya da temelini güçlendirmek isteyen 10-14 yaş arası kız çocukları için hazırlanmış grup çalışmasıdır. Pas, manşet, servis ve temel takım oyunu birlikte çalışılır. Kayıttan önce kısa bir deneme seansı yapılır; seans bir eleme değil, grubu seviyenize göre oluşturmamıza yardımcı olur. Antrenmanlar kapalı spor salonunda yapılır.</p>
+        </section>
+
+        <!-- 3. Program, price and equipment are one question ("what will it ask of me?"): one surface, quiet sub-headings -->
+        <section aria-labelledby="h-plan">
+          <h2 id="h-plan">Program, ücret ve ekipman</h2>
+          <div class="surface">
+            <h3 class="sub">Haftalık program</h3>
+            <ul class="days"><li><strong>Salı</strong><span>17:30–19:00</span></li><li><strong>Perşembe</strong><span>17:30–19:00</span></li></ul>
+            <h3 class="sub">Ücret</h3>
+            <p><strong>1.800 TL</strong> / ay</p>
+            <p class="note">Fiyata salon kullanımı ve antrenör ücreti dahildir.</p>
+            <h3 class="sub">Ekipman</h3>
+            <p>Ekstra ekipman gerekir. Kurs sağlar.</p>
+          </div>
+        </section>
+
+        <!-- 4. Facts as a compact grid instead of a 10-row list -->
+        <section aria-labelledby="h-facts">
+          <h2 id="h-facts">Bilgiler</h2>
+          <div class="surface">
+            <dl class="facts">
+              <div><dt>Tür</dt><dd>Spor</dd></div>
+              <div><dt>Branş</dt><dd>Voleybol</dd></div>
+              <div><dt>Alt branşlar</dt><dd>Salon Voleybolu</dd></div>
+              <div><dt>Ders biçimi</dt><dd>Grup</dd></div>
+              <div><dt>Düzey</dt><dd>Başlangıç</dd></div>
+              <div><dt>Kimler katılabilir</dt><dd>Yalnızca kızlar</dd></div>
+              <div><dt>Yaş</dt><dd>10–14 yaş</dd></div>
+              <div><dt>Eğitmenler</dt><dd>2 eğitmen</dd></div>
+              <div><dt>Kontenjan</dt><dd>20 kişi</dd></div>
+              <div><dt>Dönem</dt><dd>Tüm yıl</dd></div>
+            </dl>
+          </div>
+        </section>
+
+        <section aria-labelledby="h-place">
+          <h2 id="h-place">Yer</h2>
+          <div class="surface addr">
+            <strong>Kadıköy Rıhtım</strong>
+            <p>Caferağa, Kadıköy, İstanbul</p>
+            <div class="map" role="img" aria-label="Harita yer tutucu: Kadıköy Rıhtım">
+              <svg viewBox="0 0 400 176" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="176" fill="#1b1d22"/><path d="M0 120 Q90 100 170 126 T400 104 V176 H0Z" fill="#14161a"/><path d="M40 0 80 176M150 0l30 176M260 0l-20 176M0 60h400" stroke="#272b33" stroke-width="7" fill="none"/><g transform="translate(206 62)"><path d="M0 0c-9-12-14-19-14-27a14 14 0 0 1 28 0c0 8-5 15-14 27Z" fill="#6c9bff"/><circle cy="-27" r="5" fill="#0e0f12"/></g></svg>
+              <span class="map-label">Harita yer tutucudur</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. Access and health sit together as "know before you go", two columns on wide screens -->
+        <section aria-labelledby="h-know">
+          <h2 id="h-know">Gelmeden önce bilmeniz gerekenler</h2>
+          <div class="two">
+            <div class="surface">
+              <h3 class="sub">Erişilebilirlik</h3>
+              <p style="margin-bottom:var(--s3)">Refakatçi derslere katılamaz.</p>
+              <ul class="acc">
+                <li><span>Basamaksız giriş / tekerlekli sandalye erişimi</span><span class="pill">Yok</span></li>
+                <li><span>Asansör (ya da her şey tek katta)</span><span class="pill">Yok</span></li>
+                <li><span>Erişilebilir tuvalet</span><span class="pill">Yok</span></li>
+                <li><span>Erişilebilir soyunma odası / duş</span><span class="pill">Yok</span></li>
+                <li><span>Erişilebilir otopark</span><span class="pill">Yok</span></li>
+              </ul>
+            </div>
+            <div class="surface">
+              <h3 class="sub">Sağlık ve seçme</h3>
+              <div class="alert" style="margin-top:0" role="note"><strong>Sağlık uyarıları</strong>Kursa başlamadan önce varsa sağlık durumunuzu antrenöre bildirmenizi rica ederiz.</div>
+              <p style="margin-top:var(--s4)">Sağlık raporu gerekir. Kurumla iletişime geçin.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </article>
+</main>
+
+<!-- phone only: price and Başvur always in reach (the page's one filled button) -->
+<div class="bar" role="region" aria-label="Hızlı başvuru">
+  <p class="p"><strong>1.800 TL</strong> <span>/ ay</span></p>
+  <a class="btn" href="#"><svg class="i"><use href="#apply"/></svg>Başvur</a>
+</div>
+<!-- preview only: compare button heights -->
+<div id="btn-compare" style="position:fixed;left:12px;bottom:12px;z-index:999;display:flex;gap:4px;padding:4px;border-radius:10px;background:#1F2228;box-shadow:0 6px 24px rgb(0 0 0/.5);font:600 13px system-ui;color:#ADB2BC;align-items:center">
+  <span style="padding:0 8px">Düğme</span>
+  <button type="button" data-h="32" style="border:0;border-radius:7px;padding:6px 10px;cursor:pointer;font:inherit">32px (bugün)</button>
+  <button type="button" data-h="40" style="border:0;border-radius:7px;padding:6px 10px;cursor:pointer;font:inherit">40px (öneri)</button>
+</div>
+<script>
+(function(){const r=document.documentElement,bs=document.querySelectorAll('#btn-compare button');
+function set(h){r.style.setProperty('--btn-h',h+'px');r.style.setProperty('--target',h+'px');bs.forEach(b=>{const on=b.dataset.h==h;b.style.background=on?'#6C9BFF':'transparent';b.style.color=on?'#0E0F12':'#ADB2BC'});try{localStorage.setItem('btnH',h)}catch(e){}}
+bs.forEach(b=>b.onclick=()=>set(b.dataset.h));set(localStorage.getItem('btnH')||40)})();
+</script>
+</body>
+</html>
