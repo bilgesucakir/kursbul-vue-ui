@@ -15,6 +15,15 @@ export function formatIstanbul(iso: string): string {
   return new Intl.DateTimeFormat(locale(), { dateStyle: 'long', timeStyle: 'short', timeZone: ZONE }).format(d)
 }
 
+/** The payment days of an aidat reminder in its month: "1-5 Aralık" (only "1-5" without a readable month). */
+function duesDates(periodStart: string | undefined, start: number, end: number): string {
+  const m = /^(\d{4})-(\d{2})-/.exec(periodStart ?? '')
+  const last = m ? Math.min(end, new Date(Number(m[1]), Number(m[2]), 0).getDate()) : end
+  const first = Math.min(start, last)
+  const days = first === last ? `${first}` : `${first}-${last}`
+  return m ? `${days} ${new Intl.DateTimeFormat(locale(), { month: 'long' }).format(new Date(Number(m[1]), Number(m[2]) - 1, 1))}` : days
+}
+
 /** "9 Aralık 2026" in Istanbul time. */
 export function formatIstanbulDate(iso: string): string {
   const d = new Date(iso)
@@ -72,8 +81,8 @@ export function notificationText(n: AppNotification, manager: boolean): string {
   switch (n.type) {
     case 'DUES_REMINDER': {
       const course = p.courseName ?? ''
-      if (p.kind === 'LAST') return typeof p.dueDay === 'number' ? s.duesLast(course, p.dueDay) : s.other
-      if (p.kind === 'FIRST' && typeof p.startDay === 'number' && typeof p.endDay === 'number') return s.duesFirst(course, p.startDay, p.endDay)
+      if (p.kind === 'LAST') return s.duesLast(course)
+      if (p.kind === 'FIRST' && typeof p.startDay === 'number' && typeof p.endDay === 'number') return s.duesFirst(course, duesDates(p.periodStart, p.startDay, p.endDay))
       return s.other
     }
     case 'NEW_ANNOUNCEMENT':

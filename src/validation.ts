@@ -5,6 +5,7 @@
  */
 import { PASSWORD_MAX, PASSWORD_MIN } from '@/constants'
 import { t } from '@/i18n'
+import { istanbulToday } from '@/space/week'
 
 /** Starts with a letter; then letters (any language), spaces, apostrophes, hyphens and dots. */
 const NAME_RE = /^\p{L}[\p{L}\p{M} .'\u2019-]*$/u
@@ -39,13 +40,12 @@ export function checkNewPassword(value: string): string | null {
   return ok ? null : t.validation.passwordWeak
 }
 
-/** `value` is "YYYY-MM-DD" from BirthDateSelect, or "" while incomplete or impossible (31 Şubat). */
-export function checkBirthDate(value: string, today: Date = new Date()): string | null {
+/** `value` is "YYYY-MM-DD" from BirthDateSelect, or "" while incomplete or impossible (31 Şubat). "Today" is the day in Türkiye, as in the API. */
+export function checkBirthDate(value: string, now: Date = new Date()): string | null {
   if (!value) return t.validation.birthDateRequired
-  const [y, m, d] = value.split('-').map(Number)
-  const birth = new Date(y!, m! - 1, d!)
-  if (birth.getFullYear() < 1900 || birth > today) return t.validation.birthDateInvalid
-  const adultOn = new Date(y! + MIN_AGE, m! - 1, d!)
-  if (adultOn > today) return t.register.adultNote
+  const today = istanbulToday(now)
+  const year = Number(value.slice(0, 4))
+  if (year < 1900 || value > today) return t.validation.birthDateInvalid
+  if (`${year + MIN_AGE}${value.slice(4)}` > today) return t.register.adultNote
   return null
 }

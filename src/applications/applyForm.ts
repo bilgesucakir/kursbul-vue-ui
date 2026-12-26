@@ -345,6 +345,7 @@ export function fieldForApplyErrorCode(code: string, form: ApplyForm, minor: boo
     case 'INVALID_BIRTH_DATE':
     case 'AGE_OUT_OF_RANGE':
       return 'birthDate'
+    case 'GENDER_REQUIRED':
     case 'GENDER_MISMATCH':
       return 'gender'
     case 'GRADE_REQUIRED':

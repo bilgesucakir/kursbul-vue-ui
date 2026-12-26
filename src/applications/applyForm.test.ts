@@ -294,7 +294,7 @@ describe('API error codes at the right field', () => {
     expect(fieldForApplyErrorCode('SELF_APPLICANT_MISMATCH', f, false)).toBe('relationship')
     expect(fieldForApplyErrorCode('AGE_OUT_OF_RANGE', f, true)).toBe('birthDate')
     expect(fieldForApplyErrorCode('INVALID_BIRTH_DATE', f, true)).toBe('birthDate')
-    expect(fieldForApplyErrorCode('GENDER_MISMATCH', f, true)).toBe('gender')
+    for (const c of ['GENDER_REQUIRED', 'GENDER_MISMATCH']) expect(fieldForApplyErrorCode(c, f, true), c).toBe('gender')
     for (const c of ['GRADE_REQUIRED', 'GRADE_OUT_OF_RANGE', 'GRADE_EDUCATION_ONLY']) expect(fieldForApplyErrorCode(c, f, true), c).toBe('grade')
     expect(fieldForApplyErrorCode('GUARDIAN_CONSENT_REQUIRED', f, true)).toBe('guardianConsent')
     expect(fieldForApplyErrorCode('HEALTH_CONSENT_REQUIRED', f, true)).toBe('healthConsent')

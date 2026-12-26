@@ -3885,8 +3885,8 @@ export const tr = {
     courseUnavailable: 'Başvurduğunuz kurs artık yayında değil',
     healthWithdrawn: 'Bir başvuran sağlık bilgisi onayını geri çekti',
     newApplication: 'Yeni başvuru',
-    duesFirst: (course: string, from: number, to: number) => `${course} için bu ayın aidatı her ayın ${from}. ile ${to}. günü arasında ödenir.`,
-    duesLast: (course: string, day: number) => `${course} için bu ayın aidatının son ödeme günü bugün (${day}).`,
+    duesFirst: (course: string, dates: string) => `${course} aidat ödeme tarihi: ${dates}`,
+    duesLast: (course: string) => `${course} için bu ayın aidatının son ödeme günü bugün.`,
     other: 'Yeni bildirim',
     userApp: {
       SUBMITTED: 'Başvurunuz alındı',

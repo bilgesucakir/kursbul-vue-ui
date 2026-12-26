@@ -1,11 +1,12 @@
 <script setup lang="ts">
 /**
  * Kurslarım (docs/tabs/my-courses.md, API docs 19 and 20): the next events, then the courses the account is accepted to,
- * one card per accepted application (a parent with two children in one course sees two cards). "X için" only when the
+ * in pages like the other lists, one card per accepted application (a parent with two children in one course sees two cards). "X için" only when the
  * applicant is not the account's own person.
  */
 import CourtLines from '@/components/ui/CourtLines.vue'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { accountApi } from '@/api/auth'
 import { courseJoinUserApi } from '@/api/courseJoins'
 import type { MyCourseJoin } from '@/api/courseJoins'
@@ -17,14 +18,17 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import PageMessage from '@/components/ui/PageMessage.vue'
+import PagerNav from '@/components/ui/PagerNav.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import { flashText, takeFlash } from '@/auth/flash'
 import { session } from '@/auth/session'
 import { useNotice } from '@/composables/useNotice'
+import { usePage } from '@/composables/usePage'
 import { usePageTitle } from '@/composables/usePageTitle'
 import { joinErrorMessage } from '@/join/joinForm'
 import { formatEventRange, isForOther, personName } from '@/space/display'
 import { errorMessage, lang, t } from '@/i18n'
+import { LIST_SIZE } from '@/pageSize'
 
 usePageTitle(() => t.pages.myCourses)
 const { notice, show, clear } = useNotice()
@@ -33,6 +37,10 @@ const { notice, show, clear } = useNotice()
 const flashKey = takeFlash()
 const flash = flashKey ? flashText(flashKey) : null
 
+const route = useRoute()
+const router = useRouter()
+const page = usePage()
+const totalPages = ref(1)
 const courses = ref<MyCourse[]>([])
 const events = ref<CourseEvent[]>([])
 const pending = ref<MyCourseJoin[]>([])
@@ -63,9 +71,16 @@ async function load(): Promise<void> {
   state.value = 'loading'
   try {
     // The name of the account decides "X için"; it is read once and shared by the session store.
-    const [list] = await Promise.all([spaceMemberApi.myCourses(accountId, { page: 0, size: 100 }), loadOwnName(accountId)])
+    const [list] = await Promise.all([spaceMemberApi.myCourses(accountId, { page: page.value - 1, size: LIST_SIZE }), loadOwnName(accountId)])
     if (mine !== token) return
+    if (!list.items.length && page.value > 1) {
+      // A page past the end (a course was left): the last page that exists
+      const last = Math.min(Math.max(list.totalPages, 1), page.value - 1)
+      await router.replace({ path: route.path, query: { ...route.query, page: last > 1 ? String(last) : undefined } })
+      return
+    }
     courses.value = list.items
+    totalPages.value = Math.max(list.totalPages, 1)
     state.value = 'ready'
     // Joins waiting for the kurum's answer: also a bonus
     try {
@@ -88,6 +103,7 @@ async function load(): Promise<void> {
   }
 }
 onMounted(load)
+watch(page, () => void load())
 
 const forWhom = (c: MyCourse): string =>
   isForOther(c, own.value.first, own.value.last) ? t.myCourses.forOther(personName(c.applicantFirstName, c.applicantLastName)) : ''
@@ -165,6 +181,7 @@ function eventDay(iso: string): { day: string; month: string } {
               <RouterLink :to="`/my-courses/${encodeURIComponent(c.courseId)}`" class="btn space-link" data-test="space-link">{{ t.myCourses.goToSpace }}<AppIcon name="chevron-right" /></RouterLink>
             </li>
           </ul>
+          <PagerNav v-if="courses.length" :total-pages="totalPages" />
         </div>
 
         <aside class="side">

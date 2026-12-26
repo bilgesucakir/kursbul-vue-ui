@@ -5,6 +5,7 @@ import AuthFrame from '@/components/AuthFrame.vue'
 import PageMessage from '@/components/ui/PageMessage.vue'
 import { PASSWORD_MAX, PASSWORD_MIN } from '@/constants'
 import { errorMessage, t } from '@/i18n'
+import { checkEmail, checkNewPassword } from '@/validation'
 
 const step = ref<'request' | 'confirm' | 'done'>('request')
 const email = ref('')
@@ -13,9 +14,12 @@ const newPassword = ref('')
 const error = ref<string | null>(null)
 const info = ref<string | null>(null)
 const busy = ref(false)
+const errs = ref<{ email?: string | null; code?: string | null; password?: string | null }>({})
 
 async function request(): Promise<void> {
   error.value = null
+  errs.value = { email: checkEmail(email.value) }
+  if (errs.value.email) return
   busy.value = true
   try {
     await authApi.requestPasswordReset(email.value.trim())
@@ -31,6 +35,12 @@ async function request(): Promise<void> {
 
 async function confirm(): Promise<void> {
   error.value = null
+  errs.value = {
+    email: checkEmail(email.value),
+    code: /^\d{6}$/.test(code.value.trim()) ? null : t.validation.sixDigitCode,
+    password: checkNewPassword(newPassword.value),
+  }
+  if (errs.value.email || errs.value.code || errs.value.password) return
   busy.value = true
   try {
     await authApi.confirmPasswordReset(email.value.trim(), code.value.trim(), newPassword.value)
@@ -49,19 +59,23 @@ async function confirm(): Promise<void> {
     <PageMessage kind="error" :message="error" />
     <PageMessage kind="success" :message="info" />
 
-    <form v-if="step === 'request'" @submit.prevent="request">
+    <form v-if="step === 'request'" novalidate @submit.prevent="request">
       <label class="field">
         <span>{{ t.common.email }}</span>
-        <input v-model="email" type="email" autocomplete="username" required />
+        <input v-model="email" type="email" autocomplete="username" maxlength="254" required
+          :aria-invalid="!!errs.email || undefined" aria-errormessage="err-email" />
+        <p v-if="errs.email" id="err-email" class="hint field-error">{{ errs.email }}</p>
       </label>
       <button class="btn block" type="submit" :disabled="busy">{{ t.forgot.requestSubmit }}</button>
       <button class="btn quiet block" type="button" @click="step = 'confirm'">{{ t.forgot.confirmTitle }}</button>
     </form>
 
-    <form v-else-if="step === 'confirm'" @submit.prevent="confirm">
+    <form v-else-if="step === 'confirm'" novalidate @submit.prevent="confirm">
       <label class="field">
         <span>{{ t.common.email }}</span>
-        <input v-model="email" type="email" autocomplete="username" required />
+        <input v-model="email" type="email" autocomplete="username" maxlength="254" required
+          :aria-invalid="!!errs.email || undefined" aria-errormessage="err-email" />
+        <p v-if="errs.email" id="err-email" class="hint field-error">{{ errs.email }}</p>
       </label>
       <label class="field">
         <span>{{ t.common.code }}</span>
@@ -71,10 +85,12 @@ async function confirm(): Promise<void> {
           type="text"
           inputmode="numeric"
           autocomplete="one-time-code"
-          pattern="[0-9]{6}"
           maxlength="6"
           required
+          :aria-invalid="!!errs.code || undefined"
+          aria-errormessage="err-code"
         />
+        <p v-if="errs.code" id="err-code" class="hint field-error">{{ errs.code }}</p>
       </label>
       <label class="field">
         <span>{{ t.forgot.newPassword }}</span>
@@ -85,9 +101,10 @@ async function confirm(): Promise<void> {
           :minlength="PASSWORD_MIN"
           :maxlength="PASSWORD_MAX"
           aria-describedby="pw-rule"
+          :aria-invalid="!!errs.password || undefined"
           required
         />
-        <p id="pw-rule" class="hint">{{ t.register.passwordRule }}</p>
+        <p id="pw-rule" class="hint" :class="{ 'field-error': errs.password }">{{ t.register.passwordRule }}</p>
       </label>
       <button class="btn block" type="submit" :disabled="busy">{{ t.forgot.confirmSubmit }}</button>
     </form>

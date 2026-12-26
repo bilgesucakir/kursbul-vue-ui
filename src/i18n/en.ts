@@ -1,13 +1,6 @@
 import type { Strings } from './types'
 
 /** English UI strings. Same shape as tr.ts (checked by the Strings type). Turkish stays the first language. */
-/** 1 -> "1st", 2 -> "2nd", 3 -> "3rd", 11 -> "11th", 22 -> "22nd". */
-const ordinal = (n: number): string => {
-  const teen = n % 100 >= 11 && n % 100 <= 13
-  const suffix = teen ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th'
-  return `${n}${suffix}`
-}
-
 export const en: Strings = {
   appName: 'Kursbul',
   siteTitle: 'Kursbul – Find the course that suits you',
@@ -3883,8 +3876,8 @@ export const en: Strings = {
     courseUnavailable: 'A course you applied to is no longer available',
     healthWithdrawn: 'An applicant withdrew their health information consent',
     newApplication: 'New application',
-    duesFirst: (course: string, from: number, to: number) => `The monthly fee for ${course} is due between the ${ordinal(from)} and ${ordinal(to)}.`,
-    duesLast: (course: string, _day: number) => `Today is the last day to pay this month's fee for ${course}.`,
+    duesFirst: (course: string, dates: string) => `${course} fee payment dates: ${dates}`,
+    duesLast: (course: string) => `Today is the last day to pay this month's fee for ${course}.`,
     other: 'New notification',
     userApp: {
       SUBMITTED: 'Your application was received',
