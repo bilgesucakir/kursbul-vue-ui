@@ -10,6 +10,7 @@ export type IconName =
   | 'map-pin'
   | 'phone'
   | 'bookmark'
+  | 'sparkle'
   | 'bookmark-filled'
   | 'heart'
   | 'heart-filled'
@@ -65,6 +66,7 @@ const PATHS: Record<IconName, string[]> = {
   search: ['M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14z', 'M20 20l-4.2-4.2'],
   'map-pin': ['M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z', 'M12 7.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 0 0 0-5z'],
   phone: ['M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z'],
+  sparkle: ['M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z', 'M19 15v4M17 17h4'],
   bookmark: ['M6 3h12v18l-6-4.5L6 21z'],
   'bookmark-filled': ['M6 3h12v18l-6-4.5L6 21z'],
   heart: ['M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.1a4.3 4.3 0 0 1 7.5 2.7C19.5 15.4 12 20 12 20z'],

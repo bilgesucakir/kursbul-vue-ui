@@ -45,6 +45,8 @@ function fit(): void {
   if (!el) return
   el.style.height = 'auto'
   if (el.scrollHeight > 0) el.style.height = `${el.scrollHeight}px`
+  // scrollHeight is a rounded number, so the box can end up a hair too low: a scrollbar only when the text is really longer than the max-height
+  el.style.overflowY = el.scrollHeight - el.clientHeight > 4 ? 'auto' : 'hidden'
 }
 
 function onInput(): void {
@@ -97,7 +99,7 @@ defineExpose({
 .composer { display: grid; gap: var(--s2); }
 .box-wrap { position: relative; }
 /* room on the right for the send icon; display: block so no inline line gap makes .box-wrap taller than the box (the icon centres on .box-wrap) */
-.composer textarea { display: block; width: 100%; min-height: calc(var(--target) + var(--s3)); max-height: var(--h-composer); resize: none; overflow-y: auto; line-height: var(--lh); padding-block: var(--s3); padding-right: calc(var(--target) + var(--s2)); }
+.composer textarea { display: block; width: 100%; min-height: calc(var(--target) + var(--s3)); max-height: var(--h-composer); resize: none; overflow-y: hidden; line-height: var(--lh); padding-block: var(--s3); padding-right: calc(var(--target) + var(--s2)); }
 /* Just the paper-plane icon in green, no box of its own, inside the text box on the right */
 .send {
   position: absolute; right: var(--s1); top: 50%; transform: translateY(-50%); width: var(--target); height: var(--target); padding: 0;
@@ -118,10 +120,10 @@ defineExpose({
 .d3-theme .send:disabled { background: var(--d3-field-hover); color: var(--faint); opacity: 1; }
 .d3-theme .note { padding-inline: var(--s4); }
 
-/* The kurum panel (.quiet): a regular field (36px, 12px corner) with a regular blue send button inside it */
+/* The kurum panel (.quiet): a regular field (36px, 12px corner) with a bare blue send icon inside it, no box (owner 2026-12-26) */
 .composer.quiet textarea { min-height: var(--field-h); padding: var(--s2) var(--s3); padding-right: calc(var(--btn-h) + var(--s2)); border-radius: var(--radius); }
-.composer.quiet .send { width: var(--btn-h); height: var(--btn-h); border-radius: var(--radius); background: var(--d3-action); color: var(--d3-on-action); }
-.composer.quiet .send:hover:not(:disabled) { background: var(--d3-action-hover); }
-.composer.quiet .send:disabled { background: var(--d3-field-hover); color: var(--faint); }
+.composer.quiet .send { width: var(--btn-h); height: var(--btn-h); border-radius: var(--radius); background: none; color: var(--d3-link); }
+.composer.quiet .send:hover:not(:disabled) { background: var(--d3-action-soft); }
+.composer.quiet .send:disabled { background: none; color: var(--faint); }
 .composer.quiet .note { padding-inline: var(--s1); }
 </style>

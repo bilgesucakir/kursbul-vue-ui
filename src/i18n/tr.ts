@@ -1917,7 +1917,9 @@ export const tr = {
       planNames: { DEFAULT: 'Varsayılan', STARTER: 'Başlangıç', PRO: 'Profesyonel' } as Record<string, string>,
       states: { ACTIVE: 'Etkin', GRACE: 'Ödeme bekleniyor (ek süre)', NONE: 'Üyelik yok' } as Record<string, string>,
       freeUntil: (date: string) => `Ücretsiz ay ${date} tarihinde bitiyor.`,
-      /** A plan in its free month (the store's free trial): "Başlangıç · ücretsiz ay". */
+      /** The plan card's title in the free month (the store's free trial); the badge above it names the plan. */
+      freeMonth: 'Ücretsiz ay',
+      /** A plan in its free month, in one line (the admin list): "Başlangıç · ücretsiz ay". */
       inFreeMonth: (plan: string) => `${plan} · ücretsiz ay`,
       until: (date: string) => `Bitiş tarihi: ${date}`,
       autoRenewOn: 'Otomatik yenilenir.',
