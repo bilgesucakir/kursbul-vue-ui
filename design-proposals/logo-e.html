@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kursbul logo E · Hareket (Design 3.0)</title>
+<!-- PROPOSAL: logo E "Hareket", drawn after the owner's sketch. Two comet trails: the book flies in from the top left, the ball rolls out at the bottom right. Design 3.0 colours. Only network use: Figtree from Google Fonts. -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@900&display=swap" rel="stylesheet">
+<style>
+:root{--band:#002a5e;--blue:#5ab8ff;--action:#0067e6;--green:#2ee88f;--green-d:#12b86c;--coral:#ff5a5a;--orange:#ff9f1c;--ink:#001a3d;--page:#fff8ec}
+*{box-sizing:border-box}
+body{margin:0;background:#eef2f7;color:#0d1726;font-family:'Figtree',system-ui,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:28px 16px 60px;display:grid;gap:14px}
+h1{margin:0;font-size:1.8rem;font-weight:900;letter-spacing:-.03em}
+p{margin:0 0 10px;color:#46536a;font-weight:600}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.tile{border-radius:16px;display:grid;place-items:center;padding:16px}
+.dark{background:var(--band)}.light{background:#fff}
+.tile svg{width:100%;height:auto}
+.icons{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.icons svg{width:120px;height:120px}
+.icons .s{width:48px;height:48px}
+.hdr{display:flex;align-items:center;gap:16px;background:var(--band);border-radius:12px;padding:10px 16px;color:#fff;font-weight:700}
+.hdr svg{height:44px;width:auto}
+text{font-family:'Figtree',system-ui,sans-serif;font-weight:900;letter-spacing:-6px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <!-- open book, seen slightly from above -->
+  <g id="book">
+    <path d="M-58-22C-36-34-14-32 0-20 14-32 36-34 58-22V24C36 12 14 12 0 24-14 12-36 12-58 24z" fill="var(--page)"/>
+    <path d="M-58 24C-36 12-14 12 0 24 14 12 36 12 58 24V31C36 19 14 19 0 31-14 19-36 19-58 31z" fill="var(--blue)"/>
+    <path d="M0-20V24" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>
+    <g stroke="var(--blue)" stroke-width="3" stroke-linecap="round" fill="none">
+      <path d="M-48-14C-34-20-20-19-10-12M-48-4C-34-10-20-9-10-2M-48 6C-34 0-20 1-10 8"/>
+      <path d="M48-14C34-20 20-19 10-12M48-4C34-10 20-9 10-2M48 6C34 0 20 1 10 8"/>
+    </g>
+  </g>
+  <!-- basketball -->
+  <g id="ball">
+    <circle r="40" fill="var(--orange)"/>
+    <path d="M-40 0a40 40 0 0 0 80 0" fill="#e8860a" opacity=".55"/>
+    <g fill="none" stroke="var(--ink)" stroke-width="4" stroke-linecap="round">
+      <path d="M-39-6C-12-2 12-2 39-6"/><path d="M-6-39C2-12 2 12-6 39"/>
+      <path d="M-24-32C-10-14-10 14-24 32"/><path d="M24-32C10-14 10 14 24 32"/>
+    </g>
+    <circle r="40" fill="none" stroke="var(--ink)" stroke-width="4"/>
+  </g>
+</defs></svg>
+
+<main>
+<h1>Logo E · Hareket</h1>
+<p>Sizin taslağınıza göre: kitap sol üstten uçarak gelir, izi "k"nın yanında biter; top sağ alttan yuvarlanır, izi "l"nin dibinden başlar. İzler kalından inceye, kelimenin hizasına oturtuldu.</p>
+
+<div class="tile dark"><svg viewBox="0 0 820 420" role="img" aria-label="kursbul logosu: kitap ve top, hareket izleriyle" id="main-dark">
+  <!-- green trail: thick at the book, tapering to a point beside the k at x-height -->
+  <path d="M232 70C168 60 112 82 98 196 116 124 158 106 232 108z" fill="var(--green)"/>
+  <use href="#book" transform="translate(290 86) rotate(-6)"/>
+  <text x="120" y="282" font-size="172" fill="#fff">kurs<tspan fill="var(--blue)">bul</tspan></text>
+  <!-- coral trail: from the foot of the l, curving down and back to the ball -->
+  <path d="M716 190C736 292 700 326 590 324L590 364C724 372 762 300 716 190z" fill="var(--coral)"/>
+  <use href="#ball" transform="translate(560 344)"/>
+</svg></div>
+
+<div class="row">
+  <div class="tile light"><svg viewBox="0 0 820 420" role="img" aria-label="kursbul logosu, açık zemin">
+    <path d="M232 70C168 60 112 82 98 196 116 124 158 106 232 108z" fill="var(--green-d)"/>
+    <use href="#book" transform="translate(290 86) rotate(-6)"/>
+    <text x="120" y="282" font-size="172" fill="var(--band)">kurs<tspan fill="var(--action)">bul</tspan></text>
+    <path d="M716 190C736 292 700 326 590 324L590 364C724 372 762 300 716 190z" fill="var(--coral)"/>
+    <use href="#ball" transform="translate(560 344)"/>
+  </svg></div>
+  <div class="tile dark"><svg viewBox="0 0 820 420" role="img" aria-label="kursbul logosu, yalnızca yazı ve izler (tek renk zemin için)">
+    <path d="M232 70C168 60 112 82 98 196 116 124 158 106 232 108z" fill="#fff" opacity=".9"/>
+    <use href="#book" transform="translate(290 86) rotate(-6)"/>
+    <text x="120" y="282" font-size="172" fill="#fff">kurs<tspan fill="#fff">bul</tspan></text>
+    <path d="M716 190C736 292 700 326 590 324L590 364C724 372 762 300 716 190z" fill="#fff" opacity=".9"/>
+    <use href="#ball" transform="translate(560 344)"/>
+  </svg></div>
+</div>
+
+<p>Uygulama simgesi (büyük ve küçük) ve site başlığındaki boyut:</p>
+<div class="icons">
+  <svg viewBox="0 0 120 120" role="img" aria-label="uygulama simgesi"><rect width="120" height="120" rx="28" fill="var(--band)"/>
+    <path d="M44 20C30 20 22 28 20 56 25 38 33 32 44 32z" fill="var(--green)"/>
+    <text x="24" y="90" font-size="72" fill="#fff" style="letter-spacing:-3px">k<tspan fill="var(--blue)">b</tspan></text>
+    <path d="M100 60C106 88 98 92 80 92L80 106C104 108 112 90 100 60z" fill="var(--coral)"/>
+    <use href="#ball" transform="translate(76 100) scale(.34)"/>
+    <use href="#book" transform="translate(58 24) scale(.36) rotate(-6)"/>
+  </svg>
+  <svg class="s" viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="28" fill="var(--band)"/>
+    <path d="M44 20C30 20 22 28 20 56 25 38 33 32 44 32z" fill="var(--green)"/>
+    <text x="24" y="90" font-size="72" fill="#fff" style="letter-spacing:-3px">k<tspan fill="var(--blue)">b</tspan></text>
+    <path d="M100 60C106 88 98 92 80 92L80 106C104 108 112 90 100 60z" fill="var(--coral)"/>
+    <use href="#ball" transform="translate(76 100) scale(.34)"/>
+    <use href="#book" transform="translate(58 24) scale(.36) rotate(-6)"/>
+  </svg>
+  <div class="hdr"><svg viewBox="80 40 680 340" aria-hidden="true">
+    <path d="M232 70C168 60 112 82 98 196 116 124 158 106 232 108z" fill="var(--green)"/>
+    <use href="#book" transform="translate(290 86) rotate(-6)"/>
+    <text x="120" y="282" font-size="172" fill="#fff">kurs<tspan fill="var(--blue)">bul</tspan></text>
+    <path d="M716 190C736 292 700 326 590 324L590 364C724 372 762 300 716 190z" fill="var(--coral)"/>
+    <use href="#ball" transform="translate(560 344)"/>
+  </svg> Kurumlar için · Giriş yap</div>
+</div>
+</main>
+</body>
+</html>

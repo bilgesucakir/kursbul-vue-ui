@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="tr" data-palette="arena">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Başvuru · Kursbul (adım adım öneri)</title>
+<!-- PROPOSAL MOCKUP. Static, nothing is sent. Same palettes as search-sport.html. Texts follow today's apply form (tr.ts apply.*). Only network use: Figtree from Google Fonts. -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+[data-palette=arena]{--band:#002a5e;--action:#0067e6;--action-hover:#0056c2;--link:#0060d6;--link-dark:#5aa6ff;
+  --t1:#2ee88f;--t2:#ff5a5a;--t3:#ffdd00;--t4:#ff9f1c;--t5:#5ab8ff;--on-t:#001a3d;
+  --page-dark:#07111f;--surface-dark:#0f1c30;--field-dark:#1a2a42;}
+[data-palette=wave]{--band:#004e89;--action:#0072c6;--action-hover:#005ea5;--link:#006bb8;--link-dark:#4cc3ff;
+  --t1:#00e3c4;--t2:#ff6392;--t3:#ffe45e;--t4:#ffa65e;--t5:#00a6fb;--on-t:#002c4d;
+  --page-dark:#061420;--surface-dark:#0d2131;--field-dark:#173148;}
+[data-palette=track]{--band:#12263a;--action:#1f6fd1;--action-hover:#195cb0;--link:#1c64be;--link-dark:#7fb2f0;
+  --t1:#2fbab7;--t2:#ff5c7a;--t3:#f9dc5c;--t4:#ff9d5c;--t5:#7fb2f0;--on-t:#12263a;
+  --page-dark:#0a1420;--surface-dark:#132232;--field-dark:#1d3045;}
+:root{color-scheme:light;--bg:#eef2f7;--surface:#fff;--field:#e6ebf2;--field-hover:#dce3ec;--ink:#0d1726;--muted:#46536a;--faint:#66728a;
+  --font:'Figtree',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;--r:10px;--r-card:16px;--target:44px;--w:1040px}
+:root[data-theme=dark]{color-scheme:dark;--bg:var(--page-dark);--surface:var(--surface-dark);--field:var(--field-dark);--field-hover:#24385a;--ink:#eef3fa;--muted:#a9b6c8;--faint:#8494aa;--link:var(--link-dark)}
+*{box-sizing:border-box}
+html{font-size:15px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);line-height:1.5;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p{margin:0}
+a{color:var(--link)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer}
+:focus-visible{outline:3px solid var(--action);outline-offset:2px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+svg.i{width:1.25rem;height:1.25rem;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.wrap{max-width:var(--w);margin:0 auto;padding:0 var(--s4)}
+
+/* head band */
+.band{background:var(--band);color:#fff;padding-bottom:var(--s7)}
+header.site{display:flex;align-items:center;justify-content:space-between;padding:var(--s4) 0}
+.brand{font-weight:900;font-size:2.2rem;line-height:1;letter-spacing:-.04em;color:#fff;text-decoration:none}.brand b{color:#5ab8ff}
+.back{display:inline-flex;align-items:center;gap:6px;color:#fff;font-weight:700;text-decoration:none;min-height:var(--target);padding:0 var(--s3);border-radius:var(--r)}
+.back:hover{background:rgb(255 255 255/.12)}
+.course{display:flex;align-items:center;gap:var(--s4);margin-top:var(--s3)}
+.logo{width:64px;height:64px;border-radius:16px;display:grid;place-items:center;font-weight:900;font-size:1.2rem;background:var(--t1);color:var(--on-t);flex:none}
+.kicker{color:rgb(255 255 255/.8);font-weight:600}
+h1{font-size:clamp(1.6rem,4vw,2.4rem);font-weight:900;letter-spacing:-.03em;line-height:1.1}
+
+/* chevron steps */
+.steps{list-style:none;margin:var(--s5) 0 0;padding:0;display:flex;filter:drop-shadow(0 6px 18px rgb(0 0 0/.18))}
+.steps li{flex:1;min-width:0;margin-left:-14px}
+.steps li:first-child{margin-left:0}
+.steps button{width:100%;display:flex;align-items:center;gap:var(--s2);min-height:52px;padding:0 26px 0 30px;font-weight:800;text-align:left;
+  background:rgb(255 255 255/.12);color:rgb(255 255 255/.85);
+  clip-path:polygon(0 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,0 100%,16px 50%)}
+.steps li:first-child button{padding-left:var(--s4);clip-path:polygon(0 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,0 100%);border-radius:var(--r) 0 0 var(--r)}
+.steps li:last-child button{clip-path:polygon(0 0,100% 0,100% 100%,0 100%,16px 50%);border-radius:0 var(--r) var(--r) 0}
+.steps .ic{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;flex:none;background:rgb(255 255 255/.16)}
+.steps .ic svg{width:16px;height:16px;stroke-width:2.3}
+.steps .lb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.steps [data-state=done] button{background:var(--c);color:var(--on-t)}
+.steps [data-state=done] .ic{background:var(--on-t);color:var(--c)}
+.steps [data-state=current] button{background:#fff;color:var(--band)}
+.steps [data-state=current] .ic{background:var(--c);color:var(--on-t)}
+.steps [data-state=todo] button{cursor:default}
+.steps [hidden]{display:none}
+.c1{--c:var(--t1)}.c2{--c:var(--t3)}.c3{--c:var(--t2)}.c4{--c:var(--t5)}.c5{--c:var(--t4)}
+.progress{display:flex;justify-content:space-between;margin-top:var(--s3);color:rgb(255 255 255/.85);font-weight:600}
+
+/* body */
+.layout{display:grid;grid-template-columns:1fr 19rem;gap:var(--s5);align-items:start;margin-top:calc(-1*var(--s5));padding-bottom:var(--s7)}
+.card{background:var(--surface);border-radius:var(--r-card);padding:var(--s6)}
+.card h2{font-size:1.6rem;font-weight:900;letter-spacing:-.025em}
+.card .lead{color:var(--muted);margin-top:var(--s1);font-size:1.0667rem}
+.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s3);margin-top:var(--s5)}
+.choice{position:relative}
+.choice input{position:absolute;opacity:0}
+.choice label{display:grid;gap:var(--s2);padding:var(--s4);border-radius:var(--r-card);background:var(--field);cursor:pointer;min-height:132px}
+.choice label:hover{background:var(--field-hover)}
+.choice .emoji{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--c);color:var(--on-t)}
+.choice b{font-size:1.15rem;font-weight:800}
+.choice span.h{color:var(--muted);font-size:.9667rem}
+.choice input:checked + label{background:var(--c);color:var(--on-t)}
+.choice input:checked + label .h{color:var(--on-t)}
+.choice input:checked + label .emoji{background:var(--on-t);color:var(--c)}
+.choice input:focus-visible + label{outline:3px solid var(--action);outline-offset:2px}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--s4);margin-top:var(--s5)}
+.f{display:grid;gap:6px}
+.f.full{grid-column:1/-1}
+.f > span{font-weight:700}
+.f small{color:var(--muted);font-size:.9667rem}
+.f input,.f select,.f textarea{min-height:48px;border:0;border-radius:var(--r);background:var(--field);padding:0 var(--s3);font-size:1rem}
+.f textarea{padding:var(--s3);min-height:96px;resize:vertical}
+.f input:focus,.f select:focus,.f textarea:focus{outline:3px solid var(--action);outline-offset:0}
+.seg{display:flex;gap:var(--s2);flex-wrap:wrap}
+.seg label{display:inline-flex;align-items:center;min-height:44px;padding:0 var(--s4);border-radius:999px;background:var(--field);font-weight:700;cursor:pointer}
+.seg input{position:absolute;opacity:0}
+.seg input:checked + label{background:var(--action);color:#fff}
+.seg input:focus-visible + label{outline:3px solid var(--action);outline-offset:2px}
+.age{display:inline-flex;align-items:center;gap:var(--s2);margin-top:var(--s4);padding:var(--s2) var(--s3);border-radius:999px;background:color-mix(in srgb,var(--t3) 30%,transparent);font-weight:700}
+
+.callout{display:flex;gap:var(--s3);margin-top:var(--s5);padding:var(--s4);border-radius:var(--r-card);background:color-mix(in srgb,var(--c) 22%,transparent)}
+.callout .ic{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:var(--on-t);flex:none}
+.callout b{display:block}
+.callout p{color:var(--ink)}
+
+.check{display:flex;gap:var(--s3);align-items:flex-start;padding:var(--s4);border-radius:var(--r-card);background:var(--field);margin-top:var(--s3);cursor:pointer}
+.check input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--action);flex:none}
+.check a{font-weight:700}
+
+.actions{display:flex;justify-content:space-between;align-items:center;gap:var(--s3);margin-top:var(--s6)}
+.btn{display:inline-flex;align-items:center;gap:var(--s2);min-height:50px;padding:0 var(--s5);border-radius:999px;background:var(--action);color:#fff;font-weight:800;font-size:1.0667rem}
+.btn:hover{background:var(--action-hover)}
+.btn.quiet{background:none;color:var(--ink);padding:0 var(--s3)}
+.btn.quiet:hover{background:var(--field)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+
+/* side */
+aside{display:grid;gap:var(--s3);position:sticky;top:var(--s4)}
+.tip{border-radius:var(--r-card);padding:var(--s5);background:var(--c);color:var(--on-t)}
+.tip .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--on-t);color:var(--c)}
+.tip h3{font-size:1.2rem;font-weight:900;margin-top:var(--s3);letter-spacing:-.01em}
+.tip p{margin-top:var(--s1);font-weight:500}
+.sum{background:var(--surface);border-radius:var(--r-card);padding:var(--s5)}
+.sum h3{font-size:1rem;font-weight:800}
+.sum dl{margin:var(--s3) 0 0;display:grid;grid-template-columns:auto 1fr;gap:6px var(--s3)}
+.sum dt{color:var(--muted)}
+.sum dd{margin:0;font-weight:700;text-align:right}
+
+/* done */
+.done{text-align:center;padding:var(--s7) var(--s6)}
+.done .big{width:88px;height:88px;border-radius:50%;margin:0 auto var(--s4);display:grid;place-items:center;background:var(--t1);color:var(--on-t)}
+.done .big svg{width:44px;height:44px;stroke-width:2.6}
+.next{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s3);margin-top:var(--s5);text-align:left}
+.next div{padding:var(--s4);border-radius:var(--r-card);background:var(--field)}
+.next b{display:block;font-size:1.05rem}
+.next span{color:var(--muted);font-size:.9667rem}
+.next i{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--c);color:var(--on-t);font-style:normal;font-weight:900;margin-bottom:var(--s2)}
+
+.switch{position:fixed;left:50%;transform:translateX(-50%);bottom:var(--s3);display:flex;gap:4px;padding:4px;border-radius:999px;background:#0d1726;color:#fff;box-shadow:0 6px 24px rgb(0 0 0/.25);z-index:9;font-size:.9rem}
+.switch button{padding:6px 12px;border-radius:999px;font-weight:700;white-space:nowrap}
+.switch button[aria-pressed=true]{background:#fff;color:#0d1726}
+
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr}
+  aside{position:static}
+  .sum{display:none}
+  .steps .lb{display:none}
+  .steps [data-state=current] .lb{display:inline}
+  .steps li{flex:0 0 auto}
+  .steps li[data-state=current]{flex:1 1 auto}
+  .steps li:not([data-state=current]) button{padding:0 18px 0 24px}
+  .steps li:first-child:not([data-state=current]) button{padding-left:10px}
+  .steps button{padding:0 24px 0 28px}
+}
+@media (max-width:600px){
+  .card{padding:var(--s5) var(--s4)}
+  .choices,.grid,.next{grid-template-columns:1fr}
+  .choice label{min-height:0;grid-template-columns:auto 1fr;align-items:center}
+  .choice .h{grid-column:2}
+  .logo{width:52px;height:52px}
+  .switch{font-size:.8rem}.switch button{padding:6px 9px}
+  .actions{margin-bottom:56px}
+}
+@media (prefers-reduced-motion:no-preference){
+  .pane{animation:in .25s ease-out}
+  @keyframes in{from{opacity:0;transform:translateY(6px)}}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></symbol>
+  <symbol id="kid" viewBox="0 0 24 24"><circle cx="12" cy="9" r="3"/><path d="M7 21c.5-3.5 2.5-5 5-5s4.5 1.5 5 5M9 4.5 12 6l3-1.5"/></symbol>
+  <symbol id="users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.2 2.4 3.6 5.2"/></symbol>
+  <symbol id="who" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></symbol>
+  <symbol id="id" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.5-1.5 1.6-2 3-2s2.5.5 3 2M15 10h3M15 13h3"/></symbol>
+  <symbol id="shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/></symbol>
+  <symbol id="heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M8 11h2l1-2 2 4 1-2h2"/></symbol>
+  <symbol id="ok" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="sign" viewBox="0 0 24 24"><path d="M4 20h16M6 16l9.5-9.5 2.5 2.5L8.5 18.5H6z"/></symbol>
+  <symbol id="left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></symbol>
+  <symbol id="flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
+</svg>
+
+<div class="band">
+  <div class="wrap">
+    <header class="site">
+      <a class="brand" href="#">kurs<b>bul</b></a>
+      <a class="back" href="#"><svg class="i"><use href="#left"/></svg>Kursa dön</a>
+    </header>
+    <div class="course">
+      <div class="logo" aria-hidden="true">KV</div>
+      <div><p class="kicker">Başvuru · Demo · Kadıköy Voleybol Kulübü</p><h1>Mini Voleybol (7–10 yaş)</h1></div>
+    </div>
+    <nav aria-label="Başvuru adımları">
+      <ol class="steps" id="steps">
+        <li class="c1" data-step="who"><button type="button"><span class="ic"><svg class="i"><use href="#who"/></svg></span><span class="lb">Kim için</span></button></li>
+        <li class="c2" data-step="person"><button type="button"><span class="ic"><svg class="i"><use href="#id"/></svg></span><span class="lb">Kursiyer</span></button></li>
+        <li class="c3" data-step="guardian"><button type="button"><span class="ic"><svg class="i"><use href="#shield"/></svg></span><span class="lb">Veli</span></button></li>
+        <li class="c4" data-step="health"><button type="button"><span class="ic"><svg class="i"><use href="#heart"/></svg></span><span class="lb">Sağlık</span></button></li>
+        <li class="c5" data-step="consent"><button type="button"><span class="ic"><svg class="i"><use href="#sign"/></svg></span><span class="lb">Onay</span></button></li>
+      </ol>
+    </nav>
+    <p class="progress"><span id="stepText">Adım 1 / 5</span><span id="timeText"></span></p>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="layout">
+    <main class="card" id="main" tabindex="-1" aria-live="polite"></main>
+    <aside>
+      <section class="tip" id="tip"></section>
+      <section class="sum">
+        <h3>Kurs özeti</h3>
+        <dl>
+          <dt>Gün</dt><dd>Salı, Perşembe</dd>
+          <dt>Saat</dt><dd>17:00–18:30</dd>
+          <dt>Yer</dt><dd>Kadıköy, İstanbul</dd>
+          <dt>Ücret</dt><dd>1.200 ₺ / ay</dd>
+          <dt>Seçme</dt><dd>Var</dd>
+        </dl>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<div class="switch" role="group" aria-label="Öneri paleti ve tema">
+  <button type="button" data-p="arena" aria-pressed="true">A · Arena</button>
+  <button type="button" data-p="wave" aria-pressed="false">B · Dalga</button>
+  <button type="button" data-p="track" aria-pressed="false">C · Pist</button>
+  <button type="button" id="theme" aria-pressed="false">Koyu</button>
+</div>
+
+<template id="t-who">
+  <h2>Kim için başvuruyorsunuz?</h2>
+  <p class="lead">Sonraki adımlar seçiminize göre değişir.</p>
+  <fieldset style="border:0;padding:0;margin:0"><legend class="vh">Kim için başvuruyorsunuz?</legend>
+  <div class="choices">
+    <div class="choice c1"><input type="radio" name="who" id="w1" value="SELF"><label for="w1"><span class="emoji"><svg class="i"><use href="#user"/></svg></span><b>Kendim</b><span class="h">Kendi bilgilerinizle başvurun.</span></label></div>
+    <div class="choice c3"><input type="radio" name="who" id="w2" value="CHILD" checked><label for="w2"><span class="emoji"><svg class="i"><use href="#kid"/></svg></span><b>Çocuğum</b><span class="h">Veli olarak çocuğunuz için.</span></label></div>
+    <div class="choice c4"><input type="radio" name="who" id="w3" value="OTHER"><label for="w3"><span class="emoji"><svg class="i"><use href="#users"/></svg></span><b>Başka biri</b><span class="h">Bir yakınınız adına.</span></label></div>
+  </div></fieldset>
+  <div class="callout c2"><span class="ic"><svg class="i"><use href="#flag"/></svg></span><p><b>Bu kursta seçme var.</b>Kurum sizi önce seçmeye çağırabilir, kabul kararı ondan sonra verilir.</p></div>
+</template>
+
+<template id="t-person">
+  <h2>Kursiyer bilgileri</h2>
+  <p class="lead">Kurum bu bilgilerle size ulaşır.</p>
+  <div class="grid">
+    <label class="f"><span>Ad</span><input value="Deniz" autocomplete="given-name"></label>
+    <label class="f"><span>Soyad</span><input value="Yılmaz" autocomplete="family-name"></label>
+    <label class="f"><span>Doğum tarihi</span><input type="date" value="2017-04-12"></label>
+    <div class="f"><span id="g">Cinsiyet</span><div class="seg" role="radiogroup" aria-labelledby="g">
+      <input type="radio" name="g" id="g1" checked><label for="g1">Kadın</label>
+      <input type="radio" name="g" id="g2"><label for="g2">Erkek</label></div></div>
+    <label class="f"><span>Boy (cm)</span><input inputmode="numeric" value="128"><small>İsteğe bağlı</small></label>
+    <label class="f"><span>Kilo (kg)</span><input inputmode="numeric" value="26"><small>İsteğe bağlı</small></label>
+  </div>
+  <p class="age">Başvuran bugün 9 yaşında, kursun yaş aralığına uyuyor.</p>
+</template>
+
+<template id="t-guardian">
+  <h2>Veli bilgileri</h2>
+  <p class="lead">Başvuran 18 yaşından küçük; veli bilgileri gerekli.</p>
+  <div class="grid">
+    <label class="f"><span>Veli adı</span><input value="Ayşe" autocomplete="given-name"></label>
+    <label class="f"><span>Veli soyadı</span><input value="Yılmaz" autocomplete="family-name"></label>
+    <label class="f"><span>Telefon</span><input type="tel" value="0532 000 00 00" autocomplete="tel"></label>
+    <label class="f"><span>Yakınlık</span><select><option>Anne</option><option>Baba</option><option>Yasal vasi</option></select></label>
+  </div>
+</template>
+
+<template id="t-health">
+  <h2>Sağlık bilgisi</h2>
+  <p class="lead">İsteğe bağlıdır; boş bırakmanız başvurunuzu etkilemez.</p>
+  <div class="callout c3"><span class="ic"><svg class="i"><use href="#heart"/></svg></span><p><b>Kursun sağlık uyarıları</b>Kalp rahatsızlığı ya da yakın zamanda ameliyat geçirenler önce doktoruna danışmalı.</p></div>
+  <div class="grid">
+    <label class="f full"><span>Eğitmenin bilmesi gereken bir durum var mı?</span><textarea placeholder="Örneğin: astım, alerji. Tanı yazmanız gerekmez."></textarea></label>
+    <label class="check f full" style="display:flex"><input type="checkbox"><span><b>Destek ihtiyacı var</b><br><small>Kurum hazırlığını buna göre yapar.</small></span></label>
+  </div>
+</template>
+
+<template id="t-consent">
+  <h2>Son adım: onaylar</h2>
+  <p class="lead">İsterseniz kuruma kısa bir not bırakın, sonra başvurun.</p>
+  <div class="grid"><label class="f full"><span>Kuruma notunuz</span><textarea placeholder="Örneğin: Salı günleri 17:15’te gelebiliyoruz."></textarea></label></div>
+  <label class="check"><input type="checkbox" class="req"><span><a href="#">Aydınlatma Metni</a>’ni okudum.</span></label>
+  <label class="check"><input type="checkbox" class="req"><span><a href="#">Veli Beyanı</a>’nı okudum; başvuranın velisi ya da yasal vasisi olduğumu beyan ederim.</span></label>
+</template>
+
+<template id="t-done">
+  <div class="done">
+    <div class="big"><svg class="i"><use href="#ok"/></svg></div>
+    <h2>Başvurunuz gönderildi</h2>
+    <p class="lead">Demo · Kadıköy Voleybol Kulübü başvurunuzu görüyor. Sonucu size bildireceğiz.</p>
+    <div class="next">
+      <div class="c1"><i>1</i><b>Kurum inceler</b><span>Genellikle birkaç gün sürer.</span></div>
+      <div class="c2"><i>2</i><b>Seçmeye çağrı</b><span>Bu kursta seçme var; tarih bildirimle gelir.</span></div>
+      <div class="c4"><i>3</i><b>Karar</b><span>Başvurularım sayfasından izleyin.</span></div>
+    </div>
+    <p style="margin-top:var(--s5)"><a class="btn" href="#" style="text-decoration:none">Başvurularım</a></p>
+  </div>
+</template>
+
+<script>
+const tips={
+  who:['bulb','Biliyor muydunuz?','Çocuğunuz için başvurursanız veli bilgileri ayrı bir adımda sorulur; kursiyer olarak çocuğunuz görünür.'],
+  person:['id','Bilgileriniz güvende','Bu bilgileri yalnızca başvurduğunuz kurumun yetkilileri görür.'],
+  guardian:['shield','Neden veli?','18 yaşından küçük başvurularda kurum, ulaşacağı yetişkini bilmek zorunda.'],
+  health:['heart','Rapor istemiyoruz','Kursbul sağlık raporunu istemez ve saklamaz; raporu gerekirse doğrudan kuruma verirsiniz.'],
+  consent:['flag','Neredeyse bitti','Başvurduktan sonra durumu Başvurularım sayfasından adım adım izleyebilirsiniz.'],
+};
+const order=['who','person','guardian','health','consent'];
+const minutes={who:2,person:2,guardian:1,health:1,consent:1};
+let cur=0, needGuardian=true;
+const main=document.getElementById('main'), tip=document.getElementById('tip');
+function active(){return order.filter(s=>s!=='guardian'||needGuardian)}
+function render(focus){
+  const list=active(), step=list[cur];
+  document.querySelectorAll('#steps li').forEach(li=>{
+    const s=li.dataset.step, i=list.indexOf(s);
+    li.hidden=i<0;
+    li.dataset.state=i<cur?'done':i===cur?'current':'todo';
+    const b=li.querySelector('button');
+    b.disabled=i>cur;
+    b.setAttribute('aria-current',i===cur?'step':'false');
+    const lb=li.querySelector('.lb').textContent;
+    b.setAttribute('aria-label',`${i+1}. adım: ${lb}${i<cur?', tamamlandı':''}`);
+    li.querySelector('use').setAttribute('href',i<cur?'#ok':'#'+({who:'who',person:'id',guardian:'shield',health:'heart',consent:'sign'})[s]);
+    b.onclick=()=>{if(i<cur){cur=i;render(true)}};
+  });
+  document.getElementById('stepText').textContent=`Adım ${cur+1} / ${list.length}`;
+  const left=list.length-cur-1;
+  document.getElementById('timeText').textContent=left<1?'Son adım':`${left} adım daha`;
+  main.innerHTML='<div class="pane"></div>';
+  const pane=main.firstChild;
+  pane.append(document.getElementById('t-'+step).content.cloneNode(true));
+  const isLast=cur===list.length-1;
+  const act=document.createElement('div');act.className='actions';
+  act.innerHTML=`${cur?'<button type="button" class="btn quiet" id="prev"><svg class="i"><use href="#left"/></svg>Geri</button>':'<span></span>'}
+    <button type="button" class="btn" id="next">${isLast?'Başvur':'Devam'}<svg class="i"><use href="#right"/></svg></button>`;
+  pane.append(act);
+  const li=document.querySelector(`#steps li[data-step=${step}]`);
+  const [ic,h,p]=tips[step];
+  tip.className='tip '+li.className;
+  tip.innerHTML=`<span class="ic"><svg class="i"><use href="#${ic}"/></svg></span><h3>${h}</h3><p>${p}</p>`;
+  if(step==='who') pane.querySelectorAll('input[name=who]').forEach(r=>r.onchange=()=>{needGuardian=r.value!=='SELF'});
+  if(isLast){const reqs=[...pane.querySelectorAll('.req')],n=pane.querySelector('#next');const upd=()=>n.disabled=!reqs.every(r=>r.checked);reqs.forEach(r=>r.onchange=upd);upd()}
+  pane.querySelector('#next').onclick=()=>{if(isLast){done()}else{cur++;render(true)}};
+  const prev=pane.querySelector('#prev'); if(prev) prev.onclick=()=>{cur--;render(true)};
+  if(focus){main.focus({preventScroll:true});scrollTo({top:0,behavior:'smooth'})}
+}
+function done(){
+  document.querySelectorAll('#steps li').forEach(li=>{li.dataset.state='done';li.querySelector('use').setAttribute('href','#ok');li.querySelector('button').disabled=true});
+  document.getElementById('stepText').textContent='Tamamlandı';document.getElementById('timeText').textContent='';
+  main.innerHTML='';main.append(document.getElementById('t-done').content.cloneNode(true));
+  tip.className='tip c1';tip.innerHTML='<span class="ic"><svg class="i"><use href="#bulb"/></svg></span><h3>Bildirimleri açık tutun</h3><p>Kurum yanıt verdiğinde ya da seçme tarihi belirlendiğinde ilk siz öğrenirsiniz.</p>';
+  main.focus();
+}
+render(false);
+const root=document.documentElement;
+if(matchMedia('(prefers-color-scheme:dark)').matches) root.dataset.theme='dark';
+const tb=document.getElementById('theme');
+const syncTheme=()=>{const d=root.dataset.theme==='dark';tb.textContent=d?'Açık':'Koyu'};syncTheme();
+tb.onclick=()=>{root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';syncTheme()};
+document.querySelectorAll('.switch [data-p]').forEach(b=>b.onclick=()=>{root.dataset.palette=b.dataset.p;document.querySelectorAll('.switch [data-p]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+</script>
+</body>
+</html>

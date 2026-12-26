@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kursbul logo · harf fikri (Design 3.0)</title>
+<!-- PROPOSAL: the owner's idea: the k's legs are an open book, the b's bowl is a basketball. Letters are laid out by the script below from real Figtree widths. Only network use: Figtree from Google Fonts. -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@900&display=swap" rel="stylesheet">
+<style>
+:root{--band:#002a5e;--blue:#5ab8ff;--action:#0067e6;--green:#2ee88f;--green-d:#12b86c;--coral:#ff5a5a;--orange:#ff9f1c;--ink:#001a3d;--page:#fff8ec}
+*{box-sizing:border-box}
+body{margin:0;background:#eef2f7;color:#0d1726;font-family:'Figtree',system-ui,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:28px 16px 60px;display:grid;gap:14px}
+h1{margin:0;font-size:1.8rem;font-weight:900;letter-spacing:-.03em}
+h2{margin:10px 0 0;font-size:1.2rem;font-weight:900}
+p{margin:0;color:#46536a;font-weight:600}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.tile{border-radius:16px;display:grid;place-items:center;padding:16px}
+.dark{background:var(--band)}.light{background:#fff}
+.tile svg{width:100%;height:auto}
+.small{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.small .hdr{background:var(--band);border-radius:12px;padding:10px 16px}
+.small svg{height:40px;width:auto}
+.small .ic{width:120px;height:120px}
+text{font-family:'Figtree',system-ui,sans-serif;font-weight:900}
+</style>
+</head>
+<body>
+<main>
+<h1>Harf fikri: "k" kitap, "b" top</h1>
+<p>"k"nın bacakları açık bir kitap (yandan, sayfalar yelpaze gibi), "b"nin yuvarlağı bir basketbol topu. Diğer harfler Figtree 900. İki sürüm: izli (E ile birlikte) ve izsiz.</p>
+
+<h2>1 · İzsiz</h2>
+<div class="row">
+  <div class="tile dark"><svg class="logo" data-theme="dark" data-trails="0" viewBox="0 0 820 340" role="img" aria-label="kursbul logosu: k harfi kitap, b harfi top"></svg></div>
+  <div class="tile light"><svg class="logo" data-theme="light" data-trails="0" viewBox="0 0 820 340" role="img" aria-label="kursbul logosu, açık zemin"></svg></div>
+</div>
+
+<h2>2 · İzli (E ile birleşik)</h2>
+<div class="row">
+  <div class="tile dark"><svg class="logo" data-theme="dark" data-trails="1" viewBox="0 0 820 340" role="img" aria-label="kursbul logosu, hareket izleriyle"></svg></div>
+  <div class="tile light"><svg class="logo" data-theme="light" data-trails="1" viewBox="0 0 820 340" role="img" aria-label="kursbul logosu, açık zemin, izli"></svg></div>
+</div>
+
+<h2>Küçük boyut ve uygulama simgesi</h2>
+<div class="small">
+  <div class="hdr"><svg class="logo" data-theme="dark" data-trails="0" viewBox="0 0 820 340" aria-hidden="true"></svg></div>
+  <svg class="logo" data-theme="light" data-trails="0" viewBox="0 0 820 340" aria-hidden="true"></svg>
+  <svg class="ic" viewBox="0 0 120 120" role="img" aria-label="uygulama simgesi" id="icon"></svg>
+</div>
+</main>
+
+<script>
+const NS='http://www.w3.org/2000/svg';
+const el=(tag,attrs,parent)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);parent&&parent.append(e);return e};
+const C={green:'#2ee88f',greenD:'#12b86c',coral:'#ff5a5a',orange:'#ff9f1c',ink:'#001a3d',page:'#fff8ec',blue:'#5ab8ff',action:'#0067e6',band:'#002a5e'};
+const FS=172, BASE=262, STEM=37, ASC=BASE-0.74*FS, XH=BASE-0.52*FS;
+
+function word(svg,s,x,fill){const t=el('text',{x,y:BASE,'font-size':FS,fill},svg);t.textContent=s;return t.getComputedTextLength()}
+
+// k: a stem plus an open book seen from the side; its two covers make the "<"
+function k(svg,x,ink,coverA,coverB){
+  el('rect',{x,y:ASC,width:STEM,height:BASE-ASC,rx:4,fill:ink},svg);
+  const vx=x+STEM-2, vy=XH+46;           // spine of the book, joined to the stem
+  // upper cover and pages (to top right)
+  el('path',{d:`M${vx} ${vy}L${vx+70} ${XH-6}L${vx+96} ${XH+14}L${vx+20} ${vy+8}z`,fill:coverA},svg);
+  el('path',{d:`M${vx+6} ${vy+2}L${vx+70} ${XH+8}L${vx+84} ${XH+18}L${vx+18} ${vy+10}z`,fill:C.page},svg);
+  // lower cover and pages (to bottom right)
+  el('path',{d:`M${vx} ${vy+4}L${vx+22} ${vy-6}L${vx+100} ${BASE}L${vx+58} ${BASE}z`,fill:coverB},svg);
+  el('path',{d:`M${vx+12} ${vy+4}L${vx+24} ${vy}L${vx+86} ${BASE-6}L${vx+70} ${BASE-6}z`,fill:C.page},svg);
+  return STEM+102;
+}
+// b: a stem plus a basketball as the bowl
+function b(svg,x,ink){
+  el('rect',{x,y:ASC,width:STEM,height:BASE-ASC,rx:4,fill:ink},svg);
+  const r=(BASE-XH)/2+4, cx=x+STEM+r-8, cy=BASE-r;
+  const g=el('g',{transform:`translate(${cx} ${cy})`},svg);
+  el('circle',{r,fill:C.orange},g);
+  el('path',{d:`M${-r} 0a${r} ${r} 0 0 0 ${2*r} 0`,fill:'#e8860a',opacity:.5},g);
+  const L=el('g',{fill:'none',stroke:C.ink,'stroke-width':5,'stroke-linecap':'round'},g);
+  el('path',{d:`M${-r+2} -4C${-r/3} 2 ${r/3} 2 ${r-2} -4`},L);
+  el('path',{d:`M-4 ${-r+2}C4 ${-r/3} 4 ${r/3} -4 ${r-2}`},L);
+  el('path',{d:`M${-r*.62} ${-r*.78}C${-r*.25} ${-r*.3} ${-r*.25} ${r*.3} ${-r*.62} ${r*.78}`},L);
+  el('path',{d:`M${r*.62} ${-r*.78}C${r*.25} ${-r*.3} ${r*.25} ${r*.3} ${r*.62} ${r*.78}`},L);
+  el('circle',{r,fill:'none',stroke:C.ink,'stroke-width':5},g);
+  return STEM+2*r-10;
+}
+function draw(svg){
+  const dark=svg.dataset.theme==='dark', trails=svg.dataset.trails==='1';
+  const ink1=dark?'#fff':C.band, ink2=dark?C.blue:C.action;
+  let x=60;
+  if(trails){ // green trail into the book's upper cover, coral trail out of the ball
+    el('path',{d:`M${x+130} ${XH-14}C${x+90} ${XH-70} ${x+40} ${XH-70} ${x-4} ${XH-30} ${x+44} ${XH-50} ${x+86} ${XH-38} ${x+112} ${XH+6}z`,fill:dark?C.green:C.greenD},svg);
+  }
+  x+=k(svg,x,ink1,dark?C.green:C.greenD,dark?C.green:C.greenD)-4;
+  x+=word(svg,'urs',x,ink1)+4;
+  const bx=x;
+  x+=b(svg,x,ink2)+10;
+  x+=word(svg,'ul',x,ink2);
+  if(trails){
+    const r=(BASE-XH)/2+4, cx=bx+STEM+r-8, cy=BASE-r;
+    el('path',{d:`M${cx+r-6} ${cy+r*0.35}C${cx+r+60} ${cy+r*0.4} ${x+40} ${cy+40} ${x+40} ${BASE+44}C${x+18} ${cy+r+20} ${cx+r+40} ${cy+r+10} ${cx+r*0.2} ${cy+r}z`,fill:C.coral},svg);
+    // keep the ball on top of its trail
+    svg.append(...[...svg.querySelectorAll('g')]);
+  }
+  svg.setAttribute('viewBox',`20 40 ${Math.max(820,x+80)} 300`);
+}
+function icon(svg){
+  el('rect',{width:120,height:120,rx:28,fill:C.band},svg);
+  const g=el('g',{transform:'translate(-2 -12) scale(.36)'},svg);
+  const s=el('svg',{},g); // reuse the same letter drawing at icon size
+  let x=30; x+=k(g,x,'#fff',C.green,C.green); b(g,x,C.blue);
+}
+document.fonts.ready.then(()=>{document.querySelectorAll('svg.logo').forEach(draw);icon(document.getElementById('icon'))});
+</script>
+</body>
+</html>

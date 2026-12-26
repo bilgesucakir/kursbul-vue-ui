@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kurs ara · Kursbul (renkli öneri)</title>
+<!-- PROPOSAL MOCKUP. Static. Courses are demo-like data. Only network use: Figtree from Google Fonts. -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f4f5f7;--surface:#fff;--field:#ebeef2;--field-hover:#e2e6eb;
+  --ink:#111317;--muted:#4b5260;--faint:#626977;
+  --primary:#2456c9;--primary-hover:#1d47a8;--on-primary:#fff;--primary-soft:rgb(36 86 201/.09);
+  /* course types: colour taken from the thing itself */
+  --sports:#11784f;  --sports-soft:rgb(17 120 79/.12);   /* çim saha */
+  --art:#c2255c;     --art-soft:rgb(194 37 92/.11);      /* boya, kök boya */
+  --music:#8a3b8f;   --music-soft:rgb(138 59 143/.11);   /* kadife perde */
+  --crafts:#a35f00;  --crafts-soft:rgb(214 140 20/.16);  /* yün, ahşap */
+  --edu:#0b7285;     --edu-soft:rgb(11 114 133/.11);     /* çini turkuazı */
+  --on-type:#fff;
+  --heart:#d6336c;
+  --font:'Figtree',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;
+  --radius:8px;--radius-card:12px;--radius-pill:999px;--target:40px;--w-site:1120px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  color-scheme:dark;
+  --bg:#0e0f12;--surface:#17191e;--field:#272b33;--field-hover:#30343d;
+  --ink:#f2f3f5;--muted:#adb2bc;--faint:#8b919b;
+  --primary:#6c9bff;--primary-hover:#8db2ff;--on-primary:#0e0f12;--primary-soft:rgb(108 155 255/.13);
+  --sports:#4cc992;--sports-soft:rgb(76 201 146/.14);
+  --art:#ff7aa5;--art-soft:rgb(255 122 165/.14);
+  --music:#d695e0;--music-soft:rgb(214 149 224/.14);
+  --crafts:#f2b250;--crafts-soft:rgb(242 178 80/.14);
+  --edu:#4fc6d8;--edu-soft:rgb(79 198 216/.14);
+  --on-type:#0e0f12;--heart:#ff7aa5;
+}}
+:root[data-theme=dark]{
+  color-scheme:dark;
+  --bg:#0e0f12;--surface:#17191e;--field:#272b33;--field-hover:#30343d;
+  --ink:#f2f3f5;--muted:#adb2bc;--faint:#8b919b;
+  --primary:#6c9bff;--primary-hover:#8db2ff;--on-primary:#0e0f12;--primary-soft:rgb(108 155 255/.13);
+  --sports:#4cc992;--sports-soft:rgb(76 201 146/.14);
+  --art:#ff7aa5;--art-soft:rgb(255 122 165/.14);
+  --music:#d695e0;--music-soft:rgb(214 149 224/.14);
+  --crafts:#f2b250;--crafts-soft:rgb(242 178 80/.14);
+  --edu:#4fc6d8;--edu-soft:rgb(79 198 216/.14);
+  --on-type:#0e0f12;--heart:#ff7aa5;
+}
+*{box-sizing:border-box}
+html{font-size:15px}
+@media (pointer:coarse){html{--target:44px}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);line-height:1.5;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+h1,h2,p{margin:0}
+a{color:var(--primary);text-decoration:none}a:hover{text-decoration:underline;text-underline-offset:.18em}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+svg.i{width:1.25rem;height:1.25rem;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+
+.wrap{max-width:var(--w-site);margin:0 auto;padding:0 var(--s4)}
+header.site{display:flex;align-items:center;justify-content:space-between;gap:var(--s4);padding:var(--s4) 0}
+.brand{font-weight:800;font-size:1.5rem;letter-spacing:-.03em;color:var(--ink)}.brand b{color:var(--primary)}
+.nav{display:flex;gap:var(--s2);align-items:center}
+.nav a,.nav button{display:inline-flex;align-items:center;gap:var(--s2);min-height:var(--target);padding:0 var(--s3);border-radius:var(--radius);color:var(--ink);font-weight:600}
+.nav a:hover,.nav button:hover{background:var(--field);text-decoration:none}
+
+/* search head */
+.head{padding:var(--s5) 0 var(--s4)}
+h1{font-size:2rem;font-weight:800;letter-spacing:-.025em;line-height:1.15}
+.sub{color:var(--muted);margin-top:var(--s1)}
+.searchbar{display:flex;gap:var(--s2);margin-top:var(--s4)}
+.field{flex:1;display:flex;align-items:center;gap:var(--s2);background:var(--surface);border-radius:var(--radius);padding:0 var(--s3);min-height:48px;color:var(--faint)}
+.field input{flex:1;border:0;background:none;font:inherit;font-size:1rem;color:var(--ink);outline:0;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);min-height:48px;padding:0 var(--s5);border-radius:var(--radius);background:var(--primary);color:var(--on-primary);font-weight:700}
+.btn:hover{background:var(--primary-hover)}
+.btn.icon{padding:0;width:48px;background:var(--surface);color:var(--ink)}
+.btn.icon:hover{background:var(--field)}
+
+/* type tiles: the colour lives here */
+.types{display:grid;grid-template-columns:repeat(5,1fr);gap:var(--s2);margin-top:var(--s3)}
+.type{--c:var(--primary);--cs:var(--primary-soft);display:flex;align-items:center;gap:var(--s2);min-height:52px;padding:0 var(--s3);border-radius:var(--radius-card);background:var(--cs);color:var(--c);font-weight:700;text-align:left}
+.type:hover{filter:brightness(.97)}
+.type[aria-pressed=true]{background:var(--c);color:var(--on-type)}
+.type .n{margin-left:auto;font-weight:600;opacity:.8}
+.t-sports{--c:var(--sports);--cs:var(--sports-soft)}
+.t-art{--c:var(--art);--cs:var(--art-soft)}
+.t-music{--c:var(--music);--cs:var(--music-soft)}
+.t-crafts{--c:var(--crafts);--cs:var(--crafts-soft)}
+.t-edu{--c:var(--edu);--cs:var(--edu-soft)}
+
+.layout{display:grid;grid-template-columns:1fr 18rem;gap:var(--s5);align-items:start;padding-bottom:var(--s7)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);margin:var(--s4) 0 var(--s3)}
+.count{font-weight:700;font-size:1.125rem}
+.chips{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.chip{display:inline-flex;align-items:center;gap:var(--s1);min-height:34px;padding:0 var(--s3);border-radius:var(--radius-pill);background:var(--field);font-weight:600;font-size:.9667rem}
+.chip.on{background:var(--sports-soft);color:var(--sports)}
+.sort{display:inline-flex;align-items:center;gap:var(--s1);color:var(--muted);font-weight:600}
+
+/* rows */
+.list{display:grid;gap:var(--s2);list-style:none;margin:0;padding:0}
+.row{display:grid;grid-template-columns:56px 1fr auto;gap:var(--s4);align-items:center;background:var(--surface);border-radius:var(--radius-card);padding:var(--s4)}
+.row:hover{background:color-mix(in srgb,var(--surface) 94%,var(--c))}
+.logo{width:56px;height:56px;border-radius:var(--radius-card);display:grid;place-items:center;font-weight:800;font-size:1.1rem;background:var(--cs);color:var(--c)}
+.tag{display:inline-flex;align-items:center;gap:6px;color:var(--c);font-weight:700;font-size:.9667rem}
+.tag::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+.title{font-size:1.125rem;font-weight:700;margin-top:2px;color:var(--ink)}
+.meta{color:var(--muted);font-size:.9667rem;margin-top:2px}
+.side{display:flex;flex-direction:column;align-items:flex-end;gap:var(--s2)}
+.price{font-weight:800;font-size:1.125rem}.price small{font-weight:500;color:var(--muted);font-size:.9667rem}
+.free{color:var(--sports);font-weight:800}
+.heart{width:var(--target);height:var(--target);display:grid;place-items:center;border-radius:var(--radius);color:var(--faint)}
+.heart:hover{background:var(--field)}
+.heart[aria-pressed=true]{color:var(--heart)}.heart[aria-pressed=true] svg{fill:currentColor}
+
+.pager{display:flex;justify-content:center;align-items:center;gap:var(--s1);margin-top:var(--s5)}
+.pager a,.pager span{min-width:var(--target);height:var(--target);display:grid;place-items:center;border-radius:var(--radius);font-weight:700;color:var(--ink)}
+.pager a:hover{background:var(--field);text-decoration:none}
+.pager .cur{background:var(--primary);color:var(--on-primary)}
+.pager .off{color:var(--faint)}
+
+/* side: finder entry */
+aside{position:sticky;top:var(--s4);display:grid;gap:var(--s3);margin-top:calc(var(--s4) + 34px + var(--s3))}
+.finder{border-radius:var(--radius-card);padding:var(--s5);background:var(--primary);color:var(--on-primary)}
+.finder h2{font-size:1.25rem;font-weight:800;letter-spacing:-.01em}
+.finder p{margin-top:var(--s2);opacity:.9}
+.finder .go{margin-top:var(--s4);display:inline-flex;align-items:center;gap:var(--s2);min-height:var(--target);padding:0 var(--s4);border-radius:var(--radius);background:var(--surface);color:var(--primary);font-weight:700}
+.dots{display:flex;gap:6px;margin-top:var(--s4)}
+.dots i{width:10px;height:10px;border-radius:50%}
+.panel{background:var(--surface);border-radius:var(--radius-card);padding:var(--s4)}
+.panel h2{font-size:1rem;font-weight:700}
+.panel p{color:var(--muted);font-size:.9667rem;margin-top:var(--s1)}
+
+footer{color:var(--muted);font-size:.9667rem;padding:var(--s5) 0;display:flex;justify-content:space-between}
+.note{position:fixed;right:var(--s3);bottom:var(--s3);background:var(--ink);color:var(--bg);border-radius:var(--radius);padding:6px 10px;font-size:.85rem;font-weight:600;opacity:.85}
+
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr}
+  aside{position:static;margin-top:0;order:-1}
+  aside .panel{display:none}
+  .types{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:max-content;overflow-x:auto;scrollbar-width:none;margin-inline:calc(-1*var(--s4));padding-inline:var(--s4)}
+  .type{min-height:44px}
+  .finder{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);padding:var(--s4)}
+  .finder p,.finder .dots{display:none}.finder .go{margin-top:0;flex:none}
+  .finder h2{font-size:1.0625rem}
+}
+@media (max-width:600px){
+  h1{font-size:1.6rem}
+  .searchbar .btn:not(.icon){display:none}
+  .row{grid-template-columns:44px 1fr;gap:var(--s3);padding:var(--s3)}
+  .logo{width:44px;height:44px;font-size:.95rem}
+  .side{grid-column:2;flex-direction:row;align-items:center;justify-content:space-between}
+  .nav .wide{display:none}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+  <symbol id="funnel" viewBox="0 0 24 24"><path d="M4 5h16l-6 8v5l-4 2v-7z"/></symbol>
+  <symbol id="heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></symbol>
+  <symbol id="ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4.5 9.5c4 1 11 1 15 0M4.5 14.5c4-1 11-1 15 0M12 4v16"/></symbol>
+  <symbol id="brush" viewBox="0 0 24 24"><path d="M14 4l6 6-8 8-6-6z"/><path d="M6 12c-2 1-2 4-3 7 3-1 6-1 7-3"/></symbol>
+  <symbol id="note" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></symbol>
+  <symbol id="scissors" viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8 8.5 20 18M8 15.5 20 6"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></symbol>
+  <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+</svg>
+
+<div class="wrap">
+  <header class="site">
+    <a class="brand" href="#">kurs<b>bul</b></a>
+    <nav class="nav" aria-label="Ana menü">
+      <a class="wide" href="#">Kurumlar için</a>
+      <button type="button" id="theme" aria-label="Temayı değiştir"><svg class="i"><use href="#sun"/></svg></button>
+      <a href="#">Giriş yap</a>
+    </nav>
+  </header>
+
+  <section class="head">
+    <h1>Kurs ara</h1>
+    <p class="sub">Spordan müziğe, yakınınızdaki kursları bulun.</p>
+    <form class="searchbar" role="search" onsubmit="return false">
+      <label class="field"><svg class="i"><use href="#search"/></svg><span class="vh">Kurs ara</span><input placeholder="Kurs, branş ya da kurum adı" value=""></label>
+      <button type="button" class="btn icon" aria-label="Filtreler"><svg class="i"><use href="#funnel"/></svg></button>
+      <button type="submit" class="btn">Ara</button>
+    </form>
+    <div class="types" role="group" aria-label="Kurs türü">
+      <button type="button" class="type t-sports" aria-pressed="true"><svg class="i"><use href="#ball"/></svg>Spor<span class="n">14</span></button>
+      <button type="button" class="type t-art" aria-pressed="false"><svg class="i"><use href="#brush"/></svg>Sanat<span class="n">5</span></button>
+      <button type="button" class="type t-music" aria-pressed="false"><svg class="i"><use href="#note"/></svg>Müzik<span class="n">5</span></button>
+      <button type="button" class="type t-crafts" aria-pressed="false"><svg class="i"><use href="#scissors"/></svg>El sanatları<span class="n">3</span></button>
+      <button type="button" class="type t-edu" aria-pressed="false"><svg class="i"><use href="#book"/></svg>Eğitim<span class="n">4</span></button>
+    </div>
+  </section>
+
+  <div class="layout">
+    <main>
+      <div class="bar">
+        <p class="count">14 kurs</p>
+        <button type="button" class="sort">En yeni <svg class="i" style="transform:rotate(90deg)"><use href="#right"/></svg></button>
+      </div>
+      <div class="chips" style="margin-bottom:var(--s3)">
+        <span class="chip on">Spor ×</span><span class="chip">İstanbul ×</span><span class="chip">7–12 yaş ×</span>
+      </div>
+      <ul class="list" id="list"></ul>
+      <nav class="pager" aria-label="Sayfalar">
+        <span class="off" aria-disabled="true"><svg class="i"><use href="#left"/></svg></span>
+        <span class="cur" aria-current="page">1</span><a href="#">2</a>
+        <a href="#" aria-label="Sonraki sayfa"><svg class="i"><use href="#right"/></svg></a>
+      </nav>
+    </main>
+    <aside>
+      <section class="finder">
+        <div>
+          <h2>Kurs bulmama yardım et</h2>
+          <p>Birkaç soruyu yanıtlayın, size uyan kursları gösterelim.</p>
+          <div class="dots" aria-hidden="true"><i style="background:var(--sports)"></i><i style="background:var(--art)"></i><i style="background:var(--music)"></i><i style="background:var(--crafts)"></i><i style="background:var(--edu)"></i></div>
+        </div>
+        <a class="go" href="#">Başla</a>
+      </section>
+      <section class="panel">
+        <h2>Haritada görün</h2>
+        <p>Kursları konumlarıyla birlikte haritada gösterin.</p>
+      </section>
+    </aside>
+  </div>
+
+  <footer><span>© Kursbul</span><a href="#">support@kursbul.app</a></footer>
+</div>
+<p class="note">Öneri · renkli tema</p>
+
+<script>
+const rows=[
+ ['t-sports','KV','Spor · Voleybol','Mini Voleybol (7–10 yaş)','Demo · Kadıköy Voleybol Kulübü','Kadıköy, İstanbul · Salı, Perşembe 17:00','1.200 ₺','/ ay',true],
+ ['t-sports','KV','Spor · Futbol','Futsal Takımı (12–16 yaş, erkek)','Demo · Kadıköy Voleybol Kulübü','Kadıköy, İstanbul · Cumartesi 10:00','950 ₺','/ ay',false],
+ ['t-art','ÇS','Sanat · Resim','Çocuklar için Suluboya','Demo · Çankaya Sanat ve Müzik Atölyesi','Çankaya, Ankara · Pazar 11:00','Ücretsiz','',false],
+ ['t-music','ÇS','Müzik · Gitar','Başlangıç Gitar','Demo · Çankaya Sanat ve Müzik Atölyesi','Çankaya, Ankara · Çarşamba 18:30','1.500 ₺','/ dönem',true],
+ ['t-crafts','ÇS','El sanatları · Seramik','Çömlek ve Sırlama','Demo · Çankaya Sanat ve Müzik Atölyesi','Çankaya, Ankara · Cumartesi 14:00','800 ₺','/ ay',false],
+ ['t-edu','KV','Eğitim · Matematik','LGS Matematik Hazırlık','Demo · Kadıköy Voleybol Kulübü','Online · Pazartesi, Çarşamba 19:00','2.000 ₺','/ ay',false],
+];
+document.getElementById('list').innerHTML=rows.map(([t,ini,tag,title,kurum,meta,price,per,saved])=>`
+ <li class="row ${t}">
+  <div class="logo" aria-hidden="true">${ini}</div>
+  <div><span class="tag">${tag}</span><p class="title"><a href="#" style="color:inherit">${title}</a></p><p class="meta">${kurum}</p><p class="meta">${meta}</p></div>
+  <div class="side">${price==='Ücretsiz'?'<span class="free">Ücretsiz</span>':`<span class="price">${price} <small>${per}</small></span>`}
+   <button type="button" class="heart" aria-pressed="${saved}" aria-label="Kaydet"><svg class="i"><use href="#heart"/></svg></button></div>
+ </li>`).join('');
+document.querySelectorAll('.heart').forEach(b=>b.onclick=()=>b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true'));
+document.querySelectorAll('.type').forEach(b=>b.onclick=()=>b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true'));
+document.getElementById('theme').onclick=()=>{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=dark?'light':'dark'};
+</script>
+</body>
+</html>
