@@ -3959,6 +3959,19 @@ export const tr = {
   },
   panelApps: {
     filterLabel: 'Başvuru filtreleri',
+    export: {
+      open: 'Excel’e aktar',
+      title: 'Excel’e aktar',
+      course: 'Kurs',
+      chooseCourse: 'Kurs seçin',
+      kvkk: 'Dosyada başvuranların adları, telefonları ve başvuru bilgileri var. Güvenle saklayın, yalnızca gereken kişilerle paylaşın.',
+      ack: 'Okudum, sorumluluk bende',
+      kvkkRequired: 'İndirmek için kutuyu işaretleyin.',
+      download: 'İndir',
+      downloading: 'Hazırlanıyor…',
+      done: (name: string) => `${name} dosyası indirildi.`,
+      rateLimited: 'Bir saatte en çok 30 dosya indirebilirsiniz. Biraz sonra tekrar deneyin.',
+    },
     course: 'Kurs',
     allCourses: 'Tüm kurslar',
     status: 'Durum',
@@ -4150,6 +4163,13 @@ export const tr = {
   stats: {
     title: 'İstatistikler',
     filtersLabel: 'Dönem ve kurs',
+    export: {
+      open: 'Excel’e aktar',
+      downloading: 'Hazırlanıyor…',
+      done: (name: string) => `${name} dosyası indirildi.`,
+      doneAllCourses: (name: string) => `${name} dosyası indirildi. Dosyada tüm kurslarınız var.`,
+      rateLimited: 'Bir saatte en çok 30 dosya indirebilirsiniz. Biraz sonra tekrar deneyin.',
+    },
     period: 'Dönem',
     periods: { '7': 'Son 7 gün', '30': 'Son 30 gün', '90': 'Son 90 gün', '180': 'Son 6 ay', '365': 'Son 1 yıl' } as Record<string, string>,
     course: 'Kurs',

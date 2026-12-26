@@ -5,6 +5,7 @@
  */
 import { LIST_SIZE } from '@/pageSize'
 import { api } from './client'
+import { downloadFile } from './download'
 import type {
   ApplicationDetail,
   ApplicationRequest,
@@ -81,6 +82,12 @@ export const applicationApi = {
 }
 
 export const providerApplicationApi = {
+  /** Downloads the .xlsx with every application of one course and returns the file name. 400 EXPORT_TOO_LARGE / KVKK_ACKNOWLEDGEMENT_REQUIRED, 429. */
+  exportCourse: (providerId: string, courseId: string) =>
+    downloadFile(
+      `/api/v1/providers/${encodeURIComponent(providerId)}/courses/${encodeURIComponent(courseId)}/exports/applicants.xlsx?acknowledgeKvkk=true`,
+      'basvurular.xlsx',
+    ),
   /** `unseen: true` with `size: 1` is the menu count (`totalElements`). */
   list: (providerId: string, params: ProviderApplicationListParams = {}) =>
     api<Paged<ProviderApplicationSummary>>(`${providerBase(providerId)}?${providerListQuery(params)}`),

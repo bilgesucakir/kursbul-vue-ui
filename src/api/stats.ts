@@ -4,6 +4,7 @@
  * count (fewer than 5 people, doc 10). Nothing here holds a name, an id of a person or a birth date.
  */
 import { api } from './client'
+import { downloadFile } from './download'
 
 const enc = encodeURIComponent
 
@@ -129,4 +130,7 @@ export const statsApi = {
   whoApplies: (providerId: string, q: StatsQuery) => api<WhoApplies>(`${base(providerId)}/who-applies?${query(q)}`),
   /** Needs STATS_DEMAND_INSIGHTS; has no course filter. */
   demand: (providerId: string, q: StatsQuery) => api<DemandStats>(`${base(providerId)}/demand?${query(q, {}, false)}`),
+  /** Downloads the .xlsx of the period (every course, counts only, no person) and returns the file name. 400 EXPORT_RANGE_INVALID, 429. */
+  export: (providerId: string, q: StatsQuery) =>
+    downloadFile(`/api/v1/providers/${enc(providerId)}/exports/stats.xlsx?${query(q, {}, false)}`, 'istatistikler.xlsx'),
 }

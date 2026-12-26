@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Excel'e aktar, shared by Yoklama, Aidat and Malzeme (API doc 24): a date range and the KVKK tick. Malzeme has no dates (`noDates`):
- * it keeps only the tick, and `run` is called with an empty `from`. The parent says what to run and gives
+ * Excel'e aktar, shared by Yoklama, Aidat, Malzeme and Başvurular (API doc 24): a date range and the KVKK tick. Malzeme and Başvurular have no dates (`noDates`):
+ * they keep only the tick, and `run` is called with an empty `from`. The parent says what to run and gives
  * the texts. The file is fetched with the Authorization header and saved from a temporary object URL (src/api/download.ts); no
  * token is ever in an address. The result is said in the page message at the top (the parent shows it).
  * The default slot takes extra fields (a course) above the KVKK notice.
@@ -18,7 +18,7 @@ import { inclusiveDays, turkishNow } from '@/panel/attendanceTime'
 /** The words of one export form (the Yoklama and Aidat texts have this shape). */
 export interface ExportTexts {
   title: string
-  /** The date texts are left out by Malzeme (`noDates`). */
+  /** The date texts are left out with `noDates`. */
   range?: string
   /** The one-sentence KVKK notice, shown as an amber alert with the tick box inside. */
   kvkk: string
@@ -43,8 +43,10 @@ const props = defineProps<{
   run: (from: string, to: string | undefined) => Promise<string>
   from?: string
   to?: string
-  /** No date fields and no date checks (the Malzeme export is one file of the whole stock). */
+  /** No date fields and no date checks (Malzeme is one file of the whole stock, Başvurular one of a whole course). */
   noDates?: boolean
+  /** A choice in the slot is still missing: the button waits for it. */
+  blocked?: boolean
 }>()
 const emit = defineEmits<{ notice: [kind: 'success' | 'error', text: string] }>()
 
@@ -106,7 +108,7 @@ async function download(): Promise<void> {
           </div>
           <p v-if="errors.ack" :id="`${id}-kvkk-error`" class="err">{{ errors.ack }}</p>
         </div>
-        <button type="submit" class="btn excel" :disabled="busy">
+        <button type="submit" class="btn excel" :disabled="busy || blocked">
           <AppIcon name="download" />
           {{ busy ? texts.downloading : texts.download }}
         </button>

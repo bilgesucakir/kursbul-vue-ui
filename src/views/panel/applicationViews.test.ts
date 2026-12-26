@@ -15,7 +15,7 @@ import { picker } from './pickerTest'
 
 vi.mock('@/api/applications', () => ({
   providerApplicationApi: {
-    list: vi.fn(), listForCourse: vi.fn(), get: vi.fn(), review: vi.fn(), tryoutInvitation: vi.fn(), accept: vi.fn(), reject: vi.fn(), remove: vi.fn(),
+    list: vi.fn(), listForCourse: vi.fn(), get: vi.fn(), review: vi.fn(), tryoutInvitation: vi.fn(), accept: vi.fn(), reject: vi.fn(), remove: vi.fn(), exportCourse: vi.fn(),
   },
 }))
 vi.mock('@/api/chat', async (orig) => ({ ...(await orig<typeof import('@/api/chat')>()), providerChatApi: { startFromApplication: vi.fn() } }))
@@ -71,6 +71,30 @@ async function mountList(path = '/panel/applications') {
   return { w, router }
 }
 
+describe('Başvurular: Excel', () => {
+  it('asks for the course first, and leaves drafts out of the choice', async () => {
+    vi.mocked(providerApplicationApi.list).mockResolvedValue(paged([row()]) as never)
+    vi.mocked(providerApplicationApi.exportCourse).mockResolvedValue('b.xlsx')
+    vi.mocked(courseApi.list).mockResolvedValue(paged([{ id: 'c1', name: 'Voleybol', status: 'PUBLISHED' }, { id: 'c2', name: 'Taslak', status: 'DRAFT' }]) as never)
+    const { w } = await mountList()
+    await w.find('[data-test=export-toggle]').trigger('click')
+    expect(w.find('[data-test=export] button[type=submit]').attributes('disabled')).toBeDefined()
+    expect(w.findAll('[data-test=export-course] option').map((o) => o.text())).toEqual([t.panelApps.export.chooseCourse, 'Voleybol'])
+    await w.find('[data-test=export-course]').setValue('c1')
+    await w.find('[data-test=export] input[type=checkbox]').setValue(true)
+    await w.find('[data-test=export] form').trigger('submit')
+    await flushPromises()
+    expect(providerApplicationApi.exportCourse).toHaveBeenCalledWith('p1', 'c1')
+  })
+
+  it('starts with the course the list is filtered by', async () => {
+    vi.mocked(providerApplicationApi.list).mockResolvedValue(paged([row()]) as never)
+    const { w } = await mountList('/panel/applications?course=c1')
+    await w.find('[data-test=export-toggle]').trigger('click')
+    expect(w.find('[data-test=export] button[type=submit]').attributes('disabled')).toBeUndefined()
+  })
+})
+
 describe('course tab list: Mesaj gönder per row', () => {
   async function mountTab() {
     const router = createRouter({
@@ -91,6 +115,22 @@ describe('course tab list: Mesaj gönder per row', () => {
     const shown = w.findAll('[data-test=row]').map((r) => r.find('[data-test=row-message]').exists())
     expect(shown).toEqual([true, true, true, true, false, false, false])
     expect(w.find('[data-test=row-message]').text()).toBe(t.chatEntry.message)
+    w.unmount()
+  })
+
+  it('exports this course without asking which one, only after the KVKK tick', async () => {
+    vi.mocked(providerApplicationApi.listForCourse).mockResolvedValue(paged([row()]) as never)
+    vi.mocked(providerApplicationApi.exportCourse).mockResolvedValue('basvurular-voleybol-26-12-2026.xlsx')
+    const { w } = await mountTab()
+    await w.find('[data-test=export-toggle]').trigger('click')
+    expect(w.find('[data-test=export-course]').exists()).toBe(false)
+    await w.find('[data-test=export] form').trigger('submit')
+    expect(providerApplicationApi.exportCourse).not.toHaveBeenCalled()
+    await w.find('[data-test=export] input[type=checkbox]').setValue(true)
+    await w.find('[data-test=export] form').trigger('submit')
+    await flushPromises()
+    expect(providerApplicationApi.exportCourse).toHaveBeenCalledWith('p1', 'c1')
+    expect(w.text()).toContain(t.panelApps.export.done('basvurular-voleybol-26-12-2026.xlsx'))
     w.unmount()
   })
 

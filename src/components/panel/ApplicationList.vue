@@ -11,9 +11,11 @@ import { useRoute, useRouter } from 'vue-router'
 import { providerApplicationApi } from '@/api/applications'
 import { courseApi } from '@/api/courses'
 import type { ApplicationSort, CourseSummary, ProviderApplicationSummary } from '@/api/types'
+import ApplicationsExport from '@/components/panel/ApplicationsExport.vue'
 import ProviderMessageDialog from '@/components/entry/ProviderMessageDialog.vue'
 import PageHeader from '@/components/panel/PageHeader.vue'
 import ActiveChips from '@/components/ui/ActiveChips.vue'
+import NoticeBar from '@/components/panel/NoticeBar.vue'
 import FilterFold from '@/components/ui/FilterFold.vue'
 import FilterToggle from '@/components/ui/FilterToggle.vue'
 import FilterFields from '@/components/ui/FilterFields.vue'
@@ -37,6 +39,7 @@ import {
   toProviderListParams,
 } from '@/applications/status'
 import type { ProviderFilters, ProviderStatusFilter } from '@/applications/status'
+import { useNotice } from '@/composables/useNotice'
 import { formatDate, formatRelative } from '@/format'
 import { errorMessage, t } from '@/i18n'
 
@@ -120,14 +123,34 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
 /** "Mesaj gönder" per row, only while the application is open (same statuses as the application page). */
 const MESSAGE_STATUSES = ['SUBMITTED', 'IN_REVIEW', 'TRYOUT_PENDING', 'ACCEPTED']
 const messaging = ref<string | null>(null)
+/** Excel: the form opens under the title row; the result is said in the page message */
+const exportOpen = ref(false)
+const exportCourses = computed(() => courses.value.filter((c) => c.status !== 'DRAFT'))
+const { notice, show, focusTitle } = useNotice()
+function onExportNotice(kind: 'success' | 'error', text: string): void {
+  show(kind, text)
+  void focusTitle()
+}
 const filterId = (n: string): string => `app-filter-${n}`
 </script>
 
 <template>
   <PageHeader v-if="title" :title="title">
+    <button type="button" class="btn excel" :aria-expanded="exportOpen" aria-controls="apps-export" data-test="export-toggle" @click="exportOpen = !exportOpen">
+      <AppIcon name="download" />{{ t.panelApps.export.open }}
+    </button>
     <FilterToggle :filled="foldFilled" :expanded="foldOpen" controls="app-fold" @click="foldOpen = !foldOpen" />
   </PageHeader>
-  <div v-else class="fold-bar"><FilterToggle :filled="foldFilled" :expanded="foldOpen" controls="app-fold" @click="foldOpen = !foldOpen" /></div>
+  <div v-else class="fold-bar">
+    <button type="button" class="btn excel" :aria-expanded="exportOpen" aria-controls="apps-export" data-test="export-toggle" @click="exportOpen = !exportOpen">
+      <AppIcon name="download" />{{ t.panelApps.export.open }}
+    </button>
+    <FilterToggle :filled="foldFilled" :expanded="foldOpen" controls="app-fold" @click="foldOpen = !foldOpen" />
+  </div>
+  <NoticeBar :notice="notice" />
+  <div id="apps-export">
+    <ApplicationsExport v-if="exportOpen" :provider-id="providerId" :course-id="courseId" :courses="exportCourses" :chosen="filters.course" @notice="onExportNotice" />
+  </div>
   <FilterFold id="app-fold" class="filters field-row" :open="foldOpen">
     <div class="f">
       <label class="visually-hidden" :for="filterId('status')">{{ t.panelApps.status }}</label>
@@ -194,9 +217,8 @@ const filterId = (n: string): string => `app-filter-${n}`
 .filters > :deep(.filter-fields) { flex: 1 1 0; min-width: 0; }
 .f { display: flex; align-items: center; gap: var(--s2); flex: 0 1 auto; min-width: 0; }
 .f label { margin: 0; white-space: nowrap; }
-.fold-bar { display: none; }
+.fold-bar { display: flex; justify-content: flex-end; gap: var(--s2); margin-bottom: var(--s3); }
 @media (max-width: 599px) {
-  .fold-bar { display: flex; justify-content: flex-end; margin-bottom: var(--s3); }
   .f select { width: 100%; }
   .f { display: block; }
   .f label { margin-bottom: var(--s1); }
