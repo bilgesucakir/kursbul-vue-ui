@@ -1554,6 +1554,9 @@ export const en: Strings = {
     cancel: 'Cancel',
     delete: 'Delete',
     irreversible: 'This cannot be undone.',
+    unsavedTitle: 'There are unsaved changes',
+    unsavedText: 'If you leave, what you typed is not saved.',
+    leave: 'Leave',
   },
   pager: {
     label: 'Pages',

@@ -24,8 +24,10 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import StatusText from '@/components/ui/StatusText.vue'
+import UnsavedDialog from '@/components/ui/UnsavedDialog.vue'
 import { flashText, setFlash, takeFlash } from '@/auth/flash'
 import { useNotice } from '@/composables/useNotice'
+import { useUnsavedGuard } from '@/composables/useUnsavedGuard'
 import { errorMessage, t } from '@/i18n'
 import { currentProvider } from '@/panel/currentProvider'
 import { equipmentFlashText, takeEquipmentFlash } from '@/panel/equipmentFlash'
@@ -69,6 +71,7 @@ const fillCount = ref(0)
 const canWrite = computed(() => plan.canWrite.value)
 const showPlanNotice = computed(() => plan.planBlocked.value && canManageStudents(currentProvider.role.value))
 const dirty = computed(() => JSON.stringify(form) !== baseline.value)
+const unsaved = useUnsavedGuard(() => status.value === 'ready' && dirty.value && canWrite.value)
 /** The student's courses (every enrolment, open or ended, once per course): the course filter of the Yoklama section. */
 const attendanceCourses = computed(() => {
   const seen = new Map<string, string>()
@@ -232,6 +235,7 @@ async function confirmDelete(): Promise<void> {
   try {
     await studentApi.remove(id, student.value.id)
     setFlash('studentDeleted')
+    unsaved.release()
     deleteOpen.value = false
     await router.push('/panel/students')
     return
@@ -332,6 +336,7 @@ async function confirmDelete(): Promise<void> {
       @confirm="confirmDelete"
       @cancel="deleteOpen = false"
     />
+    <UnsavedDialog :guard="unsaved" />
   </template>
 </template>
 

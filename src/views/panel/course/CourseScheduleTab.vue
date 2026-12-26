@@ -190,5 +190,5 @@ function setEquipment(v: Tri): void {
 .fee-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 var(--s3); }
 .fee-row :deep(.form-field) { flex: 1 1 var(--w-col-s); min-width: 0; }
 .fee-row .btn { margin-bottom: var(--gap-block); }
-.field-error { color: var(--d3-saved); font-weight: var(--fw-label); font-size: var(--fs-small); margin: var(--s2) 0 var(--s3); }
+.field-error { color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); margin: var(--s2) 0 var(--s3); }
 </style>

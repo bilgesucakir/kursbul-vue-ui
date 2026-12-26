@@ -19,7 +19,7 @@ Piyano (birebir)                      (● İnceleniyor)
 Demo · Çankaya Sanat ve Müzik Atölyesi  5 Aralık'ta gönderildi
 ```
 
-Each status is a pill with a dot and a word (doc 19 status machine): Gönderildi (`SUBMITTED`), İnceleniyor (`IN_REVIEW`), Seçme bekleniyor (`TRYOUT_PENDING`, with date and place), Kabul edildi (`ACCEPTED`), Kabul edilmedi (`REJECTED`), Geri çekildi (`WITHDRAWN`), Ayrıldı (`LEFT`), Kurstan çıkarıldı (`REMOVED`).
+Each status is a tinted pill with a word (no dot) (doc 19 status machine): Gönderildi (`SUBMITTED`), İnceleniyor (`IN_REVIEW`), Seçme bekleniyor (`TRYOUT_PENDING`, with date and place), Kabul edildi (`ACCEPTED`), Kabul edilmedi (`REJECTED`), Geri çekildi (`WITHDRAWN`), Ayrıldı (`LEFT`), Kurstan çıkarıldı (`REMOVED`).
 
 ## 2. One application
 

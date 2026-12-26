@@ -27,9 +27,9 @@ const emit = defineEmits<{ older: []; report: [messageId: string] }>()
 
 const scroller = ref<HTMLElement | null>(null)
 const items = computed(() => withDayLines(props.messages))
-/** A user reads the kurum's name and the course's name as links to their public pages (the kurum side has no such links). */
+/** A user reads the kurum's name and the course's name as links to their public pages; for the kurum the course opens in the panel. */
 const providerLink = computed(() => ('providerId' in props.conversation && props.viewer !== 'PROVIDER' ? `/providers/${encodeURIComponent(props.conversation.providerId)}` : null))
-const courseLink = computed(() => (props.viewer !== 'PROVIDER' && props.conversation.courseId ? `/courses/${encodeURIComponent(props.conversation.courseId)}` : null))
+const courseLink = computed(() => (props.conversation.courseId ? `${props.viewer === 'PROVIDER' ? '/panel' : ''}/courses/${encodeURIComponent(props.conversation.courseId)}` : null))
 let before = { height: 0, top: 0, first: '', last: '', count: 0, nearBottom: true }
 
 // remember how the pane looked just before the list changes

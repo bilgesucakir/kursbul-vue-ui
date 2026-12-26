@@ -58,7 +58,7 @@ Kursbul's system is already decided ([DESIGN.md](../../DESIGN.md)): Grafit with 
 
 1. **Waiting things first.** The first screen lists what needs an answer, in words ("3 yeni başvuru"), each a link. No dashboard of big numbers on the first screen: numbers live in İstatistikler.
 2. **Rows on a panel, not cards.** Lists are rows on one `--surface` panel, separated by space, with no divider lines. No grid of identical cards, no shadows.
-3. **Status is a pill with a dot and a word.** "Yayında", "Taslak", "Arşivde", "Bekliyor", "Kabul edildi", shown as a `.pill` (a dot in the status colour + the word). The colour never carries meaning alone.
+3. **Status is a tinted pill with a word, without a dot** (2026-12-26). "Yayında", "Taslak", "Arşivde", "Bekliyor", "Kabul edildi", shown as a `.pill` (the tint and the text in the status colour). The colour never carries meaning alone.
    **The plan is not a status (owner 2026-12-24):** under the kurum name and role in the side card a squarer badge with a tick and no dot, "Profesyonel plan" in the band blue or "Başlangıç planı" quiet, linking to Üyelik (`PanelLayout.vue`, `t.panel.planBadge`). The Android panel home has the same badge under the kurum name.
 4. **One main button per page**, top right ("Kurs ekle", "Konum ekle", "Davet gönder"). Everything else is a quiet button or a link.
 5. **Forms are one column, 560px**, in sections with an h2 each. Only the long course form keeps a save bar at the bottom of the window while there are unsaved changes: "Kaydedilmemiş değişiklikler var · [Vazgeç] [Kaydet]". Other forms have a Kaydet button.

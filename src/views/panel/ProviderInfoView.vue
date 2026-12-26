@@ -13,8 +13,10 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import FormField from '@/components/ui/FormField.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
+import UnsavedDialog from '@/components/ui/UnsavedDialog.vue'
 import { flashText, takeFlash } from '@/auth/flash'
 import { useNotice } from '@/composables/useNotice'
+import { useUnsavedGuard } from '@/composables/useUnsavedGuard'
 import { errorMessage, t } from '@/i18n'
 import { currentProvider } from '@/panel/currentProvider'
 import { canChangeSummaryEmail } from '@/panel/permissions'
@@ -55,9 +57,15 @@ const busy = ref(false)
 const imageBusy = ref(false)
 const formEl = ref<HTMLFormElement | null>(null)
 
+/** What would be sent, so a field that is only shown differently does not count as a change. */
+const snapshot = (): string => JSON.stringify(formToRequest(form, { role: role.value }))
+const baseline = ref('')
+const unsaved = useUnsavedGuard(() => status.value === 'ready' && snapshot() !== baseline.value)
+
 function fill(p: Provider): void {
   provider.value = p
   Object.assign(form, providerToForm(p))
+  baseline.value = snapshot()
 }
 
 async function load(): Promise<void> {
@@ -346,6 +354,7 @@ async function onChildNotice(kind: 'success' | 'error', text: string): Promise<v
 
     <ServiceAreasSection v-if="form.providerType === 'INDIVIDUAL'" :provider-id="provider.id" @notify="onChildNotice" />
   </template>
+  <UnsavedDialog :guard="unsaved" />
 </template>
 
 <style scoped>

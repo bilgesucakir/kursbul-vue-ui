@@ -127,7 +127,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
   <EquipmentPlanNotice v-if="showPlanNotice" />
   <div class="toolbar">
     <p v-if="overdue > 0" class="overdue" data-test="overdue-line">
-      <RouterLink to="/panel/equipment/overdue" class="pill bad"><span class="dot" aria-hidden="true" />{{ t.equipment.list.overdue(overdue) }}</RouterLink>
+      <RouterLink to="/panel/equipment/overdue" class="pill bad">{{ t.equipment.list.overdue(overdue) }}</RouterLink>
     </p>
     <form class="search" role="search" novalidate @submit.prevent="search">
       <input id="eq-q" v-model="draft" type="search" maxlength="100" autocomplete="off" :placeholder="t.equipment.list.searchPlaceholder" :aria-label="t.equipment.list.searchLabel" data-test="q" />

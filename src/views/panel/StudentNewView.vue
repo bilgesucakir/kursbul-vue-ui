@@ -18,8 +18,10 @@ import StudentCoursePicker from '@/components/panel/student/StudentCoursePicker.
 import StudentFormFields from '@/components/panel/student/StudentFormFields.vue'
 import StudentPlanNotice from '@/components/panel/student/StudentPlanNotice.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
+import UnsavedDialog from '@/components/ui/UnsavedDialog.vue'
 import { setFlash } from '@/auth/flash'
 import { useNotice } from '@/composables/useNotice'
+import { useUnsavedGuard } from '@/composables/useUnsavedGuard'
 import { errorMessage, t } from '@/i18n'
 import {
   emptyStudentForm,
@@ -42,6 +44,8 @@ const { notice, show, clear, focusFirstError } = useNotice()
 const form = reactive(emptyStudentForm())
 const errors = ref<StudentErrors>({})
 const choices = ref<CourseChoice[]>([])
+const emptyForm = JSON.stringify(form)
+const unsaved = useUnsavedGuard(() => JSON.stringify(form) !== emptyForm || choices.value.length > 0)
 const choiceErrors = ref<Record<string, string>>({})
 const attempted = ref(false)
 const busy = ref(false)
@@ -94,6 +98,7 @@ async function submit(): Promise<void> {
   try {
     const created = await studentApi.create(id, toCreateRequest(form, toEnrolRequests(choices.value)))
     setFlash('studentCreated')
+    unsaved.release()
     await router.replace(`/panel/students/${encodeURIComponent(created.id)}`)
   } catch (e) {
     const code = e instanceof ApiError ? e.code : ''
@@ -131,6 +136,7 @@ async function submit(): Promise<void> {
       <RouterLink to="/panel/students" class="btn quiet">{{ t.students.form.cancel }}</RouterLink>
     </div>
   </form>
+  <UnsavedDialog :guard="unsaved" />
 </template>
 
 <style scoped>

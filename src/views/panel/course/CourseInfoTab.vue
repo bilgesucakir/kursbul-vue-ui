@@ -256,5 +256,5 @@ function toggleDisability(type: DisabilityType, on: boolean): void {
 .group legend { font-weight: var(--fw-label); padding: 0; float: left; width: 100%; margin-bottom: var(--s2); }
 .group legend + * { clear: both; }
 .hint-line { margin: calc(-1 * var(--s2)) 0 var(--s4); }
-.field-error { color: var(--d3-saved); font-weight: var(--fw-label); font-size: var(--fs-small); margin: var(--s2) 0 var(--s3); }
+.field-error { color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); margin: var(--s2) 0 var(--s3); }
 </style>

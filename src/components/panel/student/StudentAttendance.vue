@@ -151,7 +151,7 @@ const to = (c: string, s: string) => `/panel/courses/${encodeURIComponent(c)}/at
             <div class="line">
               <RouterLink :to="to(i.courseId, i.sessionId)" class="what" :aria-label="t.students.attendance.open(i.courseName, when(i.heldDate, i.heldTime))">{{ when(i.heldDate, i.heldTime) }}</RouterLink>
               <span class="course">{{ i.courseName }}</span>
-              <span :class="['pill', i.present ? 'ok' : 'bad']"><span class="dot" aria-hidden="true" />{{ i.present ? t.students.attendance.came : t.students.attendance.missed }}</span>
+              <span :class="['pill', i.present ? 'ok' : 'bad']">{{ i.present ? t.students.attendance.came : t.students.attendance.missed }}</span>
             </div>
             <p v-if="i.note" class="note muted">{{ t.attendance.form.note }}: {{ i.note }}</p>
           </li>

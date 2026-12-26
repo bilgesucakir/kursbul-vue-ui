@@ -22,6 +22,7 @@ _Last updated: 2026-12-26_
 
 | Date | What |
 |---|---|
+| 2026-12-26 | **The kurum pages compared with Android; what the web missed** (merged from `feat/kurum-match-web`; list in kursbul-android `docs/comparison-investigation-kurum.md`): leaving the course, student, kurum or konum form with unsaved changes asks first, also when the tab is closed (`useUnsavedGuard`, `UnsavedDialog`); the konum form has **Vazgeç**; status labels have no dot any more (`StatusText`, everywhere); "yaz / yazılı" is now "ekle / kayıtlı" for courses and students; in a kurum conversation the course name opens the course in the panel; one red for every field error; the "+%18" on İstatistikler is dark green in light mode |
 | 2026-12-26 | **Aidat reminders in Bildirimler, shorter** (branch `feat/push-wording`): "… aidat ödeme tarihi: 1-5 Aralık" and "… son ödeme günü bugün." without the day number, the same as the push |
 | 2026-12-26 | **Kurslarım has pages** and the courses start higher (same branch) ([tabs/my-courses.md](tabs/my-courses.md)). **Field checks**: "Şifremi unuttum" checks e-mail, code and new password at the field; a refused phone shows at the phone (Profil, davet kodu); "gender required" shows at the gender (Başvur); the 18+ check uses the date in Türkiye |
 | 2026-12-26 | **Apple sign-in for the Play version of the Android app** (PR #85, live; Google's own checker confirms all three): `assetlinks.json` now also names the three Play app signing keys, so Android opens the installed app after Apple sign-in ([auth.md](auth.md)). |

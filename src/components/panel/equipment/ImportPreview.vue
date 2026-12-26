@@ -51,7 +51,7 @@ const rowName = (name: string | null, line: number) => name ?? `#${line}`
           <td class="name" :data-label="t.equipment.import.cols.name">{{ r.name ?? '' }}</td>
           <td class="num" :data-label="t.equipment.import.cols.quantity">{{ r.quantity ?? '' }}</td>
           <td class="status" :data-label="t.equipment.import.cols.status">
-            <span v-if="r.status === 'ERROR'" class="pill bad" data-test="row-error"><span class="dot" aria-hidden="true" />{{ rowStatusText(r, skipped) }}</span>
+            <span v-if="r.status === 'ERROR'" class="pill bad" data-test="row-error">{{ rowStatusText(r, skipped) }}</span>
             <span v-else data-test="row-status">{{ rowStatusText(r, skipped) }}</span>
             <span v-if="mergedNote(r)" class="merged" data-test="row-merged">{{ mergedNote(r) }}</span>
           </td>
