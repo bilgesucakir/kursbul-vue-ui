@@ -78,6 +78,8 @@ describe('Android App Links files', () => {
     expect(links[0].relation).toEqual(['delegate_permission/common.handle_all_urls'])
     expect(links[0].target.namespace).toBe('android_app')
     expect(links[0].target.package_name).toBe('com.kursbul.app')
+    // the debug key and the three Play app signing keys
+    expect(new Set(links[0].target.sha256_cert_fingerprints).size).toBe(4)
     for (const fp of links[0].target.sha256_cert_fingerprints) expect(fp).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/)
   })
 
