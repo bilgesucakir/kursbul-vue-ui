@@ -22,8 +22,8 @@ _Last updated: 2026-12-26_
 
 | Date | What |
 |---|---|
-| 2026-12-26 | **Apple sign-in for the Play version of the Android app** (branch `feat/play-signing-key`): `assetlinks.json` now also names the three Play app signing keys, so Android opens the installed app after Apple sign-in ([auth.md](auth.md)). |
-| 2026-12-26 | **Excel download on Başvurular and İstatistikler** (branch `feat/excel-buttons`): the green "Excel’e aktar" button. Başvurular (the page and the course tab, `ApplicationsExport.vue`) opens the shared form: the page asks for the course first, then the KVKK tick. İstatistikler downloads the period on the page straight away; the file has every course and no person, so no tick. The files' new look and dated names come from the API branch `feat/excel-design` |
+| 2026-12-26 | **Apple sign-in for the Play version of the Android app** (PR #85, live; Google's own checker confirms all three): `assetlinks.json` now also names the three Play app signing keys, so Android opens the installed app after Apple sign-in ([auth.md](auth.md)). |
+| 2026-12-26 | **Excel download on Başvurular and İstatistikler** (PR #84, live): the green "Excel’e aktar" button. Başvurular (the page and the course tab, `ApplicationsExport.vue`) opens the shared form: the page asks for the course first, then the KVKK tick. İstatistikler downloads the period on the page straight away; the file has every course and no person, so no tick. The files' new look and dated names come from the API (kursbul-api PR #91, live) |
 | 2026-12-02 | Skeleton and all auth screens (Turkish UI), router guards, docs |
 | 2026-12-02 | Product renamed from Courseman to Kursbul (names, domains kursbul.app / api.kursbul.app, Apple Services ID com.kursbul.web, repo names) |
 | 2026-12-03 | Cloudflare Workers deploy prepared: wrangler config, CSP and cache headers, API base URL joining, deploy guide (PR #16, `cbb5f56`) |
@@ -116,7 +116,7 @@ Mobile apps (Swift iOS, Kotlin + Jetpack Compose Android) start after the web ap
 
 ## 4. Next steps
 
-0. **Owner: hand-test the club screens, interests, search and applications** with [manual-tests.md](manual-tests.md) sections 7 to 17 (what the browser checks could not cover: an accepted application and Kurstan çıkar, withdraw before a decision, staff on Başvurular, real joins, Starter plan notice, yearly / term / lesson aidat and bulk, Excel files opening, stock changed between upload check and confirm, give Malzeme to a whole course, .xlsx upload and templates, English, keyboard, iOS date fields).
+0. **Owner: hand-test the club screens, interests, search and applications** with [manual-tests.md](manual-tests.md) sections 7 to 18 (what the browser checks could not cover: an accepted application and Kurstan çıkar, withdraw before a decision, staff on Başvurular, real joins, Starter plan notice, yearly / term / lesson aidat and bulk, Excel files opening, stock changed between upload check and confirm, give Malzeme to a whole course, .xlsx upload and templates, English, keyboard, iOS date fields).
 1. **Owner: test on https://kursbul.app with [manual-tests.md](manual-tests.md)** (sign-up and sign-in first: email, Google, Apple; then account, Kurum panel, legal pages). Keep F12 → Console open; red CSP errors mean `public/_headers` needs a fix. Report results so UI 11 can be closed.
 2. Google Cloud: the web client must list `https://kursbul.app` as an authorized JavaScript origin (client rename to "Kursbul Web" and consent screen app name "Kursbul" optional).
 3. **API gaps found in UI 4** (still open; the hold, the counts per course and the counts endpoint were closed 2026-12-10): there is no way to preview a draft course page, so "Önizle" is left out of the course menu.

@@ -511,6 +511,18 @@ Not browser-checked by Claude as a kurum.
 | 17.1 * | As a kurum owner open **Üyelik** | Current plan (Varsayılan / Başlangıç / Profesyonel) and the comparison of the plans; buying says it is done in the app |
 | 17.2 * | A plan-gated page (Yoklama, Aidat, Malzeme) on a plan without it | A calm note with a link to Üyelik; no broken page |
 
+## 18. Excel files (2026-12-26)
+
+Automatic tests pass; not tried by Claude signed in on the live site.
+
+| # | Test | Expected |
+|---|---|---|
+| 18.1 * | **İstatistikler** → "Excel’e aktar" | `istatistikler-<gün-ay-yıl>.xlsx` downloads at once, with the period of the page and every course; first sheet "Özet" |
+| 18.2 * | **Başvurular** → "Excel’e aktar" | The form asks for the course; "İndir" waits until one is chosen; without the KVKK tick it says to tick the box |
+| 18.3 * | A course → **Başvurular** → "Excel’e aktar" | The same without the course question; the file name has the course |
+| 18.4 * | Yoklama, Aidat and Malzeme exports | Same look, "Özet" first, the day of the download in the name |
+| 18.5 * | In Excel: choose a course or a month in a yellow box on "Özet" | The numbers, tables and charts of that sheet change |
+
 ## Not testable yet
 
 - The map on Konumlar (waits for the basemap file on our storage).
