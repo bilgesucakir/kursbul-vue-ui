@@ -11,6 +11,7 @@
  * The title links to the public course page, the kurum name to the public kurum page.
  * Later tabs are added to VIEWS and the tab list below.
  */
+import { periodWords } from '@/panel/duesPeriod'
 import CourtLines from '@/components/ui/CourtLines.vue'
 import BackLink from '@/components/ui/BackLink.vue'
 import { LIST_SIZE } from '@/pageSize'
@@ -472,8 +473,9 @@ function shortDay(iso: string): string {
   return new Intl.DateTimeFormat(locale.value, { day: 'numeric', month: 'long' }).format(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])))
 }
 function periodText(b: DuesBilling | null, start: string | null, end: string | null, label: string | null = null): string {
+  if (!start) return label ?? ''
+  if (b === 'PER_TERM') return periodWords(b, start, label, end)
   if (label) return label
-  if (!start) return ''
   if (b === 'MONTHLY') return formatMonth(start)
   if (b === 'YEARLY') return start.slice(0, 4)
   return end && end !== start ? `${formatDay(start.slice(0, 10))} – ${formatDay(end.slice(0, 10))}` : formatDay(start.slice(0, 10))

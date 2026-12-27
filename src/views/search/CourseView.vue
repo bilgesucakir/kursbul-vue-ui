@@ -556,7 +556,9 @@ h1 { margin: 0; font-size: var(--d3-fs-h1); font-weight: 900; letter-spacing: va
 .venue-name { margin: 0 0 var(--s1); font-size: var(--fs-item); }
 .address { display: grid; gap: 0; color: var(--muted); }
 .address .text { margin: 0; }
-.venue-map { margin-top: var(--s4); border-radius: var(--d3-radius-card); overflow: hidden; }
+.venue-map { margin-top: var(--s4); }
+/* only the map is rounded: rounding the whole block cut the corner off its heading */
+.venue-map :deep(.map) { border-radius: var(--d3-radius-card); overflow: hidden; }
 .transit { margin-top: var(--s4); }
 .stop { display: grid; gap: 0; padding: var(--s1) 0; }
 .stop-main { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
@@ -591,6 +593,7 @@ h1 { margin: 0; font-size: var(--d3-fs-h1); font-weight: 900; letter-spacing: va
 .acts :deep(.btn.contact) { width: 100%; background: var(--d3-type-sports); color: var(--d3-on-type); }
 .acts :deep(.btn.contact:hover:not(:disabled)) { background: color-mix(in srgb, var(--d3-type-sports) 85%, var(--d3-on-type)); color: var(--d3-on-type); }
 .acts .btn-row.fill { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s2); }
+.acts .btn-row.fill:has(> :only-child) { grid-template-columns: minmax(0, 1fr); } /* a kurum account has only Şikayet et: no empty second column */
 .acts .btn-row.fill :deep(.btn) { font-weight: var(--fw-regular); padding-inline: var(--s2); gap: var(--s1); white-space: nowrap; }
 .reach { margin-top: var(--s5); display: grid; gap: var(--s2); }
 .reach h2 { margin: 0; font-size: var(--fs-small); font-weight: 800; color: var(--muted); }

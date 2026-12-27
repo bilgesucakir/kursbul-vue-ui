@@ -165,13 +165,26 @@ describe('/panel/equipment (the list)', () => {
     expect(second.w.find('[data-test=overdue-line]').exists()).toBe(false)
   })
 
-  it('sorts and searches through the address, and the number under Öğrencilerde opens who has that item', async () => {
+  it('sorts and searches through the address; the numbers are plain', async () => {
     const { w } = await mountAt('/panel/equipment?q=for', '/panel/equipment', EquipmentView)
     expect(equipmentApi.list).toHaveBeenLastCalledWith('p1', expect.objectContaining({ q: 'for', sort: 'NAME_ASC' }))
     await w.get('[data-test=sort]').setValue('TOTAL_DESC')
     await flushPromises()
     expect(equipmentApi.list).toHaveBeenLastCalledWith('p1', expect.objectContaining({ q: 'for', sort: 'TOTAL_DESC' }))
-    expect(w.findAll('[data-test=who-has]').map((a) => a.attributes('href'))).toEqual(['/panel/equipment?tab=loans&item=i1', '/panel/equipment?tab=loans&item=i2'])
+    expect(w.get('[data-test=out]').element.closest('a')).toBeNull()
+  })
+
+  it('switches between the two tables above the filters, one table at a time', async () => {
+    vi.mocked(equipmentApi.allLoans).mockResolvedValue(pageOf([loan()]) as never)
+    const { w, router } = await mountAt('/panel/equipment', '/panel/equipment', EquipmentView)
+    expect(w.get('[data-test=tab-items]').attributes('aria-current')).toBe('page')
+    expect(w.get('.list-tools').find('[data-test=tab-loans]').exists()).toBe(false)
+    await w.get('[data-test=tab-loans]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ tab: 'loans' })
+    expect(w.get('[data-test=tab-loans]').attributes('aria-current')).toBe('page')
+    expect(w.find('[data-test=loans]').exists()).toBe(true)
+    expect(w.find('[data-test=items]').exists()).toBe(false)
   })
 
   it('"Verilenler" says which student has what, how many and since when, with filters and a sort', async () => {

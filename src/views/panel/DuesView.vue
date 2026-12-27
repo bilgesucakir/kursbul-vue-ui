@@ -184,7 +184,7 @@ function enter(): void {
 
 const coursePath = (id: string) => `/panel/courses/${encodeURIComponent(id)}/dues`
 const studentPath = (id: string) => `/panel/students/${encodeURIComponent(id)}`
-const lastPaid = (r: DuesStatusRow) => (r.lastPaidPeriodStart ? periodWords(r.billingPeriod, r.lastPaidPeriodStart) : t.dues.page.neverPaid)
+const lastPaid = (r: DuesStatusRow) => (r.lastPaidPeriodStart ? periodWords(r.billingPeriod, r.lastPaidPeriodStart, null, r.paidUntil) : t.dues.page.neverPaid)
 
 // ---- Excel (all courses) ----
 
@@ -296,7 +296,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
             <tr v-for="r in payments" :key="r.id" data-test="payment-row">
               <td class="name"><RouterLink :to="studentPath(r.studentId)" class="link">{{ fullName(r) }}</RouterLink></td>
               <td class="course"><RouterLink :to="coursePath(r.courseId)">{{ r.courseName }}</RouterLink></td>
-              <td><RouterLink :to="`${coursePath(r.courseId)}/${encodeURIComponent(r.id)}`" :title="t.dues.page.openPayment">{{ periodWords(r.billingPeriod, r.periodStart, r.periodLabel) }}</RouterLink></td>
+              <td><RouterLink :to="`${coursePath(r.courseId)}/${encodeURIComponent(r.id)}`" :title="t.dues.page.openPayment">{{ periodWords(r.billingPeriod, r.periodStart, r.periodLabel, r.periodEnd) }}</RouterLink></td>
               <td class="muted">{{ formatDay(r.paidOn) }}</td>
               <td data-test="timing">
                 <span v-if="r.paidLate === null" class="muted" :title="t.dues.page.timingUnknown">–</span>

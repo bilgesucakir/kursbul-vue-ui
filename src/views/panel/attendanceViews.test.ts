@@ -422,11 +422,9 @@ describe('taking a new yoklama', () => {
     await w.find('[data-test=mark-all]').setValue(true)
     expect(counter(w)).toBe('Gelen 3Gelmeyen 0')
     expect(w.findAll('.roster tbody input[type=text]')).toHaveLength(3)
-    expect(w.find('[data-test=note-hint]').text()).toContain(t.attendance.form.noteHint)
     expect(w.find('[data-test=mark-none]').exists()).toBe(false)
     await w.find('[data-test=mark-all]').setValue(false)
     expect(counter(w)).toBe('Gelen 0Gelmeyen 3')
-    expect(w.find('[data-test=note-hint]').text()).toContain(t.attendance.form.noteHint)
   })
 
   it('makes each row a big tick target and marks a passive student with a word', async () => {

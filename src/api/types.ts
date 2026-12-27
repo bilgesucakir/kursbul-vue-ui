@@ -1073,6 +1073,8 @@ export interface DuesReminderRequest {
 export interface DuesRecordRequest {
   studentId: string
   period?: string
+  /** The last day of a term (PER_TERM). */
+  periodEnd?: string
   periodLabel?: string
   amount?: number
   paidOn?: string
@@ -1095,7 +1097,8 @@ export interface DuesBulkResult {
 export interface DuesMultiPeriodRequest {
   studentId: string
   periods: string[]
-  /** Parallel to `periods` (same length), PER_TERM courses only; an empty entry means no name. */
+  /** Parallel to `periods` (same length), PER_TERM courses only: the last days of the terms. */
+  periodEnds?: (string | null)[]
   periodLabels?: (string | null)[]
   amount?: number
   paidOn?: string

@@ -137,8 +137,8 @@ export const duesApi = {
   course: (providerId: string, courseId: string, period?: string | null) =>
     api<DuesCourseView>(`${base(providerId, courseId)}${period ? `?${new URLSearchParams({ period }).toString()}` : ''}`),
   /** The students of a course with their own periods, paid or not. `period` only for PER_TERM and PER_SESSION (a day; default today). */
-  students: (providerId: string, courseId: string, period?: string | null) =>
-    api<DuesStudentsView>(`${base(providerId, courseId)}/students${period ? `?${new URLSearchParams({ period }).toString()}` : ''}`),
+  students: (providerId: string, courseId: string, period?: string | null, periodEnd?: string) =>
+    api<DuesStudentsView>(`${base(providerId, courseId)}/students${period ? `?${new URLSearchParams({ period, ...(periodEnd ? { periodEnd } : {}) }).toString()}` : ''}`),
   /** 201. 409 DUES_ALREADY_RECORDED; 400 STUDENT_NOT_ENROLLED, DUES_PERIOD_REQUIRED, DUES_PERIOD_INVALID, DUES_PAID_ON_INVALID. */
   record: (providerId: string, courseId: string, body: DuesRecordRequest) => api<DuesRecord>(base(providerId, courseId), { method: 'POST', body }),
   /** One period for many students (at most 200); a student that already has a record is skipped and listed. */

@@ -2614,7 +2614,6 @@ export const tr = {
       markAll: 'Hepsini işaretle',
       note: 'Not',
       noteFor: (name: string) => `${name} için not`,
-      noteHint: 'Notlara sağlık bilgisi yazmayın.',
       refreshing: 'Liste yenileniyor…',
       emptyTitle: 'Bu günde kayıtlı öğrenci yok',
       emptyText: 'Seçtiğiniz günde bu kursa kayıtlı öğrenci bulunmuyor. Başka bir gün seçebilir ya da kursun öğrencilerine bakabilirsiniz.',
@@ -2698,8 +2697,8 @@ export const tr = {
     },
     period: {
       label: 'Dönem',
-      termDate: 'Dönemin başlangıç tarihi',
-      termLabel: 'Dönem adı',
+      termStart: 'Başlangıç ayı',
+      termEnd: 'Bitiş ayı',
       lessonDate: 'Ders tarihi',
       notAllowed: 'Bu dönem seçilemez. 2000 yılından önce ya da bugünden iki yıldan fazla sonrası olamaz.',
     },
@@ -2734,7 +2733,6 @@ export const tr = {
       amountEach: 'Her dönem için tutar',
       note: 'Not',
       noteEach: 'Not (seçilen her döneme yazılır)',
-      noteHint: 'Sağlık bilgisi yazmayın.',
       selected: (students: number, periods: number, total: string) => `${students} öğrenci, ${periods} dönem, toplam ${total}`,
       paidOn: 'Ödeme tarihi',
       save: 'Kaydet',
@@ -2766,7 +2764,6 @@ export const tr = {
       amount: 'Tutar',
       paidOn: 'Ödeme tarihi',
       note: 'Not',
-      noteHint: 'Sağlık bilgisi yazmayın.',
       differentNote: 'Bu tutar öğrencinin ücretinden farklı; ödeme “farklı tutar” diye işaretlenir.',
     },
     fields: {
@@ -2812,7 +2809,7 @@ export const tr = {
       cancelTitle: 'Ödemeyi iptal et',
       cancelIntro: 'İptal edilen ödeme silinmez; geçmişte görünmeye devam eder ve o dönemin ödemesi yeniden girilebilir.',
       reason: 'İptal nedeni',
-      reasonHint: 'Örneğin yanlış öğrenciye girilmiş. Sağlık bilgisi yazmayın.',
+      reasonHint: 'Örneğin yanlış öğrenciye girilmiş.',
       reasonRequired: 'İptal nedenini yazın.',
       reasonTooLong: (max: number) => `İptal nedeni en çok ${max} karakter olabilir.`,
       cancelButton: 'İptal et',
@@ -2926,7 +2923,6 @@ export const tr = {
     sorts: { NAME_ASC: 'Ad: A–Z', NAME_DESC: 'Ad: Z–A', TOTAL_DESC: 'Toplam: azalan', TOTAL_ASC: 'Toplam: artan' } as Record<string, string>,
     loans: {
       caption: 'Öğrencilere verilen malzemeler',
-      whoHas: (name: string, n: number) => `${name}: öğrencilerde ${n} adet, kimde olduğunu gör`,
       item: 'Malzeme',
       allItems: 'Tüm malzemeler',
       statusLabel: 'Durum',
@@ -2972,7 +2968,6 @@ export const tr = {
       name: 'Malzeme tipi',
       quantity: 'Adet',
       note: 'Not',
-      noteHint: 'Sağlık bilgisi yazmayın.',
     },
     v: {
       nameRequired: 'Malzeme tipini yazın.',
@@ -3027,7 +3022,7 @@ export const tr = {
       historyTitle: 'Geçmiş',
       historyLabel: 'Malzeme geçmişi',
       historyNone: 'Henüz kayıt yok.',
-      historyCols: { date: 'Tarih', what: 'Ne oldu', by: 'Kaydeden' },
+      historyCols: { date: 'Tarih', what: 'Detay', by: 'Kaydeden' },
       removeTitle: 'Sil',
       removeHasLoans:
         'Bu malzeme en az bir kez bir öğrenciye verildiği için silinemez; geçmişte görünmeye devam eder. Artık kullanmıyorsanız Sayımı düzelt ile toplamı 0 yapabilirsiniz.',

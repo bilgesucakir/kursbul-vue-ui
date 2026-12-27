@@ -1,82 +1,70 @@
 <script setup lang="ts">
 /**
- * The date of a PER_TERM or PER_SESSION course on the Aidat tab (API doc 33 section 1): a start date with an optional term name, or a lesson date. The other
- * billing periods need no picker: each student shows their own months or years. The tab keeps the date in the address.
+ * What the payments on the Aidat tab are for (API doc 33 section 1): the first and last month of a term (PER_TERM), or a lesson date (PER_SESSION). The other
+ * billing periods need no picker: each student shows their own months or years. The tab keeps the choice in the address.
  */
 import { computed, ref, useId, watch } from 'vue'
 import DateField from '@/components/ui/DateField.vue'
 import FormField from '@/components/ui/FormField.vue'
 import type { BillingPeriod } from '@/api/types'
+import { formatMonth } from '@/format'
 import { t } from '@/i18n'
-import { normalizePeriod, periodAllowed, periodWords } from '@/panel/duesPeriod'
+import { endMonths, movedEnd, periodAllowed, startMonths } from '@/panel/duesPeriod'
 
 const props = defineProps<{
   billing: BillingPeriod
-  /** The period start that is shown (a day); null for ONE_TIME. */
-  period: string | null
-  /** The name of a PER_TERM period. */
-  label: string
+  /** The first day of the term, or the lesson date. */
+  period: string
+  /** The last day of the term; null for a lesson. */
+  end: string | null
   today: string
 }>()
-const emit = defineEmits<{ 'update:period': [value: string]; 'update:label': [value: string] }>()
+const emit = defineEmits<{ change: [period: string, end: string | null] }>()
 
 const id = useId()
-const words = computed(() => periodWords(props.billing, props.period, props.label))
+const starts = computed(() => startMonths(props.period, props.today))
+const ends = computed(() => endMonths(props.period))
+const picked = (e: Event) => (e.target as HTMLSelectElement).value
+const onStart = (start: string) => emit('change', start, movedEnd(props.period, props.end ?? '', start))
 
 const problem = ref('')
-const dateText = ref(props.period ?? '')
+const dateText = ref(props.period)
 watch(
   () => props.period,
   (p) => {
-    dateText.value = p ?? ''
+    dateText.value = p
     problem.value = ''
   },
 )
-
-function go(value: string | null): void {
-  if (value) emit('update:period', value)
-}
-function onDate(picked: string): void {
-  dateText.value = picked
-  const value = normalizePeriod(props.billing, dateText.value)
-  if (!value) {
-    problem.value = ''
-    return
-  }
-  problem.value = periodAllowed(props.billing, value, props.today) ? '' : t.dues.period.notAllowed
-  if (!problem.value) go(value)
+function onDate(value: string): void {
+  dateText.value = value
+  problem.value = !value || periodAllowed(props.billing, value, props.today) ? '' : t.dues.period.notAllowed
+  if (value && !problem.value) emit('change', value, null)
 }
 </script>
 
 <template>
   <section class="picker" :aria-labelledby="`${id}-title`" data-test="period-picker">
     <h3 :id="`${id}-title`" class="visually-hidden">{{ t.dues.period.label }}</h3>
-
-    <div class="date">
-      <FormField :label="billing === 'PER_TERM' ? t.dues.period.termDate : t.dues.period.lessonDate" :error="problem" width="date" v-slot="f">
-        <DateField :model-value="dateText" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" data-test="period-date" @update:model-value="onDate" />
+    <template v-if="billing === 'PER_TERM'">
+      <FormField :label="t.dues.period.termStart" width="date" v-slot="f">
+        <select :id="f.id" :value="period" data-test="term-start" @change="onStart(picked($event))">
+          <option v-for="m in starts" :key="m" :value="m">{{ formatMonth(m) }}</option>
+        </select>
       </FormField>
-      <FormField v-if="billing === 'PER_TERM'" :label="t.dues.period.termLabel" optional width="short" v-slot="f">
-        <input
-          :id="f.id"
-          :value="label"
-          type="text"
-          maxlength="60"
-          autocomplete="off"
-          :aria-describedby="f.describedby"
-          data-test="term-label"
-          @input="emit('update:label', ($event.target as HTMLInputElement).value)"
-        />
+      <FormField :label="t.dues.period.termEnd" width="date" v-slot="f">
+        <select :id="f.id" :value="end" data-test="term-end" @change="emit('change', period, picked($event))">
+          <option v-for="m in ends" :key="m" :value="m">{{ formatMonth(m) }}</option>
+        </select>
       </FormField>
-    </div>
-
-    <p class="current" role="status" data-test="period-words">{{ words }}</p>
+    </template>
+    <FormField v-else :label="t.dues.period.lessonDate" :error="problem" width="date" v-slot="f">
+      <DateField :model-value="dateText" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" data-test="period-date" @update:model-value="onDate" />
+    </FormField>
   </section>
 </template>
 
 <style scoped>
-.picker { min-width: 0; }
-.date { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s2) var(--s4); }
-.date > :deep(.form-field) { margin-bottom: 0; }
-.current { margin: var(--s3) 0 0; font-size: var(--fs-item); font-weight: var(--fw-label); }
+.picker { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s2) var(--s4); min-width: 0; }
+.picker > :deep(.form-field) { margin-bottom: 0; }
 </style>

@@ -51,7 +51,7 @@ defineProps<{
       <p v-if="fields.different" class="muted" data-test="different-note">{{ t.dues.quick.differentNote }}</p>
       <p v-if="!fields.alwaysAmount"><button type="button" class="btn quiet" data-test="same-amount" @click="fields.hide()">{{ t.dues.actions.sameAmount }}</button></p>
     </template>
-    <FormField :label="t.dues.quick.note" optional :hint="t.dues.quick.noteHint" :error="fields.errors.note" v-slot="f">
+    <FormField :label="t.dues.quick.note" optional :error="fields.errors.note" v-slot="f">
       <input
         :id="f.id"
         v-model="fields.note"

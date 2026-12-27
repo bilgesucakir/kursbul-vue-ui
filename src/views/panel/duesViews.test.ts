@@ -299,18 +299,36 @@ describe('the Aidat tab of a course', () => {
     expect(w.get('[data-test=selected]').text()).toContain('1 öğrenci')
   })
 
-  it('PER_TERM asks for the start date and a name and sends the name; the date is in the address', async () => {
-    vi.mocked(duesApi.students).mockResolvedValue(view({ billingPeriod: 'PER_TERM', students: [student('1', { periods: [period('2026-09-14', null, '2026-09-14')] })] }) as never)
-    const { w, router } = await mountTab(`${BASE}?period=2026-09-14`, CourseDuesTab, { billingPeriod: 'PER_TERM' })
-    expect(duesApi.students).toHaveBeenCalledWith('p1', 'c1', '2026-09-14')
-    await w.get('[data-test=term-label]').setValue('Güz dönemi')
+  it('PER_TERM asks for the first and last month and sends whole months; they are in the address', async () => {
+    vi.mocked(duesApi.students).mockResolvedValue(view({ billingPeriod: 'PER_TERM', students: [student('1', { periods: [period('2026-09-01', null, '2027-01-31')] })] }) as never)
+    const { w, router } = await mountTab(`${BASE}?period=2026-09-14&end=2027-01-31`, CourseDuesTab, { billingPeriod: 'PER_TERM' })
+    expect(duesApi.students).toHaveBeenCalledWith('p1', 'c1', '2026-09-01', '2027-01-31')
+    expect(w.get('[data-test=entry-table] thead').text()).toContain('Eylül 2026 – Ocak 2027')
     await tick(w, '1', 0)
     await save(w)
-    expect(duesApi.multiPeriod).toHaveBeenCalledWith('p1', 'c1', expect.objectContaining({ periods: ['2026-09-14'], periodLabels: ['Güz dönemi'] }))
+    expect(duesApi.multiPeriod).toHaveBeenCalledWith('p1', 'c1', expect.objectContaining({ periods: ['2026-09-01'], periodEnds: ['2027-01-31'] }))
+    await w.get('[data-test=term-start]').setValue('2026-10-01') // the term keeps its length
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ period: '2026-10-01', end: '2027-02-28' })
+    expect(duesApi.students).toHaveBeenLastCalledWith('p1', 'c1', '2026-10-01', '2027-02-28')
+    await w.get('[data-test=term-end]').setValue('2026-10-31')
+    await flushPromises()
+    expect(duesApi.students).toHaveBeenLastCalledWith('p1', 'c1', '2026-10-01', '2026-10-31')
+  })
+
+  it('PER_TERM opens on the term that is running, when payments were entered for it', async () => {
+    const paid = { duesId: 'd1', amount: 500, paidOn: '2026-10-01', periodLabel: null }
+    vi.mocked(duesApi.students).mockResolvedValue(view({ billingPeriod: 'PER_TERM', students: [student('1', { periods: [period('2026-10-01', paid as never, '2026-12-31')] })] }) as never)
+    const { router } = await mountTab(BASE, CourseDuesTab, { billingPeriod: 'PER_TERM' })
+    expect(router.currentRoute.value.query).toEqual({ period: '2026-10-01', end: '2026-12-31' })
+  })
+
+  it('PER_SESSION asks for the lesson date', async () => {
+    vi.mocked(duesApi.students).mockResolvedValue(view({ billingPeriod: 'PER_SESSION', students: [student('1', { periods: [period('2026-09-14', null, '2026-09-14')] })] }) as never)
+    const { w, router } = await mountTab(`${BASE}?period=2026-09-14`, CourseDuesTab, { billingPeriod: 'PER_SESSION' })
     picker(w, '[data-test=period-date]').set('2026-10-05')
     await flushPromises()
     expect(router.currentRoute.value.query.period).toBe('2026-10-05')
-    expect(duesApi.students).toHaveBeenLastCalledWith('p1', 'c1', '2026-10-05')
   })
 
   it('ONE_TIME has one column and no period in the request', async () => {

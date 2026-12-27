@@ -3,7 +3,7 @@
  * Aidat tab of one course (docs/tabs/panel-dues.md, API doc 33 section 8c): the one place where payments are entered (owner, 2026-12-27; the menu page
  * Aidat only shows them and sends people here with ?student=). A table: one line per student, one column per period (six at a time, arrows for the others). Tick what was paid,
  * change the amount or the payment date, add a note, and one Kaydet at the bottom saves every student and period together. A month course can tick one month for
- * everybody; a term or lesson course first picks the date (?period=). Kursbul only records: nothing is charged, nothing is a debt.
+ * everybody; a term course first picks its months (?period=&end=), a lesson course the date. Kursbul only records: nothing is charged, nothing is a debt.
  * Reads and the Excel file work on every plan; saving needs the plan feature DUES. A free course only lists its old payments.
  */
 import { computed, onMounted, ref, watch } from 'vue'
@@ -39,7 +39,7 @@ import { columnKey, columnsOf, currentPeriod, draftSum, columnGroups, currentGro
 import type { DuesDraft } from '@/panel/duesEntry'
 import { checkPaidOn, decideAmount, formatAmountInput, NOTE_MAX, noteToSend, noteTooLong } from '@/panel/duesForm'
 import { duesErrorMessage } from '@/panel/duesErrors'
-import { MAX_PERIODS, normalizePeriod, periodWords, pickerKind } from '@/panel/duesPeriod'
+import { MAX_PERIODS, normalizePeriod, periodWords, pickerKind, termRange } from '@/panel/duesPeriod'
 import { canManageStudents } from '@/panel/permissions'
 import { useDuesPlan } from '@/panel/studentPlan'
 import { amountText, paidOnText } from '@/panel/useDuesFields'
@@ -69,8 +69,8 @@ const one = (v: unknown): string => {
 /** A term or a lesson has no calendar: the person says which date the payment is for. */
 const picksDate = computed(() => pickerKind(billing.value) === 'date')
 const today = computed(() => data.value?.today ?? turkishNow().date)
-const chosen = computed(() => (picksDate.value ? normalizePeriod(billing.value, one(route.query.period)) ?? today.value : null))
-const termName = ref('')
+const term = computed(() => (billing.value === 'PER_TERM' ? termRange(one(route.query.period) || today.value, one(route.query.end), today.value) : null))
+const chosen = computed(() => term.value?.start ?? (picksDate.value ? normalizePeriod(billing.value, one(route.query.period)) ?? today.value : null))
 /** The student somebody came for ("Aidat gir" on the Aidat page): first in the list, with a frame. */
 const wanted = computed(() => one(route.query.student))
 
@@ -91,9 +91,15 @@ async function load(quiet = false): Promise<void> {
   const mine = ++token
   if (!quiet) state.value = 'loading'
   try {
-    const res = await duesApi.students(id, cid, picksDate.value ? chosen.value : null)
+    const res = await (term.value ? duesApi.students(id, cid, term.value.start, term.value.end) : duesApi.students(id, cid, picksDate.value ? chosen.value : null))
     const old = res.courseFree ? (await duesApi.course(id, cid)).records : []
     if (mine !== token) return
+    // Nobody chose months yet: open on the term that is running, when payments were entered for it.
+    const running = term.value && !one(route.query.period) ? res.students.flatMap((s) => s.periods).find((p) => p.paid && p.start! < p.end! && p.start! <= res.today && p.end! >= res.today) : null
+    if (running && (running.start !== chosen.value || running.end !== term.value?.end)) {
+      await router.replace({ path: base.value, query: { ...route.query, period: running.start, end: running.end } })
+      return
+    }
     data.value = res
     oldRecords.value = old
     prune()
@@ -109,12 +115,11 @@ watch([pid, courseId, isFree], () => {
   drafts.value = {}
   void load()
 })
-watch(() => one(route.query.period), () => {
+watch(() => [one(route.query.period), one(route.query.end)].join(), () => {
   drafts.value = {}
-  termName.value = ''
   void load()
 })
-const goPeriod = (p: string): void => void router.push({ path: base.value, query: { period: p } })
+const goPeriod = (period: string, end: string | null): void => void router.push({ path: base.value, query: end ? { period, end } : { period } })
 function onReminder(r: DuesReminder): void {
   if (data.value) data.value = { ...data.value, reminder: r }
 }
@@ -150,7 +155,9 @@ const group = computed(() => Math.max(0, Math.min(groups.value.length - 1, moved
 const shownColumns = computed(() => groups.value[group.value] ?? [])
 /** "Temmuz 2026 – Aralık 2026": the periods on screen, between the arrows. */
 const rangeText = computed(() => [...new Set([shownColumns.value[0], shownColumns.value.at(-1)])].map((c) => columnName(c ?? '')).join(' – '))
-const columnName = (key: string): string => (billing.value === 'YEARLY' ? key : periodWords(billing.value, key === 'once' ? null : key))
+/** Where each term on screen ends. */
+const ends = computed(() => new Map(students.value.flatMap((s) => s.periods.map((p) => [p.start, p.end] as const))))
+const columnName = (key: string): string => (billing.value === 'YEARLY' ? key : periodWords(billing.value, key === 'once' ? null : key, null, ends.value.get(key)))
 /** Unpaid periods before the first column on screen: said under the table, so nothing old stays hidden. */
 const earlierUnpaid = computed(() =>
   students.value.reduce((n, s) => n + s.periods.filter((p) => !p.paid && !isFuture(p, today.value) && billing.value && columns.value.indexOf(columnKey(billing.value, p)) < group.value * SHOWN_COLUMNS).length, 0),
@@ -176,7 +183,7 @@ const status = computed(() => {
   return t.dues.entry.status(paid, now.length - paid)
 })
 
-const oldPeriod = (r: DuesRecord) => periodWords(r.billingPeriod, r.periodStart, r.periodLabel)
+const oldPeriod = (r: DuesRecord) => periodWords(r.billingPeriod, r.periodStart, r.periodLabel, r.periodEnd)
 
 // ---- ticking ----
 
@@ -269,10 +276,10 @@ async function save(): Promise<void> {
     const d = drafts.value[s.studentId]!
     const { amount, different } = decideAmount(true, d.amount, s.amount)
     const rest = { ...(different ? { amount } : {}), paidOn: d.paidOn, note: noteToSend(d.note) }
-    const name = billing.value === 'PER_TERM' ? termName.value.trim() : ''
+    const end = term.value?.end
     try {
       if (billing.value === 'ONE_TIME') await duesApi.record(id, cid, { studentId: s.studentId, ...rest })
-      else await duesApi.multiPeriod(id, cid, { studentId: s.studentId, periods: d.periods, ...(name ? { periodLabels: d.periods.map(() => name) } : {}), ...rest })
+      else await duesApi.multiPeriod(id, cid, { studentId: s.studentId, periods: d.periods, ...(end ? { periodEnds: d.periods.map(() => end) } : {}), ...rest })
       savedStudents += 1
       savedPeriods += d.periods.length
       const { [s.studentId]: _done, ...others } = drafts.value
@@ -354,7 +361,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
       <DuesReminderSection v-if="showReminder && courseId" :provider-id="pid" :course-id="courseId" :reminder="data.reminder" :can-write="canWrite" @changed="onReminder" @notice="show" />
       <DuesWindowSection v-if="showWindow && courseId" :provider-id="pid" :course-id="courseId" :value="data.paymentWindow" :can-write="canWrite" @changed="onWindow" @notice="show" />
 
-      <DuesPeriodPicker v-if="picksDate" class="surface pick" :billing="billing" :period="chosen" :label="termName" :today="today" @update:period="goPeriod" @update:label="termName = $event" />
+      <DuesPeriodPicker v-if="picksDate" class="surface pick" :billing="billing" :period="chosen ?? today" :end="term?.end ?? null" :today="today" @change="goPeriod" />
 
       <EmptyState v-if="students.length === 0" :level="3" :title="t.dues.entry.emptyTitle" :text="t.dues.entry.emptyText">
         <RouterLink :to="`/panel/courses/${encodeURIComponent(course.id)}/members`" class="btn secondary">{{ t.dues.membersLink }}</RouterLink>

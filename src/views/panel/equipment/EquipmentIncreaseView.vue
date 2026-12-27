@@ -92,7 +92,7 @@ async function save(): Promise<void> {
         <input :id="f.id" v-model="form.quantity" type="text" inputmode="numeric" autocomplete="off" required :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="quantity" />
       </FormField>
       <p class="total" aria-live="polite" data-test="new-total"><template v-if="newTotal !== null">{{ t.equipment.increase.newTotal(newTotal) }}</template></p>
-      <FormField :label="t.equipment.form.note" optional :hint="t.equipment.form.noteHint" :error="errors.note" v-slot="f">
+      <FormField :label="t.equipment.form.note" optional :error="errors.note" v-slot="f">
         <textarea :id="f.id" v-model="form.note" rows="2" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="note" />
       </FormField>
       <div class="btn-row">

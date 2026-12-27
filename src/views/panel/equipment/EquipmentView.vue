@@ -2,8 +2,8 @@
 /**
  * Malzeme (menu page, `/panel/equipment`, docs/tabs/panel-equipment.md, API doc 34): what the kurum owns in numbers. A table of the item
  * types with Toplam, Öğrencilerde and Depoda, "Sırala" and a search (`?q=&sort=&page=` in the address), the way to Geciken iadeler, and Excel'e
- * aktar at the bottom. The second tab "Verilenler" (?tab=loans, EquipmentLoansTab) says which student holds what; the number under Öğrencilerde opens it
- * for that item (owner, 2026-12-27). Reads and the Excel file are open on every plan; the write buttons need the plan feature EQUIPMENT.
+ * aktar at the bottom. The switch above the filters shows this table or "Verilenler" (?tab=loans, EquipmentLoansTab): which student holds what
+ * (owner, 2026-12-27). Reads and the Excel file are open on every plan; the write buttons need the plan feature EQUIPMENT.
  */
 import { vStack } from '@/components/ui/stack'
 import { computed, onMounted, ref, watch } from 'vue'
@@ -17,7 +17,7 @@ import NoticeBar from '@/components/panel/NoticeBar.vue'
 import PageHeader from '@/components/panel/PageHeader.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import ListTools from '@/components/ui/ListTools.vue'
-import type { FilterField } from '@/components/ui/filterFields'
+import NavLink from '@/components/ui/NavLink.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import PagerNav from '@/components/ui/PagerNav.vue'
@@ -49,12 +49,6 @@ const showPlanNotice = computed(() => plan.planBlocked.value && canManageStudent
 
 const q = computed(() => firstQuery(route.query.q).trim())
 const tab = computed<'items' | 'loans'>(() => (firstQuery(route.query.tab) === 'loans' ? 'loans' : 'items'))
-/** Malzemeler or Verilen malzemeler: the first select of both lists. */
-const listField = computed<FilterField>(() => ({
-  key: 'tab', id: 'eq-list', name: t.equipment.tabs.label, value: tab.value, view: true, test: 'list',
-  options: [{ value: 'items', label: t.equipment.tabs.items }, { value: 'loans', label: t.equipment.tabs.loans }],
-  set: (v) => void router.push({ path: '/panel/equipment', query: v === 'loans' ? { tab: 'loans' } : {} }),
-}))
 const SORTS: EquipmentSort[] = ['NAME_ASC', 'NAME_DESC', 'TOTAL_DESC', 'TOTAL_ASC']
 const sort = computed(() => SORTS.find((x) => x === firstQuery(route.query.sort)) ?? 'NAME_ASC')
 const sortOptions = computed(() => SORTS.map((x) => ({ value: x, label: t.equipment.sorts[x]! })))
@@ -110,7 +104,6 @@ function go(next: { q?: string; sort?: string }): void {
   void router.push({ path: '/panel/equipment', query: { ...(v.q ? { q: v.q } : {}), ...(v.sort !== 'NAME_ASC' ? { sort: v.sort } : {}) } })
 }
 const clear = (): void => go({ q: '' })
-const whoHas = (i: EquipmentItem) => ({ path: '/panel/equipment', query: { tab: 'loans', item: i.id } })
 
 /** Where a button of a row goes: the page it opens, and the list as it is now to come back to. */
 const here = computed(() => route.fullPath)
@@ -135,11 +128,18 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 
   <NoticeBar :notice="notice" />
   <EquipmentPlanNotice v-if="showPlanNotice" />
-  <EquipmentLoansTab v-if="tab === 'loans' && pid" :provider-id="pid" :can-write="canWrite" :list-field="listField" />
+  <!-- two tables, one at a time: the switch has its own row above the filters, like Duyurular / Etkinlikler -->
+  <div class="views">
+    <div class="seg" role="group" :aria-label="t.equipment.tabs.label">
+      <NavLink to="/panel/equipment" :current="tab === 'items'" data-test="tab-items">{{ t.equipment.tabs.items }}</NavLink>
+      <NavLink to="/panel/equipment?tab=loans" :current="tab === 'loans'" data-test="tab-loans">{{ t.equipment.tabs.loans }}</NavLink>
+    </div>
+  </div>
+  <EquipmentLoansTab v-if="tab === 'loans' && pid" :provider-id="pid" :can-write="canWrite" />
   <template v-else>
   <ListTools
     id="eq"
-    :fields="[listField]"
+    :fields="[]"
     :search="{ value: q, label: t.equipment.list.searchLabel, placeholder: t.equipment.list.searchPlaceholder, button: t.equipment.list.search }"
     @search="(v) => go({ q: v })"
     @clear="clear"
@@ -176,7 +176,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
         <tr v-for="i in items" :key="i.id" :data-test="`item-${i.id}`">
           <td class="name"><RouterLink :to="itemPath(i)" class="link">{{ i.name }}</RouterLink></td>
           <td class="num" :data-label="t.equipment.list.cols.total">{{ i.totalQuantity }}</td>
-          <td class="num" :data-label="t.equipment.list.cols.out"><RouterLink v-if="i.outQuantity > 0" :to="whoHas(i)" class="cbadge tone-eq who" :aria-label="t.equipment.loans.whoHas(i.name, i.outQuantity)" :title="t.equipment.loans.whoHas(i.name, i.outQuantity)" data-test="who-has">{{ i.outQuantity }}</RouterLink><span v-else class="cbadge quiet-n">{{ i.outQuantity }}</span></td>
+          <td class="num" :data-label="t.equipment.list.cols.out"><span :class="['cbadge', i.outQuantity > 0 ? 'tone-eq' : 'quiet-n']" data-test="out">{{ i.outQuantity }}</span></td>
           <td class="num" :data-label="t.equipment.list.cols.available"><span :class="['cbadge', i.availableQuantity > 0 ? 'tone-ok' : 'tone-bad']">{{ i.availableQuantity }}</span></td>
           <td v-if="canWrite" class="actions">
             <!-- Geri al comes first: it is not in every row, so Ver and Adet artır stay in line (owner, 2026-12-27) -->
@@ -205,7 +205,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 </template>
 
 <style scoped>
-.who { text-decoration: underline; }
+.views { margin-bottom: var(--s3); }
 .table-frame { margin-bottom: var(--s3); }
 .export { margin-top: var(--gap-section); }
 .rows td { white-space: nowrap; }

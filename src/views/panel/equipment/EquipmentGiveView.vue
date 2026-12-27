@@ -212,7 +212,7 @@ async function save(): Promise<void> {
           <DateField v-model="form.expectedBackOn" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" :min="form.givenOn || today" data-test="expected-on" />
         </FormField>
       </div>
-      <FormField :label="t.equipment.give.note" optional :hint="t.equipment.form.noteHint" :error="errors.note" v-slot="f">
+      <FormField :label="t.equipment.give.note" optional :error="errors.note" v-slot="f">
         <textarea :id="f.id" v-model="form.note" rows="2" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-test="note" />
       </FormField>
 

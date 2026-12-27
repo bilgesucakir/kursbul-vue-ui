@@ -10,7 +10,7 @@ Routes:
 
 | Route | What |
 |---|---|
-| `/panel/courses/:id/dues` | the course tab: every student with their periods, one Kaydet, Excel; `?student=` (first and marked) and `?period=` (per-term and per-lesson courses) in the address |
+| `/panel/courses/:id/dues` | the course tab: every student with their periods, one Kaydet, Excel; `?student=` (first and marked) and `?period=` (per-term and per-lesson courses), `&end=` (the last day of a term) in the address |
 | `/panel/courses/:id/dues/:duesId` | one record: details, Düzelt, İptal et |
 | `/panel/dues` | the menu page: Ödenmeyenler and Ödemeler, Excel for all courses; `?tab=payments&course=&from=&to=&q=&sort=&page=` in the address |
 
@@ -44,6 +44,7 @@ Ayşe Yılmaz    Ödendi    Ödendi    Ödendi    Ödendi    [ ] Ödenmedi [x] S
 ```
 
 - **A table** (owner, 2026-12-27; before, every student was a block of chips): one line per student, one column per period. **Ödendi** links to its record, **Ödenmedi** has a tick box, a coming period says **Gelecek** (it can be paid early), "–" means the student was not in the course then. Data: `GET .../dues/students` (doc 33 section 8c).
+- **Which term** (PER_TERM, owner 2026-12-27): two selects above the card, **Başlangıç ayı** and **Bitiş ayı** (at most 24 months); moving the start keeps the length. A term reads as its months ("Mart – Mayıs 2026"). There is no term name. A term that shares a month with a recorded one of the same student is refused by the API. PER_SESSION: one lesson date.
 - **Columns:** fixed groups of six from the oldest period (`SHOWN_COLUMNS`; ten periods are six and four), opened on the group with today's period; **Önceki dönemler** and **Sonraki dönemler** sit right beside the range they move, and unpaid periods in earlier groups are counted under the table. YEARLY: a column per year in which the student's own twelve months start, with the months in the cell. PER_TERM and PER_SESSION have no calendar: a date (in `?period=`) and, for a term, a name; that date is the one column. ONE_TIME has the column "Tek seferlik". On a phone each student is a card.
 - **Ticking** opens the amount (filled with the student's own price; the same for every ticked period of that student), the payment date and a note. **Ödeme tarihi** is per student (owner, 2026-12-27; before, one date for everybody): default today, not after today, the same for all ticked periods of that student. One student alone can be ticked and saved. An amount that was not changed is not sent, so the API fills it. It takes "1250,50", "1250.50", "1.250,50", "1.800".
 - **Hepsini seç** (a box at the right of the intro line) ticks every unpaid period on screen, not the coming ones; unticked, it clears them. It never reaches another page of the list or other periods; with more pages it reads **Bu sayfadakileri seç**. A student's amount, payment date and note are saved with each of their chosen periods.
@@ -70,7 +71,7 @@ A card with the same switch, only for a paid course with the ONE_TIME billing pe
 Details: Öğrenci (link), Kurs, Dönem in words ("Tek seferlik" for ONE_TIME), Tutar (with "Farklı tutar girildi. Ödeme girilirken ücret 1.200 TL idi."), Ödeme tarihi, Not, Durum, Kaydeden and when, Son düzenleyen (only when edited), and for a cancelled record İptal nedeni, İptal eden and when. A deleted account shows "silinmiş hesap". The back link returns to the course tab with this student first.
 
 - **Düzelt** (`PUT`, with `version`): amount (always open), paid-on day, note. The period, student and course cannot change. The answer replaces the page; "Ödeme düzeltildi."
-- **İptal et** (`POST .../cancel`, with `version`): the reason is required (up to 500 characters; "Sağlık bilgisi yazmayın."). The button first checks the reason, then the ConfirmDialog asks once: "Ödeme iptal edilsin mi?" / "Ödeme iptal edilir; geçmişte görünmeye devam eder." (no "cannot be undone" line: the period can be recorded again). The record stays as **İptal edildi**; the forms go away.
+- **İptal et** (`POST .../cancel`, with `version`): the reason is required (up to 500 characters). The button first checks the reason, then the ConfirmDialog asks once: "Ödeme iptal edilsin mi?" / "Ödeme iptal edilir; geçmişte görünmeye devam eder." (no "cannot be undone" line: the period can be recorded again). The record stays as **İptal edildi**; the forms go away.
 - **No delete.** Records are never deleted by the kurum.
 - **Conflicts:** 409 `STALE_VERSION` reloads the record and says "Bu kaydı başka biri değiştirmiş. Son hâli yüklendi; değişikliklerinizi yeniden yapın." (typed changes are not kept, like Yoklama); 409 `DUES_CANCELLED` (cancelled meanwhile) reloads and says so.
 - Read only without the plan; 404 says "Kayıt bulunamadı".

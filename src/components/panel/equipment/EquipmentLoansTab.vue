@@ -23,7 +23,7 @@ import { errorMessage, t } from '@/i18n'
 import { LIST_SIZE } from '@/pageSize'
 import { firstQuery, totalPagesOf } from '@/panel/equipmentForm'
 
-const props = defineProps<{ providerId: string; canWrite: boolean; listField: FilterField }>()
+const props = defineProps<{ providerId: string; canWrite: boolean }>()
 
 const STATUSES = ['OPEN', 'LATE', 'CLOSED', 'ALL'] as const
 type Status = (typeof STATUSES)[number]
@@ -99,9 +99,8 @@ const itemPath = (l: EquipmentLoan) => `/panel/equipment/${encodeURIComponent(l.
 const count = (l: EquipmentLoan) =>
   l.status !== 'OPEN' ? String(l.quantity) : l.outstandingQuantity === l.quantity ? String(l.quantity) : t.equipment.loans.ofGiven(l.outstandingQuantity, l.quantity)
 
-/** Which list, which item, which loans; "Şu an öğrencide" is the default, so it does not count as a filter. */
+/** Which item, which loans; "Şu an öğrencide" is the default, so it does not count as a filter. */
 const fields = computed<FilterField[]>(() => [
-  props.listField,
   {
     key: 'item', id: 'loans-item', name: t.equipment.loans.item, value: item.value, test: 'loan-item', allLabel: t.equipment.loans.allItems,
     options: items.value.map((i) => ({ value: i.id, label: i.name })), set: (v) => go({ item: v }),

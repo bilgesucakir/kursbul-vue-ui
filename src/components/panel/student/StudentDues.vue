@@ -46,7 +46,7 @@ async function load(): Promise<void> {
 onMounted(load)
 watch([() => props.providerId, () => props.studentId, page], load)
 
-const words = (r: DuesRecord) => periodWords(r.billingPeriod, r.periodStart, r.periodLabel)
+const words = (r: DuesRecord) => periodWords(r.billingPeriod, r.periodStart, r.periodLabel, r.periodEnd)
 const to = (r: DuesRecord) => `/panel/courses/${encodeURIComponent(r.courseId)}/dues/${encodeURIComponent(r.id)}`
 const empty = computed(() => items.value.length === 0 && state.value === 'ready')
 </script>

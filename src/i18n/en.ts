@@ -2607,7 +2607,6 @@ export const en: Strings = {
       markAll: 'Tick all',
       note: 'Note',
       noteFor: (name: string) => `Note for ${name}`,
-      noteHint: 'Do not write health information in the notes.',
       refreshing: 'Refreshing the list…',
       emptyTitle: 'No students enrolled on this day',
       emptyText: 'No student was enrolled in this course on the day you chose. You can pick another day or look at the course’s students.',
@@ -2691,8 +2690,8 @@ export const en: Strings = {
     },
     period: {
       label: 'Period',
-      termDate: 'Start date of the term',
-      termLabel: 'Term name',
+      termStart: 'First month',
+      termEnd: 'Last month',
       lessonDate: 'Lesson date',
       notAllowed: 'This period cannot be chosen. It cannot be before 2000 or more than two years from today.',
     },
@@ -2727,7 +2726,6 @@ export const en: Strings = {
       amountEach: 'Amount for each period',
       note: 'Note',
       noteEach: 'Note (saved with each chosen period)',
-      noteHint: 'Do not write health information.',
       selected: (students: number, periods: number, total: string) => `${students} ${students === 1 ? 'student' : 'students'}, ${periods} ${periods === 1 ? 'period' : 'periods'}, total ${total}`,
       paidOn: 'Payment date',
       save: 'Save',
@@ -2759,7 +2757,6 @@ export const en: Strings = {
       amount: 'Amount',
       paidOn: 'Paid on',
       note: 'Note',
-      noteHint: 'Do not write health details.',
       differentNote: 'This amount differs from the student’s price; the payment is marked “different amount”.',
     },
     fields: {
@@ -2805,7 +2802,7 @@ export const en: Strings = {
       cancelTitle: 'Cancel the payment',
       cancelIntro: 'A cancelled payment is not deleted; it stays in the history and the period can be entered again.',
       reason: 'Reason',
-      reasonHint: 'For example entered for the wrong student. Do not write health details.',
+      reasonHint: 'For example entered for the wrong student.',
       reasonRequired: 'Write the reason.',
       reasonTooLong: (max: number) => `The reason can be at most ${max} characters.`,
       cancelButton: 'Cancel payment',
@@ -2919,7 +2916,6 @@ export const en: Strings = {
     sorts: { NAME_ASC: 'Name: A–Z', NAME_DESC: 'Name: Z–A', TOTAL_DESC: 'Total: high to low', TOTAL_ASC: 'Total: low to high' } as Record<string, string>,
     loans: {
       caption: 'Equipment given to students',
-      whoHas: (name: string, n: number) => `${name}: ${n} with students, see who has them`,
       item: 'Item',
       allItems: 'All items',
       statusLabel: 'Status',
@@ -2965,7 +2961,6 @@ export const en: Strings = {
       name: 'Item type',
       quantity: 'Quantity',
       note: 'Note',
-      noteHint: 'Do not write health information.',
     },
     v: {
       nameRequired: 'Write the item type.',
@@ -3020,7 +3015,7 @@ export const en: Strings = {
       historyTitle: 'History',
       historyLabel: 'Equipment history',
       historyNone: 'No entries yet.',
-      historyCols: { date: 'Date', what: 'What happened', by: 'Recorded by' },
+      historyCols: { date: 'Date', what: 'Details', by: 'Recorded by' },
       removeTitle: 'Delete',
       removeHasLoans:
         'This item cannot be deleted because it was given to a student at least once; it stays for the history. If you no longer use it you can set the total to 0 with Correct the count.',
