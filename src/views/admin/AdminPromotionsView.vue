@@ -22,9 +22,8 @@ import { usePage } from '@/composables/usePage'
 import { usePageTitle } from '@/composables/usePageTitle'
 import { formatDateTime } from '@/format'
 import { t } from '@/i18n'
-import ActiveChips from '@/components/ui/ActiveChips.vue'
-import FilterFields from '@/components/ui/FilterFields.vue'
-import { clearTarget, fieldChips } from '@/components/ui/filterFields'
+import ListTools from '@/components/ui/ListTools.vue'
+import { clearTarget } from '@/components/ui/filterFields'
 import type { FilterField } from '@/components/ui/filterFields'
 
 const STATUSES: readonly PromotionStatus[] = ['DRAFT', 'ACTIVE', 'ENDED']
@@ -76,7 +75,7 @@ function pillTone(s: PromotionStatus): string {
   return s === 'ACTIVE' ? 'ok' : ''
 }
 
-/** The select filters, written once: FilterFields draws the groups, the chips and "clear" come from the same list. */
+/** The select filters, written once for ListTools. */
 const filterFields = computed<FilterField[]>(() => [
   {
     key: 'status',
@@ -88,10 +87,6 @@ const filterFields = computed<FilterField[]>(() => [
     set: (v) => setStatus(v),
   },
 ])
-const chips = computed(() => fieldChips(filterFields.value, undefined))
-function removeChip(key: string): void {
-  filterFields.value.find((f) => f.key === key)?.set('')
-}
 function clearFilters(): void {
   void router.push(clearTarget(route.path, route.query, ['status']))
 }
@@ -101,10 +96,7 @@ function clearFilters(): void {
   <h1>{{ p.title }}</h1>
   <PageMessage kind="success" :message="notice" />
   <div class="bar">
-    <form class="" role="search" :aria-label="p.filterLabel" @submit.prevent>
-    <FilterFields :fields="filterFields" />
-  </form>
-  <ActiveChips :chips="chips" @remove="removeChip" @clear="clearFilters" />
+    <ListTools id="adm-promo" class="tools" :fields="filterFields" @clear="clearFilters" />
     <RouterLink to="/admin/promotions/new" class="btn" data-test="new">{{ p.newButton }}</RouterLink>
   </div>
 
@@ -131,5 +123,6 @@ function clearFilters(): void {
 </template>
 
 <style scoped>
-.bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s4); margin: var(--s4) 0; }
+.tools { flex: 1 1 0; margin: 0; }
+.bar { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--s4); margin: var(--s4) 0; }
 </style>

@@ -17,6 +17,7 @@ import { setLang, t } from '@/i18n'
 import StudentsView from './StudentsView.vue'
 import StudentNewView from './StudentNewView.vue'
 import StudentView from './StudentView.vue'
+import PagerNav from '@/components/ui/PagerNav.vue'
 import CourseMembersTab from './course/CourseMembersTab.vue'
 
 vi.mock('@/api/students', async (original) => ({
@@ -134,14 +135,13 @@ describe('/panel/students (the list)', () => {
     expect(w.find('table.rows').exists()).toBe(true)
   })
 
-  it('has a Durum column: Aktif, and Pasif in its own cell instead of next to the name; no sort select, no initials circle', async () => {
+  it('has a Durum column: Aktif, and Pasif in its own cell instead of next to the name; no initials circle', async () => {
     vi.mocked(studentApi.list).mockResolvedValue(pageOf([row(), row({ id: 's2', firstName: 'Can', lastName: 'Demir', status: 'PASSIVE' })]) as never)
     const { w } = await mountAt('/panel/students', '/panel/students', StudentsView)
     expect(w.findAll('thead th').map((h) => h.text())).toContain(t.students.list.cols.status)
     const cells = w.findAll('tbody [data-test=status]')
     expect(cells.map((c) => c.text())).toEqual([t.status.active, t.status.passive])
     expect(w.find('td.name a').text()).toBe('Ayşe Yılmaz')
-    expect(w.find('#stu-sort').exists()).toBe(false)
     expect(w.find('table.rows').classes()).toContain('stack') // phones: the rows become cards
     expect(w.findAll('tbody td').every((c) => c.attributes('data-label') !== undefined)).toBe(true)
     expect(w.find('td.name .av').exists()).toBe(false) // no initials circle before the name (owner 2026-12-24)
@@ -152,7 +152,7 @@ describe('/panel/students (the list)', () => {
     vi.mocked(studentApi.list).mockResolvedValue(pageOf([row()]) as never)
     const { w } = await mountAt('/panel/students?q=ay&course=c1&source=JOIN_CODE&status=PASSIVE', '/panel/students', StudentsView)
     const options = w.findAll('[data-test=status-filter] option').map((a) => a.text())
-    expect(options).toEqual([t.students.list.statuses.ALL, t.students.list.statuses.ACTIVE, t.students.list.statuses.PASSIVE])
+    expect(options).toEqual([t.filterUi.all(t.students.list.statusLabel), t.students.list.statuses.ACTIVE, t.students.list.statuses.PASSIVE])
     expect((w.get('[data-test=status-filter]').element as HTMLSelectElement).value).toBe('PASSIVE')
     expect(w.get('[data-test=search]').attributes('aria-label')).toBe(t.students.list.search)
     expect(w.get('[data-test=search]').classes()).not.toContain('secondary')
@@ -169,24 +169,30 @@ describe('/panel/students (the list)', () => {
     expect(router.currentRoute.value.query).toEqual({ status: 'ACTIVE' })
   })
 
-  it('shows the filters that are set as removable chips; each removes only itself; Kurs and Kaynak are plain selects side by side, always shown', async () => {
+  it('one button clears the filters (no chip per filter), "Sırala" stays', async () => {
     vi.mocked(studentApi.list).mockResolvedValue(pageOf([row()]) as never)
-    const { w, router } = await mountAt('/panel/students?q=ay&source=JOIN_CODE', '/panel/students', StudentsView)
-    const chips = w.get('[data-test=active-filters]')
-    expect(chips.findAll('button.chip.removable').map((c) => c.text())).toEqual(['ay', t.students.list.sources.JOIN_CODE])
-    expect(w.find('[data-test=more-toggle]').exists()).toBe(false)
-    expect((w.get('#stu-course').element as HTMLSelectElement).value).toBe('')
+    const { w, router } = await mountAt('/panel/students?q=ay&source=JOIN_CODE&sort=AGE_ASC', '/panel/students', StudentsView)
+    expect(w.findAll('button.chip.removable')).toHaveLength(0)
     expect((w.get('#stu-source').element as HTMLSelectElement).value).toBe('JOIN_CODE')
-    await chips.get('[data-test=chip-source]').trigger('click')
+    await w.get('[data-test=clear-filters]').trigger('click')
     await flushPromises()
-    expect(router.currentRoute.value.query).toEqual({ q: 'ay' })
+    expect(router.currentRoute.value.query).toEqual({ sort: 'AGE_ASC' })
+  })
+
+  it('"Sırala": name, age and course, both ways, asked from the API', async () => {
+    vi.mocked(studentApi.list).mockResolvedValue(pageOf([row()]) as never)
+    const { w } = await mountAt('/panel/students', '/panel/students', StudentsView)
+    expect(w.findAll('#stu-sort option').map((o) => o.attributes('value'))).toEqual(['NAME_ASC', 'NAME_DESC', 'AGE_ASC', 'AGE_DESC', 'COURSE_ASC', 'COURSE_DESC'])
+    await w.get('#stu-sort').setValue('COURSE_DESC')
+    await flushPromises()
+    expect(studentApi.list).toHaveBeenLastCalledWith('p1', expect.objectContaining({ sort: 'COURSE_DESC' }))
   })
 
   it('leaves the numbers out of the Durum select when the counts request fails', async () => {
     vi.mocked(studentApi.list).mockResolvedValue(pageOf([row()]) as never)
     vi.mocked(studentApi.counts).mockRejectedValue(new Error('x'))
     const { w } = await mountAt('/panel/students', '/panel/students', StudentsView)
-    expect(w.findAll('[data-test=status-filter] option').map((a) => a.text())).toEqual([t.students.list.statuses.ALL, t.students.list.statuses.ACTIVE, t.students.list.statuses.PASSIVE])
+    expect(w.findAll('[data-test=status-filter] option').map((a) => a.text())).toEqual([t.filterUi.all(t.students.list.statusLabel), t.students.list.statuses.ACTIVE, t.students.list.statuses.PASSIVE])
     expect(w.find('.lead').exists()).toBe(false)
   })
 
@@ -220,8 +226,9 @@ describe('/panel/students (the list)', () => {
   it('the search form puts its values in the address and goes back to page 1', async () => {
     vi.mocked(studentApi.list).mockResolvedValue(pageOf([row()]) as never)
     const { w, router } = await mountAt('/panel/students?page=3', '/panel/students', StudentsView)
-    await w.find('#stu-q').setValue('Ayşe')
     await w.find('#stu-source').setValue('MANUAL')
+    await flushPromises()
+    await w.find('#stu-q').setValue('Ayşe')
     await w.find('form[role=search]').trigger('submit')
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ q: 'Ayşe', source: 'MANUAL' })
@@ -619,6 +626,24 @@ describe('Üyeler tab of a course', () => {
     const w = await openTab()
     expect(studentApi.list).toHaveBeenCalledWith('p1', expect.objectContaining({ courseId: 'c1' }))
     expect(w.find('a[href="/panel/students/s1"]').text()).toBe('Ayşe Yılmaz')
+    expect(w.get('[data-test=course-students] tbody td').text()).toMatch(/^Ayşe Yılmaz \(\d+\)$/) // the age in brackets, no column
+  })
+
+  it('searches, filters, sorts and pages the students of the course', async () => {
+    vi.mocked(studentApi.list).mockResolvedValue({ ...pageOf([row()]), totalPages: 3 } as never)
+    const w = await openTab()
+    const last = () => vi.mocked(studentApi.list).mock.lastCall![1]
+    w.findComponent(PagerNav).vm.$emit('update:page', 2)
+    await flushPromises()
+    expect(last()).toMatchObject({ page: 1 })
+    await w.get('#cs-q').setValue('ay')
+    await w.get('form[role=search]').trigger('submit')
+    await w.get('[data-test=cs-source]').setValue('MANUAL')
+    await w.get('[data-test=cs-sort]').setValue('AGE_DESC')
+    await flushPromises()
+    expect(last()).toMatchObject({ courseId: 'c1', q: 'ay', source: 'MANUAL', sort: 'AGE_DESC', page: 0 })
+    await w.get('[data-test=clear-filters]').trigger('click')
+    expect(last()).toMatchObject({ q: undefined, source: undefined, sort: 'AGE_DESC' })
   })
 
   it('shows the code with copy, its end date, the state and the "you give it to the velis" note', async () => {

@@ -1,44 +1,51 @@
 <script setup lang="ts">
 /**
- * Aidat tab of one course (docs/tabs/panel-dues.md, API doc 33): the period (it follows the billing period of the course and lives
- * in the address as ?period=), the records of that period, the students with no record, "Ödendi" for one student, several
- * periods for one student, the bulk "Seçilenleri ödendi olarak kaydet" and Excel'e aktar. Kursbul only records: nothing is charged,
- * nothing is a debt. Reads and the Excel file work on every plan; every write needs the plan feature DUES.
+ * Aidat tab of one course (docs/tabs/panel-dues.md, API doc 33 section 8c): the one place where payments are entered (owner, 2026-12-27; the menu page
+ * Aidat only shows them and sends people here with ?student=). A table: one line per student, one column per period (six at a time, arrows for the others). Tick what was paid,
+ * change the amount or add a note, and one Kaydet at the bottom saves every student and period together. A month course can tick one month for
+ * everybody; a term or lesson course first picks the date (?period=). Kursbul only records: nothing is charged, nothing is a debt.
+ * Reads and the Excel file work on every plan; saving needs the plan feature DUES. A free course only lists its old payments.
  */
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '@/api/client'
 import { duesApi } from '@/api/dues'
-import type { BillingPeriod, DuesBulkResult, DuesCourseView, DuesNotRecorded, DuesReminder } from '@/api/types'
-import DuesMultiForm from '@/components/panel/dues/DuesMultiForm.vue'
+import type { DuesRecord, DuesReminder, DuesStudent, DuesStudentsView, DuesWindow } from '@/api/types'
 import DuesPeriodPicker from '@/components/panel/dues/DuesPeriodPicker.vue'
-import DuesReminderSection from '@/components/panel/dues/DuesReminder.vue'
 import DuesPlanNotice from '@/components/panel/dues/DuesPlanNotice.vue'
-import DuesQuickForm from '@/components/panel/dues/DuesQuickForm.vue'
+import DuesReminderSection from '@/components/panel/dues/DuesReminder.vue'
+import DuesWindowSection from '@/components/panel/dues/DuesWindow.vue'
+import DuesStudentRow from '@/components/panel/dues/DuesStudentRow.vue'
 import ExportForm from '@/components/panel/ExportForm.vue'
+import ListTools from '@/components/ui/ListTools.vue'
+import type { FilterField } from '@/components/ui/filterFields'
+import SortSelect from '@/components/ui/SortSelect.vue'
 import NoticeBar from '@/components/panel/NoticeBar.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import DateField from '@/components/ui/DateField.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
-import DateField from '@/components/ui/DateField.vue'
 import FormField from '@/components/ui/FormField.vue'
+import PagerNav from '@/components/ui/PagerNav.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
+import { vStack } from '@/components/ui/stack'
 import StatusText from '@/components/ui/StatusText.vue'
 import { useNotice } from '@/composables/useNotice'
 import { formatDay, formatLira } from '@/format'
 import { errorMessage, t } from '@/i18n'
+import { LIST_SIZE } from '@/pageSize'
 import { turkishNow } from '@/panel/attendanceTime'
 import { useCourseEditor } from '@/panel/courseEditor'
 import { currentProvider } from '@/panel/currentProvider'
-import { checkPaidOn, rowPrefill, skipReason } from '@/panel/duesForm'
+import { columnKey, columnsOf, currentPeriod, draftSum, columnGroups, currentGroup, hasUnpaid, isFuture, periodKey, SHOWN_COLUMNS } from '@/panel/duesEntry'
+import type { DuesDraft } from '@/panel/duesEntry'
+import { checkPaidOn, decideAmount, formatAmountInput, NOTE_MAX, noteToSend, noteTooLong } from '@/panel/duesForm'
 import { duesErrorMessage } from '@/panel/duesErrors'
-import { defaultPeriod, normalizePeriod, periodWords } from '@/panel/duesPeriod'
+import { MAX_PERIODS, normalizePeriod, periodWords, pickerKind } from '@/panel/duesPeriod'
 import { canManageStudents } from '@/panel/permissions'
 import { useDuesPlan } from '@/panel/studentPlan'
-import type { DuesFieldValues } from '@/panel/useDuesFields'
+import { amountText, paidOnText } from '@/panel/useDuesFields'
 import { useProviderId } from '@/panel/useProviderId'
-
-const DAY = /^\d{4}-\d{2}-\d{2}$/
 
 const { course } = useCourseEditor()
 const route = useRoute()
@@ -46,33 +53,34 @@ const router = useRouter()
 const pid = useProviderId()
 const plan = useDuesPlan()
 const { notice, show, clear, focusTitle } = useNotice()
-const today = turkishNow().date
 
 const courseId = computed(() => course.value?.id ?? null)
 const base = computed(() => `/panel/courses/${encodeURIComponent(courseId.value ?? '')}/dues`)
-const billing = computed(() => course.value?.billingPeriod ?? null)
-/** A free course (no price) records no new aidat, but its old records stay readable: the API answers 200 with `courseFree: true`. */
 const isFree = computed(() => !!course.value && (course.value.free || !course.value.billingPeriod))
+const readOnlyFree = computed(() => isFree.value || data.value?.courseFree === true)
+const billing = computed(() => data.value?.billingPeriod ?? course.value?.billingPeriod ?? null)
 const canWrite = computed(() => plan.canWrite.value)
 const showPlanNotice = computed(() => plan.planBlocked.value && canManageStudents(currentProvider.role.value))
+const showReminder = computed(() => !readOnlyFree.value && billing.value === 'MONTHLY')
+const showWindow = computed(() => !readOnlyFree.value && billing.value === 'ONE_TIME')
 
 const one = (v: unknown): string => {
   const s = Array.isArray(v) ? v[0] : v
-  return typeof s === 'string' && DAY.test(s) ? s : ''
+  return typeof s === 'string' ? s : ''
 }
-const queryPeriod = computed(() => one(route.query.period))
-/** The period on screen: the address, else what the API read (today's period). ONE_TIME has none. */
-const period = computed<string | null>(() => {
-  if (isFree.value) return null
-  const b = billing.value
-  if (!b || b === 'ONE_TIME') return null
-  return normalizePeriod(b, queryPeriod.value) ?? data.value?.reference ?? defaultPeriod(b, today)
-})
-const label = ref('')
-/** The payment reminder exists for a paid MONTHLY course only. */
-const showReminder = computed(() => !isFree.value && billing.value === 'MONTHLY' && data.value?.courseFree !== true)
+/** A term or a lesson has no calendar: the person says which date the payment is for. */
+const picksDate = computed(() => pickerKind(billing.value) === 'date')
+const today = computed(() => data.value?.today ?? turkishNow().date)
+const chosen = computed(() => (picksDate.value ? normalizePeriod(billing.value, one(route.query.period)) ?? today.value : null))
+const termName = ref('')
+/** The student somebody came for ("Aidat gir" on the Aidat page): first in the list, with a frame. */
+const wanted = computed(() => one(route.query.student))
 
-const data = ref<DuesCourseView | null>(null)
+// ---- loading ----
+
+const data = ref<DuesStudentsView | null>(null)
+/** The old payments of a course that became free. */
+const oldRecords = ref<DuesRecord[]>([])
 const state = ref<'loading' | 'ready' | 'error'>('loading')
 const loadError = ref<string | null>(null)
 let token = 0
@@ -85,12 +93,12 @@ async function load(quiet = false): Promise<void> {
   const mine = ++token
   if (!quiet) state.value = 'loading'
   try {
-    // A free course lists all its old records (no period); a paid ONE_TIME course ignores the period too.
-    const asked = isFree.value || !billing.value || billing.value === 'ONE_TIME' ? null : queryPeriod.value ? normalizePeriod(billing.value, queryPeriod.value) : null
-    const res = await duesApi.course(id, cid, asked)
+    const res = await duesApi.students(id, cid, picksDate.value ? chosen.value : null)
+    const old = res.courseFree ? (await duesApi.course(id, cid)).records : []
     if (mine !== token) return
     data.value = res
-    selected.value = selected.value.filter((s) => res.notRecorded.some((r) => r.studentId === s))
+    oldRecords.value = old
+    prune()
     state.value = 'ready'
   } catch (e) {
     if (mine !== token) return
@@ -99,173 +107,198 @@ async function load(quiet = false): Promise<void> {
   }
 }
 onMounted(() => void load())
-watch([() => route.fullPath, pid, courseId, isFree], () => void load())
-watch(queryPeriod, () => {
-  selected.value = []
-  openForm.value = null
-  bulkResult.value = null
+watch([pid, courseId, isFree], () => {
+  drafts.value = {}
+  void load()
 })
-
-function goPeriod(p: string): void {
-  void router.push({ path: base.value, query: { period: p } })
-}
-
+watch(() => one(route.query.period), () => {
+  drafts.value = {}
+  termName.value = ''
+  void load()
+})
+const goPeriod = (p: string): void => void router.push({ path: base.value, query: { period: p } })
 function onReminder(r: DuesReminder): void {
   if (data.value) data.value = { ...data.value, reminder: r }
 }
+function onWindow(w: DuesWindow): void {
+  if (data.value) data.value = { ...data.value, paymentWindow: w }
+}
 
-// ---- what is shown ----
+// ---- the list ----
 
-const onlyMissing = ref(false)
-const records = computed(() => data.value?.records ?? [])
-const missing = computed(() => data.value?.notRecorded ?? [])
-const showRecorded = computed(() => !onlyMissing.value && records.value.length > 0)
-const empty = computed(() => records.value.length === 0 && missing.value.length === 0)
-const summary = computed(() => (data.value ? t.dues.summary(data.value.recordedCount, formatLira(data.value.recordedTotal)) : ''))
-/** A free course: only the old records are listed; nothing can be recorded. */
-const readOnlyFree = computed(() => isFree.value || data.value?.courseFree === true)
+const onlyUnpaid = ref(false)
+const search = ref('')
+const sort = ref('NAME_ASC')
+const sortOptions = computed(() => ['NAME_ASC', 'NAME_DESC'].map((k) => ({ value: k, label: t.students.list.sorts[k]! })))
+const showFields = computed<FilterField[]>(() => [
+  {
+    key: 'show', id: 'dues-entry-show', name: t.dues.entry.show, value: onlyUnpaid.value ? 'unpaid' : '', test: 'only-unpaid', allLabel: t.dues.entry.allStudents,
+    options: [{ value: 'unpaid', label: t.dues.entry.onlyUnpaid }], set: (v) => (onlyUnpaid.value = v === 'unpaid'),
+  },
+])
+function clearFilters(): void {
+  onlyUnpaid.value = false
+  search.value = ''
+}
+const page = ref(1)
+const students = computed(() => data.value?.students ?? [])
 const fullName = (r: { firstName: string; lastName: string }) => `${r.firstName} ${r.lastName}`
-const prefillOf = (r: DuesNotRecorded) => rowPrefill(r, data.value?.priceAmount ?? course.value?.priceAmount ?? null)
-const recordPeriod = (r: { billingPeriod: BillingPeriod; periodStart: string | null; periodLabel: string | null }) =>
-  r.periodLabel || r.billingPeriod === 'YEARLY' ? periodWords(r.billingPeriod, r.periodStart, r.periodLabel) : ''
+const lower = (s: string) => s.toLocaleLowerCase('tr-TR')
+/** The period columns in groups of six; the one with today's period first. null = not moved by hand. */
+const columns = computed(() => (billing.value ? columnsOf(billing.value, students.value) : []))
+const groups = computed(() => columnGroups(columns.value))
+const moved = ref<number | null>(null)
+const group = computed(() => Math.max(0, Math.min(groups.value.length - 1, moved.value ?? currentGroup(columns.value, billing.value === 'YEARLY' ? today.value.slice(0, 4) : today.value))))
+const shownColumns = computed(() => groups.value[group.value] ?? [])
+/** "Temmuz 2026 – Aralık 2026": the periods on screen, between the arrows. */
+const rangeText = computed(() => [...new Set([shownColumns.value[0], shownColumns.value.at(-1)])].map((c) => columnName(c ?? '')).join(' – '))
+const columnName = (key: string): string => (billing.value === 'YEARLY' ? key : periodWords(billing.value, key === 'once' ? null : key))
+/** Unpaid periods before the first column on screen: said under the table, so nothing old stays hidden. */
+const earlierUnpaid = computed(() =>
+  students.value.reduce((n, s) => n + s.periods.filter((p) => !p.paid && !isFuture(p, today.value) && billing.value && columns.value.indexOf(columnKey(billing.value, p)) < group.value * SHOWN_COLUMNS).length, 0),
+)
+const matching = computed(() => {
+  const list = students.value.filter(
+    (s) => (!onlyUnpaid.value || (billing.value && hasUnpaid(billing.value, s, today.value, shownColumns.value)) || drafts.value[s.studentId]) && lower(fullName(s)).includes(lower(search.value)),
+  )
+  list.sort((a, b) => fullName(a).localeCompare(fullName(b), 'tr-TR') * (sort.value === 'NAME_DESC' ? -1 : 1))
+  const at = list.findIndex((s) => s.studentId === wanted.value)
+  return at > 0 ? [list[at]!, ...list.slice(0, at), ...list.slice(at + 1)] : list
+})
+const totalPages = computed(() => Math.ceil(matching.value.length / LIST_SIZE))
+const rows = computed(() => matching.value.slice((page.value - 1) * LIST_SIZE, page.value * LIST_SIZE))
+watch([onlyUnpaid, search, sort, group], () => (page.value = 1))
+watch(totalPages, (n) => {
+  if (page.value > n) page.value = Math.max(1, n)
+})
+/** How many paid the period of today (or the chosen date), over all students. */
+const status = computed(() => {
+  const now = students.value.map((s) => currentPeriod(s, today.value, chosen.value)).filter((p) => p !== undefined)
+  const paid = now.filter((p) => p.paid).length
+  return t.dues.entry.status(paid, now.length - paid)
+})
 
-// ---- one student: "Ödendi" and "Birkaç dönem" ----
+const oldPeriod = (r: DuesRecord) => periodWords(r.billingPeriod, r.periodStart, r.periodLabel)
 
-const openForm = ref<{ kind: 'quick' | 'multi'; id: string } | null>(null)
-const formBusy = ref(false)
-const formError = ref('')
+// ---- ticking ----
 
-function openQuick(r: DuesNotRecorded): void {
-  formError.value = ''
-  openForm.value = { kind: 'quick', id: r.studentId }
-}
-function openMulti(r: DuesNotRecorded): void {
-  formError.value = ''
-  openForm.value = { kind: 'multi', id: r.studentId }
-}
-function closeForm(): void {
-  openForm.value = null
-  formError.value = ''
-}
+const drafts = ref<Record<string, DuesDraft>>({})
+const sum = computed(() => draftSum(drafts.value))
 
-/** The period part of a request: the student's own period start (a yearly course differs per student), else the one on screen. */
-function periodBody(start: string | null): { period?: string; periodLabel?: string } {
-  const p = start ?? period.value
-  if (billing.value === 'ONE_TIME' || !p) return {}
-  const body: { period?: string; periodLabel?: string } = { period: p }
-  if (billing.value === 'PER_TERM' && label.value.trim()) body.periodLabel = label.value.trim()
-  return body
-}
-
-async function afterWrite(e: unknown): Promise<void> {
-  // somebody else was faster: show what is there now
-  if (e instanceof ApiError && (e.code === 'DUES_ALREADY_RECORDED' || e.code === 'STALE_VERSION')) await load(true)
-}
-
-async function recordOne(r: DuesNotRecorded, v: DuesFieldValues): Promise<void> {
-  const id = pid.value
-  const cid = courseId.value
-  if (!id || !cid || formBusy.value || !canWrite.value) return
-  clear()
-  formError.value = ''
-  formBusy.value = true
-  try {
-    await duesApi.record(id, cid, { studentId: r.studentId, ...periodBody(r.periodStart), amount: v.amount, paidOn: v.paidOn, note: v.note })
-    closeForm()
-    show('success', t.dues.quick.recorded(fullName(r)))
-    await load(true)
-    await focusTitle()
-  } catch (e) {
-    formError.value = duesErrorMessage(e)
-    await afterWrite(e)
-  } finally {
-    formBusy.value = false
-  }
-}
-
-async function recordMulti(r: DuesNotRecorded, v: DuesFieldValues & { periods: string[]; periodLabels?: string[] }): Promise<void> {
-  const id = pid.value
-  const cid = courseId.value
-  if (!id || !cid || formBusy.value || !canWrite.value) return
-  clear()
-  formError.value = ''
-  formBusy.value = true
-  try {
-    const made = await duesApi.multiPeriod(id, cid, { studentId: r.studentId, periods: v.periods, ...(v.periodLabels ? { periodLabels: v.periodLabels } : {}), amount: v.amount, paidOn: v.paidOn, note: v.note })
-    closeForm()
-    show('success', t.dues.multi.recorded(fullName(r), made.length))
-    await load(true)
-    await focusTitle()
-  } catch (e) {
-    formError.value = duesErrorMessage(e)
-    await afterWrite(e)
-  } finally {
-    formBusy.value = false
-  }
-}
-
-// ---- many students: the checkboxes and "Seçilenleri ödendi olarak kaydet" ----
-
-const selected = ref<string[]>([])
-const bulkPaidOn = ref(today)
-const bulkError = ref('')
-const bulkBusy = ref(false)
-const bulkResult = ref<{ added: number; skipped: DuesBulkResult['skipped'] } | null>(null)
-
-const isSelected = (r: DuesNotRecorded) => selected.value.includes(r.studentId)
-function toggle(r: DuesNotRecorded, on: boolean): void {
-  selected.value = on ? [...new Set([...selected.value, r.studentId])] : selected.value.filter((s) => s !== r.studentId)
-}
-const selectAll = () => (selected.value = missing.value.map((r) => r.studentId))
-const selectNone = () => (selected.value = [])
-
-async function recordSelected(): Promise<void> {
-  const id = pid.value
-  const cid = courseId.value
-  if (!id || !cid || bulkBusy.value || !canWrite.value || selected.value.length === 0) return
-  clear()
-  bulkError.value = ''
-  const problem = checkPaidOn(bulkPaidOn.value, today)
-  if (problem) {
-    bulkError.value =
-      problem === 'required'
-        ? t.dues.fields.paidOnRequired
-        : problem === 'invalid'
-          ? t.dues.fields.paidOnInvalid
-          : problem === 'future'
-            ? t.dues.fields.paidOnFuture
-            : t.dues.fields.paidOnPast
+function toggle(s: DuesStudent, key: string, on: boolean): void {
+  const old = drafts.value[s.studentId]
+  const periods = on ? [...new Set([...(old?.periods ?? []), key])].sort() : (old?.periods ?? []).filter((k) => k !== key)
+  if (periods.length === 0) {
+    const { [s.studentId]: _gone, ...rest } = drafts.value
+    drafts.value = rest
     return
   }
-  // A yearly course has a window per student, so students are sent in groups with the same period start.
-  const groups = new Map<string, string[]>()
-  for (const r of missing.value.filter(isSelected)) {
-    const key = r.periodStart ?? ''
-    groups.set(key, [...(groups.get(key) ?? []), r.studentId])
+  const fresh = { amount: s.amount !== null ? formatAmountInput(s.amount) : '', note: '', amountError: '', noteError: '' }
+  drafts.value = { ...drafts.value, [s.studentId]: { ...(old ?? fresh), periods, error: '' } }
+}
+function edit(id: string, part: Partial<DuesDraft>): void {
+  const d = drafts.value[id]
+  if (d) drafts.value = { ...drafts.value, [id]: { ...d, ...part } }
+}
+/** After a reload: what was paid meanwhile (or is gone) is no longer ticked. */
+function prune(): void {
+  const next: Record<string, DuesDraft> = {}
+  for (const s of students.value) {
+    const d = drafts.value[s.studentId]
+    const periods = d?.periods.filter((k) => s.periods.some((p) => periodKey(p) === k && !p.paid)) ?? []
+    if (d && periods.length) next[s.studentId] = { ...d, periods }
   }
-  bulkBusy.value = true
-  let added = 0
-  const skipped: DuesBulkResult['skipped'] = []
-  try {
-    for (const [start, ids] of groups) {
-      const res = await duesApi.bulk(id, cid, { studentIds: ids, ...periodBody(start || null), paidOn: bulkPaidOn.value })
-      added += res.records.length
-      skipped.push(...res.skipped)
+  drafts.value = next
+}
+const dropAll = (): void => {
+  drafts.value = {}
+  paidOnError.value = ''
+}
+
+/** "Hepsini seç" ticks only what is on screen: this page of students, these periods, unpaid and not still ahead (owner, 2026-12-27). */
+const selectable = computed(() =>
+  rows.value.flatMap((s) =>
+    s.periods
+      .filter((p) => !p.paid && (picksDate.value || !isFuture(p, today.value)) && billing.value && shownColumns.value.includes(columnKey(billing.value, p)))
+      .map((p) => ({ s, key: periodKey(p) })),
+  ),
+)
+const pickedCount = computed(() => selectable.value.filter((x) => drafts.value[x.s.studentId]?.periods.includes(x.key)).length)
+const allPicked = computed(() => selectable.value.length > 0 && pickedCount.value === selectable.value.length)
+function selectAll(on: boolean): void {
+  for (const x of [...selectable.value]) toggle(x.s, x.key, on)
+}
+
+// ---- the one Kaydet ----
+
+const paidOn = ref(turkishNow().date)
+const paidOnError = ref('')
+const saving = ref(false)
+
+function check(): boolean {
+  let ok = true
+  const problem = checkPaidOn(paidOn.value, today.value)
+  paidOnError.value = problem ? paidOnText(problem) : ''
+  if (problem) ok = false
+  for (const s of students.value) {
+    const d = drafts.value[s.studentId]
+    if (!d) continue
+    const a = decideAmount(true, d.amount, s.amount)
+    const next = {
+      amountError: a.error ? amountText(a.error) : '',
+      noteError: noteTooLong(d.note) ? t.dues.fields.noteTooLong(NOTE_MAX) : '',
+      error: d.periods.length > MAX_PERIODS ? t.dues.entry.tooMany : '',
     }
-    bulkResult.value = skipped.length ? { added, skipped } : null
-    show(added > 0 ? 'success' : 'info', added > 0 ? t.dues.bulk.done(added) : t.dues.bulk.doneNone)
-    selected.value = []
-  } catch (e) {
-    bulkResult.value = skipped.length ? { added, skipped } : null
-    show('error', added > 0 ? `${t.dues.bulk.done(added)} ${duesErrorMessage(e)}` : duesErrorMessage(e))
-  } finally {
-    bulkBusy.value = false
+    edit(s.studentId, next)
+    if (next.amountError || next.noteError || next.error) ok = false
   }
+  return ok
+}
+/** Not about this student: the next ones would fail the same way. */
+const stops = (e: unknown): boolean => !(e instanceof ApiError) || e.status === 401 || e.status === 403 || e.status === 429 || e.status >= 500
+
+async function save(): Promise<void> {
+  const id = pid.value
+  const cid = courseId.value
+  if (!id || !cid || saving.value || !canWrite.value || sum.value.students === 0) return
+  clear()
+  if (!check()) {
+    show('error', t.dues.entry.fixFirst)
+    return
+  }
+  saving.value = true
+  let savedStudents = 0
+  let savedPeriods = 0
+  let failed = 0
+  let stop = ''
+  for (const s of students.value.filter((x) => drafts.value[x.studentId])) {
+    const d = drafts.value[s.studentId]!
+    const { amount, different } = decideAmount(true, d.amount, s.amount)
+    const rest = { ...(different ? { amount } : {}), paidOn: paidOn.value, note: noteToSend(d.note) }
+    const name = billing.value === 'PER_TERM' ? termName.value.trim() : ''
+    try {
+      if (billing.value === 'ONE_TIME') await duesApi.record(id, cid, { studentId: s.studentId, ...rest })
+      else await duesApi.multiPeriod(id, cid, { studentId: s.studentId, periods: d.periods, ...(name ? { periodLabels: d.periods.map(() => name) } : {}), ...rest })
+      savedStudents += 1
+      savedPeriods += d.periods.length
+      const { [s.studentId]: _done, ...others } = drafts.value
+      drafts.value = others
+    } catch (e) {
+      if (stops(e)) {
+        stop = duesErrorMessage(e)
+        break
+      }
+      failed += 1
+      edit(s.studentId, { error: duesErrorMessage(e) })
+    }
+  }
+  saving.value = false
+  const done = savedStudents ? t.dues.entry.saved(savedStudents, savedPeriods) : ''
+  const problem = stop || (failed ? t.dues.entry.someFailed(failed) : '')
+  show(problem ? 'error' : 'success', [done, problem].filter(Boolean).join(' '))
   await load(true)
   await focusTitle()
 }
-
-const skipText = (reason: string) => t.dues.bulk.reasons[skipReason(reason)]
 
 // ---- Excel ----
 
@@ -285,6 +318,9 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
         <AppIcon name="download" />{{ t.dues.export.open }}
       </button>
     </div>
+    <div id="dues-export-box">
+      <ExportForm v-if="exportOpen" :texts="t.dues.export" :run="runExport" @notice="onExportNotice" />
+    </div>
 
     <NoticeBar :notice="notice" />
     <DuesPlanNotice v-if="showPlanNotice" />
@@ -296,180 +332,154 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
       <RouterLink :to="`/panel/courses/${encodeURIComponent(course.id)}/schedule`" class="btn secondary">{{ t.dues.free.link }}</RouterLink>
     </section>
 
-    <DuesReminderSection
-      v-if="showReminder && state === 'ready' && pid && courseId"
-      :provider-id="pid"
-      :course-id="courseId"
-      :reminder="data?.reminder ?? null"
-      :can-write="canWrite"
-      @changed="onReminder"
-      @notice="show"
-    />
+    <SkeletonRows v-if="state === 'loading'" :rows="5" />
+    <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load()" />
 
-    <div v-if="billing || readOnlyFree" class="surface dues-card" data-test="dues-card">
-      <DuesPeriodPicker v-if="billing && !readOnlyFree" :billing="billing" :period="period" :label="label" :today="today" @update:period="goPeriod" @update:label="label = $event" />
-
-      <SkeletonRows v-if="state === 'loading'" :rows="4" />
-      <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load()" />
-      <template v-else-if="data">
-        <p class="summary" role="status" data-test="summary">{{ summary }}</p>
-
-        <div v-if="missing.length" class="chips filter">
-          <label class="chip"><input v-model="onlyMissing" type="checkbox" data-test="only-missing" /><span>{{ t.dues.filterMissing }}</span></label>
-        </div>
-
-        <section v-if="bulkResult" class="alert warning skipped" aria-labelledby="dues-skipped" data-test="skipped">
-          <h3 id="dues-skipped">{{ t.dues.bulk.skippedTitle }}</h3>
-          <p>{{ t.dues.bulk.skippedIntro }}</p>
-          <ul>
-            <li v-for="s in bulkResult.skipped" :key="s.studentId">{{ fullName(s) }}: {{ skipText(s.reason) }}</li>
-          </ul>
-          <button type="button" class="btn quiet" @click="bulkResult = null">{{ t.dues.bulk.dismiss }}</button>
-        </section>
-
-        <p v-if="empty && readOnlyFree" class="muted" data-test="free-none">{{ t.dues.free.noRecords }}</p>
-        <EmptyState v-else-if="empty" :level="3" :title="t.dues.emptyTitle" :text="t.dues.emptyText">
-          <RouterLink :to="`/panel/courses/${encodeURIComponent(course.id)}/members`" class="btn secondary">{{ t.dues.membersLink }}</RouterLink>
-        </EmptyState>
-
-        <section v-if="showRecorded" aria-labelledby="dues-recorded" class="block">
-          <h3 id="dues-recorded" class="hdot tone-ok">{{ t.dues.recordedTitle }}</h3>
-          <div class="surface">
-            <ul class="rows" :aria-label="t.dues.recordedLabel">
-              <li v-for="r in records" :key="r.id" :class="{ cancelled: r.status === 'CANCELLED' }" :data-test="`record-${r.id}`">
-                <div class="line">
-                  <RouterLink :to="`${base}/${encodeURIComponent(r.id)}`" class="name" :aria-label="t.dues.row.open(fullName(r))">{{ fullName(r) }}</RouterLink>
-                  <StatusText :kind="r.status === 'CANCELLED' ? 'cancelled' : 'paid'" />
-                  <span class="amount">{{ formatLira(r.amount) }}</span>
-                  <span v-if="r.differentAmountEntered" class="diff" :title="t.dues.row.differentAmountTitle(formatLira(r.prefillAmount))" data-test="different">{{ t.dues.row.differentAmount }}</span>
-                </div>
-                <p class="muted meta">
-                  <span>{{ t.dues.row.paidOn(formatDay(r.paidOn)) }}</span>
-                  <span v-if="recordPeriod(r)">{{ t.dues.row.periodLabel(recordPeriod(r)) }}</span>
-                </p>
-                <p v-if="r.note" class="muted note">{{ t.dues.row.note(r.note) }}</p>
-              </li>
-            </ul>
-          </div>
-        </section>
-
-        <section v-if="missing.length" aria-labelledby="dues-missing" class="block">
-          <div class="subhead">
-            <h3 id="dues-missing" class="hdot tone-bad">{{ t.dues.missingTitle }}</h3>
-            <div v-if="canWrite" class="btn-row">
-              <button type="button" class="btn quiet" data-test="select-all" @click="selectAll">{{ t.dues.bulk.selectAll }}</button>
-              <button v-if="selected.length" type="button" class="btn quiet" data-test="select-none" @click="selectNone">{{ t.dues.bulk.selectNone }}</button>
+    <template v-else-if="data && readOnlyFree">
+      <p v-if="oldRecords.length === 0" class="surface muted" data-test="free-none">{{ t.dues.free.noRecords }}</p>
+      <div v-else class="surface">
+        <ul class="rows" :aria-label="t.dues.recordedLabel">
+          <li v-for="r in oldRecords" :key="r.id" :class="{ cancelled: r.status === 'CANCELLED' }" :data-test="`record-${r.id}`">
+            <div class="line">
+              <RouterLink :to="`${base}/${encodeURIComponent(r.id)}`" class="name" :aria-label="t.dues.row.open(fullName(r))">{{ fullName(r) }}</RouterLink>
+              <StatusText :kind="r.status === 'CANCELLED' ? 'cancelled' : 'paid'" />
+              <span class="amount">{{ formatLira(r.amount) }}</span>
+              <span v-if="r.differentAmountEntered" class="diff" :title="t.dues.row.differentAmountTitle(formatLira(r.prefillAmount))" data-test="different">{{ t.dues.row.differentAmount }}</span>
             </div>
-          </div>
-          <div class="surface">
-            <ul class="rows" :aria-label="t.dues.missingLabel">
-              <li v-for="r in missing" :key="r.studentId" :data-test="`missing-${r.studentId}`">
-                <div class="line">
-                  <label v-if="canWrite" class="tick">
-                    <input type="checkbox" :checked="isSelected(r)" :aria-label="t.dues.bulk.select(fullName(r))" data-test="pick" @change="toggle(r, ($event.target as HTMLInputElement).checked)" />
-                    <span class="name">{{ fullName(r) }}</span>
-                  </label>
-                  <span v-else class="name">{{ fullName(r) }}</span>
-                  <StatusText v-if="r.passive" kind="passive" />
-                  <StatusText kind="notRecorded" />
-                </div>
-                <p class="muted meta">
-                  <span v-if="prefillOf(r) !== null">{{ t.dues.row.price(formatLira(prefillOf(r)!)) }}<template v-if="r.personalAmount !== null"> ({{ t.dues.row.personalPrice }})</template></span>
-                  <span v-else>{{ t.dues.row.noPrice }}</span>
-                  <span v-if="billing === 'YEARLY' && r.periodStart">{{ t.dues.row.periodLabel(periodWords('YEARLY', r.periodStart)) }}</span>
-                </p>
-                <div v-if="canWrite && openForm?.id !== r.studentId" class="btn-row actions">
-                  <button type="button" class="btn secondary" :aria-label="t.dues.actions.markPaidFor(fullName(r))" data-test="mark-paid" @click="openQuick(r)"><AppIcon name="check" />{{ t.dues.actions.markPaid }}</button>
-                  <button v-if="billing !== 'ONE_TIME'" type="button" class="btn quiet" :aria-label="t.dues.actions.severalFor(fullName(r))" data-test="several" @click="openMulti(r)">{{ t.dues.actions.several }}</button>
-                </div>
-                <DuesQuickForm
-                  v-if="openForm?.kind === 'quick' && openForm.id === r.studentId"
-                  :student-name="fullName(r)"
-                  :prefill="prefillOf(r)"
-                  :busy="formBusy"
-                  :error="formError"
-                  @save="(v) => recordOne(r, v)"
-                  @cancel="closeForm"
-                />
-                <DuesMultiForm
-                  v-if="openForm?.kind === 'multi' && openForm.id === r.studentId && billing"
-                  :billing="billing"
-                  :student-name="fullName(r)"
-                  :prefill="prefillOf(r)"
-                  :first-period="r.periodStart ?? period ?? today"
-                  :today="today"
-                  :busy="formBusy"
-                  :error="formError"
-                  @save="(v) => recordMulti(r, v)"
-                  @cancel="closeForm"
-                />
-              </li>
-            </ul>
-          </div>
-        </section>
+            <p class="muted meta">
+              <span>{{ t.dues.row.paidOn(formatDay(r.paidOn)) }}</span>
+              <span v-if="oldPeriod(r)">{{ t.dues.row.periodLabel(oldPeriod(r)) }}</span>
+            </p>
+            <p v-if="r.note" class="muted note">{{ t.dues.row.note(r.note) }}</p>
+          </li>
+        </ul>
+      </div>
+    </template>
 
-        <p v-if="onlyMissing && missing.length === 0" class="muted">{{ t.dues.emptyMissing }}</p>
+    <template v-else-if="data && billing">
+      <DuesReminderSection v-if="showReminder && courseId" :provider-id="pid" :course-id="courseId" :reminder="data.reminder" :can-write="canWrite" @changed="onReminder" @notice="show" />
+      <DuesWindowSection v-if="showWindow && courseId" :provider-id="pid" :course-id="courseId" :value="data.paymentWindow" :can-write="canWrite" @changed="onWindow" @notice="show" />
 
-        <div v-if="canWrite && selected.length" class="bulk-bar" role="region" :aria-label="t.dues.bulk.record" data-test="bulk-bar">
-          <p class="count" role="status" data-test="bulk-count">{{ t.dues.bulk.selected(selected.length) }}</p>
-          <FormField :label="t.dues.bulk.paidOn" :error="bulkError" width="date" v-slot="f">
-            <DateField v-model="bulkPaidOn" :id="f.id" :max="today" :invalid="!!f.invalid" :describedby="f.describedby" data-test="bulk-paid-on" />
-          </FormField>
-          <button type="button" class="btn" :disabled="bulkBusy" data-test="bulk-save" @click="recordSelected"><AppIcon name="check" />{{ bulkBusy ? t.dues.bulk.recording : t.dues.bulk.record }}</button>
+      <DuesPeriodPicker v-if="picksDate" class="surface pick" :billing="billing" :period="chosen" :label="termName" :today="today" @update:period="goPeriod" @update:label="termName = $event" />
+
+      <EmptyState v-if="students.length === 0" :level="3" :title="t.dues.entry.emptyTitle" :text="t.dues.entry.emptyText">
+        <RouterLink :to="`/panel/courses/${encodeURIComponent(course.id)}/members`" class="btn secondary">{{ t.dues.membersLink }}</RouterLink>
+      </EmptyState>
+      <section v-else class="surface entry" aria-labelledby="dues-entry" data-test="entry">
+        <h3 id="dues-entry" class="visually-hidden">{{ t.dues.title }}</h3>
+        <div v-if="canWrite" class="top">
+          <p class="intro">{{ t.dues.entry.intro }}</p>
+          <label class="all">
+            <input type="checkbox" :checked="allPicked" :indeterminate="pickedCount > 0 && !allPicked" :disabled="selectable.length === 0" data-test="select-all" @change="selectAll(($event.target as HTMLInputElement).checked)" />
+            {{ totalPages > 1 ? t.dues.entry.selectPage : t.dues.entry.selectAll }}
+          </label>
         </div>
-      </template>
-    </div>
+        <ListTools
+          id="dues-entry"
+          class="flat"
+          :fields="showFields"
+          :search="{ value: search, label: t.dues.entry.searchLabel, placeholder: t.dues.entry.searchPlaceholder, button: t.dues.entry.search }"
+          @search="(v) => (search = v)"
+          @clear="clearFilters"
+        >
+          <template #sort><SortSelect id="dues-entry-sort" :label="t.students.list.sortLabel" :value="sort" :options="sortOptions" data-test="sort" @change="(v) => (sort = v)" /></template>
+        </ListTools>
+        <p v-if="rows.length === 0" class="muted" data-test="empty">{{ t.dues.entry.emptyFilter }}</p>
+        <template v-else>
+        <div v-if="groups.length > 1" class="months" role="group" :aria-label="t.dues.entry.columns">
+          <button type="button" class="btn quiet" :aria-label="t.dues.entry.earlier" :disabled="group === 0" data-test="earlier" @click="moved = group - 1"><AppIcon name="chevron-left" /><span class="word">{{ t.dues.entry.earlier }}</span></button>
+          <span class="range" role="status" data-test="range">{{ rangeText }}</span>
+          <button type="button" class="btn quiet" :aria-label="t.dues.entry.later" :disabled="group === groups.length - 1" data-test="later" @click="moved = group + 1"><span class="word">{{ t.dues.entry.later }}</span><AppIcon name="chevron-right" /></button>
+        </div>
+        <div class="table-frame">
+        <table v-stack class="rows entry-table" data-test="entry-table">
+          <caption class="visually-hidden">{{ t.dues.title }}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{{ t.dues.entry.student }}</th>
+              <th v-for="c in shownColumns" :key="c" scope="col">{{ columnName(c) }}</th>
+            </tr>
+          </thead>
+          <DuesStudentRow
+            v-for="s in rows"
+            :key="s.studentId"
+            :student="s"
+            :billing="billing"
+            :today="today"
+            :columns="shownColumns"
+            :base="base"
+            :draft="drafts[s.studentId]"
+            :can-write="canWrite"
+            :highlighted="s.studentId === wanted"
+            @toggle="(key, on) => toggle(s, key, on)"
+            @amount="(v) => edit(s.studentId, { amount: v, amountError: '' })"
+            @note="(v) => edit(s.studentId, { note: v, noteError: '' })"
+          />
+        </table>
+        </div>
+        </template>
+        <div class="foot">
+          <div class="sums">
+            <p role="status" data-test="status">{{ status }}</p>
+            <p v-if="earlierUnpaid" data-test="earlier-unpaid">{{ t.dues.entry.earlierUnpaid(earlierUnpaid) }}</p>
+          </div>
+          <PagerNav v-if="rows.length" :total-pages="totalPages" :page="page" @update:page="page = $event" />
+        </div>
 
-    <div id="dues-export-box">
-      <ExportForm v-if="exportOpen" :texts="t.dues.export" :run="runExport" @notice="onExportNotice" />
-    </div>
+        <form v-if="canWrite && sum.students" class="save-bar" novalidate data-test="save-bar" @submit.prevent="save">
+          <p class="count" role="status" data-test="selected">{{ t.dues.entry.selected(sum.students, sum.periods, formatLira(sum.total)) }}</p>
+          <FormField :label="t.dues.entry.paidOn" :error="paidOnError" width="date" v-slot="f">
+            <DateField v-model="paidOn" :id="f.id" :max="today" :invalid="!!f.invalid" :describedby="f.describedby" data-test="paid-on" />
+          </FormField>
+          <button type="button" class="btn quiet" :disabled="saving" data-test="drop" @click="dropAll">{{ t.dues.entry.cancel }}</button>
+          <button type="submit" class="btn" :disabled="saving" data-test="save"><AppIcon name="check" />{{ saving ? t.dues.entry.saving : t.dues.entry.save }}</button>
+        </form>
+      </section>
+    </template>
   </div>
 </template>
 
 <style scoped>
 .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3) var(--s4); margin-bottom: var(--gap-block); }
 .head h2 { margin: 0; font-size: var(--fs-item); }
-.free { margin-bottom: var(--gap-block); }
-/* The period picker, the summary and the lists sit in one card; boxes inside it lose their own background so the card reads as one */
-.dues-card { margin-bottom: var(--gap-block); }
-.dues-card :deep(.surface) { background: none; padding: 0; }
-.dues-card .block { margin-bottom: var(--gap-block); }
+.free, .pick { margin-bottom: var(--gap-block); }
 .free h3 { margin: 0 0 var(--s1); font-size: var(--fs-item); }
 .free p { margin: 0 0 var(--s2); }
-.summary { margin: 0 0 var(--s3); font-size: var(--fs-item); font-weight: var(--fw-label); }
-.filter { margin-bottom: var(--gap-block); }
-.filter .chip { position: relative; }
-.block { margin-bottom: var(--gap-block); }
-.block h3 { font-size: var(--fs-item); margin-bottom: var(--s3); }
-.subhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); margin-bottom: var(--s2); }
-.subhead h3 { margin: 0; }
-.rows { margin: var(--s2) 0 0; }
+.entry { display: grid; gap: var(--s3); }
+.intro, .count { margin: 0; }
+/* Under the table, like the Aidat page: the numbers as plain text at the left, the pages in the middle */
+.foot { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--s2) var(--s4); }
+.foot :deep(.pager) { padding: 0; }
+.sums { color: var(--muted); font-size: var(--fs-small); }
+.sums p { margin: 0; }
+.flat { margin: 0; }
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s4); }
+.all { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--target); font-weight: var(--fw-label); cursor: pointer; }
+.all input { flex: none; width: var(--size-check); height: var(--size-check); margin: 0; }
+/* the arrows sit right beside the periods they move */
+.months { display: flex; align-items: center; justify-content: center; gap: var(--s3); }
+.months .btn { padding-inline: var(--s2); }
+.range { font-weight: var(--fw-strong); text-align: center; }
+.entry .table-frame { padding: 0; }
+@media not all and (max-width: 599px) { .entry-table :deep(:is(th, td)) { padding-inline: var(--s2); } }
+.rows { margin: 0; }
 .rows li.cancelled .name, .rows li.cancelled .amount { color: var(--muted); }
 .line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s4); }
 .name { font-size: var(--fs-item); font-weight: var(--fw-label); overflow-wrap: anywhere; min-width: 0; }
-.tick { display: flex; align-items: center; gap: var(--s3); min-height: var(--target); cursor: pointer; }
-.tick input { flex: none; width: var(--icon); height: var(--icon); margin: 0; }
 .amount { font-weight: var(--fw-label); margin-inline-start: auto; }
 .diff { padding: 0 var(--s2); color: var(--d3-on-type); background: var(--d3-type-music); border-radius: var(--radius-pill); font-size: var(--fs-small); font-weight: var(--fw-label); }
 .meta, .note { display: flex; flex-wrap: wrap; gap: 0 var(--s4); margin: var(--s1) 0 0; }
-.actions { margin-top: var(--s2); }
-.skipped h3 { margin: 0 0 var(--s1); font-size: var(--fs-item); }
-.skipped p { margin: 0 0 var(--s2); }
-.skipped ul { margin: 0 0 var(--s2); padding-inline-start: var(--s5); }
-.bulk-bar {
-  position: sticky;
-  bottom: 0;
-  z-index: 4;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--s2) var(--s4);
-  margin-top: var(--s4);
-  padding: var(--s3) var(--s4);
-  background: var(--raised);
-  border-radius: var(--card-radius);
+/* The one Kaydet stays in view while there is something to save */
+.save-bar {
+  position: sticky; bottom: 0; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4);
+  padding: var(--s3) var(--s4); background: var(--raised); border-radius: var(--card-radius); box-shadow: var(--shadow-pop);
 }
-.bulk-bar .count { flex: 1 1 100%; margin: 0; font-weight: var(--fw-label); }
-.bulk-bar :deep(.form-field) { margin-bottom: 0; }
-.bulk-bar .btn { margin-bottom: 0; }
+.count { flex: 1 1 var(--w-col-s); font-weight: var(--fw-label); }
+.save-bar :deep(.form-field) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s3); width: auto; margin-bottom: 0; }
+.save-bar :deep(.form-field-label) { margin: 0; white-space: nowrap; }
+@media (max-width: 599px) {
+  .foot { grid-template-columns: minmax(0, 1fr); }
+  .foot :deep(.pager) { justify-self: center; }
+  .months .word { display: none; } /* the arrows alone, on one line with the periods */
+}
 </style>

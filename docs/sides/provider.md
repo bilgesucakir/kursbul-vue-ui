@@ -89,6 +89,7 @@ Turkish copy follows [DESIGN.md](../../DESIGN.md) section 6 (siz; buttons are sh
 | Mesajlar | `/panel/messages` | [messages.md](../tabs/messages.md) (provider section) | – |
 | Bildirimler (the bell in the header, not in the menu) | `/panel/notifications` | [notifications.md](../tabs/notifications.md) | – |
 | İstatistikler | `/panel/stats` | [panel-stats.md](../tabs/panel-stats.md) | Dışa aktar (later) |
+| Yardım (last item) | `/panel/help` | [panel-help.md](../tabs/panel-help.md) | – |
 | Kurum › Bilgiler | `/panel/provider` | [panel-provider.md](../tabs/panel-provider.md) | Kaydet |
 | Kurum › Konumlar | `/panel/provider/locations` | same page, section 2 | Konum ekle |
 | Kurum › Ekip | `/panel/provider/team` | same page, section 3 | Davet gönder |

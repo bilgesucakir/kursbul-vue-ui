@@ -1,237 +1,190 @@
 <script setup lang="ts">
 /**
- * Aidat (menu page, `/panel/dues`, docs/tabs/panel-dues.md, API doc 33 sections 8 and 9): the totals of the records (a plain table of
- * period, number of records and total, with a course filter; the range lives in the address, default this year), the kurum's paid
- * courses with a link to each course's Aidat tab, and Excel'e aktar for all courses. Only reads here, so no plan gate: the
- * totals and the Excel file stay open on every plan. Kursbul only records; nothing is charged.
- * Also: the totals split per course, and "Ödeme durumu" (API doc 33 section 8a): one row per student and course with the day the
- * latest recorded period runs to and whether this period has no record yet ("Gecikti"), with a filter for the ones without a
- * record (chips Hepsi / Zamanında ödenenler / Gecikenler: ?overdue=1 or ?paid=1) and one for a course (?statusCourse=, paged with ?page=).
- * "Zamanında ödenenler" is "not overdue": the API can only filter the overdue ones, so the page it sends is filtered here.
+ * Aidat (menu page, `/panel/dues`, docs/tabs/panel-dues.md, API doc 33 sections 8, 8a and 8b), two lists over one table, chosen with the select next to the courses (owner, 2026-12-27):
+ *   - Ödenmeyenler (default): the students whose period of today has no payment yet. A period shows up here on its first day; future periods are never listed.
+ *   - Ödemeler (?tab=payments): every payment, one row each: who paid which period of which course, how much, when, and whether it was late.
+ * Filters apply at once (no "Göster"), "Sırala" is at the right, the name search under them; all in the address (?tab=&course=&from=&to=&q=&sort=&page=).
+ * The numbers under the table are sums over every match, from the API. Reads and the Excel file are open on every plan; "Aidat gir" needs DUES.
+ * This page only shows: payments are entered in the course (Aidat tab). "Aidat gir" of a row opens that course with the student first (?student=), the one
+ * at the top asks for the course, or goes straight there when there is one paid course.
  */
-import { LIST_SIZE } from '@/pageSize'
-import { vStack } from '@/components/ui/stack'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { courseApi } from '@/api/courses'
 import { duesApi } from '@/api/dues'
-import type { CourseSummary, DuesStatusRow, DuesTotals } from '@/api/types'
+import type { CourseSummary, DuesRecord, DuesRecordSort, DuesStatusRow, DuesStatusSort } from '@/api/types'
+import DuesPlanNotice from '@/components/panel/dues/DuesPlanNotice.vue'
 import ExportForm from '@/components/panel/ExportForm.vue'
-import FilterFold from '@/components/ui/FilterFold.vue'
-import FilterToggle from '@/components/ui/FilterToggle.vue'
+import ListSearch from '@/components/panel/ListSearch.vue'
 import NoticeBar from '@/components/panel/NoticeBar.vue'
 import PageHeader from '@/components/panel/PageHeader.vue'
 import ActiveChips from '@/components/ui/ActiveChips.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import { parseIso } from '@/components/ui/calendar'
+import type { DateRange } from '@/components/ui/DateRangeField.vue'
 import DateRangeField from '@/components/ui/DateRangeField.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
-import FilterFields from '@/components/ui/FilterFields.vue'
-import FormField from '@/components/ui/FormField.vue'
+import FilterFold from '@/components/ui/FilterFold.vue'
+import FilterToggle from '@/components/ui/FilterToggle.vue'
 import PagerNav from '@/components/ui/PagerNav.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
-import StatusText from '@/components/ui/StatusText.vue'
-import { fieldChips } from '@/components/ui/filterFields'
-import type { FilterField } from '@/components/ui/filterFields'
+import SortSelect from '@/components/ui/SortSelect.vue'
+import { vStack } from '@/components/ui/stack'
 import { useNotice } from '@/composables/useNotice'
 import { usePage } from '@/composables/usePage'
 import { formatDay, formatLira } from '@/format'
 import { errorMessage, t } from '@/i18n'
-import { inclusiveDays, turkishNow } from '@/panel/attendanceTime'
-import { totalsErrorMessage } from '@/panel/duesErrors'
+import { LIST_SIZE } from '@/pageSize'
+import { currentProvider } from '@/panel/currentProvider'
 import { periodWords } from '@/panel/duesPeriod'
+import { canManageStudents } from '@/panel/permissions'
+import { useDuesPlan } from '@/panel/studentPlan'
 import { useProviderId } from '@/panel/useProviderId'
 
-const DAY = /^\d{4}-\d{2}-\d{2}$/
+type Tab = 'unpaid' | 'payments'
+const UNPAID_SORTS: DuesStatusSort[] = ['PAID_UNTIL_ASC', 'PAID_UNTIL_DESC', 'NAME_ASC', 'NAME_DESC', 'COURSE_ASC', 'COURSE_DESC', 'AMOUNT_ASC', 'AMOUNT_DESC']
+const PAYMENT_SORTS: DuesRecordSort[] = ['PAID_ON_DESC', 'PAID_ON_ASC', 'AMOUNT_ASC', 'AMOUNT_DESC', 'NAME_ASC', 'NAME_DESC']
 
 const route = useRoute()
 const router = useRouter()
 const pid = useProviderId()
 const page = usePage()
+const plan = useDuesPlan()
 const { notice, show, focusTitle } = useNotice()
-const today = turkishNow().date
-const yearStart = `${today.slice(0, 4)}-01-01`
+const canWrite = computed(() => plan.canWrite.value)
+const showPlanNotice = computed(() => plan.planBlocked.value && canManageStudents(currentProvider.role.value))
 
 const one = (v: unknown): string => {
   const s = Array.isArray(v) ? v[0] : v
   return typeof s === 'string' ? s : ''
 }
-const day = (v: unknown): string => (DAY.test(one(v)) ? one(v) : '')
-const from = computed(() => day(route.query.from) || yearStart)
-const to = computed(() => day(route.query.to) || today)
-const courseId = computed(() => one(route.query.courseId))
-const overdueOnly = computed(() => one(route.query.overdue) === '1')
-const paidOnly = computed(() => !overdueOnly.value && one(route.query.paid) === '1')
-const statusCourse = computed(() => one(route.query.statusCourse))
+const tab = computed<Tab>(() => (one(route.query.tab) === 'payments' ? 'payments' : 'unpaid'))
+const courseId = computed(() => one(route.query.course))
+const q = computed(() => one(route.query.q).trim().slice(0, 100))
+/** The payment dates, only on Ödemeler; a day that is no date, or a range the wrong way round, is left out. */
+const range = computed<DateRange>(() => {
+  if (tab.value !== 'payments') return { from: '', to: '' }
+  const from = parseIso(one(route.query.from)) ? one(route.query.from) : ''
+  const to = parseIso(one(route.query.to)) ? one(route.query.to) : ''
+  return from && to && from > to ? { from: '', to: '' } : { from, to }
+})
+const sorts = computed<string[]>(() => (tab.value === 'payments' ? PAYMENT_SORTS : UNPAID_SORTS))
+const sort = computed(() => sorts.value.find((s) => s === one(route.query.sort)) ?? sorts.value[0]!)
 
-// ---- the paid courses ----
-
-const courses = ref<CourseSummary[]>([])
-const coursesState = ref<'loading' | 'ready' | 'error'>('loading')
-const coursesError = ref<string | null>(null)
-
-async function loadCourses(): Promise<void> {
-  const id = pid.value
-  if (!id) return
-  coursesState.value = 'loading'
-  try {
-    courses.value = (await courseApi.list(id, { size: 100, sort: 'NAME_ASC' })).items.filter((c) => !c.free && c.billingPeriod !== null)
-    coursesState.value = 'ready'
-  } catch (e) {
-    coursesError.value = errorMessage(e)
-    coursesState.value = 'error'
-  }
+/** The address with one part changed; the page starts again and defaults are left out. */
+function address(next: { tab?: Tab; course?: string; from?: string; to?: string; q?: string; sort?: string }) {
+  const v = { tab: tab.value, course: courseId.value, ...range.value, q: q.value, sort: sort.value === sorts.value[0] ? '' : sort.value, ...next }
+  const query: Record<string, string> = {}
+  if (v.tab === 'payments') query.tab = v.tab
+  if (v.course) query.course = v.course
+  if (v.from) query.from = v.from
+  if (v.to) query.to = v.to
+  if (v.q) query.q = v.q
+  if (v.sort) query.sort = v.sort
+  return { path: '/panel/dues', query }
 }
+const go = (next: Parameters<typeof address>[0]): void => void router.push(address(next))
+const setSort = (v: string): void => go({ sort: v === sorts.value[0] ? '' : v })
+const filtered = computed(() => !!(courseId.value || range.value.from || range.value.to || q.value))
+/** The student and the course stay when the list changes: "what did this student pay?" is one choice away. The rest belongs to one list. */
+const lists = computed(() => (['unpaid', 'payments'] as Tab[]).map((k) => ({ value: k, label: t.dues.page.tabs[k]! })))
+const setList = (v: string): void => go({ tab: v === 'payments' ? 'payments' : 'unpaid', from: '', to: '', sort: '' })
+const sortOptions = computed(() => sorts.value.map((s) => ({ value: s, label: (tab.value === 'payments' ? t.dues.page.paymentSorts : t.dues.page.unpaidSorts)[s]! })))
+const foldOpen = ref(false)
+const foldFilled = computed(() => tab.value !== 'unpaid' || !!(courseId.value || range.value.from || range.value.to) || sort.value !== sorts.value[0])
 
-// ---- the totals ----
+// ---- the chosen list ----
 
-const totals = ref<DuesTotals | null>(null)
+const unpaid = ref<DuesStatusRow[]>([])
+const payments = ref<DuesRecord[]>([])
+const sums = ref<{ count: number; amount: number }>({ count: 0, amount: 0 })
+const totalPages = ref(0)
 const state = ref<'loading' | 'ready' | 'error'>('loading')
 const loadError = ref<string | null>(null)
 let token = 0
 
 async function load(): Promise<void> {
   const id = pid.value
-  if (!id) return
+  if (!id || route.path.replace(/\/+$/, '') !== '/panel/dues') return // already on the way to another page
   const mine = ++token
   state.value = 'loading'
+  const common = { courseId: courseId.value || undefined, q: q.value || undefined, page: page.value - 1, size: LIST_SIZE }
   try {
-    const res = await duesApi.totals(id, { from: from.value, to: to.value, courseId: courseId.value || undefined })
-    if (mine !== token) return
-    totals.value = res
+    if (tab.value === 'payments') {
+      const { from, to } = range.value
+      const res = await duesApi.records(id, { ...common, from: from || undefined, to: to || undefined, sort: sort.value as DuesRecordSort })
+      if (mine !== token) return
+      payments.value = res.items
+      sums.value = { count: res.totalElements, amount: res.totalAmount }
+      totalPages.value = res.totalPages
+    } else {
+      const res = await duesApi.status(id, { ...common, overdueOnly: true, sort: sort.value as DuesStatusSort })
+      if (mine !== token) return
+      unpaid.value = res.items
+      sums.value = { count: res.overdueStudentCount, amount: res.overdueAmount }
+      totalPages.value = res.totalPages
+    }
+    // A page past the end (an old link): show the last one
+    if (totalPages.value > 0 && page.value > totalPages.value) {
+      void router.replace({ path: route.path, query: { ...route.query, page: totalPages.value > 1 ? String(totalPages.value) : undefined } })
+      return
+    }
     state.value = 'ready'
   } catch (e) {
     if (mine !== token) return
-    loadError.value = totalsErrorMessage(e)
+    loadError.value = errorMessage(e)
     state.value = 'error'
   }
 }
-// ---- Ödeme durumu: who has paid up to which day, and who has no record for this period ----
+const empty = computed(() => (tab.value === 'payments' ? payments.value : unpaid.value).length === 0)
+const emptyText = computed(() => {
+  if (coursesReady.value && courses.value.length === 0 && !filtered.value && tab.value === 'unpaid') return t.dues.page.coursesNone
+  if (filtered.value) return t.dues.page.emptyFilter
+  return tab.value === 'payments' ? t.dues.page.emptyPayments : t.dues.page.emptyUnpaid
+})
 
-const statusRows = ref<DuesStatusRow[]>([])
-const statusPages = ref(0)
-const statusState = ref<'loading' | 'ready' | 'error'>('loading')
-const statusError = ref<string | null>(null)
-let statusToken = 0
+// ---- extras: a failure leaves them out, the list still works ----
 
-async function loadStatus(): Promise<void> {
+const courses = ref<CourseSummary[]>([])
+const coursesReady = ref(false)
+/** A lesson has no fixed calendar, so nobody can be "unpaid" for it: said under the list instead of leaving it a riddle. */
+const hasOpenEnded = computed(() => courses.value.some((c) => c.billingPeriod === 'PER_SESSION'))
+
+async function loadCourses(): Promise<void> {
   const id = pid.value
   if (!id) return
-  const mine = ++statusToken
-  statusState.value = 'loading'
   try {
-    const res = await duesApi.status(id, { courseId: statusCourse.value || undefined, overdueOnly: overdueOnly.value, page: page.value - 1, size: LIST_SIZE })
-    if (mine !== statusToken) return
-    statusRows.value = paidOnly.value ? res.items.filter((r) => r.overdue !== true) : res.items
-    statusPages.value = res.totalPages
-    statusState.value = 'ready'
-  } catch (e) {
-    if (mine !== statusToken) return
-    statusError.value = errorMessage(e)
-    statusState.value = 'error'
+    courses.value = (await courseApi.list(id, { size: 100, sort: 'NAME_ASC' })).items.filter((c) => !c.free && c.billingPeriod !== null)
+    coursesReady.value = true
+  } catch {
+    courses.value = []
   }
 }
-
-/** The address of this page with the totals' query kept and the status filters changed (the page number starts again). */
-function statusLink(next: { filter?: 'all' | 'paid' | 'overdue'; course?: string }) {
-  const query: Record<string, string> = {}
-  if (one(route.query.from)) query.from = one(route.query.from)
-  if (one(route.query.to)) query.to = one(route.query.to)
-  if (courseId.value) query.courseId = courseId.value
-  const filter = next.filter ?? (overdueOnly.value ? 'overdue' : paidOnly.value ? 'paid' : 'all')
-  const course = next.course ?? statusCourse.value
-  if (filter === 'overdue') query.overdue = '1'
-  if (filter === 'paid') query.paid = '1'
-  if (course) query.statusCourse = course
-  return { path: '/panel/dues', query }
-}
-const statusFilter = computed<'all' | 'paid' | 'overdue'>(() => (overdueOnly.value ? 'overdue' : paidOnly.value ? 'paid' : 'all'))
-/** The filters as groups + chips (patterns "Filter group", "Active filter"): the totals' course, the status list's state and course. */
-const courseOptions = computed(() => courses.value.map((c) => ({ value: c.id, label: c.name })))
-const totalsFields = computed<FilterField[]>(() => [
-  {
-    key: 'courseId', id: 'dues-course', name: t.dues.page.course, value: draft.value.courseId, test: 'course', options: courseOptions.value,
-    set: (v) => {
-      draft.value.courseId = v
-      apply()
-    },
-  },
-])
-const totalsChips = computed(() => fieldChips(totalsFields.value))
-function clearTotalsCourse(): void {
-  totalsFields.value[0].set('')
-}
-const statusFields = computed<FilterField[]>(() => [
-  {
-    key: 'filter', id: 'dues-status-filter', allLabel: t.dues.page.status.filterAll, name: t.dues.page.status.filterLabel, value: statusFilter.value === 'all' ? '' : statusFilter.value, test: 'status-filter',
-    options: [
-      { value: 'paid', label: t.dues.page.status.filterPaid },
-      { value: 'overdue', label: t.dues.page.status.filterOverdue },
-    ],
-    set: (v) => void router.push(statusLink({ filter: (v || 'all') as 'all' | 'paid' | 'overdue' })),
-  },
-  {
-    key: 'statusCourse', id: 'dues-status-course', name: t.dues.page.course, value: statusCourse.value, test: 'status-course', options: courseOptions.value,
-    set: (v) => void router.push(statusLink({ course: v })),
-  },
-])
-const statusChips = computed(() => fieldChips(statusFields.value))
-/** Phone: the dropdown filters sit behind a funnel; it is filled while one is set */
-const totalsFoldOpen = ref(false)
-const statusFoldOpen = ref(false)
-function removeStatusChip(key: string): void {
-  statusFields.value.find((f) => f.key === key)?.set('')
-}
-function clearStatusFilters(): void {
-  void router.push(statusLink({ filter: 'all', course: '' }))
-}
-const paidUntilText = (r: DuesStatusRow) => (r.paidUntil ? formatDay(r.paidUntil) : t.dues.page.status.none)
-
-onMounted(() => {
-  void loadCourses()
+function loadAll(): void {
   void load()
-  void loadStatus()
-})
-watch(pid, () => {
   void loadCourses()
-  void load()
-  void loadStatus()
-})
-// The totals depend on the range and the totals' course only; the status list on its own filters and the page.
-watch([from, to, courseId], () => void load())
-watch([statusCourse, overdueOnly, paidOnly, page], () => void loadStatus())
+}
+onMounted(loadAll)
+watch(pid, loadAll)
+watch(
+  () => route.fullPath,
+  () => void load(),
+)
 
-// ---- the form: range and course, kept in the address ----
+// ---- "Aidat gir": payments are entered in the course ----
 
-const draft = ref({ range: { from: from.value, to: to.value }, courseId: courseId.value })
-const rangeError = ref('')
-watch([from, to, courseId], ([f, tt, c]) => {
-  draft.value = { range: { from: f, to: tt }, courseId: c }
-  rangeError.value = ''
-})
-
-function apply(): void {
-  const d = { from: draft.value.range.from, to: draft.value.range.to, courseId: draft.value.courseId }
-  if (!d.from || !d.to) {
-    rangeError.value = t.dues.page.rangeRequired
-    return
-  }
-  const n = inclusiveDays(d.from, d.to)
-  if (n === null || n < 1) {
-    rangeError.value = t.dues.page.rangeOrder
-    return
-  }
-  rangeError.value = ''
-  const query: Record<string, string> = { from: d.from, to: d.to }
-  if (d.courseId) query.courseId = d.courseId
-  if (overdueOnly.value) query.overdue = '1'
-  if (paidOnly.value) query.paid = '1'
-  if (statusCourse.value) query.statusCourse = statusCourse.value
-  void router.push({ path: '/panel/dues', query })
+const fullName = (r: { firstName: string; lastName: string }) => `${r.firstName} ${r.lastName}`
+const enterPath = (course: string, student?: string) => ({ path: coursePath(course), query: student ? { student } : {} })
+/** The button at the top: with one paid course straight there, else it opens the list of courses. */
+const chooserOpen = ref(false)
+function enter(): void {
+  if (courses.value.length === 1) void router.push(enterPath(courses.value[0]!.id))
+  else chooserOpen.value = !chooserOpen.value
 }
 
-const rows = computed(() => totals.value?.rows ?? [])
-const billingText = (c: CourseSummary) => (c.billingPeriod ? t.courses.billings[c.billingPeriod] : '')
-const priceText = (c: CourseSummary) => (c.priceAmount !== null ? formatLira(c.priceAmount) : '')
+const coursePath = (id: string) => `/panel/courses/${encodeURIComponent(id)}/dues`
+const studentPath = (id: string) => `/panel/students/${encodeURIComponent(id)}`
+const lastPaid = (r: DuesStatusRow) => (r.lastPaidPeriodStart ? periodWords(r.billingPeriod, r.lastPaidPeriodStart) : t.dues.page.neverPaid)
 
 // ---- Excel (all courses) ----
 
@@ -247,178 +200,148 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 <template>
   <div class="dues-page">
     <PageHeader :title="t.dues.page.title">
+      <button v-if="canWrite && courses.length" type="button" class="btn" :aria-expanded="courses.length > 1 ? chooserOpen : undefined" :aria-controls="courses.length > 1 ? 'dues-choose' : undefined" data-test="enter" @click="enter">
+        <AppIcon name="plus" />{{ t.dues.page.enter }}
+      </button>
       <button type="button" class="btn excel" :aria-expanded="exportOpen" aria-controls="dues-all-export" data-test="export-toggle" @click="exportOpen = !exportOpen">
         <AppIcon name="download" />{{ t.dues.export.open }}
       </button>
-      <FilterToggle :filled="totalsChips.length > 0" :expanded="totalsFoldOpen" controls="dues-totals-fold" @click="totalsFoldOpen = !totalsFoldOpen" />
     </PageHeader>
 
     <NoticeBar :notice="notice" />
+    <DuesPlanNotice v-if="showPlanNotice" />
+    <p v-if="canWrite" class="alert info info-box" role="note" data-test="info">{{ t.dues.page.info }}</p>
     <div id="dues-all-export">
       <ExportForm v-if="exportOpen && pid" :texts="texts" :run="runExport" @notice="onExportNotice" />
     </div>
 
-    <form class="dues-range field-row apply-row" role="search" novalidate data-test="totals-form" @submit.prevent="apply">
-      <FormField width="range" :label="t.dues.page.range" :error="rangeError" v-slot="f">
-        <DateRangeField v-model="draft.range" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" data-test="range" />
-      </FormField>
-      <FilterFold id="dues-totals-fold" class="fold-line" :open="totalsFoldOpen">
-        <FilterFields plain :fields="totalsFields" :all-label="t.dues.page.allCourses" />
-      </FilterFold>
-      <div class="range-actions"><button type="submit" class="btn" data-test="apply"><AppIcon name="filter" />{{ t.dues.page.filter }}</button></div>
-    </form>
-    <ActiveChips :chips="totalsChips" @remove="clearTotalsCourse" @clear="clearTotalsCourse" />
-
-    <section aria-labelledby="dues-totals" class="block sec-totals">
-      <h2 id="dues-totals">{{ t.dues.page.totalsTitle }}</h2>
-      <SkeletonRows v-if="state === 'loading'" :rows="3" />
-      <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
-      <div v-else class="surface totals">
-        <p v-if="rows.length === 0" class="muted" data-test="totals-empty">{{ t.dues.page.totalsEmpty }}</p>
-        <template v-else>
-          <dl v-if="totals" class="stats" data-test="totals-sum">
-            <div class="stat tile tone-info">
-              <dt>{{ t.dues.page.columnCount }}</dt>
-              <dd>{{ totals.totalCount }}</dd>
-            </div>
-            <div class="stat tile tone-ok">
-              <dt>{{ t.dues.page.totalRow }}</dt>
-              <dd>{{ formatLira(totals.totalAmount) }}</dd>
-            </div>
-          </dl>
-          <table v-stack class="rows" data-test="totals">
-            <caption class="visually-hidden">{{ t.dues.page.tableLabel }}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{{ t.dues.page.columnPeriod }}</th>
-                <th scope="col" class="num">{{ t.dues.page.columnCount }}</th>
-                <th scope="col" class="num">{{ t.dues.page.columnTotal }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="r in rows" :key="`${r.billingPeriod}-${r.periodStart ?? ''}`" data-test="totals-row">
-                <th scope="row">{{ periodWords(r.billingPeriod, r.periodStart) }}</th>
-                <td class="num">{{ r.count }}</td>
-                <td class="num">{{ formatLira(r.total) }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </template>
-      </div>
+    <section v-if="chooserOpen && courses.length > 1" id="dues-choose" class="surface choose" aria-labelledby="dues-choose-title" data-test="choose">
+      <h2 id="dues-choose-title">{{ t.dues.page.chooseCourse }}</h2>
+      <ul class="chips">
+        <li v-for="c in courses" :key="c.id"><RouterLink :to="enterPath(c.id)" class="chip" data-test="choose-course">{{ c.name }}</RouterLink></li>
+      </ul>
     </section>
 
-    <section v-if="totals && totals.courses.length > 1" aria-labelledby="dues-by-course" class="block sec-course">
-      <h2 id="dues-by-course">{{ t.dues.page.byCourseTitle }}</h2>
-      <div class="surface totals">
-        <table v-stack class="rows" data-test="by-course">
-          <caption class="visually-hidden">{{ t.dues.page.byCourseLabel }}</caption>
+    <div class="list-tools">
+      <FilterFold id="dues-fold" class="list-filters" :open="foldOpen">
+        <div class="field">
+          <label class="visually-hidden" for="dues-course">{{ t.dues.page.course }}</label>
+          <select id="dues-course" :value="courseId" data-test="course" @change="go({ course: ($event.target as HTMLSelectElement).value })">
+            <option value="">{{ t.dues.page.allCourses }}</option>
+            <option v-for="c in courses" :key="c.id" :value="c.id">{{ c.name }}</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="visually-hidden" for="dues-list">{{ t.dues.page.tabsLabel }}</label>
+          <select id="dues-list" :value="tab" data-test="list" @change="setList(($event.target as HTMLSelectElement).value)">
+            <option v-for="l in lists" :key="l.value" :value="l.value">{{ l.label }}</option>
+          </select>
+        </div>
+        <div v-if="tab === 'payments'" class="field">
+          <label class="visually-hidden" for="dues-range">{{ t.dues.page.paidRange }}</label>
+          <DateRangeField id="dues-range" :model-value="range" :placeholder="t.dues.page.paidRange" data-test="range" @update:model-value="go($event)" />
+        </div>
+        <ActiveChips clear-only :chips="filtered ? [{ key: 'any', label: '' }] : []" @clear="go({ course: '', from: '', to: '', q: '' })" />
+        <SortSelect id="dues-sort" :label="t.dues.page.sortLabel" :value="sort" :options="sortOptions" data-test="sort" @change="setSort" />
+      </FilterFold>
+      <ListSearch id="dues-q" :value="q" :label="t.dues.page.searchLabel" :placeholder="t.dues.page.searchPlaceholder" :button="t.dues.page.search" @search="(v) => go({ q: v })">
+        <FilterToggle :filled="foldFilled" :expanded="foldOpen" controls="dues-fold" @click="foldOpen = !foldOpen" />
+      </ListSearch>
+    </div>
+
+    <SkeletonRows v-if="state === 'loading'" :rows="5" />
+    <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load()" />
+    <p v-else-if="empty" class="surface muted" data-test="empty">{{ emptyText }}</p>
+    <template v-else>
+      <div class="table-frame">
+        <table v-if="tab === 'unpaid'" v-stack class="rows" data-test="unpaid">
+          <caption class="visually-hidden">{{ t.dues.page.tabs.unpaid }}</caption>
           <thead>
             <tr>
+              <th scope="col">{{ t.dues.page.student }}</th>
               <th scope="col">{{ t.dues.page.course }}</th>
-              <th scope="col" class="num">{{ t.dues.page.columnCount }}</th>
-              <th scope="col" class="num">{{ t.dues.page.columnTotal }}</th>
+              <th scope="col">{{ t.dues.page.unpaidPeriod }}</th>
+              <th scope="col">{{ t.dues.page.lastPaidPeriod }}</th>
+              <th scope="col" class="num">{{ t.dues.page.price }}</th>
+              <th v-if="canWrite" scope="col"><span class="visually-hidden">{{ t.dues.page.action }}</span></th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="c in totals.courses" :key="c.courseId" data-test="by-course-row">
-              <th scope="row"><span class="with-dot"><RouterLink :to="`/panel/courses/${encodeURIComponent(c.courseId)}/dues`" class="course-name">{{ c.courseName }}</RouterLink></span></th>
-              <td class="num">{{ c.count }}</td>
-              <td class="num">{{ formatLira(c.total) }}</td>
+            <tr v-for="r in unpaid" :key="r.enrolmentId" data-test="unpaid-row">
+              <td class="name"><RouterLink :to="studentPath(r.studentId)" class="link">{{ fullName(r) }}</RouterLink></td>
+              <td class="course"><RouterLink :to="coursePath(r.courseId)">{{ r.courseName }}</RouterLink></td>
+              <td><span class="pill bad">{{ periodWords(r.billingPeriod, r.currentPeriodStart) }}</span></td>
+              <td class="muted">{{ lastPaid(r) }}</td>
+              <td class="num">{{ formatLira(r.amount) }}</td>
+              <td v-if="canWrite" class="act">
+                <RouterLink :to="enterPath(r.courseId, r.studentId)" class="btn secondary" :aria-label="t.dues.page.enterFor(fullName(r), r.courseName)" data-test="enter-row">{{ t.dues.page.enter }}</RouterLink>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <table v-else v-stack class="rows" data-test="payments">
+          <caption class="visually-hidden">{{ t.dues.page.tabs.payments }}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{{ t.dues.page.student }}</th>
+              <th scope="col">{{ t.dues.page.course }}</th>
+              <th scope="col">{{ t.dues.page.columnPeriod }}</th>
+              <th scope="col">{{ t.dues.page.paidOn }}</th>
+              <th scope="col">{{ t.dues.page.timing }}</th>
+              <th scope="col" class="num">{{ t.dues.page.amount }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="r in payments" :key="r.id" data-test="payment-row">
+              <td class="name"><RouterLink :to="studentPath(r.studentId)" class="link">{{ fullName(r) }}</RouterLink></td>
+              <td class="course"><RouterLink :to="coursePath(r.courseId)">{{ r.courseName }}</RouterLink></td>
+              <td><RouterLink :to="`${coursePath(r.courseId)}/${encodeURIComponent(r.id)}`" :title="t.dues.page.openPayment">{{ periodWords(r.billingPeriod, r.periodStart, r.periodLabel) }}</RouterLink></td>
+              <td class="muted">{{ formatDay(r.paidOn) }}</td>
+              <td data-test="timing">
+                <span v-if="r.paidLate === null" class="muted" :title="t.dues.page.timingUnknown">–</span>
+                <span v-else :class="{ late: r.paidLate }">{{ r.paidLate ? t.dues.page.paidLate : t.dues.page.onTime }}</span>
+              </td>
+              <td class="num">{{ formatLira(r.amount) }}</td>
             </tr>
           </tbody>
         </table>
       </div>
-    </section>
-
-    <section aria-labelledby="dues-status" class="block sec-status">
-      <div class="head-row">
-        <h2 id="dues-status">{{ t.dues.page.status.title }}</h2>
-        <FilterToggle :filled="statusChips.length > 0" :expanded="statusFoldOpen" controls="dues-status-fold" @click="statusFoldOpen = !statusFoldOpen" />
+      <div class="foot">
+        <dl class="sums" data-test="sums">
+          <div class="sum"><dt>{{ tab === 'payments' ? t.dues.page.paymentCount : t.dues.page.studentCount }}</dt><dd>{{ sums.count }}</dd></div>
+          <div class="sum"><dt>{{ tab === 'payments' ? t.dues.page.paymentTotal : t.dues.page.unpaidTotal }}</dt><dd>{{ formatLira(sums.amount) }}</dd></div>
+        </dl>
+        <PagerNav :total-pages="totalPages" />
       </div>
-      <FilterFold id="dues-status-fold" class="field-row status-filters" :open="statusFoldOpen">
-        <FilterFields plain :fields="statusFields" :all-label="t.dues.page.allCourses" />
-      </FilterFold>
-      <ActiveChips :chips="statusChips" @remove="removeStatusChip" @clear="clearStatusFilters" />
-      <SkeletonRows v-if="statusState === 'loading'" :rows="3" />
-      <ErrorState v-else-if="statusState === 'error'" :message="statusError" @retry="loadStatus" />
-      <p v-else-if="statusRows.length === 0" class="muted" data-test="status-empty">{{ overdueOnly ? t.dues.page.status.emptyOverdue : t.dues.page.status.empty }}</p>
-      <template v-else>
-        <div class="surface totals">
-          <table v-stack class="rows" data-test="status">
-            <caption class="visually-hidden">{{ t.dues.page.status.label }}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{{ t.dues.page.status.student }}</th>
-                <th scope="col">{{ t.dues.page.course }}</th>
-                <th scope="col">{{ t.dues.page.status.paidUntil }}</th>
-                <th scope="col">{{ t.dues.page.status.state }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="r in statusRows" :key="r.enrolmentId" data-test="status-row">
-                <th scope="row"><RouterLink :to="`/panel/students/${encodeURIComponent(r.studentId)}`" class="course-name">{{ r.firstName }} {{ r.lastName }}</RouterLink></th>
-                <td><span class="with-dot"><RouterLink :to="`/panel/courses/${encodeURIComponent(r.courseId)}/dues`">{{ r.courseName }}</RouterLink></span></td>
-                <td>{{ paidUntilText(r) }}</td>
-                <td>
-                  <StatusText v-if="r.overdue === true" kind="overdue" />
-                  <StatusText v-else-if="r.overdue === false" kind="paid" />
-                  <span v-else class="muted">–</span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <PagerNav :total-pages="statusPages" />
-      </template>
-    </section>
-
-    <section aria-labelledby="dues-courses" class="block sec-courses">
-      <h2 id="dues-courses">{{ t.dues.page.coursesTitle }}</h2>
-      <SkeletonRows v-if="coursesState === 'loading'" :rows="2" />
-      <ErrorState v-else-if="coursesState === 'error'" :message="coursesError" @retry="loadCourses" />
-      <p v-else-if="courses.length === 0" class="muted" data-test="courses-none">{{ t.dues.page.coursesNone }}</p>
-      <ul v-else class="courses" :aria-label="t.dues.page.coursesLabel" data-test="courses">
-        <li v-for="c in courses" :key="c.id">
-          <span class="with-dot"><RouterLink :to="`/panel/courses/${encodeURIComponent(c.id)}/dues`" :aria-label="t.dues.page.coursesOpen(c.name)" class="course-name">{{ c.name }}</RouterLink></span>
-          <span class="muted">{{ t.dues.page.courseLine(billingText(c), priceText(c)) }}</span>
-        </li>
-      </ul>
-    </section>
+    </template>
+    <p v-if="tab === 'unpaid' && hasOpenEnded && state === 'ready'" class="muted open-ended" data-test="open-ended">{{ t.dues.page.openEnded }}</p>
   </div>
 </template>
 
 <style scoped>
 .dues-page { width: 100%; } /* the whole panel content width, like the other panel pages */
-.block { margin-bottom: var(--gap-section); }
-.block:last-child { margin-bottom: 0; }
-.block > h2, .head-row > h2 { display: flex; align-items: center; gap: var(--s2); font-size: var(--fs-item); }
-.block > h2 { margin: 0 0 var(--gap-head); }
-.block > h2::before, .head-row > h2::before { content: ''; flex: none; width: var(--s3); height: var(--s3); border-radius: 50%; background: var(--accent); } /* a small dot in the section's type colour */
-.sec-totals { --accent: var(--d3-type-education); } /* Kayıtlar: a titled section with a blue dot, like Ödeme durumu under it (owner 2026-12-24) */
-.sec-course { --accent: var(--d3-type-education); }
-.sec-status { --accent: var(--d3-type-art); }
-.sec-courses { --accent: var(--d3-type-sports); }
-.dues-range { margin-bottom: var(--gap-block); align-items: flex-end; } /* the Göster button lines up with the bottom of the boxes, not the label row; not .range: DateRangeField's root is also .range */
-.range-actions { margin-bottom: 0; }
-.fold-line { flex: 0 1 auto; } /* Tüm kurslar right after the dates, Göster after it, one row (owner 2026-12-24) */
-/* The dates say what they are: no visible "Tarih aralığı" (screen readers still hear it); the boxes and Göster share one height */
-.dues-range :deep(.form-field-label) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.dues-range :deep(.picker), .dues-range :deep(select), .dues-range .btn { min-height: var(--field-h); height: var(--field-h); }
-.head-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin-bottom: var(--gap-head); }
-.head-row > h2 { margin: 0; }
-.totals { padding: var(--s4); }
-.stats { display: flex; flex-wrap: wrap; gap: var(--s4) var(--s6); margin: 0; padding: var(--s2) var(--s3) var(--s4); }
-.stat dt { color: var(--muted); font-size: var(--fs-small); }
-.stat dd { margin: 0; font-size: var(--fs-section); font-weight: var(--fw-strong); font-variant-numeric: tabular-nums; }
-.totals .muted { margin: 0; padding: var(--s2) var(--s3); }
-table.rows th[scope='row'] { text-align: start; color: inherit; font-size: inherit; font-weight: var(--fw-regular); padding: var(--s3); }
-.num { text-align: end; white-space: nowrap; }
-.status-filters { margin-bottom: var(--gap-block); }
-table.rows tbody td, table.rows th[scope='row'] { white-space: nowrap; }
-.courses { list-style: none; margin: 0; padding: 0; }
-.courses { display: grid; gap: var(--s2); }
-.courses li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s1) var(--s4); padding: var(--s2) var(--s3); border-radius: var(--radius); background: var(--field); }
-.courses li:hover { background: var(--field-hover); }
-.with-dot { display: inline-flex; align-items: center; gap: var(--s2); min-width: 0; }
-.course-name { min-width: 0; font-weight: var(--fw-label); overflow-wrap: anywhere; }
+/* Under the table, outside its card: the sums as plain text at the left, the pages in the middle of the same line (owner, 2026-12-27) */
+.foot { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--s2) var(--s4); margin-top: var(--s3); }
+.foot :deep(.pager) { padding: 0; }
+.sums { display: flex; flex-wrap: wrap; gap: 0 var(--s4); margin: 0; font-size: var(--fs-small); }
+.sum { display: inline-flex; gap: var(--s1); white-space: nowrap; }
+.sum dt { color: var(--muted); }
+.sum dd { margin: 0; font-weight: var(--fw-strong); font-variant-numeric: tabular-nums; }
+.info-box { max-width: none; }
+@media (max-width: 599px) {
+  .foot { grid-template-columns: minmax(0, 1fr); }
+}
+.table-frame { background: var(--surface); border-radius: var(--d3-radius-card); padding: var(--s2) var(--s3); }
+.rows td { white-space: nowrap; }
+.rows td.name, .rows td.course { white-space: normal; }
+.link { font-weight: var(--fw-label); }
+.num { text-align: end; font-variant-numeric: tabular-nums; }
+.act { text-align: end; }
+.late { color: var(--error); font-weight: var(--fw-label); }
+.choose { display: grid; gap: var(--s3); margin-bottom: var(--gap-block); }
+.choose h2 { margin: 0; font-size: var(--fs-item); }
+.choose ul { list-style: none; margin: 0; padding: 0; }
+.choose .chip { text-decoration: none; }
+.open-ended { margin: var(--gap-block) 0 0; font-size: var(--fs-small); }
 </style>

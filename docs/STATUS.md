@@ -2,7 +2,7 @@
 
 Kursbul web client (Vue). **Read this first if you're new.** It says what's done, what's next and how to contribute. Updated in the same change as the work it describes.
 
-_Last updated: 2026-12-26_
+_Last updated: 2026-12-27_
 
 ## 1. Where we are
 
@@ -22,6 +22,7 @@ _Last updated: 2026-12-26_
 
 | Date | What |
 |---|---|
+| 2026-12-27 | **Lists that sort, and Aidat rebuilt** (branch `feat/panel-sort-and-dues`; needs kursbul-api `feat/list-sorts` live first): one filter layout for every table, panel and admin (`ListTools`); Yoklama al picks a lesson from the schedule instead of a date and time; Sırala, filters that work at once and a full-width search on Kurslar, Öğrenciler, Aidat and Malzeme; the course's Aidat tab is a table of students and months and saves many at once; the menu page Aidat only shows (Ödenmeyenler, Ödemeler with Ödeme durumu (Zamanında / Geç) and a range of payment dates); a one-time course can have **Ödeme tarihleri** and leads there with **Aidat gir**; Malzeme has **Verilenler** (who holds what); Başvurular shows the day; pagers are `<` `>`; Genel bakış uses the full panel width and the menu's logo and plan badge line up. Course Aidat shows its periods in fixed groups of six and **Hepsini seç** ticks only what is on screen; Takvim comes after Program ve ücret; **Yardım** (`/panel/help`, only for kurum accounts) has its topics, **the guides and questions are still to write** ([tabs/panel-help.md](tabs/panel-help.md)). Tried in the browser against a local API with made-up data ([tabs/panel-dues.md](tabs/panel-dues.md), [tabs/panel-equipment.md](tabs/panel-equipment.md)) |
 | 2026-12-26 | **Design proposals added** (`design-proposals/`, docs only): the first Design 3.0 guide with the colours, the logo direction and the loading indicator still to build, the UI review of 2026-12-18 and the mockups. The current rules stay in `DESIGN.md` |
 | 2026-12-26 | **The kurum pages compared with Android; what the web missed** (merged from `feat/kurum-match-web`; list in kursbul-android `docs/comparison-investigation-kurum.md`): leaving the course, student, kurum or konum form with unsaved changes asks first, also when the tab is closed (`useUnsavedGuard`, `UnsavedDialog`); the konum form has **Vazgeç**; status labels have no dot any more (`StatusText`, everywhere); "yaz / yazılı" is now "ekle / kayıtlı" for courses and students; in a kurum conversation the course name opens the course in the panel; one red for every field error; the "+%18" on İstatistikler is dark green in light mode; the kurum send button is a bare blue icon, and the message box no longer shows a scrollbar when it is empty; the plan card on Üyelik is the blue card of Android |
 | 2026-12-26 | **Aidat reminders in Bildirimler, shorter** (branch `feat/push-wording`): "… aidat ödeme tarihi: 1-5 Aralık" and "… son ödeme günü bugün." without the day number, the same as the push |

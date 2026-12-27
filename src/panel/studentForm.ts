@@ -14,6 +14,7 @@ import type {
   Student,
   StudentCreateRequest,
   StudentFields,
+  StudentSort,
   StudentSource,
   StudentStatus,
   StudentUpdateRequest,
@@ -249,13 +250,17 @@ export function toEnrolRequests(choices: CourseChoice[]): EnrolRequest[] {
 /** A course a student can be enrolled in: not archived (drafts are fine, API doc 30). */
 export const enrollable = (c: CourseSummary): boolean => c.status !== 'ARCHIVED'
 
-// ---- the list in the address (?q=&course=&status=&source=&page=) ----
+// ---- the list in the address (?q=&course=&status=&source=&sort=&page=) ----
+
+/** "Sırala" of the list; the first one is the default and stays out of the address. */
+export const STUDENT_SORTS: StudentSort[] = ['NAME_ASC', 'NAME_DESC', 'AGE_ASC', 'AGE_DESC', 'COURSE_ASC', 'COURSE_DESC']
 
 export interface StudentFilters {
   q: string
   course: string
   status: StudentStatus | null
   source: StudentSource | null
+  sort: StudentSort
   page: number
 }
 
@@ -268,6 +273,7 @@ export function parseStudentFilters(query: Record<string, unknown>): StudentFilt
     course: first(query.course),
     status: STUDENT_STATUSES.find((s) => s === first(query.status)) ?? null,
     source: STUDENT_SOURCES.find((s) => s === first(query.source)) ?? null,
+    sort: STUDENT_SORTS.find((s) => s === first(query.sort)) ?? 'NAME_ASC',
     page: Number.isInteger(n) && n >= 1 ? n : 1,
   }
 }
@@ -279,6 +285,7 @@ export function studentFilterQuery(f: StudentFilters, withPage = true): Record<s
   if (f.course) q.course = f.course
   if (f.status) q.status = f.status
   if (f.source) q.source = f.source
+  if (f.sort !== 'NAME_ASC') q.sort = f.sort
   if (withPage && f.page > 1) q.page = String(f.page)
   return q
 }
@@ -291,7 +298,7 @@ export function toListParams(f: StudentFilters): StudentListParams {
     status: f.status ?? undefined,
     source: f.source ?? undefined,
     q: f.q || undefined,
-    sort: 'NAME_ASC', // the list is always by name; there is no sort control
+    sort: f.sort,
     page: f.page - 1,
     size: STUDENT_LIMITS.listPage,
   }

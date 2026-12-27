@@ -19,6 +19,10 @@ export interface FilterField {
   set: (value: string) => void
   /** The text of the first ("all") option; the component's default when missing. */
   allLabel?: string
+  /** Every option says the name of the filter too, for answers like "Evet" (ListTools). */
+  named?: boolean
+  /** Which list is shown, not a narrowing: no "all" option, never cleared (ListTools). */
+  view?: boolean
   /** data-test of the select. */
   test?: string
 }

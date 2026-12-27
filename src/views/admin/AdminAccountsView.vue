@@ -15,6 +15,9 @@ import PageMessage from '@/components/ui/PageMessage.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import FormField from '@/components/ui/FormField.vue'
+import ListTools from '@/components/ui/ListTools.vue'
+import { clearTarget } from '@/components/ui/filterFields'
+import type { FilterField } from '@/components/ui/filterFields'
 import PagerNav from '@/components/ui/PagerNav.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import { adminErrorMessage } from '@/admin/errors'
@@ -60,8 +63,20 @@ function setFilter(key: 'type' | 'status' | 'q', value: string): void {
   void router.push({ path: route.path, query })
 }
 
-const search = ref(q.value ?? '')
-watch(q, (v) => (search.value = v ?? ''))
+/** The select filters, written once for ListTools. */
+const filterFields = computed<FilterField[]>(() => [
+  {
+    key: 'type', id: 'acc-type', name: t.adminRecords.accounts.cols.type, value: type.value ?? '', test: 'filter-type',
+    options: ACCOUNT_TYPES.map((s) => ({ value: s, label: t.admin.overview.types[s]! })), set: (v) => setFilter('type', v),
+  },
+  {
+    key: 'status', id: 'acc-status', name: t.adminRecords.accounts.cols.status, value: status.value ?? '', test: 'filter-status',
+    options: ACCOUNT_STATUSES.map((s) => ({ value: s, label: t.admin.overview.statuses[s]! })), set: (v) => setFilter('status', v),
+  },
+])
+function clearFilters(): void {
+  void router.push(clearTarget(route.path, route.query, ['q', 'type', 'status']))
+}
 
 const columns = computed<DataColumn[]>(() => [
   { key: 'name', label: t.adminRecords.accounts.cols.name },
@@ -115,27 +130,13 @@ async function lookup(): Promise<void> {
     </div>
   </section>
 
-  <form class="field-row filters" role="search" :aria-label="t.adminRecords.accounts.filterLabel" @submit.prevent="setFilter('q', search)">
-    <div class="form-field">
-      <label for="acc-q" class="form-field-label">{{ t.adminRecords.accounts.searchLabel }}</label>
-      <input id="acc-q" v-model="search" type="search" autocomplete="off" maxlength="100" data-test="filter-q" />
-    </div>
-    <div class="form-field">
-      <label for="acc-type" class="form-field-label">{{ t.adminRecords.accounts.cols.type }}</label>
-      <select id="acc-type" :value="type ?? ''" data-test="filter-type" @change="setFilter('type', ($event.target as HTMLSelectElement).value)">
-        <option value="">{{ t.admin.all }}</option>
-        <option v-for="s in ACCOUNT_TYPES" :key="s" :value="s">{{ t.admin.overview.types[s] }}</option>
-      </select>
-    </div>
-    <div class="form-field">
-      <label for="acc-status" class="form-field-label">{{ t.adminRecords.accounts.cols.status }}</label>
-      <select id="acc-status" :value="status ?? ''" data-test="filter-status" @change="setFilter('status', ($event.target as HTMLSelectElement).value)">
-        <option value="">{{ t.admin.all }}</option>
-        <option v-for="s in ACCOUNT_STATUSES" :key="s" :value="s">{{ t.admin.overview.statuses[s] }}</option>
-      </select>
-    </div>
-    <button type="submit" class="btn" data-test="search-submit">{{ t.adminRecords.accounts.search }}</button>
-  </form>
+  <ListTools
+    id="acc"
+    :fields="filterFields"
+    :search="{ value: q ?? '', label: t.adminRecords.accounts.searchLabel, placeholder: t.adminRecords.accounts.searchLabel, button: t.adminRecords.accounts.search }"
+    @search="(v) => setFilter('q', v)"
+    @clear="clearFilters"
+  />
   <p class="muted">{{ t.adminRecords.accounts.listLogged }}</p>
 
   <SkeletonRows v-if="loading && !result" :rows="5" />
@@ -166,5 +167,4 @@ async function lookup(): Promise<void> {
 .block h2 { margin-top: 0; }
 .inline { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s3) var(--s4); }
 .inline .btn { margin-top: var(--s5); }
-.filters { margin: var(--s4) 0 var(--s2); align-items: flex-end; }
 </style>

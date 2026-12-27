@@ -26,7 +26,7 @@ vi.mock('@/api/students', () => ({ studentApi: { list: vi.fn(), get: vi.fn() } }
 vi.mock('@/api/equipment', () => ({
   equipmentApi: {
     list: vi.fn(), create: vi.fn(), get: vi.fn(), update: vi.fn(), remove: vi.fn(), increase: vi.fn(), adjust: vi.fn(), history: vi.fn(), give: vi.fn(),
-    giveCourse: vi.fn(), returnLoan: vi.fn(), loans: vi.fn(), overdue: vi.fn(), studentEquipment: vi.fn(), exportAll: vi.fn(), downloadTemplate: vi.fn(),
+    giveCourse: vi.fn(), returnLoan: vi.fn(), loans: vi.fn(), allLoans: vi.fn(), overdue: vi.fn(), studentEquipment: vi.fn(), exportAll: vi.fn(), downloadTemplate: vi.fn(),
     importCheck: vi.fn(), importConfirm: vi.fn(),
   },
 }))
@@ -138,7 +138,7 @@ describe('/panel/equipment (the list)', () => {
     expect(forma.find('[data-test=increase]').attributes('href')).toContain('/panel/equipment/i1/increase')
     const top = w.find('[data-test=item-i2]')
     expect(top.find('[data-test=give]').exists()).toBe(false)
-    expect(top.find('[data-test=none-in-storage]').text()).toBe('Depoda yok')
+    expect(w.text()).not.toContain('Depoda yok') // the 0 under Depoda says it
     expect(w.find('[data-test=item-i3]').find('[data-test=take-back]').exists()).toBe(false)
   })
 
@@ -159,10 +159,43 @@ describe('/panel/equipment (the list)', () => {
     vi.mocked(equipmentApi.overdue).mockResolvedValue(pageOf([loan()], { totalElements: 3, size: 1 }) as never)
     const { w } = await mountAt('/panel/equipment', '/panel/equipment', EquipmentView)
     expect(w.find('[data-test=overdue-line]').text()).toContain('3')
-    expect(w.find('[data-test=overdue-line] a').attributes('href')).toBe('/panel/equipment/overdue')
+    expect(w.find('a[data-test=overdue-line]').attributes('href')).toBe('/panel/equipment/overdue')
     vi.mocked(equipmentApi.overdue).mockResolvedValue(pageOf([], { totalElements: 0 }) as never)
     const second = await mountAt('/panel/equipment', '/panel/equipment', EquipmentView)
     expect(second.w.find('[data-test=overdue-line]').exists()).toBe(false)
+  })
+
+  it('sorts and searches through the address, and the number under Öğrencilerde opens who has that item', async () => {
+    const { w } = await mountAt('/panel/equipment?q=for', '/panel/equipment', EquipmentView)
+    expect(equipmentApi.list).toHaveBeenLastCalledWith('p1', expect.objectContaining({ q: 'for', sort: 'NAME_ASC' }))
+    await w.get('[data-test=sort]').setValue('TOTAL_DESC')
+    await flushPromises()
+    expect(equipmentApi.list).toHaveBeenLastCalledWith('p1', expect.objectContaining({ q: 'for', sort: 'TOTAL_DESC' }))
+    expect(w.findAll('[data-test=who-has]').map((a) => a.attributes('href'))).toEqual(['/panel/equipment?tab=loans&item=i1', '/panel/equipment?tab=loans&item=i2'])
+  })
+
+  it('"Verilenler" says which student has what, how many and since when, with filters and a sort', async () => {
+    vi.mocked(equipmentApi.allLoans).mockResolvedValue(pageOf([loan(), loan({ id: 'l2', status: 'GIVEN_AWAY', overdue: false, expectedBackOn: null, quantity: 1 })]) as never)
+    const { w, router } = await mountAt('/panel/equipment?tab=loans&item=i1', '/panel/equipment', EquipmentView)
+    expect(equipmentApi.allLoans).toHaveBeenCalledWith('p1', expect.objectContaining({ itemId: 'i1', status: 'OPEN', overdueOnly: false, sort: 'GIVEN_DESC', page: 0 }))
+    const rows = w.findAll('[data-test=loan-row]')
+    expect(rows[0]!.text()).toContain('Forma')
+    expect(rows[0]!.text()).toContain('Ece Yılmaz')
+    expect(rows[0]!.text()).toContain('2 (verilen 3)')
+    expect(rows[0]!.text()).toContain('1 Aralık 2026')
+    expect(rows[0]!.text()).toContain(t.status.overdue)
+    expect(rows[0]!.get('[data-test=loan-return]').attributes('href')).toContain('/panel/equipment/i1/loans/l1/return')
+    expect(rows[1]!.find('[data-test=loan-return]').exists()).toBe(false)
+    await w.get('[data-test=loan-status]').setValue('LATE')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ tab: 'loans', item: 'i1', status: 'LATE' })
+    expect(equipmentApi.allLoans).toHaveBeenLastCalledWith('p1', expect.objectContaining({ status: 'OPEN', overdueOnly: true }))
+    await w.get('[data-test=loan-sort]').setValue('STUDENT_ASC')
+    await flushPromises()
+    expect(equipmentApi.allLoans).toHaveBeenLastCalledWith('p1', expect.objectContaining({ sort: 'STUDENT_ASC' }))
+    await w.get('[data-test=clear-filters]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ tab: 'loans', sort: 'STUDENT_ASC' })
   })
 
   it('says why it is empty and offers the next step', async () => {

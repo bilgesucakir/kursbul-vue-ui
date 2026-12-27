@@ -25,33 +25,35 @@ Entitlement `ATTENDANCE` (Pro, also in its free month; not Starter, not even in 
 ## 2. The list
 
 ```
-Yoklama                                          [Yoklama al]  [Excel'e aktar]
-Başlangıç tarihi [        ]  Bitiş tarihi [        ]   [Filtrele]
-9 Mart 2026 18:00                      Gelen 12   Gelmeyen 3
-Oluşturan: Ece Hoca   Düzenleyen: Can Hoca
+Yoklama                                          [Excel'e aktar]  [Yoklama al]
+[Tarih aralığı]  [Tüm öğrenciler v]
+Filtreleri temizle
+Tarih                Geldi   Gelmedi   Yoklamayı alan
+9 Mart 2026 18:00       12         3   Ece Hoca
 ...
 Önceki 1 2 Sonraki
 ```
 
-- Newest first, 20 a page (`PagerNav`, `?page=`), the date range in the address (`?from=&to=`; both days included). A range that runs backwards is refused under the field before asking.
-- Each row: the date as a long Turkish date (the link to the yoklama), the time `HH:mm` (seconds only when they are not zero), **Gelen x** and **Gelmeyen y** as two separate pieces (no dot), who created it and, when it was corrected later by someone, who edited it. A deleted account shows "silinmiş hesap".
-- Empty: "Henüz yoklama alınmamış", why, and **Yoklama al** (not for a person without the plan; they read "Bu kurs için kayıtlı yoklama yok."). Empty with a filter: "Bu tarihlerde yoklama yok" and a clear button.
-- **Student filter (2026-12-10):** a select "Öğrenci" (the course's students with an open enrolment, at most 100) next to the date range, applied with Filtrele and kept as `?student=`. With a student only the yoklamas that hold a mark of that student are listed, each with a pill Geldi / Gelmedi (`studentPresent`), and a line of numbers (yoklama, Geldi, Gelmedi) from `.../attendance/summary?studentId=&from=&to=` shows. Not a name search: the person picks from the list.
+- Newest first, 20 a page (`PagerNav`, `?page=`), the date range in the address (`?from=&to=`; both days included). The range works as soon as both days are chosen (owner 2026-12-27: no Filtrele button).
+- Each row: the date as a long Turkish date (the link to the yoklama), the time `HH:mm` (seconds only when they are not zero), the numbers under **Geldi** and **Gelmedi**, who took it and, when it was corrected later by someone, who edited it. A deleted account shows "silinmiş hesap".
+- Empty: "Henüz yoklama alınmamış", why, and **Yoklama al** (not for a person without the plan; they read "Bu kurs için kayıtlı yoklama yok."). Empty with a filter: "Bu tarihlerde yoklama yok".
+- **Student filter (2026-12-10):** a select "Öğrenci" (the course's students with an open enrolment, at most 100) next to the date range, kept as `?student=`. With a student only the yoklamas that hold a mark of that student are listed, each with a pill Geldi / Gelmedi (`studentPresent`), and a line of numbers (yoklama, Geldi, Gelmedi) from `.../attendance/summary?studentId=&from=&to=` shows. Not a name search: the person picks from the list.
 
 ## 3. Yoklama al `/attendance/new`
 
-- **Tarih** and **Saat** (the browser's date and time fields), now on the Turkish clock to the minute, `max` is one day ahead. Under them **Ders saatleri**: small secondary buttons from the course's schedule slots, today's lessons first, then the most recent past ones (up to six days back, at most four buttons). A button sets both fields.
-- **Changing the date or the time** (the field's `change`) loads the roster again (`GET /roster?at=`). Ticks and notes of students that are still on the new list stay; others go; new ones come unticked. A failed reload says so with a retry; the old list stays.
-- **The list:** one row per student, the whole row is the label of a checkbox and at least 44px tall (one column; works at 375px). Tick = came. A passive student shows the word "Pasif". An unticked row shows an optional **Not** field (max 500, hint once above the list: "Sağlık bilgisi yazmayın."). **Hepsini işaretle** and **Hiçbirini** above the list.
+- **Hangi dersin yoklaması?** (`LessonPicker`, owner 2026-12-27): no date or time to type. The lessons of one week of the course's schedule, with arrows and a list of weeks to go back (up to 52, not before the course starts). It opens on the last lesson that has begun and has no yoklama. A lesson still ahead says "Henüz başlamadı" and cannot be picked; one with a yoklama says "Yoklama alındı, aç" and links to it. `heldAt` is the start of the lesson.
+- **Programda olmayan ders:** only the day (today or before); the time is the moment of taking. A course without a schedule shows only this.
+- **Picking another lesson** loads the roster again (`GET /roster?at=`). Ticks and notes of students that are still on the new list stay; others go; new ones come unticked. A failed reload says so with a retry; the old list stays.
+- **The list** (`AttendanceRoster`) is a plain table: one short row per student, the tick and the name at the left (one label, at least 44px tall), the **Not** field beside it (max 500). The chosen lesson and the hint stand above it. No coloured edge on a row. The box **Hepsini işaretle** in the header ticks everybody and, unticked, clears everybody. A passive student shows the word "Pasif".
 - **Counter** "Gelen x  Gelmeyen y" in a sticky bar at the bottom with **Kaydet** (a live region, so a screen reader hears the change).
 - **Empty roster** ("Bu günde kayıtlı öğrenci yok"): says no student was enrolled on that day and links to the **Üyeler sekmesi**. **Kaydet** is disabled (a yoklama with nobody in it is of no use).
 - **Kaydet** → `POST` with `heldAt` and every row; on success the yoklama's page opens with "Yoklama kaydedildi." (a flash key, `attendanceSaved`).
-- A time the client already knows is wrong (empty, not a real day, 2000 or earlier, more than one day ahead) is said under the time field and nothing is sent. The API's 400 `ATTENDANCE_TIME_INVALID` lands in the same place.
-- 409 `ATTENDANCE_ALREADY_EXISTS` is said under the time field and, since 2026-12-10, the error names the yoklama that holds the time (`details.existing {id, heldAt, heldDate, heldTime}`), so the link "Aynı saatteki yoklamayı aç" is built from it; the day's list is no longer read. In the rare race where the API names none, only the message shows.
+- A time the client already knows is wrong (empty, not a real day, 2000 or earlier, more than one day ahead) is said under the lessons and nothing is sent. The API's 400 `ATTENDANCE_TIME_INVALID` lands in the same place.
+- 409 `ATTENDANCE_ALREADY_EXISTS` is said under the lessons and, since 2026-12-10, the error names the yoklama that holds the time (`details.existing {id, heldAt, heldDate, heldTime}`), so the link "Aynı saatteki yoklamayı aç" is built from it; the day's list is no longer read. In the rare race where the API names none, only the message shows.
 
 ## 4. One yoklama `/attendance/:sessionId`
 
-Same screen, filled from `GET`: date, time (with seconds when it has some, so they are not lost), the ticks, the notes, the counter, "Oluşturan" and "Düzenleyen". **Kaydet** → `PUT` with `version`, `heldAt` and all rows; the answer replaces the form and "Yoklama kaydedildi." shows. Changing the time here does **not** reload the roster (decision below).
+Same screen, filled from `GET`: the lesson in words with **Dersi değiştir** (opens the same picker), the ticks, the notes, the counter, "Oluşturan" and "Düzenleyen". **Kaydet** → `PUT` with `version`, `heldAt` and all rows; the answer replaces the form and "Yoklama kaydedildi." shows. Changing the lesson here does **not** reload the roster (decision below).
 
 - 409 `STALE_VERSION`: the latest version is loaded and the screen says "Bu yoklamayı başka biri değiştirmiş. Son hâli yüklendi; değişikliklerinizi yeniden yapın." (the typed changes are not kept).
 - 409 `ATTENDANCE_ALREADY_EXISTS`: as above.
@@ -97,3 +99,7 @@ A secondary button on the list opens a small form below the header (`aria-expand
 **Review fixes (2026-12-11):** **Excel'e aktar** is a green button with the download icon under the list of yoklamas; the list rows have a thin divider.
 
 **Review fixes (2026-12-12):** **Yoklama al** sits right next to the "Yoklama" heading. The date range, the student select and the list (or the empty state) are in one `.surface` card; the pager is under the card and **Excel'e aktar** stays outside, under it. The Filtrele button lines up with the bottom of the date box.
+
+**Owner 2026-12-27:** the text of the Geldi / Gelmedi chips is centred.
+
+**Owner 2026-12-27 (one layout for every table):** the yoklamas are a table; the filters sit above it (`ListTools`), also in the student page's Yoklama section.

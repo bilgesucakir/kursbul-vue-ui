@@ -85,11 +85,6 @@ export function decideAmount(revealed: boolean, typed: string, prefill: number |
   return { amount: r.value, different: prefill === null || !sameAmount(r.value, prefill) }
 }
 
-/** The amount a student is pre-filled with: what the API says, else the personal amount, else the course's regular price (never the İndirim). */
-export function rowPrefill(row: { prefillAmount: number | null; personalAmount: number | null }, coursePrice: number | null): number | null {
-  return row.prefillAmount ?? row.personalAmount ?? coursePrice
-}
-
 export type PaidOnProblem = 'required' | 'invalid' | 'future' | 'past'
 
 /** The paid-on date: a real day, not before 2000 and not after today (400 DUES_PAID_ON_INVALID). */
@@ -117,10 +112,4 @@ export function checkReason(reason: string): ReasonProblem | null {
   const r = reason.trim()
   if (!r) return 'required'
   return r.length > REASON_MAX ? 'tooLong' : null
-}
-
-/** The reasons of a skipped student in a bulk answer. Only ALREADY_RECORDED exists today; anything else reads as "skipped". */
-export type SkipReason = 'ALREADY_RECORDED' | 'OTHER'
-export function skipReason(reason: string): SkipReason {
-  return reason === 'ALREADY_RECORDED' ? 'ALREADY_RECORDED' : 'OTHER'
 }

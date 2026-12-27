@@ -1,11 +1,9 @@
 <script setup lang="ts">
 /**
- * The ticked list of a yoklama: one big row per student (a label around the checkbox, at least 44px tall, so a thumb hits it on a phone),
- * tick = came. Every row has an optional Not field (also a present student's note can be written, edited and kept). The parent owns the rows; this part only says what changed.
+ * The ticked list of a yoklama: a plain table, one short row per student: the tick (= came) and the name, and the note beside it (owner, 2026-12-27).
+ * The box in the header ticks everybody and, unticked, clears everybody. The name is the label of its tick, at least 44px tall. The parent owns the rows.
  */
-import AppIcon from '@/components/ui/AppIcon.vue'
 import { computed, useId } from 'vue'
-import FormField from '@/components/ui/FormField.vue'
 import StatusText from '@/components/ui/StatusText.vue'
 import { t } from '@/i18n'
 import { NOTE_MAX } from '@/panel/attendanceForm'
@@ -13,6 +11,8 @@ import type { AttendanceRow } from '@/panel/attendanceForm'
 
 const props = defineProps<{
   rows: AttendanceRow[]
+  /** The lesson in words, under the title. */
+  lesson: string
   /** Read only: no plan feature, or a person who may not write. */
   disabled?: boolean
   /** Messages by student id (a note that is too long). */
@@ -20,70 +20,81 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ toggle: [studentId: string, present: boolean]; note: [studentId: string, text: string]; all: [present: boolean] }>()
 
-const hintId = useId()
-const anyRows = computed(() => props.rows.length > 0)
+const uid = useId()
+const came = computed(() => props.rows.filter((r) => r.present).length)
+const all = computed(() => props.rows.length > 0 && came.value === props.rows.length)
 const name = (r: AttendanceRow) => `${r.firstName} ${r.lastName}`
-const describedby = (own: string | undefined) => [own, anyRows.value && !props.disabled ? hintId : ''].filter(Boolean).join(' ') || undefined
+const errorId = (r: AttendanceRow) => `${uid}-${r.studentId}`
+const checked = (e: Event) => (e.target as HTMLInputElement).checked
 </script>
 
 <template>
-  <section aria-labelledby="att-roster-title" class="roster">
-    <div class="head">
-      <h2 id="att-roster-title" class="hdot tone-ok">{{ t.attendance.form.rosterTitle }}</h2>
-      <div v-if="!disabled" class="btn-row">
-        <button type="button" class="btn secondary" data-test="mark-all" @click="emit('all', true)"><AppIcon name="check-double" />{{ t.attendance.form.markAll }}</button>
-        <button type="button" class="btn secondary" data-test="mark-none" @click="emit('all', false)"><AppIcon name="x-circle" />{{ t.attendance.form.markNone }}</button>
-      </div>
-    </div>
-    <div class="surface">
-      <p v-if="!disabled" class="hint">{{ t.attendance.form.tickHint }}</p>
-      <p v-if="!disabled && anyRows" :id="hintId" class="hint" data-test="note-hint">{{ t.attendance.form.noteHint }}</p>
+  <section :aria-labelledby="`${uid}-title`" class="roster">
+    <h3 :id="`${uid}-title`">{{ t.attendance.form.rosterTitle }}</h3>
+    <p class="muted lesson-line" data-test="chosen-lesson">{{ lesson }}</p>
+    <p v-if="!disabled" :id="`${uid}-hint`" class="hint" data-test="note-hint">{{ t.attendance.form.tickHint }} {{ t.attendance.form.noteHint }}</p>
 
-      <ul :aria-label="t.attendance.form.rosterLabel" class="rows plain">
-        <li v-for="r in rows" :key="r.studentId" :class="{ 'tbar tone-ok': r.present }" :data-test="`row-${r.studentId}`">
-          <label class="tick">
-            <input
-              type="checkbox"
-              :checked="r.present"
-              :disabled="disabled"
-              @change="emit('toggle', r.studentId, ($event.target as HTMLInputElement).checked)"
-            />
-            <span class="name">{{ name(r) }}</span>
-            <StatusText v-if="r.passive" kind="passive" class="passive" />
-          </label>
-          <div v-if="!disabled || r.note" class="note">
-            <p v-if="disabled" class="muted">{{ t.attendance.form.note }}: {{ r.note }}</p>
-            <FormField v-else :label="t.attendance.form.noteFor(name(r))" :error="errors?.[r.studentId]" v-slot="f">
-              <input
-                :id="f.id"
-                type="text"
-                :value="r.note"
-                :maxlength="NOTE_MAX"
-                autocomplete="off"
-                :aria-describedby="describedby(f.describedby)"
-                :aria-invalid="f.invalid"
-                @input="emit('note', r.studentId, ($event.target as HTMLInputElement).value)"
-              />
-            </FormField>
-          </div>
-        </li>
-      </ul>
+    <div class="table-frame">
+      <table class="rows roster-table">
+        <caption class="visually-hidden">{{ t.attendance.form.rosterLabel }}</caption>
+        <thead>
+          <tr>
+            <th scope="col">
+              <label v-if="!disabled" class="tick">
+                <input type="checkbox" :checked="all" :indeterminate="came > 0 && !all" data-test="mark-all" @change="emit('all', checked($event))" />
+                {{ t.attendance.form.markAll }}
+              </label>
+              <template v-else>{{ t.attendance.list.student }}</template>
+            </th>
+            <th scope="col">{{ t.attendance.form.note }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="r in rows" :key="r.studentId" :data-test="`row-${r.studentId}`">
+            <td>
+              <label class="tick">
+                <input type="checkbox" :checked="r.present" :disabled="disabled" @change="emit('toggle', r.studentId, checked($event))" />
+                <span class="name">{{ name(r) }}</span>
+                <StatusText v-if="r.passive" kind="passive" />
+              </label>
+            </td>
+            <td>
+              <span v-if="disabled" class="muted">{{ r.note }}</span>
+              <template v-else>
+                <input
+                  type="text"
+                  class="note"
+                  :value="r.note"
+                  :maxlength="NOTE_MAX"
+                  autocomplete="off"
+                  :aria-label="t.attendance.form.noteFor(name(r))"
+                  :aria-describedby="errors?.[r.studentId] ? errorId(r) : `${uid}-hint`"
+                  :aria-invalid="errors?.[r.studentId] ? 'true' : undefined"
+                  @input="emit('note', r.studentId, ($event.target as HTMLInputElement).value)"
+                />
+                <p v-if="errors?.[r.studentId]" :id="errorId(r)" class="problem" role="alert">{{ errors[r.studentId] }}</p>
+              </template>
+            </td>
+          </tr>
+        </tbody>
+      </table>
     </div>
   </section>
 </template>
 
 <style scoped>
-.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); margin-bottom: var(--s2); }
-.head h2 { margin: 0; }
-.hint { margin: 0 0 var(--s2); color: var(--muted); font-size: var(--fs-small); }
-.rows { list-style: none; margin: var(--s3) 0 0; padding: 0; display: grid; gap: var(--s1); }
-.rows li { padding: 0 var(--s3); border-radius: var(--radius); }
-.rows li:hover { background: var(--sunk); }
-.tick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s3); min-height: var(--target); padding: var(--s2) 0; cursor: pointer; }
-.tick input { flex: none; width: var(--icon); height: var(--icon); margin: 0; }
-.name { font-size: var(--fs-item); font-weight: var(--fw-label); overflow-wrap: anywhere; min-width: 0; }
-.passive { font-weight: var(--fw-regular); }
-.note { padding-inline-start: calc(var(--icon) + var(--s3)); }
-.note :deep(.form-field) { margin-bottom: var(--s3); }
-.note p { margin: 0 0 var(--s3); }
+.roster h3 { margin: 0; font-size: var(--fs-item); }
+.lesson-line { margin: 0 0 var(--s2); }
+.hint { margin: 0 0 var(--s3); color: var(--muted); font-size: var(--fs-small); }
+.roster-table { table-layout: fixed; }
+.roster-table :is(th, td) { white-space: normal; padding: var(--s1) var(--s3); }
+.roster-table th:first-child { width: 45%; }
+.tick { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s3); min-height: var(--target); cursor: pointer; }
+th .tick { flex-wrap: nowrap; }
+.tick input { flex: none; width: var(--size-check); height: var(--size-check); margin: 0; }
+.name { flex: 1; min-width: 0; font-weight: var(--fw-label); overflow-wrap: anywhere; }
+.note { width: 100%; }
+/* the row under the pointer has the colour of a field */
+.roster-table tr:hover .note { background-color: var(--field-hover); }
+.problem { margin: var(--s1) 0; color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); }
 </style>

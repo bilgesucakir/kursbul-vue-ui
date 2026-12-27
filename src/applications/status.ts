@@ -112,6 +112,8 @@ export const PROVIDER_STATUS_FILTERS: ProviderStatusFilter[] = ['NEW', 'ALL', ..
 
 export interface ProviderFilters {
   course: string
+  /** Part of the applicant's name. */
+  q: string
   status: ProviderStatusFilter
   sort: ApplicationSort
   page: number
@@ -127,6 +129,7 @@ export function parseProviderFilters(query: Record<string, unknown>): ProviderFi
   const status = PROVIDER_STATUS_FILTERS.find((s) => s === first(query.status)) ?? DEFAULT_PROVIDER_STATUS
   return {
     course: first(query.course),
+    q: first(query.q).trim(),
     status,
     sort: APPLICATION_SORTS.find((s) => s === first(query.sort)) ?? defaultSort(status),
     page: pageOf(query.page),
@@ -137,6 +140,7 @@ export function parseProviderFilters(query: Record<string, unknown>): ProviderFi
 export function providerFilterQuery(f: ProviderFilters, withPage = true): Record<string, string> {
   const q: Record<string, string> = {}
   if (f.course) q.course = f.course
+  if (f.q) q.q = f.q
   if (f.status !== DEFAULT_PROVIDER_STATUS) q.status = f.status
   if (f.sort !== defaultSort(f.status)) q.sort = f.sort
   if (withPage && f.page > 1) q.page = String(f.page)
@@ -144,13 +148,14 @@ export function providerFilterQuery(f: ProviderFilters, withPage = true): Record
 }
 
 /** Whether the person has narrowed the list to something other than the default view. */
-export const isNarrowed = (f: ProviderFilters): boolean => !!f.course || f.status !== DEFAULT_PROVIDER_STATUS
+export const isNarrowed = (f: ProviderFilters): boolean => !!f.course || !!f.q || f.status !== DEFAULT_PROVIDER_STATUS
 
 export function toProviderListParams(f: ProviderFilters, withCourse = true): ProviderApplicationListParams {
   return {
     courseId: withCourse && f.course ? f.course : undefined,
     status: f.status === 'NEW' || f.status === 'ALL' ? undefined : f.status,
     unseen: f.status === 'NEW' ? true : undefined,
+    q: f.q || undefined,
     sort: f.sort,
     page: f.page - 1,
     size: APPLICATION_PAGE_SIZE,

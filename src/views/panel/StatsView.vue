@@ -34,6 +34,8 @@ import { OTHER_COLOR, STATUS_COLORS, countChange, courseRows, genderSlices, perc
 import type { Change } from '@/stats/cards'
 import { countRows, distributionRows, nothingToShow } from '@/stats/distribution'
 import { formatCount, formatPercent } from '@/stats/format'
+import ListTools from '@/components/ui/ListTools.vue'
+import type { FilterField } from '@/components/ui/filterFields'
 import { PERIOD_KEYS, granularityFor, parseCourse, parsePeriod, periodRange, statsQuery } from '@/stats/period'
 import type { PeriodKey } from '@/stats/period'
 import { applicationPoints } from '@/stats/series'
@@ -86,6 +88,17 @@ watch(pid, () => {
 })
 watch(() => [period.value, course.value], loadAll)
 
+const DEFAULT_PERIOD = parsePeriod(undefined)
+const filterFields = computed<FilterField[]>(() => [
+  {
+    key: 'period', id: 'st-period', name: t.stats.cards.periodsLabel, value: period.value, view: true, test: 'period',
+    options: PERIOD_KEYS.map((k) => ({ value: k, label: t.stats.periods[k]! })), set: (v) => choose({ period: parsePeriod(v) }),
+  },
+  {
+    key: 'course', id: 'st-course', name: t.stats.course, value: course.value, test: 'course', allLabel: t.stats.allCourses,
+    options: courses.value.map((c) => ({ value: c.id, label: c.name })), set: (v) => choose({ course: v }),
+  },
+])
 function choose(next: { period?: PeriodKey; course?: string }): void {
   void router.push({ path: '/panel/stats', query: statsQuery(next.period ?? period.value, parseCourse(next.course ?? course.value)) })
 }
@@ -196,26 +209,7 @@ const accessibilityLine = computed(() => {
     </PageHeader>
     <NoticeBar :notice="notice" />
 
-    <div class="filters" role="group" :aria-label="t.stats.filtersLabel">
-      <div class="chips" role="group" :aria-label="t.stats.cards.periodsLabel" data-test="period">
-        <button
-          v-for="k in PERIOD_KEYS"
-          :key="k"
-          type="button"
-          :class="['chip', { on: period === k }]"
-          :aria-pressed="period === k"
-          :data-test="`period-${k}`"
-          @click="choose({ period: k })"
-        >{{ t.stats.periods[k] }}</button>
-      </div>
-      <div class="field">
-        <label class="visually-hidden" for="st-course">{{ t.stats.course }}</label>
-        <select id="st-course" :value="course" data-test="course" @change="choose({ course: ($event.target as HTMLSelectElement).value })">
-          <option value="">{{ t.stats.allCourses }}</option>
-          <option v-for="c in courses" :key="c.id" :value="c.id">{{ c.name }}</option>
-        </select>
-      </div>
-    </div>
+    <ListTools id="stats" :fields="filterFields" :active="period !== DEFAULT_PERIOD" @clear="choose({ period: DEFAULT_PERIOD, course: '' })" />
 
     <ul v-if="tiles.length" class="tiles" :aria-label="t.stats.cards.tiles" data-test="tiles">
       <li v-for="k in tiles" :key="k.key" class="kpi surface" :style="{ '--accent': k.accent }" :data-test="`tile-${k.key}`">
@@ -352,14 +346,6 @@ const accessibilityLine = computed(() => {
 
 <style scoped>
 /* The 2026-12-23 mock: chips and course on one row, four tiles, then cards two and three to a row on wide screens */
-.filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); margin-bottom: var(--s5); }
-.chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
-.chip { padding: var(--s2) var(--s4); border: 0; border-radius: var(--radius-pill); background: var(--field); color: var(--ink); font: inherit; font-size: var(--fs-small); font-weight: var(--fw-label); cursor: pointer; white-space: nowrap; }
-.chip:hover { background: var(--field-hover); }
-.chip.on { background: var(--d3-action); color: var(--on-primary); }
-.filters .field { margin: 0; }
-.filters select { min-width: var(--w-field-short); }
-
 .tiles { list-style: none; margin: 0 0 var(--s4); padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--w-bar-label), 1fr)); gap: var(--s3); }
 .kpi { display: grid; gap: var(--s1); padding: var(--s4) var(--s5); border-radius: var(--d3-radius-card); }
 .kpi .k { color: var(--muted); font-size: var(--fs-small); }

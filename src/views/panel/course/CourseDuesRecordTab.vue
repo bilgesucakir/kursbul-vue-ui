@@ -56,10 +56,13 @@ const showPlanNotice = computed(() => plan.planBlocked.value && canManageStudent
 const cancelled = computed(() => record.value?.status === 'CANCELLED')
 const name = computed(() => (record.value ? `${record.value.firstName} ${record.value.lastName}` : ''))
 const words = computed(() => (record.value ? periodWords(record.value.billingPeriod, record.value.periodStart, record.value.periodLabel) : ''))
-/** Back to the list at the period of this record (a one-time record has none). */
+/** Back to the list of the course. */
 const backTo = computed(() => {
-  const start = record.value?.periodStart
-  return start && record.value?.billingPeriod !== 'ONE_TIME' ? { path: listBase.value, query: { period: start } } : { path: listBase.value }
+  const r = record.value
+  if (!r) return { path: listBase.value }
+  // the student first in the list; a term or lesson course also on the date of this payment
+  const dated = r.periodStart && (r.billingPeriod === 'PER_TERM' || r.billingPeriod === 'PER_SESSION')
+  return { path: listBase.value, query: { student: r.studentId, ...(dated ? { period: r.periodStart! } : {}) } }
 })
 const who = (n: string | null) => n ?? t.dues.record.deletedAccount
 

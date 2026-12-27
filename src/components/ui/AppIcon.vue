@@ -24,6 +24,7 @@ export type IconName =
   | 'check-double'
   | 'filter'
   | 'filter-filled'
+  | 'sort'
   | 'clock'
   | 'x-circle'
   | 'external'
@@ -82,6 +83,7 @@ const PATHS: Record<IconName, string[]> = {
   'check-double': ['M2.5 12.5L7 17l8-9.5', 'M11 15.5l1.5 1.5L21.5 7.5'],
   /* Filtreler: a funnel; the -filled twin is painted in, for "a filter is set" */
   filter: ['M4 5h16l-6.2 7.6V19l-3.6-1.8v-4.6z'],
+  sort: ['M7 5v14', 'M4 16l3 3 3-3', 'M17 19V5', 'M14 8l3-3 3 3'],
   'filter-filled': ['M4 5h16l-6.2 7.6V19l-3.6-1.8v-4.6z'],
   clock: ['M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z', 'M12 7v5l3 2'],
   'x-circle': ['M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z', 'M9 9l6 6', 'M15 9l-6 6'],

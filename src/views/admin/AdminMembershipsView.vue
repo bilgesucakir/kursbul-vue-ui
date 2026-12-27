@@ -20,9 +20,8 @@ import { usePage } from '@/composables/usePage'
 import { usePageTitle } from '@/composables/usePageTitle'
 import { formatDate } from '@/format'
 import { t } from '@/i18n'
-import ActiveChips from '@/components/ui/ActiveChips.vue'
-import FilterFields from '@/components/ui/FilterFields.vue'
-import { clearTarget, fieldChips } from '@/components/ui/filterFields'
+import ListTools from '@/components/ui/ListTools.vue'
+import { clearTarget } from '@/components/ui/filterFields'
 import type { FilterField } from '@/components/ui/filterFields'
 
 const STATES: readonly MembershipState[] = ['ACTIVE', 'GRACE', 'NONE']
@@ -79,7 +78,7 @@ const columns = computed<DataColumn[]>(() => [
   { key: 'autoRenew', label: m.value.cols.autoRenew },
 ])
 
-/** The select filters, written once: FilterFields draws the groups, the chips and "clear" come from the same list. */
+/** The select filters, written once for ListTools. */
 const filterFields = computed<FilterField[]>(() => [
   {
     key: 'state',
@@ -109,10 +108,6 @@ const filterFields = computed<FilterField[]>(() => [
     set: (v) => setParam('source', v),
   },
 ])
-const chips = computed(() => fieldChips(filterFields.value, undefined))
-function removeChip(key: string): void {
-  filterFields.value.find((f) => f.key === key)?.set('')
-}
 function clearFilters(): void {
   void router.push(clearTarget(route.path, route.query, ['state', 'plan', 'source']))
 }
@@ -120,10 +115,7 @@ function clearFilters(): void {
 
 <template>
   <h1>{{ m.title }}</h1>
-  <form class="filters" role="search" :aria-label="m.filterLabel" @submit.prevent>
-    <FilterFields :fields="filterFields" />
-  </form>
-  <ActiveChips :chips="chips" @remove="removeChip" @clear="clearFilters" />
+  <ListTools id="adm-mem" :fields="filterFields" @clear="clearFilters" />
   <p class="muted">{{ m.hint }}</p>
 
   <SkeletonRows v-if="loading && !result" :rows="5" />
@@ -147,7 +139,3 @@ function clearFilters(): void {
     <PagerNav :total-pages="result.totalPages" />
   </template>
 </template>
-
-<style scoped>
-.filters { margin: var(--s4) 0; }
-</style>

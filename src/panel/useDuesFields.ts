@@ -26,9 +26,9 @@ export interface DuesFieldsOptions {
   note?: string | null
 }
 
-const amountText = (p: AmountProblem): string =>
+export const amountText = (p: AmountProblem): string =>
   p === 'empty' ? t.dues.fields.amountEmpty : p === 'invalid' ? t.dues.fields.amountInvalid : t.dues.fields.amountRange
-const paidOnText = (p: PaidOnProblem): string =>
+export const paidOnText = (p: PaidOnProblem): string =>
   p === 'required'
     ? t.dues.fields.paidOnRequired
     : p === 'invalid'

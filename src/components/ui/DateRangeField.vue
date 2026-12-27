@@ -2,7 +2,8 @@
 /**
  * A date range from our own calendar. v-model is { from, to } ("YYYY-MM-DD" or "" each).
  * The first click sets the start, the second the end (swapped when earlier); the model changes on the second
- * click, so a half-picked range never reaches the screen. The chips "Bu ay", "Geçen ay", "Bu yıl" set a whole range at once.
+ * click, so a half-picked range never reaches the screen. The chips "Bu ay", "Geçen ay", "Bu yıl" set a whole range at once and leave
+ * the calendar open on that range (owner, 2026-12-27), so the person sees what was picked and can still change it.
  */
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import AppIcon from './AppIcon.vue'
@@ -30,6 +31,8 @@ const { open } = usePopover(wrap)
 const popId = useId()
 
 const focused = ref('')
+type Quick = 'thisMonth' | 'lastMonth' | 'thisYear'
+const QUICK: Quick[] = ['thisMonth', 'lastMonth', 'thisYear']
 /** The first click of a range in progress; '' when none. */
 const anchor = ref('')
 
@@ -61,9 +64,19 @@ function pick(iso: string): void {
   const a = anchor.value
   set(iso < a ? iso : a, iso < a ? a : iso)
 }
-function quick(kind: 'thisMonth' | 'lastMonth' | 'thisYear'): void {
+function quick(kind: Quick): void {
+  const r = quickOf(kind)
+  anchor.value = ''
+  model.value = r
+  focused.value = r.from
+}
+function quickOf(kind: Quick): DateRange {
   const r = quickRange(kind, todayIso())
-  set(clampIso(r.from, props.min, props.max), clampIso(r.to, props.min, props.max))
+  return { from: clampIso(r.from, props.min, props.max), to: clampIso(r.to, props.min, props.max) }
+}
+const isQuick = (kind: Quick): boolean => {
+  const r = quickOf(kind)
+  return !anchor.value && model.value.from === r.from && model.value.to === r.to
 }
 function close(): void {
   open.value = false
@@ -111,9 +124,7 @@ function onKey(e: KeyboardEvent): void {
         @pick="pick"
       />
       <div class="chips quick" role="group" :aria-label="t.picker.quick">
-        <button type="button" class="chip" @click="quick('thisMonth')">{{ t.picker.thisMonth }}</button>
-        <button type="button" class="chip" @click="quick('lastMonth')">{{ t.picker.lastMonth }}</button>
-        <button type="button" class="chip" @click="quick('thisYear')">{{ t.picker.thisYear }}</button>
+        <button v-for="k in QUICK" :key="k" type="button" class="chip" :aria-pressed="isQuick(k)" @click="quick(k)">{{ t.picker[k] }}</button>
       </div>
     </div>
   </div>

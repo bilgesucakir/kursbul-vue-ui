@@ -14,7 +14,7 @@ Kurs: [Tüm kurslar v]
 Yeni 5 · İnceleniyor 3 · Seçme 4 · Kabul 14 · Ret 2 · Tümü 28
 Başvuran              Kurs                    Durum            Tarih
 Elif Kaya             Kız Voleybol Okulu      ■ Yeni           bugün
-Deniz Ak              Kız Voleybol Okulu      ■ Seçme 12 Ara   3 gün önce
+Deniz Ak              Kız Voleybol Okulu      ■ Seçme 12 Ara   24 Aralık 2026
 ```
 
 - **Yeni** = not yet opened by anyone in the kurum. Opening an application marks it seen for everyone; the menu count goes down. Who opened it is not stored. Its status does not change by opening.
@@ -61,10 +61,14 @@ On one application page, under the status: **Mesaj gönder** (secondary) while t
 
 ## 6. Owner review (2026-12-24)
 
-- **Not opened yet:** a row nobody in the kurum has opened gets a light tint (`--primary-soft`) across the row, no dot (owner 2026-12-24: a tint and a dot say the same thing twice); screen readers hear "Görülmedi" before the name. The separate "Yeni" chip in Durum is gone, so the status word stands alone.
+- **Not opened yet:** a row nobody in the kurum has opened has a small dot before the name and no tint, so only the header is coloured (owner 2026-12-27); screen readers hear "Görülmedi" before the name. The separate "Yeni" chip in Durum is gone, so the status word stands alone.
 - **Yaş column:** the bare number ("12"), since the column already says Yaş; grades still read "5. sınıf".
 - **Filters:** no visible "Durum" and "Sırala" labels, as on Öğrenciler (the labels stay for screen readers). The status select's first option reads "Tüm durumlar", next to "Tüm kurslar".
 
 ## Excel (2026-12-26)
 
 "Excel’e aktar" (green) on the title row, and above the filters in the course tab, opens the shared export form without dates (`ApplicationsExport.vue`, `ExportForm.vue`). One file is every application of one course (`GET /providers/{id}/courses/{id}/exports/applicants.xlsx`, API doc 24), so the page asks for the course first; it starts with the course the list is filtered by, and drafts are not offered. The KVKK tick is required.
+
+**Owner 2026-12-27:** Tarih says the day ("24 Aralık 2026"), not "3 gün önce". Filters at the left, Sırala at the right.
+
+**Owner 2026-12-27 (one layout for every table):** Durum and Kurs at the left, Sırala at the right, **Filtreleri temizle** on its own line, then a search by the applicant's name over the full width (`?q=`, API doc 19).

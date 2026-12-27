@@ -2,7 +2,7 @@
 /**
  * "Ödeme hatırlatması" of a MONTHLY, paid course (API doc 33): the payment period of the month ("her ayın 1 – 5 arası").
  * On the first day students with no record for the month get a reminder, on the last day the still-unpaid ones.
- * A switch above the card, right aligned: turning it on shows the two day selects with Kaydet (nothing is saved until Kaydet);
+ * A card of its own with a switch at the right: turning it on shows the two day selects with Kaydet (nothing is saved until Kaydet);
  * turning it off removes the reminder at once. The value comes from the dues list (`reminder`); a change is sent here and the
  * parent hears about it through `changed`. Without write access (no plan feature) the switch is disabled and only says what is set.
  */
@@ -94,7 +94,7 @@ async function turnOff(): Promise<void> {
 </script>
 
 <template>
-  <section class="reminder" aria-labelledby="dues-reminder-title" data-test="reminder">
+  <section class="surface reminder" aria-labelledby="dues-reminder-title" data-test="reminder">
     <div class="title-row">
       <h3 id="dues-reminder-title">{{ t.dues.reminder.title }}</h3>
       <SwitchField :checked="switchOn" :disabled="!canWrite || busy" labelledby="dues-reminder-title" data-test="reminder-switch" @toggle="onToggle" />
@@ -112,7 +112,7 @@ async function turnOff(): Promise<void> {
         <option v-for="d in DAYS" :key="d" :value="d">{{ d }}</option>
       </select>
       <span>{{ t.dues.reminder.after }}</span>
-      <button type="submit" class="btn" :disabled="busy" data-test="reminder-save"><AppIcon name="check" />{{ busy ? t.dues.reminder.saving : t.dues.reminder.save }}</button>
+      <div class="btn-row save-row"><button type="submit" class="btn" :disabled="busy" data-test="reminder-save"><AppIcon name="check" />{{ busy ? t.dues.reminder.saving : t.dues.reminder.save }}</button></div>
     </form>
 
     <p v-if="error" class="err" role="alert" data-test="reminder-error">{{ error }}</p>
@@ -121,11 +121,12 @@ async function turnOff(): Promise<void> {
 </template>
 
 <style scoped>
-.reminder { margin-bottom: var(--s4); }
+.reminder { display: grid; gap: var(--s2); margin-bottom: var(--gap-block); } /* a card of its own (owner, 2026-12-27) */
 .title-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
 .reminder h3 { margin: 0; font-size: var(--fs-item); }
-.state, .days { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin: 0 0 var(--s1); }
+.state, .days { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin: 0; }
 .days select { width: auto; min-width: 0; }
+.save-row { flex-basis: 100%; margin: 0; } /* Kaydet on its own line (owner, 2026-12-27) */
 .err { margin: 0 0 var(--s1); color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); }
 .help { margin: 0; font-size: var(--fs-small); }
 </style>

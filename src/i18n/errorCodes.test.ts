@@ -137,7 +137,7 @@ const STUDENT_COURSE_CODES = ['DUPLICATE_COURSE', 'TOO_MANY_COURSES']
 /** The codes of the Aidat screens (API doc 33 section 13). */
 const DUES_CODES = [
   'DUES_COURSE_FREE', 'DUES_PERIOD_REQUIRED', 'DUES_PERIOD_INVALID', 'DUES_PAID_ON_INVALID', 'DUES_DUPLICATE_STUDENT', 'DUES_DUPLICATE_PERIOD',
-  'DUES_NOT_FOUND', 'DUES_ALREADY_RECORDED', 'DUES_CANCELLED', 'DUES_REMINDER_MONTHLY_ONLY',
+  'DUES_NOT_FOUND', 'DUES_ALREADY_RECORDED', 'DUES_CANCELLED', 'DUES_REMINDER_MONTHLY_ONLY', 'DUES_WINDOW_ONE_TIME_ONLY',
   // already mapped for other screens, used here too
   'STUDENT_NOT_ENROLLED', 'PERSONAL_AMOUNT_ON_FREE_COURSE', 'INVALID_PERIOD', 'EXPORT_RANGE_INVALID', 'EXPORT_TOO_LARGE',
   'KVKK_ACKNOWLEDGEMENT_REQUIRED', 'VALIDATION_FAILED', 'INVALID_REQUEST', 'UNAUTHENTICATED', 'FORBIDDEN', 'PLAN_FEATURE_NOT_INCLUDED',
@@ -165,8 +165,8 @@ describe('error codes and texts of the Aidat screens', () => {
     }
   })
 
-  it('the paid-until view never reads like a debt or a charge (Kursbul only records)', () => {
-    const texts = JSON.stringify(tr.dues.page.status) + JSON.stringify(en.dues.page.status)
+  it('the Aidat page never reads like a debt or a charge (Kursbul only records)', () => {
+    const texts = JSON.stringify(tr.dues.page) + JSON.stringify(en.dues.page)
     expect(texts).not.toMatch(FORBIDDEN_WORDS)
     expect(texts).not.toMatch(/borç|debt|alacak|tahsil|ceza|penalty|fee/i)
   })
@@ -186,16 +186,16 @@ describe('error codes and texts of the Aidat screens', () => {
     ]
     for (const text of texts) expect(text, text).not.toMatch(FORBIDDEN_WORDS)
     // the functions with their arguments filled in, too
-    const spoken = [tr.dues.row.paidOn('1 Aralık 2026'), tr.dues.bulk.record, tr.dues.actions.markPaid, tr.dues.actions.markPaidFor('Ayşe Yılmaz'), en.dues.actions.markPaidFor('Ayse Yilmaz')]
+    const spoken = [tr.dues.row.paidOn('1 Aralık 2026'), tr.dues.entry.saved(2, 3), en.dues.entry.saved(2, 3), tr.dues.entry.periodPaid('Aralık 2026', '1 Aralık 2026'), en.dues.entry.periodPaid('December 2026', '1 December 2026')]
     for (const text of spoken) expect(text).not.toMatch(FORBIDDEN_WORDS)
   })
 
-  it('uses the wording of the plan: kayıt, Ödendi, Kaydı yok', () => {
+  it('says ödeme, Ödendi, Ödenmedi: "kaydı yok" read as if the student were not registered (owner, 2026-12-27)', () => {
     expect(tr.status.paid).toBe('Ödendi')
-    expect(tr.status.notRecorded).toBe('Kaydı yok')
-    expect(tr.dues.bulk.record).toBe('Seçilenleri ödendi olarak kaydet')
-    expect(tr.dues.filterMissing).toBe('Yalnızca kaydı olmayanlar')
-    expect(tr.dues.record.confirmText).toBe('Kayıt iptal edilir; geçmişte görünmeye devam eder.')
+    expect(tr.status.notRecorded).toBe('Ödenmedi')
+    expect(tr.dues.entry.onlyUnpaid).toBe('Yalnızca ödenmeyenler')
+    expect(tr.dues.record.confirmText).toBe('Ödeme iptal edilir; geçmişte görünmeye devam eder.')
+    expect(JSON.stringify(tr.dues)).not.toMatch(/kaydı (yok|olmayan)/i)
   })
 
   it('says the codes in words, never with the server text', () => {
@@ -254,7 +254,7 @@ describe('error codes and texts of the Malzeme screens', () => {
   })
 
   it('has the statuses and the English words asked for', () => {
-    expect([tr.status.loanOpen, tr.status.loanReturned, tr.status.loanGivenAway, tr.status.overdue]).toEqual(['Öğrencide', 'Geri alındı', 'Verildi, geri alınmayacak', 'Gecikti'])
+    expect([tr.status.loanOpen, tr.status.loanReturned, tr.status.loanGivenAway, tr.status.overdue]).toEqual(['Öğrencide', 'Geri alındı', 'Geri alınmayacak', 'Gecikti'])
     expect([en.status.loanOpen, en.status.loanReturned, en.status.loanGivenAway, en.status.overdue]).toEqual(['With the student', 'Returned', 'Given for good', 'Overdue'])
     expect([tr.equipment.conditions.SAGLAM, tr.equipment.conditions.HASARLI, tr.equipment.conditions.KAYIP]).toEqual(['Sağlam', 'Hasarlı', 'Kayıp'])
     expect([en.equipment.conditions.SAGLAM, en.equipment.conditions.HASARLI, en.equipment.conditions.KAYIP]).toEqual(['Good', 'Damaged', 'Lost'])

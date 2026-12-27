@@ -5,7 +5,7 @@ import type { Directive } from 'vue'
  * The CSS lives in main.css (`table.stack`); this directive adds the class, copies each header cell's text into the cells below it
  * as `data-label`, which the card shows in front of the value, and marks two kinds of cell for the card:
  *   - `data-status`: a cell with nothing but status pills (not the first cell): it moves to the right end of the title row
- *   - `data-actions`: a cell with nothing but buttons or button-links (and a quiet word like "Depoda yok"): no label, the buttons share the row in equal widths
+ *   - `data-actions`: a cell with nothing but buttons or button-links (and a quiet word): no label, the buttons share the row in equal widths
  * A header without text gives an empty label (the cell shows only its value).
  */
 const squeeze = (text: string | null | undefined): string => (text ?? '').replace(/\s+/g, '')

@@ -28,7 +28,7 @@ Can Demir        9    Kursu yok                   Kodla katıldı             Ev
 ```
 
 - `GET /providers/{id}/students?courseId=&status=&source=&q=&sort=&page=&size=20`. Everything is kept in the address: `?q=&course=&status=&source=&sort=&page=`. Defaults are left out.
-- **Search** (name; the API folds Turkish letters) and the course and source selects are applied with **Ara** or Enter, so no request is sent for every key; changing a filter goes back to page 1. **Durum** (Tümü, Aktif, Pasif) is a row of links like Kurslar, without counts (the API has no counts endpoint). **Sırala:** Ada göre A–Z (default), Ada göre Z–A, En son eklenen.
+- **Search** (name; the API folds Turkish letters) and the course and source selects are applied with **Ara** or Enter, so no request is sent for every key; changing a filter goes back to page 1. **Durum** (Tümü, Aktif, Pasif) is a row of links like Kurslar, without counts (the API has no counts endpoint). **Sırala** (at the right, 2026-12-27): ad A–Z (default) / Z–A, yaş artan / azalan, kurs adı A–Z / Z–A.
 - **Kaynak:** Başvuru (`APPLICATION`), Kurum tarafından eklendi (`MANUAL`), Kodla katıldı (`JOIN_CODE`).
 - **Tab numbers (2026-12-10):** Tümü, Aktif and Pasif show their counts from one `GET /students/counts?courseId=&source=&appliedViaApp=&q=` request that follows the search, the course and the source but not the status; a failed request leaves the numbers out.
 - **Yoklamayı Excel'e aktar (2026-12-10):** a secondary button in the page header opens the export form for all courses (`GET /providers/{id}/attendance/export`), with an optional course, the date range and the KVKK tick; the same download helper and messages as the course export. Open on every plan.
@@ -112,7 +112,7 @@ Yoklama           Kız Voleybol Okulu   [Yoklama]   (one link per course)
 
 `src/panel/studentForm.test.ts` (age, the form, courses chosen, filters, personal price, join code date, accept form), `src/api/students.test.ts`, `src/views/panel/studentViews.test.ts` (list, add, student page, Üyeler tab, plan gate), `src/i18n/errorCodes.test.ts` (codes in both languages). Manual steps: [manual-tests.md](../manual-tests.md) section 7.
 
-**Review fixes (2026-12-11):** the inline **Sırala** select is gone (the list is always by name, A–Z; the API still takes `sort`, the page no longer sends anything else). **Pasif** is its own column, **Durum** (Aktif / Pasif). `MANUAL` reads "Kurum tarafından eklendi". The search row's **Ara** button lines up with the bottom of the fields. **Öğrenci ekle** is a small button with a + icon; **Yoklamayı Excel'e aktar** is a green Excel button with the download icon, under the table.
+**Review fixes (2026-12-11):** **Pasif** is its own column, **Durum** (Aktif / Pasif). `MANUAL` reads "Kurum tarafından eklendi". The search row's **Ara** button lines up with the bottom of the fields. **Öğrenci ekle** is a small button with a + icon; **Yoklamayı Excel'e aktar** is a green Excel button with the download icon, under the table.
 
 **Review fixes (2026-12-12):** **Durum** is a select (Tümü, Aktif, Pasif with the counts in the option text, "Aktif (5)") between Kaynak and the Ara button, applied with Ara (the chip row is gone). The export button reads **Excel'e aktar**.
 
@@ -121,3 +121,7 @@ Yoklama           Kız Voleybol Okulu   [Yoklama]   (one link per course)
 **Design pass 1 (2026-12-18).** The list header says "128 öğrenci, 112 aktif" under the title. One search field with **Ara** (the filled primary; Enter works too); **Durum** is a switch Tümü / Aktif / Pasif with the counts and changes the list at once; **Kurs** and **Kaynak** are filter groups behind "Daha fazla filtre" (they apply when chosen); the filters that are set show as removable chips with "Filtreleri temizle". Names have an initials circle. On phones each row is a small card (the name first, then Yaş, Kurslar, Kaynak, Uygulamada, Durum with their labels); nothing scrolls sideways. The same table-to-cards pattern is used on every panel and admin table.
 
 **Unsaved changes (2026-12-26):** leaving the form with changes that are not saved asks "Kaydedilmemiş değişiklikler var" (Çık / Vazgeç); closing the tab shows the browser's own question. After a save or a delete it does not ask (`useUnsavedGuard`).
+
+**List tools (owner 2026-12-27):** Durum, Kurs and Kaynak at the left and work at once, Sırala at the right, the name search over the full width on the next row. One **Filtreleri temizle**; the chips that repeated the chosen filters are gone. The whole row is highlighted on hover.
+
+**Owner 2026-12-27, Üyeler tab:** "Bu kursun öğrencileri" is a table with Durum, Kaynak, Sırala, a name search and pages of 20; the age is in brackets after the name.

@@ -124,7 +124,7 @@ const providerName = computed(() => currentProvider.current.value?.name ?? '')
 
 <style scoped>
 /* Quiet Design 3.0: one white card per group, a small dot in the group's type colour before its title, compact rows with a soft button at the right */
-.home { max-width: var(--d3-w-account); }
+.home { width: 100%; } /* the whole panel content width, like the other panel pages (owner, 2026-12-27) */
 .group { margin-bottom: var(--s4); padding: var(--s4); border-radius: var(--d3-radius-card); background: var(--surface); }
 .g-waiting { --accent: var(--d3-type-music); }
 .g-courses { --accent: var(--d3-type-education); }

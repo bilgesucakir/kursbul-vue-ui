@@ -13,7 +13,6 @@ import type { DataColumn } from '@/components/admin/DataTable.vue'
 import DateRangeField from '@/components/ui/DateRangeField.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
-import FormField from '@/components/ui/FormField.vue'
 import PagerNav from '@/components/ui/PagerNav.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import { adminErrorMessage } from '@/admin/errors'
@@ -22,9 +21,8 @@ import { usePage } from '@/composables/usePage'
 import { usePageTitle } from '@/composables/usePageTitle'
 import { formatDateTime } from '@/format'
 import { t } from '@/i18n'
-import ActiveChips from '@/components/ui/ActiveChips.vue'
-import FilterFields from '@/components/ui/FilterFields.vue'
-import { clearTarget, fieldChips } from '@/components/ui/filterFields'
+import ListTools from '@/components/ui/ListTools.vue'
+import { clearTarget } from '@/components/ui/filterFields'
 import type { FilterField } from '@/components/ui/filterFields'
 
 const STATUSES = ['SUBMITTED', 'IN_REVIEW', 'TRYOUT_PENDING', 'ACCEPTED', 'REJECTED', 'WITHDRAWN', 'LEFT', 'REMOVED', 'COURSE_DELETED'] as const
@@ -92,7 +90,7 @@ function pillTone(s: string): string {
   return '' // sent, in review: grey
 }
 
-/** The select filters, written once: FilterFields draws the groups, the chips and "clear" come from the same list. */
+/** The select filters, written once for ListTools. */
 const filterFields = computed<FilterField[]>(() => [
   {
     key: 'status',
@@ -113,24 +111,19 @@ const filterFields = computed<FilterField[]>(() => [
     set: (v) => setParam('type', v),
   },
 ])
-const chips = computed(() => fieldChips(filterFields.value, undefined))
-function removeChip(key: string): void {
-  filterFields.value.find((f) => f.key === key)?.set('')
-}
 function clearFilters(): void {
-  void router.push(clearTarget(route.path, route.query, ['status', 'type']))
+  void router.push(clearTarget(route.path, route.query, ['status', 'type', 'from', 'to']))
 }
 </script>
 
 <template>
   <h1>{{ t.adminCatalog.applications.title }}</h1>
-  <form class="filters" role="search" :aria-label="t.adminCatalog.applications.filterLabel" @submit.prevent>
-    <FormField width="range" :label="t.adminCatalog.applications.period" v-slot="f">
-      <DateRangeField v-model="range" :id="f.id" :invalid="!!f.invalid" />
-    </FormField>
-    <FilterFields :fields="filterFields" />
-  </form>
-  <ActiveChips :chips="chips" @remove="removeChip" @clear="clearFilters" />
+  <ListTools id="adm-app" :fields="filterFields" :active="!!(range.from || range.to)" @clear="clearFilters">
+    <div class="field">
+      <label class="visually-hidden" for="adm-app-range">{{ t.adminCatalog.applications.period }}</label>
+      <DateRangeField id="adm-app-range" v-model="range" :placeholder="t.adminCatalog.applications.period" />
+    </div>
+  </ListTools>
   <p v-if="providerId" class="muted" data-test="for-provider">
     {{ t.adminCatalog.applications.forProvider }}
     <button type="button" class="quiet small" @click="setParam('providerId', undefined)">{{ t.adminCatalog.clearFilter }}</button>
@@ -161,7 +154,3 @@ function clearFilters(): void {
     <PagerNav :total-pages="result.totalPages" />
   </template>
 </template>
-
-<style scoped>
-.filters { margin: var(--s4) 0; }
-</style>

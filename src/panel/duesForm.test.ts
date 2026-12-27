@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { setLang } from '@/i18n'
-import { checkPaidOn, checkReason, decideAmount, formatAmountInput, noteToSend, parseAmount, rowPrefill, sameAmount, skipReason } from './duesForm'
+import { checkPaidOn, checkReason, decideAmount, formatAmountInput, noteToSend, parseAmount, sameAmount } from './duesForm'
 
 beforeAll(() => setLang('tr'))
 
@@ -51,13 +51,6 @@ describe('reading an amount', () => {
 })
 
 describe('the pre-fill and the different amount', () => {
-  it('prefers the API pre-fill, then the personal amount, then the regular price', () => {
-    expect(rowPrefill({ prefillAmount: 900, personalAmount: 900 }, 1200)).toBe(900)
-    expect(rowPrefill({ prefillAmount: null, personalAmount: 800 }, 1200)).toBe(800)
-    expect(rowPrefill({ prefillAmount: null, personalAmount: null }, 1200)).toBe(1200)
-    expect(rowPrefill({ prefillAmount: null, personalAmount: null }, null)).toBeNull()
-  })
-
   it('compares to the cent', () => {
     expect(sameAmount(80, 80.0)).toBe(true)
     expect(sameAmount(80.1, 80.10000000000001)).toBe(true)
@@ -100,10 +93,5 @@ describe('the paid-on date, the note and the reason', () => {
     expect(checkReason('  ')).toBe('required')
     expect(checkReason('yanlış öğrenci')).toBeNull()
     expect(checkReason('a'.repeat(501))).toBe('tooLong')
-  })
-
-  it('names the reason of a skipped student', () => {
-    expect(skipReason('ALREADY_RECORDED')).toBe('ALREADY_RECORDED')
-    expect(skipReason('something new')).toBe('OTHER')
   })
 })

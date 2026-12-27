@@ -183,7 +183,7 @@
   --w-field-money: 8rem;   /* price */
   --w-field-time: 9.5rem;  /* time */
   --w-field-date: 12rem;   /* one date */
-  --w-field-range: 16rem;  /* date range button */
+  --w-field-range: 18rem;  /* date range button */
   --w-field-short: 14rem;  /* select, short text */
   --w-field: 24rem;        /* name, email, a normal text field */
   --w-field-search: 40rem; /* the main search field */

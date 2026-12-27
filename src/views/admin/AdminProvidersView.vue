@@ -21,10 +21,8 @@ import { usePage } from '@/composables/usePage'
 import { usePageTitle } from '@/composables/usePageTitle'
 import { formatDate } from '@/format'
 import { t } from '@/i18n'
-import ActiveChips from '@/components/ui/ActiveChips.vue'
-import FilterFields from '@/components/ui/FilterFields.vue'
-import MoreFilters from '@/components/ui/MoreFilters.vue'
-import { clearTarget, fieldChips } from '@/components/ui/filterFields'
+import ListTools from '@/components/ui/ListTools.vue'
+import { clearTarget } from '@/components/ui/filterFields'
 import type { FilterField } from '@/components/ui/filterFields'
 
 const TYPES: ProviderType[] = ['CLUB', 'SCHOOL', 'MUNICIPALITY', 'INDIVIDUAL']
@@ -66,9 +64,6 @@ function setFilter(key: 'q' | 'active' | 'visible' | 'type', value: string): voi
   void router.push({ path: route.path, query })
 }
 
-const search = ref(q.value ?? '')
-watch(q, (v) => (search.value = v ?? ''))
-
 const columns = computed<DataColumn[]>(() => [
   { key: 'name', label: t.adminRecords.providers.cols.name },
   { key: 'providerType', label: t.adminRecords.providers.cols.type },
@@ -81,7 +76,7 @@ const columns = computed<DataColumn[]>(() => [
 ])
 const yn = (v: boolean): string => (v ? t.admin.yes : t.admin.no)
 
-/** The select filters, written once: FilterFields draws the groups, the chips and "clear" come from the same list. */
+/** The select filters, written once for ListTools. */
 const filterFields = computed<FilterField[]>(() => [
   {
     key: 'type',
@@ -93,7 +88,7 @@ const filterFields = computed<FilterField[]>(() => [
     set: (v) => setFilter('type', v),
   },
   {
-    key: 'active',
+    key: 'active', named: true,
     id: 'prov-active',
     name: t.adminRecords.providers.cols.active,
     value: active.value === undefined ? '' : String(active.value),
@@ -102,7 +97,7 @@ const filterFields = computed<FilterField[]>(() => [
     set: (v) => setFilter('active', v),
   },
   {
-    key: 'visible',
+    key: 'visible', named: true,
     id: 'prov-visible',
     name: t.adminRecords.providers.cols.visible,
     value: visible.value === undefined ? '' : String(visible.value),
@@ -111,11 +106,6 @@ const filterFields = computed<FilterField[]>(() => [
     set: (v) => setFilter('visible', v),
   },
 ])
-const chips = computed(() => fieldChips(filterFields.value, q.value))
-function removeChip(key: string): void {
-  if (key === 'q') setFilter('q', '')
-  else filterFields.value.find((f) => f.key === key)?.set('')
-}
 function clearFilters(): void {
   void router.push(clearTarget(route.path, route.query, ['q', 'type', 'active', 'visible']))
 }
@@ -124,17 +114,13 @@ function clearFilters(): void {
 <template>
   <h1>{{ t.adminRecords.providers.title }}</h1>
   <PageMessage kind="success" :message="notice" />
-  <form class="field-row filters" role="search" :aria-label="t.adminRecords.providers.filterLabel" @submit.prevent="setFilter('q', search)">
-    <div class="form-field">
-      <label for="prov-q" class="form-field-label">{{ t.adminRecords.providers.searchLabel }}</label>
-      <input id="prov-q" v-model="search" type="search" autocomplete="off" maxlength="100" data-test="filter-q" />
-    </div>
-    <button type="submit" class="btn" data-test="search-submit">{{ t.adminRecords.providers.search }}</button>
-    <MoreFilters id="prov-more" :active="filterFields.some((f) => !!f.value)">
-      <FilterFields :fields="filterFields" />
-    </MoreFilters>
-  </form>
-  <ActiveChips :chips="chips" @remove="removeChip" @clear="clearFilters" />
+  <ListTools
+    id="prov"
+    :fields="filterFields"
+    :search="{ value: q ?? '', label: t.adminRecords.providers.searchLabel, placeholder: t.adminRecords.providers.searchLabel, button: t.adminRecords.providers.search }"
+    @search="(v) => setFilter('q', v)"
+    @clear="clearFilters"
+  />
 
   <SkeletonRows v-if="loading && !result" :rows="5" />
   <ErrorState v-else-if="error" :message="error" @retry="load" />
@@ -157,7 +143,3 @@ function clearFilters(): void {
     <PagerNav :total-pages="result.totalPages" />
   </template>
 </template>
-
-<style scoped>
-.filters { margin: var(--s4); margin-inline: 0; align-items: flex-end; }
-</style>

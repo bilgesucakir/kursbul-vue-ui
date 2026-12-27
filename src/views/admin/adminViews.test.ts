@@ -506,10 +506,12 @@ describe('Etkinlik kaydı', () => {
     expect(w.find('tbody tr').text()).toContain(t.admin.activity.unknownAction)
   })
 
-  it('Uygula puts the filters in the address and starts at page 1', async () => {
+  it('a select works at once, an id with Uygula; both start at page 1', async () => {
     api.activity!.mockResolvedValue(paged([entry()]))
     const { w, router } = await mountAt('/admin/activity?page=4', AdminActivityView)
     await w.find('[data-test=f-actorKind]').setValue('USER')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ actorKind: 'USER' })
     await w.find('[data-test=f-targetId]').setValue('  t-9 ')
     await w.find('form').trigger('submit')
     await flushPromises()

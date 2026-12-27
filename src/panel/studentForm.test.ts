@@ -136,9 +136,9 @@ describe('the courses chosen with a new student', () => {
 describe('the list in the address', () => {
   it('reads filters and falls back to defaults for anything unknown', () => {
     const f = parseStudentFilters({ q: ' Ayşe ', course: 'c1', status: 'PASSIVE', source: 'JOIN_CODE', page: '3' })
-    expect(f).toEqual({ q: 'Ayşe', course: 'c1', status: 'PASSIVE', source: 'JOIN_CODE', page: 3 })
+    expect(f).toEqual({ q: 'Ayşe', course: 'c1', status: 'PASSIVE', source: 'JOIN_CODE', sort: 'NAME_ASC', page: 3 })
     const d = parseStudentFilters({ status: 'x', source: ['y'], page: '-2' })
-    expect(d).toEqual({ q: '', course: '', status: null, source: null, page: 1 })
+    expect(d).toEqual({ q: '', course: '', status: null, source: null, sort: 'NAME_ASC', page: 1 })
     expect(hasStudentFilters(d)).toBe(false)
     expect(hasStudentFilters(f)).toBe(true)
   })

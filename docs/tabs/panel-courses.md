@@ -15,14 +15,14 @@ Yetişkin Yüzme Kursu       ■ Taslak       –               bugün
 Piyano (birebir)           ■ Yayında      kapalı          1 hafta önce
 ```
 
-`GET /providers/{id}/courses?status=&type=&sort=&page=`. Rows of a table, the name links to the course. **Sırala:** son güncellenen (default), en eski, ada göre A–Z / Z–A (API `sort` needed; today fixed to last updated). A course on admin hold shows "■ Kursbul tarafından durduruldu" and the note.
+`GET /providers/{id}/courses?status=&type=&sort=&page=`. Rows of a table, the name links to the course. **Durum** is a select without counts, **Sırala** sits at the right (son güncellenen by default, en eski güncellenen, ad A–Z / Z–A; `?sort=`), and a search by name runs over the full width under them (`?q=`) (2026-12-27). A course on admin hold shows "■ Kursbul tarafından durduruldu" and the note.
 
 ## 2. One course
 
 ```
 Kız Voleybol Okulu                                     [Yayınla]   ⋯
 ■ Taslak · Spor › Voleybol · Grup
-Bilgiler   Program ve ücret   Başvurular 3   Üyeler 12   Yoklama   Aidat   Kurs alanı   Takvim
+Bilgiler   Program ve ücret   Takvim   Başvurular 3   Üyeler 12   Yoklama   Aidat   Kurs alanı
 ```
 
 - Header: the name, a status line, the one main action that fits the status (**Yayınla**, green, for a draft, **Başvuruya kapat** (red) / **Başvuruya aç** for a published one; owner 2026-12-23), and a `⋯` menu with the rest: Önizle (the public page), Kopyala (`duplicate`), Taslağa al and Arşivle (yellow), Sil (red) (only without applications; 409 `COURSE_HAS_APPLICATIONS` otherwise, said in words).
@@ -117,13 +117,13 @@ It shows the applications of this course (the list of [panel-applications.md](pa
 
 Each row of the list (here and on `/panel/applications`, one shared `ApplicationList`) has a quiet **Mesaj gönder** button while the application is SUBMITTED, IN_REVIEW, TRYOUT_PENDING or ACCEPTED (the same statuses as the application page). It opens `ProviderMessageDialog`, which starts the thread (`POST .../applications/{id}/conversation`) and goes to `/panel/messages/{id}`. Test: `applicationViews.test.ts`.
 
-**Review fixes (2026-12-11):** the inline **Sırala** select is gone from the Kurslar list (order: son güncellenen first; `?sort=` is no longer read). **Kurs ekle** is a small button with a + icon. In the course tabs: **Etkinlik ekle**, **Ders ekle** and **Ücret ekle** carry the + icon; the Yoklama and Aidat tabs have their green **Excel'e aktar** button under the list.
+**Review fixes (2026-12-11):** **Kurs ekle** is a small button with a + icon. In the course tabs: **Etkinlik ekle**, **Ders ekle** and **Ücret ekle** carry the + icon; the Yoklama and Aidat tabs have their green **Excel'e aktar** button under the list.
 
 **Kurs alanı review (2026-12-12):** the tab has the title "Kurs alanı" and the Duyurular | Etkinlikler switch on one level; under it the section title ("Duyurular" or "Etkinlikler") on the left and **Duyuru ekle** / **Etkinlik ekle** on the right on one line, above one card. The new form, the list and the empty state are in the card; for events the Yaklaşan / Geçmiş filter is a row of filter chips under the section title, above the card. **Web round 2 (2026-12-13):** the Duyurular | Etkinlikler switch is on its own row under the "Kurs alanı" title and is the only segmented control.
 
 ## 9. Takvim tab (built and browser-checked 2026-12-24)
 
-The last tab, on a saved course: `/panel/courses/:id/calendar`. One month, Monday first, with Bugün and the previous / next month buttons; the list under the month shows the chosen day (today, or the first day of a month you move to). Read only: the other tabs change these. Rules in `src/panel/courseCalendar.ts` (tests next to it).
+After Program ve ücret (owner, 2026-12-27), on a saved course: `/panel/courses/:id/calendar`. One month, Monday first, with Bugün and the previous / next month buttons; the list under the month shows the chosen day (today, or the first day of a month you move to). Read only: the other tabs change these. Rules in `src/panel/courseCalendar.ts` (tests next to it).
 
 - **Ders** (education blue): every day whose weekday has a lesson in the program, inside the course start and end dates; the line says the start time.
 - **Aidat dönemi** (crafts orange): only on a paid monthly course with the payment reminder on, and not on Başlangıç (DUES). The days from the reminder's first to last day are tinted; the first and last day also say "Aidat başlar" / "Aidat son gün". A period that wraps (25th to 5th) covers the end and the start of the month; a day past the month's end counts as its last day.
