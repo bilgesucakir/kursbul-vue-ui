@@ -5,18 +5,12 @@
  * Each row opens that yoklama in its course. A read: open on every plan, also for a passive student.
  * The page is kept here (not in the address) because the aidat history on the same page already uses `?page=`.
  */
-import AppIcon from '@/components/ui/AppIcon.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { studentApi } from '@/api/students'
 import type { StudentAttendancePage } from '@/api/types'
 import DateRangeField from '@/components/ui/DateRangeField.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
-import ActiveChips from '@/components/ui/ActiveChips.vue'
-import FilterFields from '@/components/ui/FilterFields.vue'
-import FilterFold from '@/components/ui/FilterFold.vue'
-import FilterToggle from '@/components/ui/FilterToggle.vue'
-import FormField from '@/components/ui/FormField.vue'
-import { fieldChips, rangeChipLabel } from '@/components/ui/filterFields'
+import ListTools from '@/components/ui/ListTools.vue'
 import type { FilterField } from '@/components/ui/filterFields'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import { formatDay } from '@/format'
@@ -28,9 +22,7 @@ const SIZE = 10
 const props = defineProps<{ providerId: string; studentId: string; courses: { id: string; name: string }[] }>()
 
 const courseId = ref('')
-const draft = ref({ from: '', to: '' })
 const applied = ref({ from: '', to: '' })
-const rangeError = ref('')
 const page = ref(0)
 const data = ref<StudentAttendancePage | null>(null)
 const state = ref<'loading' | 'ready' | 'error'>('loading')
@@ -69,46 +61,30 @@ function setCourse(v: string): void {
   page.value = 0
   void load()
 }
-function apply(): void {
-  if (draft.value.from && draft.value.to && draft.value.from > draft.value.to) {
-    rangeError.value = t.attendance.list.rangeOrder
-    return
-  }
-  rangeError.value = ''
-  applied.value = { ...draft.value }
-  page.value = 0
-  void load()
-}
+const range = computed({
+  get: () => applied.value,
+  set: (r) => {
+    applied.value = { ...r }
+    page.value = 0
+    void load()
+  },
+})
 function clear(): void {
-  draft.value = { from: '', to: '' }
   courseId.value = ''
-  rangeError.value = ''
-  apply()
+  range.value = { from: '', to: '' }
 }
-/** The course as a group (applies at once) and the set filters as chips (patterns "Filter group", "Active filter"). */
+/** The course as a select; like the dates it works at once. */
 const courseFields = computed<FilterField[]>(() => [
   {
-    key: 'course', id: 'sa-course', name: t.students.attendance.course, value: courseId.value, test: 'att-course',
+    key: 'course', id: 'sa-course', name: t.students.attendance.course, value: courseId.value, test: 'att-course', allLabel: t.students.attendance.allCourses,
     options: props.courses.map((c) => ({ value: c.id, label: c.name })), set: setCourse,
   },
 ])
-const chips = computed(() => {
-  const out = fieldChips(courseFields.value)
-  const r = rangeChipLabel(applied.value.from, applied.value.to, formatDay)
-  return r ? [{ key: 'range', label: r }, ...out] : out
-})
-function removeChip(key: string): void {
-  if (key === 'course') return setCourse('')
-  draft.value = { from: '', to: '' }
-  apply()
-}
 function go(n: number): void {
   page.value = n
   void load()
 }
 
-/** Phone: the Kurs filter sits behind a funnel on the heading row; it is filled while a course is chosen */
-const foldOpen = ref(false)
 const filtered = computed(() => courseId.value !== '' || applied.value.from !== '' || applied.value.to !== '')
 const empty = computed(() => state.value === 'ready' && (data.value?.items.length ?? 0) === 0)
 const summary = computed(() => data.value?.summary ?? null)
@@ -120,22 +96,15 @@ const to = (c: string, s: string) => `/panel/courses/${encodeURIComponent(c)}/at
   <section aria-labelledby="stu-attendance" class="block" data-test="attendance-history">
     <div class="head-row">
       <h2 id="stu-attendance">{{ t.students.attendance.title }}</h2>
-      <FilterToggle v-if="courses.length" :filled="courseId !== ''" :expanded="foldOpen" controls="stu-att-fold" @click="foldOpen = !foldOpen" />
     </div>
     <div class="surface">
 
-      <form v-if="courses.length" class="filters field-row apply-row" role="search" novalidate @submit.prevent="apply">
-        <FormField width="range" :label="t.attendance.list.range" :error="rangeError" v-slot="f">
-          <DateRangeField v-model="draft" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" />
-        </FormField>
-        <div class="btn-row actions">
-          <button type="submit" class="btn" data-test="att-filter"><AppIcon name="filter" />{{ t.attendance.list.filter }}</button>
+      <ListTools v-if="courses.length" id="stu-att" :fields="courseFields" :active="!!(applied.from || applied.to)" @clear="clear">
+        <div class="field">
+          <label class="visually-hidden" for="stu-att-range">{{ t.attendance.list.range }}</label>
+          <DateRangeField id="stu-att-range" v-model="range" :placeholder="t.attendance.list.range" />
         </div>
-        <FilterFold id="stu-att-fold" class="fold-line" :open="foldOpen">
-          <FilterFields plain :fields="courseFields" :all-label="t.students.attendance.allCourses" />
-        </FilterFold>
-      </form>
-      <ActiveChips :chips="chips" @remove="removeChip" @clear="clear" />
+      </ListTools>
 
       <SkeletonRows v-if="state === 'loading' && !data" :rows="2" />
       <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
@@ -169,15 +138,11 @@ const to = (c: string, s: string) => `/panel/courses/${encodeURIComponent(c)}/at
 <style scoped>
 .block { margin-bottom: var(--s4); }
 .block { --accent: var(--d3-type-sports); }
-.filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s3) var(--s4); margin-bottom: var(--s4); }
-.filters :deep(.form-field) { margin-bottom: 0; }
-.actions { min-height: var(--target); }
-.fold-line { flex: 1 1 100%; }
 .head-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin-bottom: var(--gap-head); }
 .head-row > h2 { display: flex; align-items: center; gap: var(--s2); margin: 0; font-size: var(--fs-item); }
 .head-row > h2::before { content: ''; flex: none; width: var(--s3); height: var(--s3); border-radius: 50%; background: var(--accent); } /* a small dot in the section's type colour */
 .summary { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); margin: 0 0 var(--s3); }
-.summary .chip { display: flex; align-items: baseline; gap: var(--s2); padding: var(--s1) var(--s3); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--tc, var(--primary)) 32%, var(--surface)); } /* plain chips: blue Yoklama, green Geldi, red Gelmedi (owner 2026-12-24) */
+.summary .chip { display: flex; align-items: center; gap: var(--s2); padding: var(--s1) var(--s3); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--tc, var(--primary)) 32%, var(--surface)); } /* plain chips: blue Yoklama, green Geldi, red Gelmedi (owner 2026-12-24) */
 .summary dt { color: var(--ink); }
 .summary dd { margin: 0; font-weight: var(--fw-label); font-variant-numeric: tabular-nums; }
 .rows { margin: 0 0 var(--s3); }

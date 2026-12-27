@@ -10,7 +10,7 @@ Routes (all `meta.panel`; `new`, `import` and `overdue` are declared before `:it
 
 | Route | What |
 |---|---|
-| `/panel/equipment` | the list: search, the numbers, row actions, the overdue line, Excel; `?q=&page=` in the address |
+| `/panel/equipment` | two tabs, **Malzemeler** (search, sort, the numbers, row actions, the overdue link; `?q=&sort=&page=`) and **Verilenler** (section 2a); Excel at the bottom of both |
 | `/panel/equipment/new` | Malzeme ekle |
 | `/panel/equipment/import` | Excel'den yükle (check, preview, confirm) |
 | `/panel/equipment/overdue` | Geciken iadeler; `?page=` |
@@ -20,7 +20,7 @@ Routes (all `meta.panel`; `new`, `import` and `overdue` are declared before `:it
 | `/panel/equipment/:itemId/give` | Ver; `?studentId=` puts one student in the list |
 | `/panel/equipment/:itemId/loans/:loanId/return` | Geri al; `?from=` |
 
-Who: owner and staff of the kurum (the API says 403 to everyone else). Code: `src/views/panel/equipment/` (`EquipmentView`, `EquipmentNewView`, `EquipmentIncreaseView`, `EquipmentAdjustView`, `EquipmentItemView`, `EquipmentGiveView`, `EquipmentReturnView`, `EquipmentOverdueView`, `EquipmentImportView`), `src/components/panel/equipment/` (`EquipmentPlanNotice`, `ChoiceGroup`, `GiveStudents`, `ImportPreview`), `src/components/panel/student/StudentEquipment.vue`, the shared `src/components/panel/ExportForm.vue` (option `no-dates`), `src/api/equipment.ts`, and the pure helpers `src/panel/equipmentForm.ts`, `equipmentImport.ts`, `equipmentErrors.ts`, `equipmentHistory.ts`, `equipmentFlash.ts`, `useEquipmentItem.ts`.
+Who: owner and staff of the kurum (the API says 403 to everyone else). Code: `src/views/panel/equipment/` (`EquipmentView`, `EquipmentNewView`, `EquipmentIncreaseView`, `EquipmentAdjustView`, `EquipmentItemView`, `EquipmentGiveView`, `EquipmentReturnView`, `EquipmentOverdueView`, `EquipmentImportView`), `src/components/panel/equipment/` (`EquipmentLoansTab`, `EquipmentPlanNotice`, `ChoiceGroup`, `GiveStudents`, `ImportPreview`), `src/components/panel/student/StudentEquipment.vue`, the shared `src/components/panel/ExportForm.vue` (option `no-dates`), `src/api/equipment.ts`, and the pure helpers `src/panel/equipmentForm.ts`, `equipmentImport.ts`, `equipmentErrors.ts`, `equipmentHistory.ts`, `equipmentFlash.ts`, `useEquipmentItem.ts`.
 
 ## 1. The plan gate
 
@@ -32,14 +32,18 @@ Entitlement `EQUIPMENT` (Pro, also in its free month; not Starter, not even in i
 
 ## 2. The list `/panel/equipment`
 
-- A table: **Malzeme**, **Toplam**, **Öğrencilerde**, **Depoda**, and the actions of the row. The name links to the item.
-- **Row actions:** **Ver** only while Depoda is above 0 (otherwise the words "Depoda yok"); **Geri al** only while Öğrencilerde is above 0 (it opens the item page at the open loans, `#open`); **Adet artır**.
+- A table: **Malzeme**, **Toplam**, **Öğrencilerde**, **Depoda**, and the actions of the row. The name links to the item; the number under **Öğrencilerde** opens Verilenler for that item.
+- **Row actions** (each in its own place, so they line up from row to row: Geri al, Ver, Adet artır): **Ver** only while Depoda is above 0 (otherwise its place stays empty; the 0 under Depoda says why, owner 2026-12-27); **Geri al** only while Öğrencilerde is above 0 (it opens the item page at the open loans, `#open`); **Adet artır**.
 - **Buttons at the top:** one primary, **Malzeme ekle**, and the secondary **Excel'den yükle**.
 - **Geciken iadeler: n** line with a link, only when n is above 0 (one row is asked for from `GET /equipment/loans/overdue`, the count is `totalElements`).
-- **Search** (name, kept in `?q=`), pages (`?page=`, 20 a page).
+- **Search** over the full width (name, `?q=`), **Sırala** at the right (ad, toplam; `?sort=`), pages (`?page=`).
 - **Empty:** says that Kursbul keeps the counts for you, with **Malzeme ekle** and the link to the upload.
 - **Excel'e aktar:** the shared form without dates (`no-dates`): only the KVKK tick and **İndir** (`GET /equipment/export?acknowledgeKvkk=true`).
 - A message from the last write (flash, `equipmentFlash.ts`) is shown once at the top.
+
+### 2a. Verilenler `?tab=loans` (2026-12-27)
+
+Who holds what, over the whole kurum (`GET /providers/{id}/equipment/loans`, doc 34): Malzeme, Öğrenci, Adet ("2 (verilen 3)" after a part return), Veriliş tarihi, Beklenen iade, Durum (Öğrencide, Gecikti, Geri alındı, Verildi) and **Geri al**. Filters: Malzeme (`?item=`), Durum (`?status=`: Şu an öğrencide by default, Geciken, Geri alınan, Tümü); search by item or student name (`?q=`); Sırala by veriliş, beklenen iade, öğrenci, malzeme.
 
 ## 3. Malzeme ekle, Adet artır, Sayımı düzelt
 
@@ -111,3 +115,5 @@ Every code of doc 34 section 8 has Turkish and English text in `t.errors.byCode`
 **Review fixes (2026-12-11):** the list: the search is on the right of the row without a visible label (placeholder "Malzeme adı girin", `aria-label` "Malzeme ara"), the **Geciken iadeler** pill on the same row, left. **Malzeme ekle** (small, + icon) and **Excel'den yükle** (small, green, upload icon). The import page: **Şablonu indir** buttons are green with the download icon; the file input is the shared `FilePicker` (button **Dosya seç** with the upload icon and the file name or "Dosya seçilmedi"); the check button reads **Yükle** (it still runs the check and preview first); the confirm buttons read **Evet** / **Hayır**.
 
 **Review fixes (2026-12-12):** the search box and **Ara** (and **Temizle**) stay on one row; the box shrinks instead of the button wrapping.
+
+**Owner 2026-12-27 (one layout for every table):** Malzemeler or Verilenler is the first select of the filter line, not two chips (`?tab=loans`).

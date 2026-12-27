@@ -249,12 +249,12 @@ describe('İstatistikler', () => {
     expect(vi.mocked(statsApi.overview).mock.calls[0]![1].courseId).toBe(VOLLEY)
   })
 
-  it('the period chips and the course select write back to the address', async () => {
+  it('the period and the course are selects and write back to the address', async () => {
     statsMocks()
     const { w, router } = await mountAt('/panel/stats', StatsView)
-    expect(w.findAll('[data-test="period"] button').map((b) => b.text())).toEqual(['Son 7 gün', 'Son 30 gün', 'Son 90 gün', 'Son 1 yıl'])
-    expect(w.find('[data-test="period-30"]').attributes('aria-pressed')).toBe('true')
-    await w.find('[data-test="period-90"]').trigger('click')
+    expect(w.findAll('[data-test="period"] option').map((b) => b.text())).toEqual(['Son 7 gün', 'Son 30 gün', 'Son 90 gün', 'Son 1 yıl'])
+    expect((w.get('[data-test=period]').element as HTMLSelectElement).value).toBe('30')
+    await w.get('[data-test=period]').setValue('90')
     await flushPromises()
     expect(router.currentRoute.value.query.period).toBe('90')
     await w.find('[data-test="course"]').setValue(VOLLEY)

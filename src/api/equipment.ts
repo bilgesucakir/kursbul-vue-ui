@@ -21,9 +21,11 @@ import type {
   EquipmentItem,
   EquipmentLoan,
   EquipmentLoanFilter,
+  EquipmentLoanSort,
   EquipmentPage,
   EquipmentReturnRequest,
   EquipmentReturnResult,
+  EquipmentSort,
   EquipmentStockResult,
   EquipmentUpdateRequest,
   StudentEquipment,
@@ -40,6 +42,8 @@ export type TemplateLang = 'tr' | 'en'
 export interface EquipmentListParams {
   /** Case-insensitive name search (`%` and `_` are literal). */
   q?: string
+  /** Default NAME_ASC. */
+  sort?: EquipmentSort
   /** 0-based, as the API counts. */
   page?: number
   /** At most 200. */
@@ -55,6 +59,14 @@ export interface EquipmentLoansParams extends EquipmentPageParams {
   status?: EquipmentLoanFilter
 }
 
+export interface EquipmentAllLoansParams extends EquipmentLoansParams {
+  itemId?: string
+  /** Part of the item or the student name. */
+  q?: string
+  overdueOnly?: boolean
+  sort?: EquipmentLoanSort
+}
+
 function pageQuery(params: EquipmentPageParams, defaultSize: number): URLSearchParams {
   const q = new URLSearchParams()
   q.set('page', String(params.page ?? 0))
@@ -66,6 +78,7 @@ function pageQuery(params: EquipmentPageParams, defaultSize: number): URLSearchP
 export function equipmentListQuery(params: EquipmentListParams): string {
   const q = new URLSearchParams()
   if (params.q) q.set('q', params.q)
+  if (params.sort) q.set('sort', params.sort)
   q.set('page', String(params.page ?? 0))
   q.set('size', String(params.size ?? LIST_SIZE))
   return q.toString()
@@ -114,6 +127,16 @@ export const equipmentApi = {
     const q = pageQuery(params, LIST_SIZE)
     q.set('status', params.status ?? 'ALL')
     return api<EquipmentPage<EquipmentLoan>>(`${one(providerId, itemId)}/loans?${q.toString()}`)
+  },
+  /** "Verilenler": the loans of the whole kurum, who holds what (a read, never gated). Default: what is still with the students, the latest first. */
+  allLoans: (providerId: string, params: EquipmentAllLoansParams = {}) => {
+    const q = pageQuery(params, LIST_SIZE)
+    if (params.itemId) q.set('itemId', params.itemId)
+    if (params.q) q.set('q', params.q)
+    q.set('status', params.status ?? 'OPEN')
+    if (params.overdueOnly) q.set('overdueOnly', 'true')
+    if (params.sort) q.set('sort', params.sort)
+    return api<EquipmentPage<EquipmentLoan>>(`${base(providerId)}/loans?${q.toString()}`)
   },
   /** Open returnable loans whose expected-back day is before today. */
   overdue: (providerId: string, params: EquipmentPageParams = {}) =>

@@ -55,6 +55,8 @@ const restItems = computed<MenuItem[]>(() => ([
   // Üyelik straight under the panel, not under Kurum (owner 2026-12-23), for Başlangıç and Pro alike
   { to: '/panel/membership', label: t.panel.membership, icon: 'check', tone: 'crafts' },
   { to: '/panel/notifications', label: t.notifications.title, icon: 'bell', tone: 'art' },
+  // The user guide, last (owner 2026-12-27)
+  { to: '/panel/help', label: t.help.title, icon: 'type-education', tone: 'education' },
 ] as MenuItem[]).filter((i) => !i.page || !planAccess.pageHidden(i.page)))
 
 /** The Kurum section: the provider itself. Its pages show under it while one of them is open. */
@@ -221,14 +223,14 @@ function onSelect(e: Event): void {
   position: sticky;
   top: var(--s4);
 }
-.who { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
+.who { display: flex; align-items: flex-start; gap: var(--s3); min-width: 0; }
 .logo { flex: none; width: var(--size-logo); height: var(--size-logo); border-radius: var(--d3-radius-quiet); object-fit: cover; background: var(--d3-glass); }
 .logo.initials { display: grid; place-items: center; background: var(--d3-type-education); color: var(--d3-on-type); font-weight: var(--fw-strong); font-size: var(--fs-small); }
 .who-text { min-width: 0; }
 .provider-name { margin: 0; font-weight: var(--fw-strong); line-height: 1.25; overflow-wrap: anywhere; }
 .your-role { margin: var(--s0) 0 0; font-size: var(--fs-small); color: var(--d3-on-band-soft); }
 /* The plan: squarer than a pill, no dot, a tick; Pro in the band blue, Başlangıç quiet. */
-.plan-badge { display: inline-flex; align-items: center; gap: var(--s1); margin-top: var(--s2); padding: var(--s1) var(--s3); border-radius: var(--d3-radius-quiet); background: var(--d3-glass); color: var(--d3-on-band-soft); font-size: var(--fs-small); font-weight: var(--fw-strong); text-decoration: none; }
+.plan-badge { display: inline-flex; align-items: center; gap: var(--s1); margin-top: var(--s2); padding: var(--s1) var(--s2); border-radius: var(--d3-radius-quiet); white-space: nowrap; background: var(--d3-glass); color: var(--d3-on-band-soft); font-size: var(--fs-small); font-weight: var(--fw-strong); text-decoration: none; }
 .plan-badge.pro { color: var(--d3-type-education); }
 .plan-badge:hover { background: var(--d3-glass-hover); text-decoration: none; }
 .plan-tick { width: 1em; height: 1em; }

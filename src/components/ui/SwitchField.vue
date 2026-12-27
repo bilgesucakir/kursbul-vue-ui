@@ -38,7 +38,10 @@ const emit = defineEmits<{ toggle: [] }>()
 .track { position: relative; display: inline-block; width: calc(var(--s6) + var(--s3)); height: var(--s5); border-radius: var(--radius-pill); background: var(--field-hover); transition: background 0.15s; }
 .thumb { position: absolute; top: var(--s1); inset-inline-start: var(--s1); width: calc(var(--s5) - var(--s2)); height: calc(var(--s5) - var(--s2)); border-radius: 50%; background: var(--surface); transition: transform 0.15s; }
 .switch[aria-checked='true'] .track { background: var(--primary); }
-.switch[aria-checked='true'] .thumb { transform: translateX(var(--s5)); background: var(--on-primary); }
+.switch[aria-checked='true'] .thumb { transform: translateX(calc(var(--s6) + var(--s3) - var(--s5))); background: var(--on-primary); }
+/* the focus ring goes around the track, not around the 44px target (that drew a square) */
+.switch:focus-visible { outline: none; }
+.switch:focus-visible .track { outline: var(--ring) solid var(--focus); outline-offset: var(--ring-offset); }
 .switch:hover:not(:disabled) .track { filter: brightness(0.95); }
 @media (prefers-reduced-motion: reduce) { .track, .thumb { transition: none; } }
 </style>

@@ -14,6 +14,9 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import FormField from '@/components/ui/FormField.vue'
 import DateRangeField from '@/components/ui/DateRangeField.vue'
+import ListTools from '@/components/ui/ListTools.vue'
+import MoreFilters from '@/components/ui/MoreFilters.vue'
+import type { FilterField } from '@/components/ui/filterFields'
 import PagerNav from '@/components/ui/PagerNav.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import { ACTOR_KINDS, detailsText, filtersFromQuery, FILTER_KEYS, targetPath } from '@/admin/activity'
@@ -30,29 +33,13 @@ usePageTitle(() => t.admin.activity.title)
 
 const filters = computed<ActivityFilters>(() => filtersFromQuery(route.query))
 
-// The form: filled from the address, sent with "Uygula" (typing in an id field does not search at every key)
-const form = reactive({
-  providerId: '',
-  actorAccountId: '',
-  subjectAccountId: '',
-  targetType: '',
-  targetId: '',
-  action: '',
-  actorKind: '',
-  range: { from: '', to: '' },
-})
-function fillForm(): void {
-  const f = filters.value
-  form.providerId = f.providerId ?? ''
-  form.actorAccountId = f.actorAccountId ?? ''
-  form.subjectAccountId = f.subjectAccountId ?? ''
-  form.targetType = f.targetType ?? ''
-  form.targetId = f.targetId ?? ''
-  form.action = f.action ?? ''
-  form.actorKind = f.actorKind ?? ''
-  form.range = { from: f.from ?? '', to: f.to ?? '' }
+// The id fields: filled from the address, sent with "Uygula" (typing an id does not search at every key). The selects and the dates work at once.
+const ID_KEYS = ['providerId', 'actorAccountId', 'subjectAccountId', 'targetId'] as const
+const ids = reactive({ providerId: '', actorAccountId: '', subjectAccountId: '', targetId: '' })
+function fillIds(): void {
+  for (const k of ID_KEYS) ids[k] = filters.value[k] ?? ''
 }
-fillForm()
+fillIds()
 
 const result = ref<Paged<AdminActivityEntry> | null>(null)
 const loading = ref(true)
@@ -73,27 +60,17 @@ async function load(): Promise<void> {
   }
 }
 watch([filters, page], load, { immediate: true })
-watch(filters, fillForm)
+watch(filters, fillIds)
 
-const periodError = computed(() => (form.range.from && form.range.to && form.range.to < form.range.from ? t.admin.activity.invalidPeriod : null))
-
-function apply(): void {
-  if (periodError.value) return
-  const values: Record<string, string> = {
-    providerId: form.providerId.trim(),
-    actorAccountId: form.actorAccountId.trim(),
-    subjectAccountId: form.subjectAccountId.trim(),
-    targetType: form.targetType,
-    targetId: form.targetId.trim(),
-    action: form.action,
-    actorKind: form.actorKind,
-    from: form.range.from,
-    to: form.range.to,
-  }
+/** The filters of the address with these changes, from page 1. */
+function go(next: Record<string, string>): void {
+  const values: Record<string, string | undefined> = { ...filters.value, ...next }
   const query: Record<string, string> = {}
-  for (const k of FILTER_KEYS) if (values[k]) query[k] = values[k]
+  for (const k of FILTER_KEYS) if (values[k]) query[k] = values[k]!
   void router.push({ path: route.path, query })
 }
+const applyIds = (): void => go(Object.fromEntries(ID_KEYS.map((k) => [k, ids[k].trim()])))
+const range = computed({ get: () => ({ from: filters.value.from ?? '', to: filters.value.to ?? '' }), set: (r) => go(r) })
 
 function clear(): void {
   void router.push({ path: route.path })
@@ -101,6 +78,19 @@ function clear(): void {
 
 const targetTypes = computed(() => Object.keys(t.admin.activity.targetTypes))
 const actionKeys = computed(() => Object.keys(t.admin.activity.actions).sort((x, y) => (t.admin.activity.actions[x] ?? x).localeCompare(t.admin.activity.actions[y] ?? y)))
+
+const filterFields = computed<FilterField[]>(() => {
+  const field = (key: 'actorKind' | 'action' | 'targetType', name: string, keys: readonly string[], words: Record<string, string>): FilterField => ({
+    key, id: `act-${key}`, name, value: filters.value[key] ?? '', test: `f-${key}`, options: keys.map((k) => ({ value: k, label: words[k] ?? k })), set: (v) => go({ [key]: v }),
+  })
+  const a = t.admin.activity
+  return [
+    field('actorKind', a.actorKind, ACTOR_KINDS, a.actorKinds),
+    field('action', a.action, actionKeys.value, a.actions),
+    field('targetType', a.targetType, targetTypes.value, a.targetTypes),
+  ]
+})
+const idSet = computed(() => ID_KEYS.some((k) => !!filters.value[k]))
 
 const columns = computed<DataColumn[]>(() => [
   { key: 'occurredAt', label: t.admin.activity.cols.time },
@@ -123,49 +113,26 @@ function targetLabel(e: AdminActivityEntry): string {
 
 <template>
   <h1>{{ t.admin.activity.title }}</h1>
-  <form class="surface filters" role="search" :aria-label="t.admin.activity.filterLabel" @submit.prevent="apply">
-    <div class="field-row">
-      <FormField :label="t.admin.activity.actorKind" width="short" v-slot="f">
-        <select :id="f.id" v-model="form.actorKind" data-test="f-actorKind">
-          <option value="">{{ t.admin.all }}</option>
-          <option v-for="k in ACTOR_KINDS" :key="k" :value="k">{{ t.admin.activity.actorKinds[k] }}</option>
-        </select>
-      </FormField>
-      <FormField :label="t.admin.activity.action" width="short" v-slot="f">
-        <select :id="f.id" v-model="form.action" data-test="f-action">
-          <option value="">{{ t.admin.all }}</option>
-          <option v-for="k in actionKeys" :key="k" :value="k">{{ t.admin.activity.actions[k] }}</option>
-        </select>
-      </FormField>
-      <FormField :label="t.admin.activity.targetType" width="short" v-slot="f">
-        <select :id="f.id" v-model="form.targetType" data-test="f-targetType">
-          <option value="">{{ t.admin.all }}</option>
-          <option v-for="k in targetTypes" :key="k" :value="k">{{ t.admin.activity.targetTypes[k] }}</option>
-        </select>
-      </FormField>
-      <FormField width="range" :label="t.admin.activity.dates" :error="periodError" v-slot="f">
-        <DateRangeField v-model="form.range" :id="f.id" :invalid="!!f.invalid" :placeholder="t.admin.activity.datesPlaceholder" />
-      </FormField>
-    </div>
-    <div class="field-row">
-      <FormField :label="t.admin.activity.providerId" v-slot="f">
-        <input :id="f.id" v-model="form.providerId" type="text" autocomplete="off" spellcheck="false" data-test="f-providerId" />
-      </FormField>
-      <FormField :label="t.admin.activity.actorAccountId" v-slot="f">
-        <input :id="f.id" v-model="form.actorAccountId" type="text" autocomplete="off" spellcheck="false" data-test="f-actorAccountId" />
-      </FormField>
-      <FormField :label="t.admin.activity.subjectAccountId" v-slot="f">
-        <input :id="f.id" v-model="form.subjectAccountId" type="text" autocomplete="off" spellcheck="false" data-test="f-subjectAccountId" />
-      </FormField>
-      <FormField :label="t.admin.activity.targetId" v-slot="f">
-        <input :id="f.id" v-model="form.targetId" type="text" autocomplete="off" spellcheck="false" data-test="f-targetId" />
-      </FormField>
-    </div>
-    <div class="btn-row">
-      <button type="submit" class="btn" data-test="apply">{{ t.admin.apply }}</button>
-      <button type="button" class="btn quiet" @click="clear">{{ t.admin.clear }}</button>
-    </div>
-  </form>
+  <ListTools id="act" :fields="filterFields" :active="!!(range.from || range.to) || idSet" @clear="clear">
+    <template #after>
+      <div class="field">
+        <label class="visually-hidden" for="act-range">{{ t.admin.activity.dates }}</label>
+        <DateRangeField id="act-range" v-model="range" :placeholder="t.admin.activity.dates" />
+      </div>
+    </template>
+  </ListTools>
+  <div class="ids">
+    <MoreFilters id="act-ids" :active="idSet">
+      <form class="surface" :aria-label="t.admin.activity.filterLabel" @submit.prevent="applyIds">
+        <div class="field-row">
+          <FormField v-for="k in ID_KEYS" :key="k" :label="t.admin.activity[k]" v-slot="f">
+            <input :id="f.id" v-model="ids[k]" type="text" autocomplete="off" spellcheck="false" :data-test="`f-${k}`" />
+          </FormField>
+        </div>
+        <button type="submit" class="btn" data-test="apply">{{ t.admin.apply }}</button>
+      </form>
+    </MoreFilters>
+  </div>
 
   <SkeletonRows v-if="loading && !result" :rows="6" />
   <ErrorState v-else-if="error" :message="error" @retry="load" />
@@ -189,6 +156,6 @@ function targetLabel(e: AdminActivityEntry): string {
 </template>
 
 <style scoped>
-.filters { padding: var(--s4); margin: var(--s4) 0; }
-.filters .btn-row { margin-top: var(--s4); }
+.ids { display: grid; justify-items: start; gap: var(--s3); margin-bottom: var(--gap-block); }
+.ids form { padding: var(--s4); }
 </style>

@@ -191,6 +191,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/panel/notifications', name: 'panelNotifications', component: () => import('@/views/notifications/NotificationsView.vue'), meta: panel },
   { path: '/panel/messages', name: 'panelMessages', component: () => import('@/views/messages/MessagesView.vue'), meta: panel },
   { path: '/panel/messages/:id', name: 'panelMessage', component: () => import('@/views/messages/MessagesView.vue'), meta: panel },
+  { path: '/panel/help', name: 'panelHelp', component: () => import('@/views/panel/HelpView.vue'), meta: panel },
   { path: '/panel/stats', name: 'panelStats', component: () => import('@/views/panel/StatsView.vue'), meta: panel },
   // Kurum: the provider itself (DESIGN.md section 6 item 12)
   { path: '/panel/provider', name: 'panelProvider', component: () => import('@/views/panel/ProviderInfoView.vue'), meta: panel },

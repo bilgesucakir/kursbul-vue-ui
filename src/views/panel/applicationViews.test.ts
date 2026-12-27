@@ -141,7 +141,7 @@ describe('course tab list: Mesaj gönder per row', () => {
     await w.findAll('[data-test=row-message]')[1]!.trigger('click')
     await flushPromises()
     await w.find('[data-test=compose-body]').setValue('Merhaba')
-    await w.find('form').trigger('submit')
+    await w.find('dialog form').trigger('submit')
     await flushPromises()
     expect(providerChatApi.startFromApplication).toHaveBeenCalledWith('p1', 'a2', 'Merhaba')
     expect(router.currentRoute.value.path).toBe('/panel/messages/cv9')
@@ -154,18 +154,31 @@ describe('panel list of applications', () => {
     vi.mocked(providerApplicationApi.list).mockResolvedValue(paged([row()]) as never)
     const { w } = await mountList()
     expect(providerApplicationApi.list).toHaveBeenCalledWith('p1', expect.objectContaining({ sort: 'NEWEST', page: 0 }))
-    expect((w.find('[data-test=status-filter]').element as HTMLSelectElement).value).toBe('ALL')
+    expect((w.find('[data-test=status-filter]').element as HTMLSelectElement).value).toBe('') // Tüm durumlar
     expect((w.find('[data-test=sort]').element as HTMLSelectElement).value).toBe('NEWEST')
   })
 
-  it('marks a row nobody opened with a tinted row only, no dot before the name', async () => {
+  it('searches by the applicant name and clears every filter at once', async () => {
+    vi.mocked(providerApplicationApi.list).mockResolvedValue(paged([row()]) as never)
+    const { w } = await mountList()
+    expect(w.find('[data-test=clear-filters]').exists()).toBe(false)
+    await w.get('#app-q').setValue('ayşe')
+    await w.get('form[role=search]').trigger('submit')
+    await flushPromises()
+    expect(providerApplicationApi.list).toHaveBeenLastCalledWith('p1', expect.objectContaining({ q: 'ayşe', page: 0 }))
+    await w.get('[data-test=clear-filters]').trigger('click')
+    await flushPromises()
+    expect(providerApplicationApi.list).toHaveBeenLastCalledWith('p1', expect.objectContaining({ q: undefined, status: undefined }))
+  })
+
+  it('marks a row nobody opened with a dot before the name, no tinted row', async () => {
     vi.mocked(providerApplicationApi.list).mockResolvedValue(paged([row(), row({ id: 'a2', unseen: false })]) as never)
     const { w } = await mountList()
     const rows = w.findAll('[data-test=row]')
-    expect(rows[0]!.classes()).toContain('unseen')
-    expect(rows[0]!.find('.tdot, .unseen-dot').exists()).toBe(false)
+    expect(rows[0]!.find('[data-test=unseen-dot]').exists()).toBe(true)
+    expect(rows[0]!.classes()).not.toContain('unseen')
     expect(rows[0]!.find('td.name').text()).toContain('Görülmedi')
-    expect(rows[1]!.classes()).not.toContain('unseen')
+    expect(rows[1]!.find('[data-test=unseen-dot]').exists()).toBe(false)
     expect(rows[1]!.find('td.name').text()).not.toContain('Görülmedi')
   })
 

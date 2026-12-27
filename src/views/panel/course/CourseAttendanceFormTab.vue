@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * Take a yoklama (`/attendance/new`) or open and correct one (`/attendance/:sessionId`), docs/tabs/panel-attendance.md, API doc 32.
- * One screen for both: a date and a time on the Turkish clock, the ticked list of students, a live count, Kaydet. A new yoklama
- * reloads the roster when the date or time changes; an open one keeps its own entries and is saved with its `version`.
+ * One screen for both: the lesson (LessonPicker; no date and time to type), the ticked list of students, a live count, Kaydet. A new yoklama
+ * reloads the roster when another lesson is picked; an open one keeps its own entries and is saved with its `version`.
  * Reads work on every plan; Kaydet and Sil need the plan feature ATTENDANCE.
  */
 import AppIcon from '@/components/ui/AppIcon.vue'
@@ -14,13 +14,11 @@ import { ApiError } from '@/api/client'
 import type { AttendanceSession } from '@/api/types'
 import AttendancePlanNotice from '@/components/panel/attendance/AttendancePlanNotice.vue'
 import AttendanceRoster from '@/components/panel/attendance/AttendanceRoster.vue'
+import LessonPicker from '@/components/panel/attendance/LessonPicker.vue'
 import NoticeBar from '@/components/panel/NoticeBar.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
-import DateField from '@/components/ui/DateField.vue'
-import FormField from '@/components/ui/FormField.vue'
-import TimeField from '@/components/ui/TimeField.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import { flashText, setFlash, takeFlash } from '@/auth/flash'
 import { useNotice } from '@/composables/useNotice'
@@ -32,14 +30,12 @@ import {
   isTimeErrorCode,
   mergeRoster,
   rowsFromEntries,
-  rowsFromRoster,
   setAll,
   toEntries,
   validateAttendance,
 } from '@/panel/attendanceForm'
 import type { AttendanceErrors, AttendanceRow } from '@/panel/attendanceForm'
-import { checkHeldAt, latestDate, lessonSuggestions, shortTime, toHeldAt, turkishNow } from '@/panel/attendanceTime'
-import type { LessonSuggestion } from '@/panel/attendanceTime'
+import { checkHeldAt, shortTime, toHeldAt } from '@/panel/attendanceTime'
 import { useCourseEditor } from '@/panel/courseEditor'
 import { currentProvider } from '@/panel/currentProvider'
 import { canManageAttendance } from '@/panel/permissions'
@@ -76,17 +72,16 @@ const deleteOpen = ref(false)
 const canWrite = computed(() => plan.canWrite.value)
 const showPlanNotice = computed(() => plan.planBlocked.value && canManageAttendance(currentProvider.role.value))
 const counts = computed(() => countRows(rows.value))
-const latest = computed(() => latestDate())
-const suggestions = computed<LessonSuggestion[]>(() => (canWrite.value && course.value ? lessonSuggestions(course.value.scheduleSlots ?? []) : []))
 const canSave = computed(() => canWrite.value && busy.value === null && !rosterBusy.value && (!isNew.value || rows.value.length > 0))
 
 function dayName(d: string): string {
   const [y, m, day] = d.split('-').map(Number)
   return new Intl.DateTimeFormat(lang.value === 'en' ? 'en-GB' : 'tr-TR', { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(y!, m! - 1, day)))
 }
-function suggestionLabel(s: LessonSuggestion): string {
-  return s.date === turkishNow().date ? t.attendance.form.suggestionToday(s.time) : t.attendance.form.suggestionPast(dayName(s.date), s.time)
-}
+/** "9 Mart 2026 Pazartesi, 18:00" */
+const lessonText = computed(() => (date.value ? t.attendance.lesson.chosen(formatDay(date.value), dayName(date.value), time.value) : ''))
+/** The lesson of a saved yoklama is only changed on purpose. */
+const changing = ref(false)
 
 // ---- loading ----
 
@@ -99,6 +94,7 @@ function fill(s: AttendanceSession): void {
   rows.value = rowsFromEntries(s.entries)
   errors.value = {}
   existingId.value = null
+  changing.value = false
 }
 
 async function loadSession(quiet = false): Promise<void> {
@@ -119,8 +115,8 @@ async function loadSession(quiet = false): Promise<void> {
   }
 }
 
-/** The students enrolled on the chosen day. The first time they replace the list; later the ticks and notes of those still on it stay. */
-async function loadRoster(first = false): Promise<void> {
+/** The students enrolled on the day of the lesson. The ticks and notes of those already on the list stay. */
+async function loadRoster(): Promise<void> {
   const id = pid.value
   const cid = courseId.value
   const heldAt = toHeldAt(date.value, time.value)
@@ -131,14 +127,10 @@ async function loadRoster(first = false): Promise<void> {
   try {
     const res = await attendanceApi.roster(id, cid, heldAt)
     if (mine !== rosterToken) return
-    rows.value = first ? rowsFromRoster(res.students) : mergeRoster(rows.value, res.students)
-    state.value = 'ready'
+    rows.value = mergeRoster(rows.value, res.students)
   } catch (e) {
     if (mine !== rosterToken) return
-    if (first) {
-      loadError.value = errorMessage(e)
-      state.value = 'error'
-    } else rosterError.value = errorMessage(e)
+    rosterError.value = errorMessage(e)
   } finally {
     if (mine === rosterToken) rosterBusy.value = false
   }
@@ -158,11 +150,9 @@ async function init(): Promise<void> {
   if (isNew.value) {
     session.value = null
     rows.value = []
-    const now = turkishNow()
-    date.value = now.date
-    time.value = now.time
-    state.value = 'loading'
-    await loadRoster(true)
+    date.value = '' // the picker names the last lesson that has no yoklama yet
+    time.value = ''
+    state.value = 'ready'
   } else {
     await loadSession()
   }
@@ -171,23 +161,15 @@ async function init(): Promise<void> {
 onMounted(() => void init())
 watch([sessionId, courseId, pid], () => void init())
 
-// ---- the date and time ----
+// ---- the lesson ----
 
-/** After a date or time was picked: check it, then (for a new yoklama) load the roster of that day. */
-function onWhenChange(): void {
-  errors.value = { ...errors.value, time: undefined }
+function pick(d: string, tm: string): void {
+  date.value = d
+  time.value = tm
   existingId.value = null
-  const problem = checkHeldAt(date.value, time.value)
-  if (problem) {
-    errors.value = { ...errors.value, time: t.attendance.timeProblems[problem] }
-    return
-  }
-  if (isNew.value) void loadRoster()
-}
-function pick(s: LessonSuggestion): void {
-  date.value = s.date
-  time.value = s.time
-  onWhenChange()
+  const problem = checkHeldAt(d, tm)
+  errors.value = { ...errors.value, time: problem ? t.attendance.timeProblems[problem] : undefined }
+  if (isNew.value && !problem) void loadRoster()
 }
 
 // ---- the list ----
@@ -310,47 +292,27 @@ const who = (name: string | null) => name ?? t.attendance.list.deletedAccount
       <!-- Taking a new yoklama needs the plan; the plan notice above says so and there is nothing to fill in -->
       <template v-if="!isNew || canWrite">
         <form novalidate @submit.prevent="save">
-          <div class="when">
-            <FormField :label="t.attendance.form.date" width="date" v-slot="f">
-              <DateField
-                :id="f.id"
-                :model-value="date"
-                :max="latest"
-                :disabled="!canWrite"
-                data-test="date"
-                @update:model-value="(v: string) => { date = v; onWhenChange() }"
-              />
-            </FormField>
-            <div>
-              <FormField :label="t.attendance.form.time" :error="errors.time" width="time" v-slot="f">
-                <TimeField
-                  :id="f.id"
-                  :model-value="time"
-                  :disabled="!canWrite"
-                  :invalid="!!f.invalid"
-                  :describedby="f.describedby"
-                  data-test="time"
-                  @update:model-value="(v: string) => { time = v; onWhenChange() }"
-                />
-              </FormField>
-              <p v-if="existingId" class="existing"><RouterLink :to="`${base}/${encodeURIComponent(existingId)}`" data-test="existing">{{ t.attendance.form.existing }}</RouterLink></p>
-            </div>
+          <div v-if="!isNew && !changing" class="lesson-now">
+            <p data-test="lesson-now">{{ lessonText }}</p>
+            <button v-if="canWrite" type="button" class="btn secondary" data-test="change-lesson" @click="changing = true"><AppIcon name="calendar" />{{ t.attendance.lesson.change }}</button>
           </div>
-
-          <div v-if="suggestions.length" class="suggest chips" role="group" :aria-label="t.attendance.form.suggestions">
-            <span class="muted">{{ t.attendance.form.suggestions }}</span>
-            <button
-              v-for="s in suggestions"
-              :key="`${s.date} ${s.time}`"
-              type="button"
-              class="chip"
-              data-test="suggestion"
-              :aria-pressed="s.date === date && s.time === time"
-              @click="pick(s)"
-            >
-              {{ suggestionLabel(s) }}
-            </button>
-          </div>
+          <LessonPicker
+            v-else
+            :key="`${courseId} ${sessionId}`"
+            :provider-id="pid"
+            :course-id="course.id"
+            :slots="course.scheduleSlots ?? []"
+            :start-date="course.startDate"
+            :end-date="course.endDate"
+            :date="date"
+            :time="time"
+            :base="base"
+            :session-id="sessionId"
+            :error="errors.time"
+            @pick="pick"
+          >
+            <p v-if="existingId" class="existing"><RouterLink :to="`${base}/${encodeURIComponent(existingId)}`" data-test="existing">{{ t.attendance.form.existing }}</RouterLink></p>
+          </LessonPicker>
 
           <p v-if="rosterError" class="alert error" role="alert">
             {{ rosterError }}
@@ -358,12 +320,14 @@ const who = (name: string | null) => name ?? t.attendance.list.deletedAccount
           </p>
           <p v-if="rosterBusy" class="muted" role="status">{{ t.attendance.form.refreshing }}</p>
 
-          <EmptyState v-if="rows.length === 0 && !rosterBusy" :level="3" :title="t.attendance.form.emptyTitle" :text="t.attendance.form.emptyText">
+          <p v-if="!date" class="muted" data-test="choose">{{ t.attendance.lesson.choose }}</p>
+          <EmptyState v-else-if="rows.length === 0 && !rosterBusy && !rosterError" :level="3" :title="t.attendance.form.emptyTitle" :text="t.attendance.form.emptyText">
             <RouterLink :to="`${courseBase}/members`" class="btn secondary" data-test="members-link"><AppIcon name="user" />{{ t.attendance.form.membersLink }}</RouterLink>
           </EmptyState>
           <AttendanceRoster
-            v-else
+            v-else-if="rows.length"
             :rows="rows"
+            :lesson="lessonText"
             :disabled="!canWrite"
             :errors="errors.notes"
             @toggle="toggle"
@@ -371,10 +335,10 @@ const who = (name: string | null) => name ?? t.attendance.list.deletedAccount
             @all="(p) => (rows = setAll(rows, p))"
           />
 
-          <div v-if="canWrite" class="save-bar tbar tone-ok">
+          <div v-if="canWrite" class="save-bar">
             <p class="counts" role="status" :aria-label="t.attendance.form.counter" data-test="counter">
-              <span class="cnt"><span class="tdot tone-ok" aria-hidden="true"></span>{{ t.attendance.form.present(counts.present) }}</span>
-              <span class="cnt"><span class="tdot tone-bad" aria-hidden="true"></span>{{ t.attendance.form.absent(counts.absent) }}</span>
+              <span>{{ t.attendance.form.present(counts.present) }}</span>
+              <span>{{ t.attendance.form.absent(counts.absent) }}</span>
             </p>
             <button type="submit" class="btn" :disabled="!canSave" data-test="save"><AppIcon name="check" />{{ busy === 'save' ? t.attendance.form.saving : t.provider.save }}</button>
           </div>
@@ -400,9 +364,8 @@ const who = (name: string | null) => name ?? t.attendance.list.deletedAccount
 <style scoped>
 .att-form h2 { margin-bottom: var(--s2); font-size: var(--fs-item); }
 .meta { display: flex; flex-wrap: wrap; gap: 0 var(--s4); margin: 0 0 var(--s4); }
-.when { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s3) var(--s4); }
-.existing { margin: calc(-1 * var(--s2)) 0 var(--s4); }
-.suggest { align-items: center; margin: 0 0 var(--s4); }
+.lesson-now { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); margin-bottom: var(--s4); }
+.lesson-now p, .existing { margin: 0; }
 .save-bar {
   position: sticky;
   bottom: 0;
@@ -418,6 +381,5 @@ const who = (name: string | null) => name ?? t.attendance.list.deletedAccount
   border-radius: var(--card-radius);
 }
 .counts { display: flex; flex-wrap: wrap; gap: 0 var(--s4); margin: 0; font-weight: var(--fw-label); font-size: var(--fs-item); }
-.cnt { display: inline-flex; align-items: center; gap: var(--s2); }
 .remove { margin-top: var(--s5); }
 </style>

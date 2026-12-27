@@ -38,6 +38,8 @@ export interface ProviderApplicationListParams {
   status?: ApplicationStatus
   /** true = only the new ones (nobody of the kurum has opened them), false = only the seen ones. */
   unseen?: boolean
+  /** Part of the applicant's name. */
+  q?: string
   sort?: ApplicationSort
   page?: number
   size?: number
@@ -58,6 +60,7 @@ export function providerListQuery(params: ProviderApplicationListParams): string
   if (params.courseId) q.set('courseId', params.courseId)
   if (params.status) q.set('status', params.status)
   if (params.unseen !== undefined) q.set('unseen', String(params.unseen))
+  if (params.q) q.set('q', params.q)
   if (params.sort) q.set('sort', params.sort)
   q.set('page', String(params.page ?? 0))
   q.set('size', String(params.size ?? LIST_SIZE))

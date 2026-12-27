@@ -209,12 +209,12 @@ const tabItems = computed<TabItem[]>(() => {
   ]
   if (!isNew.value) {
     items.push(
+      { to: `${base.value}/calendar`, label: t.courses.tabs.calendar },
       { to: `${base.value}/applications`, label: newApplications.value ? `${t.courses.tabs.applications} ${newApplications.value}` : t.courses.tabs.applications },
       ...(planAccess.hides('STUDENT_MANAGEMENT') ? [] : [{ to: `${base.value}/members`, label: pendingJoins.value ? `${t.courses.tabs.members} ${pendingJoins.value}` : t.courses.tabs.members }]),
       ...(planAccess.hides('ATTENDANCE') ? [] : [{ to: `${base.value}/attendance`, label: t.courses.tabs.attendance, exact: false }]),
       ...(planAccess.hides('DUES') ? [] : [{ to: `${base.value}/dues`, label: t.courses.tabs.dues, exact: false }]),
       { to: `${base.value}/space`, label: t.courses.tabs.space },
-      { to: `${base.value}/calendar`, label: t.courses.tabs.calendar },
     )
   }
   return items

@@ -8,7 +8,7 @@ import { providerApi } from '@/api/providers'
 import { studentApi } from '@/api/students'
 import DateField from '@/components/ui/DateField.vue'
 import DateRangeField from '@/components/ui/DateRangeField.vue'
-import TimeField from '@/components/ui/TimeField.vue'
+import LessonPicker from '@/components/panel/attendance/LessonPicker.vue'
 import { setLang, t } from '@/i18n'
 import { COURSE_EDITOR } from '@/panel/courseEditor'
 import { currentProvider } from '@/panel/currentProvider'
@@ -35,8 +35,13 @@ async function emitModel(c: { vm: unknown }, value: unknown): Promise<void> {
 }
 type Wrap = Mounted['w']
 const dateOf = (w: Wrap) => w.findComponent(DateField)
-const timeOf = (w: Wrap) => w.findComponent(TimeField)
-const rangeOf = (w: Wrap, scope = 'form[role=search]') => w.find(scope).findComponent(DateRangeField)
+/** Choose a lesson the way the picker announces it. */
+async function pickLesson(w: Wrap, date: string, time: string): Promise<void> {
+  w.findComponent(LessonPicker).vm.$emit('pick', date, time)
+  await flushPromises()
+}
+const chosen = (w: Wrap) => w.get('[data-test=chosen-lesson]').text()
+const rangeOf = (w: Wrap, scope = '.list-tools') => w.find(scope).findComponent(DateRangeField)
 const BASE = '/panel/courses/c1/attendance'
 /** Tuesday 10 March 2026, 15:00 in Turkey. */
 const NOW = new Date('2026-03-10T12:00:00Z')
@@ -113,14 +118,13 @@ describe('the Yoklama list', () => {
     const first = w.find('[data-test=session-a1]')
     expect(first.find('a').text()).toBe('9 Mart 2026 18:00')
     expect(first.find('a').attributes('href')).toBe(`${BASE}/a1`)
-    expect(first.text()).toContain('Gelen 12')
-    expect(first.text()).toContain('Gelmeyen 3')
+    expect(first.findAll('td.num').map((c) => c.text())).toEqual(['12', '3'])
     expect(first.text()).not.toContain('·')
-    expect(first.text()).toContain(t.attendance.list.createdBy('Ece Hoca'))
+    expect(first.text()).toContain('Ece Hoca')
     expect(first.text()).not.toContain(t.attendance.list.updatedBy('Ece Hoca')) // never edited
     const second = w.find('[data-test=session-a2]')
     expect(second.find('a').text()).toBe('2 Mart 2026 18:00:15') // seconds only when they are not zero
-    expect(second.text()).toContain(t.attendance.list.createdBy(t.attendance.list.deletedAccount))
+    expect(second.text()).toContain(t.attendance.list.deletedAccount)
   })
 
   it('filters by student: the address keeps it, each row says whether he or she came, and the summary of that student shows', async () => {
@@ -140,11 +144,9 @@ describe('the Yoklama list', () => {
     expect(w.find('[data-test=student-summary]').text()).toContain('2')
     // choosing another student goes through the address; clearing the student drops it
     await w.find('[data-test=student]').setValue('22222222-2222-2222-2222-222222222222')
-    await w.find('form[role=search]').trigger('submit')
     await flushPromises()
     expect(router.currentRoute.value.query.student).toBe('22222222-2222-2222-2222-222222222222')
     await w.find('[data-test=student]').setValue('')
-    await w.find('form[role=search]').trigger('submit')
     await flushPromises()
     expect(router.currentRoute.value.query.student).toBeUndefined()
   })
@@ -173,25 +175,18 @@ describe('the Yoklama list', () => {
     expect(w.find(`nav[aria-label="${t.pager.label}"]`).exists()).toBe(true)
   })
 
-  it('keeps the filter and the list in one card, with Yoklama al by the title and Excel\'e aktar outside the card', async () => {
+  it('has the filters above a table, with Yoklama al by the title', async () => {
     spyList([summary()])
     const { w } = await mountTab(BASE, CourseAttendanceTab)
-    const card = w.get('[data-test=att-card]')
-    expect(card.find('form.att-range').exists()).toBe(true)
-    expect(card.find('[data-test=session-a1]').exists()).toBe(true)
-    expect(card.find('[data-test=export-toggle]').exists()).toBe(false)
+    expect(w.find('.list-tools [data-test=clear-filters]').exists()).toBe(false) // nothing is set
+    expect(w.get('[data-test=sessions]').find('[data-test=session-a1]').exists()).toBe(true)
     expect(w.get('.head').find('[data-test=take]').exists()).toBe(true)
   })
 
-  it('applies a date range to the address, refuses one that runs backwards', async () => {
+  it('puts a date range in the address at once, without a button', async () => {
     spyList([summary()])
     const { w, router } = await mountTab(BASE, CourseAttendanceTab)
-    await emitModel(rangeOf(w), { from: '2026-03-20', to: '2026-03-10' })
-    await w.find('form[role=search]').trigger('submit')
-    expect(w.text()).toContain(t.attendance.list.rangeOrder)
-    expect(router.currentRoute.value.query).toEqual({})
     await emitModel(rangeOf(w), { from: '2026-03-20', to: '2026-03-25' })
-    await w.find('form[role=search]').trigger('submit')
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ from: '2026-03-20', to: '2026-03-25' })
   })
@@ -401,35 +396,37 @@ describe('taking a new yoklama', () => {
   })
   const roster = (...ids: string[]) => vi.spyOn(attendanceApi, 'roster').mockResolvedValue(rosterOf(...ids) as never)
   const openNew = (over: Record<string, unknown> = {}) => mountTab(`${BASE}/new`, CourseAttendanceFormTab, over)
-  const boxes = (w: Mounted['w']) => w.findAll<HTMLInputElement>('ul input[type=checkbox]')
+  const boxes = (w: Mounted['w']) => w.findAll<HTMLInputElement>('.roster tbody input[type=checkbox]')
   const counter = (w: Mounted['w']) => w.find('[data-test=counter]').text()
 
-  it('starts at the Turkish now and loads the roster of that moment', async () => {
+  it('without a schedule only asks for the day and takes the time of now', async () => {
     const r = roster('1', '2')
     const { w } = await openNew()
     expect(dateOf(w).props('modelValue')).toBe('2026-03-10')
-    expect(timeOf(w).props('modelValue')).toBe('15:00')
+    expect(dateOf(w).props('max')).toBe('2026-03-10') // never a day ahead
+    expect(chosen(w)).toBe('10 Mart 2026 Salı, 15:00')
     expect(r).toHaveBeenCalledWith('p1', 'c1', '2026-03-10T12:00:00Z')
     expect(boxes(w)).toHaveLength(2)
     expect(boxes(w).every((b) => !b.element.checked)).toBe(true)
     expect(counter(w)).toBe('Gelen 0Gelmeyen 2')
   })
 
-  it('counts live, ticks all and none, and keeps a Not field on every row, ticked or not', async () => {
+  it('counts live, one box ticks everybody and clears everybody, and keeps a Not field on every row, ticked or not', async () => {
     roster('1', '2', '3')
     const { w } = await openNew()
-    expect(w.findAll('ul input[type=text]')).toHaveLength(3)
+    expect(w.findAll('.roster tbody input[type=text]')).toHaveLength(3)
     await boxes(w)[0]!.setValue(true)
     expect(counter(w)).toBe('Gelen 1Gelmeyen 2')
-    expect(w.findAll('ul input[type=text]')).toHaveLength(3)
+    expect(w.findAll('.roster tbody input[type=text]')).toHaveLength(3)
     expect(w.find('[data-test=row-1] input[type=text]').exists()).toBe(true)
-    await w.find('[data-test=mark-all]').trigger('click')
+    await w.find('[data-test=mark-all]').setValue(true)
     expect(counter(w)).toBe('Gelen 3Gelmeyen 0')
-    expect(w.findAll('ul input[type=text]')).toHaveLength(3)
-    expect(w.find('[data-test=note-hint]').text()).toBe(t.attendance.form.noteHint)
-    await w.find('[data-test=mark-none]').trigger('click')
+    expect(w.findAll('.roster tbody input[type=text]')).toHaveLength(3)
+    expect(w.find('[data-test=note-hint]').text()).toContain(t.attendance.form.noteHint)
+    expect(w.find('[data-test=mark-none]').exists()).toBe(false)
+    await w.find('[data-test=mark-all]').setValue(false)
     expect(counter(w)).toBe('Gelen 0Gelmeyen 3')
-    expect(w.find('[data-test=note-hint]').text()).toBe(t.attendance.form.noteHint)
+    expect(w.find('[data-test=note-hint]').text()).toContain(t.attendance.form.noteHint)
   })
 
   it('makes each row a big tick target and marks a passive student with a word', async () => {
@@ -474,49 +471,66 @@ describe('taking a new yoklama', () => {
     expect(w.find<HTMLInputElement>('[data-test=row-1] input[type=text]').element.value).toBe('geç kalacak')
   })
 
-  it('loads the roster again when the date changes and keeps the ticks of students still on it', async () => {
+  it('loads the roster again for another lesson and keeps the ticks of students still on it', async () => {
     const r = vi.spyOn(attendanceApi, 'roster').mockResolvedValueOnce(rosterOf('1', '2') as never).mockResolvedValue(rosterOf('2', '3') as never)
     const { w } = await openNew()
     await boxes(w)[1]!.setValue(true) // student 2 came
-    await emitModel(dateOf(w), '2026-03-09')
-    await flushPromises()
+    await pickLesson(w, '2026-03-09', '15:00')
     expect(r).toHaveBeenLastCalledWith('p1', 'c1', '2026-03-09T12:00:00Z')
     expect(w.findAll('[data-test^=row-]').map((li) => li.attributes('data-test'))).toEqual(['row-2', 'row-3'])
     expect(boxes(w)[0]!.element.checked).toBe(true)
     expect(boxes(w)[1]!.element.checked).toBe(false)
   })
 
-  it('reloads for a changed time, converting the Turkish time to the instant', async () => {
-    const r = roster('1')
-    const { w } = await openNew()
-    await emitModel(timeOf(w), '01:30')
-    await flushPromises()
-    expect(r).toHaveBeenLastCalledWith('p1', 'c1', '2026-03-09T22:30:00Z')
-  })
+  const slots = [{ dayOfWeek: 1, startTime: '18:00', endTime: '19:30' }, { dayOfWeek: 2, startTime: '19:00', endTime: '20:00' }]
+  const lessons = (w: Wrap) => w.findAll('[data-test=lesson]')
 
-  it('refuses a time more than a day ahead without asking the API', async () => {
+  it('starts at the last lesson that has begun; a lesson still ahead cannot be picked', async () => {
     const r = roster('1')
-    const create = vi.spyOn(attendanceApi, 'create')
-    const { w } = await openNew()
-    await emitModel(dateOf(w), '2026-03-20')
-    expect(w.text()).toContain(t.attendance.timeProblems.future)
+    vi.spyOn(attendanceApi, 'list').mockResolvedValue(pageOf([]) as never)
+    const { w } = await openNew({ scheduleSlots: slots })
+    expect(chosen(w)).toBe('9 Mart 2026 Pazartesi, 18:00')
     expect(r).toHaveBeenCalledTimes(1)
-    await w.find('form').trigger('submit')
-    await flushPromises()
-    expect(create).not.toHaveBeenCalled()
-    expect(timeOf(w).props('invalid')).toBe(true)
+    expect(r).toHaveBeenCalledWith('p1', 'c1', '2026-03-09T15:00:00Z')
+    expect(lessons(w)[0]!.get<HTMLInputElement>('input').element.checked).toBe(true)
+    expect(lessons(w)[1]!.get<HTMLInputElement>('input').element.disabled).toBe(true) // today 19:00
+    expect(lessons(w)[1]!.text()).toContain(t.attendance.lesson.notYet)
+    expect(w.get('[data-test=week-later]').attributes('disabled')).toBeDefined()
+    expect(w.findComponent(DateField).exists()).toBe(false) // no date or time to type
   })
 
-  it('offers the lesson times of the course and picks one', async () => {
+  it('goes back week by week and picks an older lesson', async () => {
     const r = roster('1')
-    const { w } = await openNew({ scheduleSlots: [{ dayOfWeek: 1, startTime: '18:00', endTime: '19:30' }, { dayOfWeek: 2, startTime: '19:00', endTime: '20:00' }] })
-    const labels = w.findAll('[data-test=suggestion]').map((b) => b.text())
-    expect(labels).toEqual([t.attendance.form.suggestionToday('19:00'), t.attendance.form.suggestionPast('Pazartesi', '18:00')])
-    await w.findAll('[data-test=suggestion]')[1]!.trigger('click')
+    const list = vi.spyOn(attendanceApi, 'list').mockResolvedValue(pageOf([]) as never)
+    const { w } = await openNew({ scheduleSlots: slots })
+    await w.get('[data-test=week-earlier]').trigger('click')
     await flushPromises()
-    expect(dateOf(w).props('modelValue')).toBe('2026-03-09')
-    expect(timeOf(w).props('modelValue')).toBe('18:00')
-    expect(r).toHaveBeenLastCalledWith('p1', 'c1', '2026-03-09T15:00:00Z')
+    expect(list).toHaveBeenLastCalledWith('p1', 'c1', { from: '2026-03-02', to: '2026-03-08', size: 100 })
+    await lessons(w)[1]!.get('input').trigger('change')
+    await flushPromises()
+    expect(chosen(w)).toBe('3 Mart 2026 Salı, 19:00')
+    expect(r).toHaveBeenLastCalledWith('p1', 'c1', '2026-03-03T16:00:00Z')
+  })
+
+  it('opens the yoklama of a lesson that has one instead of taking it twice', async () => {
+    const r = roster('1')
+    vi.spyOn(attendanceApi, 'list').mockResolvedValue(pageOf([summary()]) as never) // 9 March 18:00
+    const { w } = await openNew({ scheduleSlots: slots })
+    expect(lessons(w)[0]!.find('input').exists()).toBe(false)
+    expect(lessons(w)[0]!.get('[data-test=taken]').attributes('href')).toBe(`${BASE}/a1`)
+    expect(w.text()).toContain(t.attendance.lesson.choose)
+    expect(r).not.toHaveBeenCalled()
+    expect(w.get<HTMLButtonElement>('[data-test=save]').element.disabled).toBe(true)
+  })
+
+  it('takes a lesson outside the schedule for a chosen day', async () => {
+    const r = roster('1')
+    vi.spyOn(attendanceApi, 'list').mockResolvedValue(pageOf([]) as never)
+    const { w } = await openNew({ scheduleSlots: slots })
+    await w.get('[data-test=extra]').trigger('click')
+    await emitModel(dateOf(w), '2026-03-07')
+    await flushPromises()
+    expect(r).toHaveBeenLastCalledWith('p1', 'c1', '2026-03-07T12:00:00Z')
   })
 
   it('says no student was enrolled that day, links to Üyeler and cannot be saved', async () => {
@@ -527,7 +541,7 @@ describe('taking a new yoklama', () => {
     expect(w.find<HTMLButtonElement>('[data-test=save]').element.disabled).toBe(true)
   })
 
-  it('puts a taken second under the time field with a link to the yoklama that holds it', async () => {
+  it('puts a taken time under the lessons with a link to the yoklama that holds it', async () => {
     roster('1')
     const existing = { id: 'same', heldAt: '2026-03-10T12:00:00Z', heldDate: '2026-03-10', heldTime: '15:00:00' }
     vi.spyOn(attendanceApi, 'create').mockRejectedValue(new ApiError(409, 'ATTENDANCE_ALREADY_EXISTS', 'x', null, { existing }))
@@ -536,7 +550,7 @@ describe('taking a new yoklama', () => {
     await w.find('form').trigger('submit')
     await flushPromises()
     expect(w.text()).toContain(t.errors.byCode.ATTENDANCE_ALREADY_EXISTS)
-    expect(list).not.toHaveBeenCalled() // the error names the yoklama; the day's list is not read
+    expect(list).not.toHaveBeenCalled() // the error names the yoklama; without a schedule no list is read
     expect(w.find('[data-test=existing]').attributes('href')).toBe(`${BASE}/same`)
   })
 
@@ -574,12 +588,12 @@ describe('one yoklama', () => {
     vi.spyOn(attendanceApi, 'get').mockResolvedValue(session(over) as never)
     return mountTab(`${BASE}/s1`, CourseAttendanceFormTab)
   }
-  const boxes = (w: Mounted['w']) => w.findAll<HTMLInputElement>('ul input[type=checkbox]')
+  const boxes = (w: Mounted['w']) => w.findAll<HTMLInputElement>('.roster tbody input[type=checkbox]')
 
   it('is filled from the server: date, time, ticks, notes and who made it', async () => {
     const { w } = await openOne()
-    expect(dateOf(w).props('modelValue')).toBe('2026-03-10')
-    expect(timeOf(w).props('modelValue')).toBe('15:30')
+    expect(w.get('[data-test=lesson-now]').text()).toBe('10 Mart 2026 Salı, 15:30')
+    expect(w.findComponent(LessonPicker).exists()).toBe(false) // only after Dersi değiştir
     expect(boxes(w).map((b) => b.element.checked)).toEqual([true, false])
     expect(w.find<HTMLInputElement>('[data-test=row-2] input[type=text]').element.value).toBe('hasta')
     expect(w.find('[data-test=counter]').text()).toBe('Gelen 1Gelmeyen 1')
@@ -588,14 +602,15 @@ describe('one yoklama', () => {
 
   it('shows seconds when the yoklama has some', async () => {
     const { w } = await openOne({ heldTime: '15:30:15' })
-    expect(timeOf(w).props('modelValue')).toBe('15:30:15')
+    expect(chosen(w)).toBe('10 Mart 2026 Salı, 15:30:15')
   })
 
-  it('saves with the version, the new time and the entries, and says it was saved', async () => {
+  it('saves with the version, the new lesson and the entries, and says it was saved', async () => {
     const update = vi.spyOn(attendanceApi, 'update').mockResolvedValue(session({ version: 5 }) as never)
     const { w } = await openOne()
     await boxes(w)[1]!.setValue(true)
-    await emitModel(timeOf(w), '16:00')
+    await w.get('[data-test=change-lesson]').trigger('click')
+    await pickLesson(w, '2026-03-10', '16:00')
     await w.find('form').trigger('submit')
     await flushPromises()
     expect(update).toHaveBeenCalledWith('p1', 'c1', 's1', {
@@ -636,12 +651,13 @@ describe('one yoklama', () => {
     expect(boxes(w)).toHaveLength(1) // the latest list is shown
   })
 
-  it('puts a taken time under the time field', async () => {
+  it('puts a taken time under the lessons', async () => {
     vi.spyOn(attendanceApi, 'update').mockRejectedValue(
       new ApiError(409, 'ATTENDANCE_ALREADY_EXISTS', 'x', null, { existing: { id: 'other', heldAt: '2026-03-10T13:00:00Z', heldDate: '2026-03-10', heldTime: '16:00:00' } }),
     )
     const { w } = await openOne()
-    await emitModel(timeOf(w), '16:00')
+    await w.get('[data-test=change-lesson]').trigger('click')
+    await pickLesson(w, '2026-03-10', '16:00')
     await w.find('form').trigger('submit')
     await flushPromises()
     expect(w.find('[data-test=existing]').attributes('href')).toBe(`${BASE}/other`)
@@ -678,9 +694,9 @@ describe('one yoklama', () => {
     expect(w.find('[data-test=save]').exists()).toBe(false)
     expect(w.find('[data-test=delete]').exists()).toBe(false)
     expect(boxes(w).every((b) => b.element.disabled)).toBe(true)
-    expect(dateOf(w).props('disabled')).toBe(true)
+    expect(w.find('[data-test=change-lesson]').exists()).toBe(false)
     expect(w.text()).toContain('hasta') // the note is still readable
-    expect(w.findAll('button').find((b) => b.text() === t.attendance.form.markAll)).toBeUndefined()
+    expect(w.find('[data-test=mark-all]').exists()).toBe(false)
   })
 
   it('says when the yoklama is not found', async () => {

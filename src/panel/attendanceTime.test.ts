@@ -5,8 +5,9 @@ import {
   fromHeldAt,
   inclusiveDays,
   isoWeekday,
-  latestDate,
-  lessonSuggestions,
+  latestLesson,
+  lessonsOfWeek,
+  mondayOf,
   shortTime,
   toHeldAt,
   turkishNow,
@@ -92,11 +93,6 @@ describe('the one day into the future rule', () => {
     expect(checkHeldAt('2026-03-10', '', now)).toBe('required')
     expect(checkHeldAt('2026-02-31', '12:00', now)).toBe('invalid')
   })
-
-  it('offers the Turkish day one day ahead as the latest date', () => {
-    expect(latestDate(now)).toBe('2026-03-11')
-    expect(latestDate(new Date('2026-03-10T22:00:00Z'))).toBe('2026-03-12') // already 01:00 on the 11th in Turkey
-  })
 })
 
 describe('days', () => {
@@ -118,27 +114,34 @@ describe('days', () => {
   })
 })
 
-describe('lesson suggestions from the schedule', () => {
-  const slot = (dayOfWeek: number, startTime: string) => ({ dayOfWeek, startTime, endTime: '20:00' })
-  const tuesdayNoon = new Date('2026-03-10T12:00:00Z') // Tuesday 15:00 in Turkey
+describe('the lessons to pick from', () => {
+  const slot = (dayOfWeek: number, startTime: string) => ({ dayOfWeek, startTime, endTime: '20:00:00' })
+  const now = new Date('2026-03-10T12:00:00Z') // Tuesday 15:00 in Turkey
+  const open = { start: null, end: null }
+  const words = (l: { date: string; time: string } | null) => l && `${l.date} ${l.time}`
 
-  it('starts with today, then the most recent past lessons', () => {
-    const got = lessonSuggestions([slot(1, '18:00'), slot(3, '17:30'), slot(2, '19:00'), slot(2, '09:00')], tuesdayNoon)
-    expect(got.map((s) => `${s.date} ${s.time}`)).toEqual(['2026-03-10 09:00', '2026-03-10 19:00', '2026-03-09 18:00', '2026-03-04 17:30'])
+  it('finds the Monday of a week', () => {
+    expect([mondayOf('2026-03-09'), mondayOf('2026-03-15'), mondayOf('2026-03-01')]).toEqual(['2026-03-09', '2026-03-09', '2026-02-23'])
   })
 
-  it('puts the later of two lessons on one past day first, cuts seconds and limits the list', () => {
-    const got = lessonSuggestions([slot(1, '10:00:00'), slot(1, '18:00:00'), slot(4, '17:00'), slot(5, '17:00'), slot(6, '17:00')], tuesdayNoon, 3)
-    expect(got.map((s) => `${s.date} ${s.time}`)).toEqual(['2026-03-09 18:00', '2026-03-09 10:00', '2026-03-07 17:00'])
+  it('lists a week in order and marks what has not started', () => {
+    const got = lessonsOfWeek([slot(3, '17:30'), slot(2, '19:00:00'), slot(2, '15:00'), slot(1, '18:00')], '2026-03-09', open, now)
+    expect(got.map((l) => [words(l), l.started])).toEqual([
+      ['2026-03-09 18:00', true], ['2026-03-10 15:00', true], ['2026-03-10 19:00', false], ['2026-03-11 17:30', false],
+    ])
+    expect(got[0]!.endTime).toBe('20:00')
   })
 
-  it('uses the Turkish day, not the UTC day', () => {
-    // 22:30 UTC on Tuesday is already Wednesday 01:30 in Turkey
-    const got = lessonSuggestions([slot(3, '17:30')], new Date('2026-03-10T22:30:00Z'))
-    expect(got[0]).toEqual({ date: '2026-03-11', time: '17:30', dayOfWeek: 3 })
+  it('leaves out days before the course started or after it ended', () => {
+    const slots = [slot(1, '18:00'), slot(3, '18:00'), slot(5, '18:00')]
+    expect(lessonsOfWeek(slots, '2026-03-02', { start: '2026-03-03', end: '2026-03-05' }, now).map(words)).toEqual(['2026-03-04 18:00'])
   })
 
-  it('is empty without a schedule', () => {
-    expect(lessonSuggestions([], tuesdayNoon)).toEqual([])
+  it('starts at the last lesson that has begun, also in the week before or after the course ended', () => {
+    expect(words(latestLesson([slot(1, '18:00'), slot(2, '19:00')], open, now))).toBe('2026-03-09 18:00')
+    expect(words(latestLesson([slot(5, '17:00')], open, now))).toBe('2026-03-06 17:00')
+    expect(words(latestLesson([slot(1, '18:00')], { start: null, end: '2026-02-04' }, now))).toBe('2026-02-02 18:00')
+    expect(latestLesson([slot(1, '18:00')], { start: '2026-04-01', end: null }, now)).toBeNull()
+    expect(latestLesson([], open, now)).toBeNull()
   })
 })

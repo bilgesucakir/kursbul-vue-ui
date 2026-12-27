@@ -97,11 +97,6 @@ export function checkHeldAt(date: string, time: string, now: Date = new Date()):
   return null
 }
 
-/** The latest day the date picker offers: the Turkish day one day from now. */
-export function latestDate(now: Date = new Date()): string {
-  return fromHeldAt(new Date(now.getTime() + DAY_MS).toISOString())!.date
-}
-
 /** A day plus `days` days (may be negative), "yyyy-MM-dd". Empty for a value that is not a day. */
 export function addDays(date: string, days: number): string {
   const d = parseDate(date)
@@ -125,38 +120,43 @@ export function isoWeekday(date: string): number | null {
   return ((new Date(Date.UTC(d[0], d[1] - 1, d[2])).getUTCDay() + 6) % 7) + 1
 }
 
-export interface LessonSuggestion {
+/** The Monday of the week of `date`. */
+export const mondayOf = (date: string): string => addDays(date, 1 - (isoWeekday(date) ?? 1))
+
+export interface Lesson {
   date: string
   /** "HH:mm" */
   time: string
-  /** 1 (Monday) to 7 */
-  dayOfWeek: number
+  endTime: string
+  /** False for a lesson that is still ahead: no yoklama yet. */
+  started: boolean
+}
+/** The first and last day of the course; null = open. */
+export interface LessonBounds {
+  start: string | null
+  end: string | null
 }
 
-/**
- * Quick picks from the course's weekly schedule. Today's lessons come first (earliest first, also the ones still ahead today),
- * then the lessons of the days before, the most recent first, going back at most six days (every weekday is then seen once).
- */
-export function lessonSuggestions(slots: ScheduleSlot[], now: Date = new Date(), limit = 4): LessonSuggestion[] {
-  const today = turkishNow(now).date
-  const out: LessonSuggestion[] = []
-  const seen = new Set<string>()
-  for (let back = 0; back < 7; back++) {
-    const date = addDays(today, -back)
-    const dow = isoWeekday(date)
-    const day = slots
-      .filter((s) => s.dayOfWeek === dow)
-      .map((s) => (parseTime(s.startTime) ? `${pad(parseTime(s.startTime)![0])}:${pad(parseTime(s.startTime)![1])}` : ''))
-      .filter(Boolean)
-      .sort()
-    // today earliest first; earlier days latest lesson first (the most recent one is the most likely to be taken now)
-    if (back > 0) day.reverse()
-    for (const time of day) {
-      const key = `${date} ${time}`
-      if (seen.has(key)) continue
-      seen.add(key)
-      out.push({ date, time, dayOfWeek: dow! })
-    }
+/** The lessons of the week that starts on `monday`, earliest first, only on days the course runs. */
+export function lessonsOfWeek(slots: ScheduleSlot[], monday: string, bounds: LessonBounds, now: Date = new Date()): Lesson[] {
+  const out = new Map<string, Lesson>()
+  for (const s of slots) {
+    if (!parseTime(s.startTime)) continue
+    const date = addDays(monday, s.dayOfWeek - 1)
+    if ((bounds.start && date < bounds.start) || (bounds.end && date > bounds.end)) continue
+    const time = s.startTime.slice(0, 5)
+    out.set(`${date} ${time}`, { date, time, endTime: s.endTime.slice(0, 5), started: turkishToMs(date, time)! <= now.getTime() })
   }
-  return out.slice(0, limit)
+  return [...out.values()].sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`))
+}
+
+/** The last lesson that has started: the one a yoklama is most likely taken for. Null when there was none yet. */
+export function latestLesson(slots: ScheduleSlot[], bounds: LessonBounds, now: Date = new Date()): Lesson | null {
+  const today = turkishNow(now).date
+  const from = mondayOf(bounds.end && bounds.end < today ? bounds.end : today)
+  for (const monday of [from, addDays(from, -7)]) {
+    const l = lessonsOfWeek(slots, monday, bounds, now).filter((x) => x.started).at(-1)
+    if (l) return l
+  }
+  return null
 }

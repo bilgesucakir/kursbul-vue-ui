@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Öğrenciler (docs/tabs/panel-students.md): the people of the kurum with search and filters (course, status, source), by name,
- * all kept in the address (?q=&course=&status=&source=&page=). Reads are open on every plan; "Öğrenci ekle" needs
+ * Öğrenciler (docs/tabs/panel-students.md): the people of the kurum with filters (status, course, source) at the left, "Sırala" at the right and the name search
+ * on a full row under them, all kept in the address (?q=&course=&status=&source=&sort=&page=). Reads are open on every plan; "Öğrenci ekle" needs
  * the plan feature STUDENT_MANAGEMENT.
  */
 import { computed, onMounted, ref, watch } from 'vue'
@@ -9,11 +9,13 @@ import { useRoute, useRouter } from 'vue-router'
 import { courseApi } from '@/api/courses'
 import { courseJoinApi } from '@/api/courseJoins'
 import { studentApi } from '@/api/students'
-import type { CourseSummary, StudentCounts, StudentSummary } from '@/api/types'
+import type { CourseSummary, StudentCounts, StudentSort, StudentSummary } from '@/api/types'
+import ListSearch from '@/components/panel/ListSearch.vue'
 import NoticeBar from '@/components/panel/NoticeBar.vue'
 import PageHeader from '@/components/panel/PageHeader.vue'
 import AttendanceExportAll from '@/components/panel/attendance/AttendanceExportAll.vue'
 import StudentPlanNotice from '@/components/panel/student/StudentPlanNotice.vue'
+import ActiveChips from '@/components/ui/ActiveChips.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import FilterFold from '@/components/ui/FilterFold.vue'
@@ -21,6 +23,7 @@ import FilterToggle from '@/components/ui/FilterToggle.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import PagerNav from '@/components/ui/PagerNav.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
+import SortSelect from '@/components/ui/SortSelect.vue'
 import StatusText from '@/components/ui/StatusText.vue'
 import { vStack } from '@/components/ui/stack'
 import { flashText, takeFlash } from '@/auth/flash'
@@ -29,6 +32,7 @@ import { errorMessage, t } from '@/i18n'
 import {
   hasStudentFilters,
   parseStudentFilters,
+  STUDENT_SORTS,
   STUDENT_SOURCES,
   studentFilterQuery,
   toListParams,
@@ -58,10 +62,10 @@ type StatusKey = (typeof STATUS_KEYS)[number]
 const statusFrom = (v: string): 'ACTIVE' | 'PASSIVE' | null => (v === 'ACTIVE' || v === 'PASSIVE' ? v : null)
 /** Just the word: no count in brackets (owner 2026-12-24). */
 function statusOption(key: StatusKey): string {
-  return t.students.list.statuses[key]
+  return key === 'ALL' ? t.filterUi.all(t.students.list.statusLabel) : t.students.list.statuses[key]
 }
 const foldOpen = ref(false)
-const foldFilled = computed(() => !!filters.value.course || !!filters.value.source || statusNow.value !== 'ALL')
+const foldFilled = computed(() => !!filters.value.course || !!filters.value.source || statusNow.value !== 'ALL' || filters.value.sort !== 'NAME_ASC')
 
 const items = ref<StudentSummary[]>([])
 const totalPages = ref(0)
@@ -135,25 +139,14 @@ watch(pid, () => {
   void loadCounts()
 })
 
-// ---- the search and filter form: the name and the course / source are applied with Ara or Enter (so a request is not sent for every key); Durum switches at once ----
-
-const draft = ref({ q: '', course: '', source: '' as string })
-watch(
-  filters,
-  (f) => {
-    draft.value = { q: f.q, course: f.course, source: f.source ?? '' }
-  },
-  { immediate: true },
-)
+// ---- the filters: each one applies at once and starts again on page 1 ----
 
 function go(next: StudentFilters): void {
   void router.push({ path: '/panel/students', query: studentFilterQuery({ ...next, page: 1 }) })
 }
-function apply(): void {
-  go({ ...filters.value, q: draft.value.q.trim(), course: draft.value.course, source: (STUDENT_SOURCES.find((s) => s === draft.value.source) ?? null) })
-}
+/** The filters go, the order stays. */
 function clear(): void {
-  go({ q: '', course: '', status: null, source: null, page: 1 })
+  go({ q: '', course: '', status: null, source: null, sort: filters.value.sort, page: 1 })
 }
 function setStatus(status: 'ACTIVE' | 'PASSIVE' | null): void {
   go({ ...filters.value, status })
@@ -161,18 +154,10 @@ function setStatus(status: 'ACTIVE' | 'PASSIVE' | null): void {
 const statusNow = computed<'ALL' | 'ACTIVE' | 'PASSIVE'>(() => filters.value.status ?? 'ALL')
 const summary = computed(() => (counts.value ? t.students.list.summary(counts.value.total, counts.value.byStatus.ACTIVE) : ''))
 
-// "Daha fazla filtre": Kurs and Kaynak (pattern "Filter group"); open from the start when one of them is set
-const courseName = computed(() => courses.value.find((c) => c.id === filters.value.course)?.name ?? '')
-const sourceName = computed(() => (filters.value.source ? t.students.list.sources[filters.value.source] ?? '' : ''))
-/** The chips of the filters that are set (pattern "Active filter"): each removes only itself. */
-const activeChips = computed(() => {
-  const f = filters.value
-  const chips: { key: string; label: string; remove: () => void }[] = []
-  if (f.q) chips.push({ key: 'q', label: f.q, remove: () => go({ ...f, q: '' }) })
-  if (f.course) chips.push({ key: 'course', label: courseName.value || t.students.list.courseLabel, remove: () => go({ ...f, course: '' }) })
-  if (f.source) chips.push({ key: 'source', label: sourceName.value, remove: () => go({ ...f, source: null }) })
-  return chips
-})
+const sortOptions = computed(() => STUDENT_SORTS.map((k) => ({ value: k, label: t.students.list.sorts[k]! })))
+const setSource = (v: string): void => go({ ...filters.value, source: STUDENT_SOURCES.find((x) => x === v) ?? null })
+/** Only whether anything is set: the selects above already say what (ActiveChips `clear-only`). */
+const activeChips = computed(() => (filtered.value ? [{ key: 'any', label: '' }] : []))
 
 const empty = computed(() => items.value.length === 0 && state.value === 'ready')
 </script>
@@ -192,10 +177,9 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
   <StudentPlanNotice v-if="showPlanNotice" />
   <p v-if="pendingJoins > 0" class="alert info" role="note" data-test="pending-joins">{{ t.students.pendingJoins(pendingJoins) }}</p>
 
-  <!-- One row (owner 2026-12-24): Durum, Kurs and Kaynak as selects, then a short search field with a magnifier button. On phones the selects sit behind the funnel. -->
-  <form class="search" role="search" novalidate @submit.prevent="apply">
-    <div class="filters-line">
-    <FilterFold id="stu-fold" class="plain-filters" :open="foldOpen">
+  <!-- Filters left, Sırala right, the search on its own full row (owner 2026-12-27). On phones the selects sit behind the funnel. -->
+  <div class="list-tools">
+    <FilterFold id="stu-fold" class="list-filters" :open="foldOpen">
       <div class="field">
         <label class="visually-hidden" for="stu-status">{{ t.students.list.statusLabel }}</label>
         <select id="stu-status" :value="statusNow" data-test="status-filter" @change="setStatus(statusFrom(($event.target as HTMLSelectElement).value))">
@@ -204,44 +188,32 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
       </div>
       <div class="field">
         <label class="visually-hidden" for="stu-course">{{ t.students.list.courseLabel }}</label>
-        <select id="stu-course" v-model="draft.course" @change="apply">
+        <select id="stu-course" :value="filters.course" @change="go({ ...filters, course: ($event.target as HTMLSelectElement).value })">
           <option value="">{{ t.students.list.allCourses }}</option>
           <option v-for="c in courses" :key="c.id" :value="c.id">{{ c.name }}</option>
         </select>
       </div>
       <div class="field">
         <label class="visually-hidden" for="stu-source">{{ t.students.list.sourceLabel }}</label>
-        <select id="stu-source" v-model="draft.source" @change="apply">
+        <select id="stu-source" :value="filters.source ?? ''" @change="setSource(($event.target as HTMLSelectElement).value)">
           <option value="">{{ t.students.list.allSources }}</option>
           <option v-for="src in STUDENT_SOURCES" :key="src" :value="src">{{ t.students.list.sources[src] }}</option>
         </select>
       </div>
+      <ActiveChips clear-only :chips="activeChips" @clear="clear" />
+      <SortSelect id="stu-sort" :label="t.students.list.sortLabel" :value="filters.sort" :options="sortOptions" data-test="sort" @change="(v) => go({ ...filters, sort: v as StudentSort })" />
     </FilterFold>
-    <div class="search-row">
-      <div class="f f-q">
-        <label class="visually-hidden" for="stu-q">{{ t.students.list.searchLabel }}</label>
-        <input id="stu-q" v-model="draft.q" type="search" maxlength="100" autocomplete="off" :placeholder="t.students.list.searchPlaceholder" />
-      </div>
-      <button type="submit" class="btn icon-only" data-test="search" :aria-label="t.students.list.search" :title="t.students.list.search"><AppIcon name="search" /></button>
+    <ListSearch id="stu-q" :value="filters.q" :label="t.students.list.searchLabel" :placeholder="t.students.list.searchPlaceholder" :button="t.students.list.search" @search="(v) => go({ ...filters, q: v })">
       <FilterToggle :filled="foldFilled" :expanded="foldOpen" controls="stu-fold" @click="foldOpen = !foldOpen" />
-    </div>
-    </div>
-    <div v-if="filtered" class="chips" role="group" :aria-label="t.filterUi.active" data-test="active-filters">
-      <button v-for="chip in activeChips" :key="chip.key" type="button" class="chip removable" :aria-label="t.filterUi.remove(chip.label)" :data-test="'chip-' + chip.key" @click="chip.remove">
-        {{ chip.label }}<AppIcon name="close" />
-      </button>
-      <button type="button" class="btn quiet" data-test="clear" @click="clear">{{ t.students.list.clear }}</button>
-    </div>
-  </form>
+    </ListSearch>
+  </div>
 
   <SkeletonRows v-if="state === 'loading'" :rows="4" />
   <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
   <EmptyState v-else-if="empty && !filtered" :title="t.students.list.emptyTitle" :text="t.students.list.emptyText">
     <RouterLink v-if="canAdd" to="/panel/students/new" class="btn"><AppIcon name="plus" />{{ t.students.add }}</RouterLink>
   </EmptyState>
-  <EmptyState v-else-if="empty" :title="t.students.list.emptyFilterTitle" :text="t.students.list.emptyFilterText">
-    <button type="button" class="btn secondary" @click="clear">{{ t.students.list.clear }}</button>
-  </EmptyState>
+  <EmptyState v-else-if="empty" :title="t.students.list.emptyFilterTitle" :text="t.students.list.emptyFilterText" />
   <template v-else>
     <div class="table-frame">
       <table v-stack class="rows">
@@ -281,29 +253,9 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
 </template>
 
 <style scoped>
-/* One filter row: the three selects, then the short search field and its magnifier button (owner 2026-12-24) */
-.search { display: grid; gap: var(--gap-block); margin-bottom: var(--gap-block); }
-.search-row { display: flex; flex: 1 1 var(--w-field-short); max-width: var(--w-field); gap: var(--s2); align-items: center; min-width: 0; margin-left: auto; } /* a short search, so the three selects fit beside it (owner 2026-12-24) */
-.search-row .f-q { flex: 1 1 auto; min-width: 0; }
-.icon-only { flex: none; width: var(--field-h); padding: 0; justify-content: center; }
-.search-row .f-q input { width: 100%; max-width: 100%; }
-.fgroups { max-width: var(--w-form); }
-.fgroup .fg-body select { width: 100%; }
-.chips { align-items: center; }
-.chips :deep(.icon) { width: var(--s4); height: var(--s4); }
 .rows td { white-space: nowrap; vertical-align: middle; }
 .rows td.courses { white-space: normal; min-width: var(--w-col-s); color: var(--muted); }
 .person { display: inline-flex; align-items: center; gap: var(--s3); }
 .link { font-size: var(--fs-item); font-weight: var(--fw-label); }
 .cname { display: inline-flex; align-items: center; gap: var(--s2); margin-inline-end: var(--s4); color: var(--ink); }
-.filters-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
-.filters-line > .plain-filters { flex: 0 1 auto; min-width: 0; }
-.plain-filters { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--s3); }
-.plain-filters > .field { flex: none; margin: 0; }
-.plain-filters select { width: auto; max-width: var(--w-field-short); white-space: nowrap; } /* as wide as its words, on one line */
-/* phones: the search first, the selects behind the funnel */
-@media (max-width: 599px) {
-  .filters-line { flex-direction: column-reverse; align-items: stretch; }
-  .search-row { max-width: none; margin-left: 0; }
-}
 </style>

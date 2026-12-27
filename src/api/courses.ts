@@ -12,6 +12,8 @@ const one = (providerId: string, courseId: string) => `${base(providerId)}/${enc
 
 export interface CourseListParams {
   status?: CourseStatus
+  /** Part of the course name (Turkish letters folded). */
+  q?: string
   sort?: CourseSort
   /** 0-based, as the API counts. */
   page?: number
@@ -26,6 +28,7 @@ export const courseApi = {
   list: (providerId: string, params: CourseListParams = {}) => {
     const q = new URLSearchParams()
     if (params.status) q.set('status', params.status)
+    if (params.q) q.set('q', params.q)
     if (params.sort) q.set('sort', params.sort)
     q.set('page', String(params.page ?? 0))
     q.set('size', String(params.size ?? LIST_SIZE))

@@ -20,9 +20,8 @@ import { usePage } from '@/composables/usePage'
 import { usePageTitle } from '@/composables/usePageTitle'
 import { formatDateTime } from '@/format'
 import { t } from '@/i18n'
-import ActiveChips from '@/components/ui/ActiveChips.vue'
-import FilterFields from '@/components/ui/FilterFields.vue'
-import { clearTarget, fieldChips } from '@/components/ui/filterFields'
+import ListTools from '@/components/ui/ListTools.vue'
+import { clearTarget } from '@/components/ui/filterFields'
 import type { FilterField } from '@/components/ui/filterFields'
 
 const STATUSES: ReportStatus[] = ['OPEN', 'RESOLVED', 'DISMISSED']
@@ -79,7 +78,7 @@ function shorten(text: string, max = 70): string {
   return chars.length > max ? `${chars.slice(0, max - 1).join('')}…` : chars.join('')
 }
 
-/** The select filters, written once: FilterFields draws the groups, the chips and "clear" come from the same list. */
+/** The select filters, written once for ListTools. */
 const filterFields = computed<FilterField[]>(() => [
   {
     key: 'status',
@@ -100,10 +99,6 @@ const filterFields = computed<FilterField[]>(() => [
     set: (v) => setFilter('targetType', v),
   },
 ])
-const chips = computed(() => fieldChips(filterFields.value, undefined))
-function removeChip(key: string): void {
-  filterFields.value.find((f) => f.key === key)?.set('')
-}
 function clearFilters(): void {
   void router.push(clearTarget(route.path, route.query, ['status', 'targetType']))
 }
@@ -111,10 +106,7 @@ function clearFilters(): void {
 
 <template>
   <h1>{{ t.admin.reports.title }}</h1>
-  <form class="filters" role="search" :aria-label="t.admin.reports.filterLabel" @submit.prevent>
-    <FilterFields :fields="filterFields" />
-  </form>
-  <ActiveChips :chips="chips" @remove="removeChip" @clear="clearFilters" />
+  <ListTools id="adm-rep" :fields="filterFields" @clear="clearFilters" />
 
   <SkeletonRows v-if="loading && !result" :rows="5" />
   <ErrorState v-else-if="error" :message="error" @retry="load" />
@@ -137,7 +129,3 @@ function clearFilters(): void {
     <PagerNav :total-pages="result.totalPages" />
   </template>
 </template>
-
-<style scoped>
-.filters { margin: var(--s4) 0; }
-</style>

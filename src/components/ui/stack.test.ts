@@ -36,8 +36,8 @@ describe('v-stack marks the cells of a phone card', () => {
     expect(actions.getAttribute('data-label')).toBe('')
   })
 
-  it('a quiet word like "Depoda yok" may stand among the buttons', () => {
-    const t = table('<td>Matkap</td><td>3</td><td><span class="muted">Depoda yok</span><a class="btn secondary">Adet artır</a></td>')
+  it('a quiet word may stand among the buttons', () => {
+    const t = table('<td>Matkap</td><td>3</td><td><span class="muted">Bekliyor</span><a class="btn secondary">Adet artır</a></td>')
     expect(t.querySelectorAll('td')[2]!.hasAttribute('data-actions')).toBe(true)
   })
 

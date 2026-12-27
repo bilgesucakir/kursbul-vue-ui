@@ -655,7 +655,7 @@ export type GuardianRelationship = 'MOTHER' | 'FATHER' | 'LEGAL_GUARDIAN'
 export type StudentStatus = 'ACTIVE' | 'PASSIVE'
 /** Where a student or an enrolment came from. `appliedViaApp` is true only for APPLICATION. */
 export type StudentSource = 'APPLICATION' | 'MANUAL' | 'JOIN_CODE'
-export type StudentSort = 'NAME_ASC' | 'NAME_DESC' | 'NEWEST'
+export type StudentSort = 'NAME_ASC' | 'NAME_DESC' | 'NEWEST' | 'AGE_ASC' | 'AGE_DESC' | 'COURSE_ASC' | 'COURSE_DESC'
 export type CourseJoinStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'WITHDRAWN' | 'EXPIRED'
 
 /** The shape every paged answer of the API shares. */
@@ -967,6 +967,8 @@ export interface DuesRecord {
   /** Computed by the server: the amount differs from the pre-fill. */
   differentAmountEntered: boolean
   paidOn: string
+  /** Paid after the course's last payment day, or without one after the period ended. */
+  paidLate: boolean | null
   note: string | null
   status: DuesStatus
   cancelReason: string | null
@@ -1011,7 +1013,51 @@ export interface DuesCourseView {
   reminder: DuesReminder
 }
 
+/** One period of a student: `start` is null for ONE_TIME, `paid` is null while no payment covers it. */
+export interface DuesStudentPeriod {
+  start: string | null
+  end: string | null
+  paid: { duesId: string; amount: number; paidOn: string; periodLabel: string | null } | null
+}
+
+export interface DuesStudent {
+  studentId: string
+  firstName: string
+  lastName: string
+  passive: boolean
+  /** What a new payment is pre-filled with. */
+  amount: number | null
+  personalAmount: number | null
+  /** Oldest first. */
+  periods: DuesStudentPeriod[]
+}
+
+/** `GET /providers/{id}/courses/{courseId}/dues/students` (API doc 33 section 8c): the students with their own periods. */
+export interface DuesStudentsView {
+  courseId: string
+  /** Null for a course that became free. */
+  billingPeriod: BillingPeriod | null
+  priceAmount: number | null
+  currency: string | null
+  /** The day of the server in Turkey: a period that starts later is a future one. */
+  today: string
+  courseFree: boolean
+  reminder: DuesReminder
+  paymentWindow: DuesWindow
+  students: DuesStudent[]
+}
+
 /** The monthly payment period of a course: reminders go out on its first day and, for the unpaid, on its last day. */
+/** The days in which the fee of a one-time course is expected, both included; nulls when none are set. */
+export interface DuesWindow {
+  enabled: boolean
+  startDate: string | null
+  endDate: string | null
+}
+export interface DuesWindowRequest {
+  startDate: string
+  endDate: string
+}
 export interface DuesReminder {
   enabled: boolean
   /** 1 to 31; null while the reminder is off. */
@@ -1093,7 +1139,7 @@ export interface DuesTotals {
   courses: DuesTotalsCourse[]
 }
 
-/** One student of a course with aidat (`GET /providers/{id}/dues/status`). `overdue` is null for PER_TERM and PER_SESSION (no calendar rule). */
+/** One student of a course with aidat (`GET /providers/{id}/dues/status`). `overdue` is null for PER_SESSION (no calendar rule); a per-term student is overdue until a term is entered. */
 export interface DuesStatusRow {
   courseId: string
   courseName: string
@@ -1109,7 +1155,32 @@ export interface DuesStatusRow {
   paidUntil: string | null
   lastPaidOn: string | null
   overdue: boolean | null
+  /** The last payment day the kurum set (reminder days, or the payment dates of a one-time course); null when none is set. */
+  dueOn: string | null
+  /** Overdue and `dueOn` has passed. */
+  late: boolean
+  /** What a new record is pre-filled with: the personal amount, else the price of the course. */
+  amount: number
 }
+
+/** The page of the paid-until view; the two sums are over every row with `overdue: true`, not only this page. */
+export interface DuesStatusPage extends Paged<DuesStatusRow> {
+  overdueStudentCount: number
+  overdueAmount: number
+  currency: string
+}
+
+export type DuesStatusSort = 'COURSE_ASC' | 'COURSE_DESC' | 'NAME_ASC' | 'NAME_DESC' | 'PAID_UNTIL_ASC' | 'PAID_UNTIL_DESC' | 'AMOUNT_ASC' | 'AMOUNT_DESC'
+
+/** The list of payments (API doc 33 section 8b); `totalAmount` is over every match. */
+export interface DuesRecordPage extends Paged<DuesRecord> {
+  totalAmount: number
+  currency: string
+}
+
+export type DuesRecordSort = 'PAID_ON_DESC' | 'PAID_ON_ASC' | 'AMOUNT_ASC' | 'AMOUNT_DESC' | 'NAME_ASC' | 'NAME_DESC'
+
+export type EquipmentSort = 'NAME_ASC' | 'NAME_DESC' | 'TOTAL_DESC' | 'TOTAL_ASC'
 
 // ---- Malzeme (equipment, API doc 34) ----
 
@@ -1201,6 +1272,9 @@ export interface EquipmentLoan {
   createdAt: string
   updatedAt: string
 }
+
+export type EquipmentLoanSort =
+  | 'GIVEN_DESC' | 'GIVEN_ASC' | 'EXPECTED_ASC' | 'EXPECTED_DESC' | 'ITEM_ASC' | 'ITEM_DESC' | 'STUDENT_ASC' | 'STUDENT_DESC' | 'QUANTITY_ASC' | 'QUANTITY_DESC'
 
 export type EquipmentLoanFilter = 'ALL' | 'OPEN' | 'CLOSED'
 

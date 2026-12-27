@@ -14,6 +14,7 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import ProviderLogo from '@/components/ui/ProviderLogo.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
+import SortSelect from '@/components/ui/SortSelect.vue'
 import { t } from '@/i18n'
 
 const props = defineProps<{
@@ -33,19 +34,15 @@ const emit = defineEmits<{ more: []; retry: []; 'update:sort': [sort: Conversati
 const isProvider = computed(() => props.viewer === 'PROVIDER')
 const to = (c: AnyConversation) => ({ path: `${props.basePath}/${encodeURIComponent(c.id)}`, query: props.query })
 
-function onSort(e: Event): void {
-  emit('update:sort', (e.target as HTMLSelectElement).value as ConversationSort)
-}
+const onSort = (v: string): void => emit('update:sort', v as ConversationSort)
 </script>
 
 <template>
   <section class="list" :class="{ quiet: isProvider }" :aria-label="t.chat.listLabel">
     <h2 class="list-title">{{ t.chat.listLabel }}</h2>
-    <!-- no visible "Sırala": the select says it by its options; the name stays for screen readers -->
+    <!-- no visible "Sırala": the icon and the options say it. At the left, because nothing else is in the row (owner, 2026-12-27) -->
     <div v-if="isProvider" class="sort">
-      <select :value="sort" :aria-label="t.chat.sortLabel" data-test="sort" @change="onSort">
-        <option v-for="s in SORTS" :key="s" :value="s">{{ t.chat.sort[s] }}</option>
-      </select>
+      <SortSelect id="chat-sort" :label="t.chat.sortLabel" :value="sort" :options="SORTS.map((s) => ({ value: s, label: t.chat.sort[s] }))" data-test="sort" @change="onSort" />
     </div>
 
     <SkeletonRows v-if="status === 'loading'" :rows="5" />
@@ -85,7 +82,8 @@ function onSort(e: Event): void {
 <style scoped>
 .list { min-width: 0; }
 .list-empty { margin: var(--s2) 0 0; }
-.sort { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s3); }
+.sort { display: flex; margin-bottom: var(--s3); padding-inline-start: var(--s3); } /* in line with the title */
+.sort :deep(.sort-select) { margin-inline-start: 0; }
 .rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s1); }
 .row {
   display: grid; gap: var(--s1); min-height: var(--target); padding: var(--s3) var(--s4);

@@ -252,7 +252,6 @@ async function confirmDelete(): Promise<void> {
 
     <div v-if="canWrite" class="btn-row actions">
       <RouterLink v-if="item.availableQuantity > 0" :to="actionTo('give')" class="btn" data-test="give"><AppIcon name="apply" />{{ t.equipment.list.give }}</RouterLink>
-      <span v-else class="muted none" data-test="none-in-storage">{{ t.equipment.list.noneInStorage }}</span>
       <RouterLink :to="actionTo('increase')" class="btn secondary" data-test="increase"><AppIcon name="plus" />{{ t.equipment.list.increase }}</RouterLink>
       <RouterLink :to="actionTo('adjust')" class="btn secondary" data-test="adjust">{{ t.equipment.adjust.title }}</RouterLink>
     </div>
@@ -371,7 +370,6 @@ async function confirmDelete(): Promise<void> {
 .numbers div:nth-child(3) { --accent: var(--d3-type-sports); }
 .numbers dd { margin: 0; font-size: var(--fs-title); font-weight: var(--fw-strong); font-variant-numeric: tabular-nums; }
 .actions { margin-bottom: var(--s4); }
-.none { display: inline-flex; align-items: center; min-height: var(--target); }
 .block { margin-bottom: var(--s4); }
 .block h2 { display: flex; align-items: center; gap: var(--s2); font-size: var(--fs-item); }
 .block h2::before { content: ''; flex: none; width: var(--s3); height: var(--s3); border-radius: 50%; background: var(--d3-type-education); }

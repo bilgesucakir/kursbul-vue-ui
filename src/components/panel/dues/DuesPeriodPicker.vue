@@ -1,16 +1,14 @@
 <script setup lang="ts">
 /**
- * The period picker of the Aidat tab. It follows the billing period of the course (API doc 33 section 1): MONTHLY a month with
- * Önceki and Sonraki, YEARLY the start month of the twelve months, PER_TERM a start date with an optional term name, PER_SESSION a
- * lesson date, ONE_TIME no picker. The chosen period is said in words ("Aralık 2026"). The tab keeps the period in the address.
+ * The date of a PER_TERM or PER_SESSION course on the Aidat tab (API doc 33 section 1): a start date with an optional term name, or a lesson date. The other
+ * billing periods need no picker: each student shows their own months or years. The tab keeps the date in the address.
  */
 import { computed, ref, useId, watch } from 'vue'
 import DateField from '@/components/ui/DateField.vue'
 import FormField from '@/components/ui/FormField.vue'
-import MonthSelect from './MonthSelect.vue'
 import type { BillingPeriod } from '@/api/types'
 import { t } from '@/i18n'
-import { normalizePeriod, periodAllowed, periodWords, pickerKind, stepPeriod } from '@/panel/duesPeriod'
+import { normalizePeriod, periodAllowed, periodWords } from '@/panel/duesPeriod'
 
 const props = defineProps<{
   billing: BillingPeriod
@@ -23,12 +21,7 @@ const props = defineProps<{
 const emit = defineEmits<{ 'update:period': [value: string]; 'update:label': [value: string] }>()
 
 const id = useId()
-const kind = computed(() => pickerKind(props.billing))
 const words = computed(() => periodWords(props.billing, props.period, props.label))
-const previous = computed(() => (props.period ? stepPeriod(props.billing, props.period, -1) : null))
-const next = computed(() => (props.period ? stepPeriod(props.billing, props.period, 1) : null))
-const canPrevious = computed(() => previous.value !== null && periodAllowed(props.billing, previous.value, props.today))
-const canNext = computed(() => next.value !== null && periodAllowed(props.billing, next.value, props.today))
 
 const problem = ref('')
 const dateText = ref(props.period ?? '')
@@ -42,10 +35,6 @@ watch(
 
 function go(value: string | null): void {
   if (value) emit('update:period', value)
-}
-function onMonth(value: string): void {
-  problem.value = periodAllowed(props.billing, value, props.today) ? '' : t.dues.period.notAllowed
-  if (!problem.value) go(normalizePeriod(props.billing, value))
 }
 function onDate(picked: string): void {
   dateText.value = picked
@@ -63,51 +52,31 @@ function onDate(picked: string): void {
   <section class="picker" :aria-labelledby="`${id}-title`" data-test="period-picker">
     <h3 :id="`${id}-title`" class="visually-hidden">{{ t.dues.period.label }}</h3>
 
-    <p v-if="kind === 'none'" class="muted" data-test="one-time">{{ t.dues.period.oneTimeHint }}</p>
-
-    <template v-else-if="kind === 'month' || kind === 'year'">
-      <div class="steps">
-        <button type="button" class="btn secondary" :disabled="!canPrevious" data-test="previous" @click="go(previous)">{{ t.dues.period.previous }}</button>
-        <MonthSelect
-          :model-value="period ?? today"
-          :today="today"
-          :month-label="kind === 'year' ? t.dues.period.yearStart : t.dues.period.month"
-          @update:model-value="onMonth"
+    <div class="date">
+      <FormField :label="billing === 'PER_TERM' ? t.dues.period.termDate : t.dues.period.lessonDate" :error="problem" width="date" v-slot="f">
+        <DateField :model-value="dateText" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" data-test="period-date" @update:model-value="onDate" />
+      </FormField>
+      <FormField v-if="billing === 'PER_TERM'" :label="t.dues.period.termLabel" optional width="short" v-slot="f">
+        <input
+          :id="f.id"
+          :value="label"
+          type="text"
+          maxlength="60"
+          autocomplete="off"
+          :aria-describedby="f.describedby"
+          data-test="term-label"
+          @input="emit('update:label', ($event.target as HTMLInputElement).value)"
         />
-        <button type="button" class="btn secondary" :disabled="!canNext" data-test="next" @click="go(next)">{{ t.dues.period.next }}</button>
-      </div>
-    </template>
+      </FormField>
+    </div>
 
-    <template v-else>
-      <div class="date">
-        <FormField :label="billing === 'PER_TERM' ? t.dues.period.termDate : t.dues.period.lessonDate" :error="problem" width="date" v-slot="f">
-          <DateField :model-value="dateText" :id="f.id" :invalid="!!f.invalid" :describedby="f.describedby" data-test="period-date" @update:model-value="onDate" />
-        </FormField>
-        <FormField v-if="billing === 'PER_TERM'" :label="t.dues.period.termLabel" optional width="short" v-slot="f">
-          <input
-            :id="f.id"
-            :value="label"
-            type="text"
-            maxlength="60"
-            autocomplete="off"
-            :aria-describedby="f.describedby"
-            data-test="term-label"
-            @input="emit('update:label', ($event.target as HTMLInputElement).value)"
-          />
-        </FormField>
-      </div>
-    </template>
-
-    <p v-if="problem && (kind === 'month' || kind === 'year')" class="problem" role="alert">{{ problem }}</p>
-    <p v-if="kind !== 'none'" class="current" role="status" data-test="period-words">{{ words }}</p>
+    <p class="current" role="status" data-test="period-words">{{ words }}</p>
   </section>
 </template>
 
 <style scoped>
-.picker { margin-bottom: var(--s4); }
-.steps { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s2) var(--s3); }
+.picker { min-width: 0; }
 .date { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s2) var(--s4); }
 .date > :deep(.form-field) { margin-bottom: 0; }
 .current { margin: var(--s3) 0 0; font-size: var(--fs-item); font-weight: var(--fw-label); }
-.problem { margin: var(--s2) 0 0; color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); }
 </style>

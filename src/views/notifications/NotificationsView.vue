@@ -200,7 +200,7 @@ const to = (unread: boolean) => ({ path: route.path, query: unread ? { unread: '
         <h1>{{ t.notifications.title }}</h1>
       </div>
     </div>
-    <!-- "Tümünü okundu işaretle" is a small double-tick button on the title row, shown only while something is unread -->
+    <!-- "Tümünü okundu işaretle" is a button in the filter row, shown only while something is unread -->
     <PageHeader v-else :title="t.notifications.title" />
 
     <div :class="providerSide ? 'panel-body' : 'wrap body'">
@@ -213,9 +213,9 @@ const to = (unread: boolean) => ({ path: route.path, query: unread ? { unread: '
             <NavLink :to="to(true)" :current="onlyUnread">{{ t.notifications.unread }}</NavLink>
           </div>
         </nav>
-        <!-- the kurum panel: the small double-tick button is at the right end of the same row as Tümü / Okunmamış (owner, 2026-12-20) -->
-        <button v-if="providerSide && hasUnread" type="button" class="btn secondary icon" :disabled="busy" :title="t.notifications.markAll" :aria-label="t.notifications.markAll" data-test="mark-all" @click="markAll">
-          <AppIcon name="check-double" />
+        <!-- the kurum panel: "Tümünü okundu işaretle", icon and words, at the right end of the same row as Tümü / Okunmamış (owner, 2026-12-20; the words 2026-12-27) -->
+        <button v-if="providerSide && hasUnread" type="button" class="btn secondary" :disabled="busy" data-test="mark-all" @click="markAll">
+          <AppIcon name="check-double" />{{ t.notifications.markAll }}
         </button>
         <button v-if="!providerSide && hasUnread" type="button" class="mark-all" :disabled="busy" :title="t.notifications.markAll" data-test="mark-all" @click="markAll">
           <AppIcon name="check-double" />
@@ -361,7 +361,7 @@ a.row:hover, button.row:hover { background: var(--sunk); text-decoration: none; 
 
 /* ---- The kurum panel (.quiet): compact rows with a slim bar in the kind colour (no round badge), a small unread dot, small tabs. The rules above that sit under .d3-theme
    also reach the panel frame, so these come last and are more specific ---- */
-.inbox.quiet .bar { flex-wrap: nowrap; justify-content: space-between; margin-bottom: var(--s3); }
+.inbox.quiet .bar { flex-wrap: wrap; justify-content: space-between; margin-bottom: var(--s3); }
 .inbox.quiet .seg { gap: var(--s1); padding: 0; background: transparent; }
 .inbox.quiet .seg :deep(a) { min-height: var(--chip-h); padding: 0 var(--s3); background: var(--surface); }
 .inbox.quiet .seg :deep(a:hover) { background: var(--d3-field-hover); }

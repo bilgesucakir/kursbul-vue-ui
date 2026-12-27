@@ -10,10 +10,8 @@ import type { AdminCourseItem } from '@/api/adminTypes'
 import type { CourseStatus, CourseType, Paged } from '@/api/types'
 import DataTable from '@/components/admin/DataTable.vue'
 import type { DataColumn } from '@/components/admin/DataTable.vue'
-import ActiveChips from '@/components/ui/ActiveChips.vue'
-import FilterFields from '@/components/ui/FilterFields.vue'
-import MoreFilters from '@/components/ui/MoreFilters.vue'
-import { clearTarget, fieldChips } from '@/components/ui/filterFields'
+import ListTools from '@/components/ui/ListTools.vue'
+import { clearTarget } from '@/components/ui/filterFields'
 import type { FilterField } from '@/components/ui/filterFields'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
@@ -68,7 +66,7 @@ function setFilter(key: 'q' | 'status' | 'type' | 'providerId' | 'onHold', value
   void router.push({ path: route.path, query })
 }
 
-/** The select filters, written once: FilterFields draws the groups, the chips and "clear" come from the same list. */
+/** The select filters, written once for ListTools. */
 const holdOptions = computed(() => [
   { value: 'true', label: t.admin.yes },
   { value: 'false', label: t.admin.no },
@@ -83,21 +81,13 @@ const filterFields = computed<FilterField[]>(() => [
     options: COURSE_TYPES.map((s) => ({ value: s, label: t.courses.types[s] })), set: (v) => setFilter('type', v),
   },
   {
-    key: 'onHold', id: 'crs-hold', name: t.adminRecords.courses.cols.hold, value: onHold.value === undefined ? '' : String(onHold.value), test: 'filter-hold',
+    key: 'onHold', named: true, id: 'crs-hold', name: t.adminRecords.courses.cols.hold, value: onHold.value === undefined ? '' : String(onHold.value), test: 'filter-hold',
     options: holdOptions.value, set: (v) => setFilter('onHold', v),
   },
 ])
-const chips = computed(() => fieldChips(filterFields.value, q.value))
-function removeChip(key: string): void {
-  if (key === 'q') setFilter('q', '')
-  else filterFields.value.find((f) => f.key === key)?.set('')
-}
 function clearFilters(): void {
   void router.push(clearTarget(route.path, route.query, ['q', 'status', 'type', 'onHold']))
 }
-
-const search = ref(q.value ?? '')
-watch(q, (v) => (search.value = v ?? ''))
 
 const columns = computed<DataColumn[]>(() => [
   { key: 'name', label: t.adminRecords.courses.cols.name },
@@ -115,17 +105,13 @@ const yn = (v: boolean): string => (v ? t.admin.yes : t.admin.no)
 <template>
   <h1>{{ t.adminRecords.courses.title }}</h1>
   <PageMessage kind="success" :message="notice" />
-  <form class="field-row filters" role="search" :aria-label="t.adminRecords.courses.filterLabel" @submit.prevent="setFilter('q', search)">
-    <div class="form-field">
-      <label for="crs-q" class="form-field-label">{{ t.adminRecords.courses.searchLabel }}</label>
-      <input id="crs-q" v-model="search" type="search" autocomplete="off" maxlength="100" data-test="filter-q" />
-    </div>
-    <button type="submit" class="btn" data-test="search-submit">{{ t.adminRecords.courses.search }}</button>
-    <MoreFilters id="crs-more" :active="filterFields.some((f) => !!f.value)">
-      <FilterFields :fields="filterFields" />
-    </MoreFilters>
-  </form>
-  <ActiveChips :chips="chips" @remove="removeChip" @clear="clearFilters" />
+  <ListTools
+    id="crs"
+    :fields="filterFields"
+    :search="{ value: q ?? '', label: t.adminRecords.courses.searchLabel, placeholder: t.adminRecords.courses.searchLabel, button: t.adminRecords.courses.search }"
+    @search="(v) => setFilter('q', v)"
+    @clear="clearFilters"
+  />
   <p v-if="providerId" class="muted" data-test="provider-filter">
     {{ t.adminRecords.courses.providerFilter }}
     <RouterLink :to="`/admin/providers/${providerId}`">{{ t.adminRecords.courses.openProvider }}</RouterLink>
@@ -158,7 +144,3 @@ const yn = (v: boolean): string => (v ? t.admin.yes : t.admin.no)
     <PagerNav :total-pages="result.totalPages" />
   </template>
 </template>
-
-<style scoped>
-.filters { margin: var(--s4) 0 var(--s2); align-items: flex-end; }
-</style>

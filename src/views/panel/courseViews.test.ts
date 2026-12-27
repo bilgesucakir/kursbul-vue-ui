@@ -99,26 +99,23 @@ beforeEach(() => {
 })
 
 describe('/panel/courses', () => {
-  it('shows counts per status (one counts request), a link per course, the İndirimli mark and the add button', async () => {
+  it('shows the statuses without counts (one counts request, for the plan line), a link per course, the İndirimli mark and the add button', async () => {
     vi.mocked(courseApi.list).mockResolvedValue({ items: [summary() as never], page: 0, size: 20, totalElements: 5, totalPages: 1 })
     const w = await mountList()
     expect(courseApi.counts).toHaveBeenCalledTimes(1)
     expect(courseApi.list).toHaveBeenCalledTimes(1)
     const text = w.text()
-    expect(text).toContain('Tümü 5')
-    expect(text).toContain('Yayında 3')
-    expect(text).toContain('Taslak 1')
-    expect(text).toContain('Arşivde 1')
+    expect(w.findAll('[data-test=status-filter] option').map((o) => o.text())).toEqual(['Durum: tümü', 'Yayında', 'Taslak', 'Arşivde'])
     expect(text).toContain(t.courses.discounted)
     expect(text).toContain(t.courses.appsOpen)
     expect(w.find('a[href="/panel/courses/c1"]').text()).toBe('Kız Voleybol Okulu')
     expect(w.find('a[href="/panel/courses/new"]').text()).toBe(t.courses.add)
   })
 
-  it('shows the status filter as chips (the current one marked), the status as a pill and the table on a frame', async () => {
+  it('shows the status filter as a select, the status as a pill and the table on a frame', async () => {
     vi.mocked(courseApi.list).mockResolvedValue({ items: [summary() as never], page: 0, size: 20, totalElements: 1, totalPages: 1 })
     const w = await mountList('/panel/courses?status=PUBLISHED')
-    expect(w.findAll('nav.filters a[aria-current=page]')).toHaveLength(1)
+    expect((w.get('[data-test=status-filter]').element as HTMLSelectElement).value).toBe('PUBLISHED')
     expect(w.find('.table-frame table.rows .pill').exists()).toBe(true)
   })
 
@@ -146,11 +143,20 @@ describe('/panel/courses', () => {
     expect(w.text()).not.toContain('Yayında 3')
   })
 
-  it('has no sort select and asks the API for the newest update first', async () => {
+  it('sorts by the newest update unless "Sırala" says otherwise, and searches by name; all from the address', async () => {
     vi.mocked(courseApi.list).mockResolvedValue({ items: [], page: 0, size: 20, totalElements: 1, totalPages: 1 })
-    const w = await mountList('/panel/courses?status=DRAFT')
+    let w = await mountList('/panel/courses?status=DRAFT')
     expect(courseApi.list).toHaveBeenCalledWith('p1', expect.objectContaining({ sort: 'NEWEST', status: 'DRAFT' }))
-    expect(w.find('select').exists()).toBe(false)
+    expect(w.findAll('#course-sort option').map((o) => o.text())).toEqual(Object.values(t.courses.sorts))
+    w = await mountList('/panel/courses?sort=NAME_ASC&q=voley')
+    expect(courseApi.list).toHaveBeenLastCalledWith('p1', expect.objectContaining({ sort: 'NAME_ASC', q: 'voley' }))
+    await w.get('#course-sort').setValue('NAME_DESC')
+    await flushPromises()
+    expect(courseApi.list).toHaveBeenLastCalledWith('p1', expect.objectContaining({ sort: 'NAME_DESC', q: 'voley' }))
+    await w.get('#course-q').setValue('yüzme')
+    await w.get('form[role=search]').trigger('submit')
+    await flushPromises()
+    expect(courseApi.list).toHaveBeenLastCalledWith('p1', expect.objectContaining({ sort: 'NAME_DESC', q: 'yüzme' }))
   })
 
   it('with no courses it says why and offers "Kurs ekle"', async () => {
@@ -183,10 +189,10 @@ describe('one course', () => {
     const { w, router } = await mountCourse('/panel/courses/c1')
     expect(w.find('h1').text()).toBe('Kız Voleybol Okulu')
     expect(w.text()).toContain(t.courses.publish)
-    // Yoklama sits after Üyeler, Aidat after Yoklama, then Kurs alanı and Takvim last
+    // Yoklama sits after Üyeler, Aidat after Yoklama, then Kurs alanı last; Takvim right after Program ve ücret (owner, 2026-12-27)
     expect(w.findAll('nav[aria-label] a').map((a) => a.text())).toEqual([
-      t.courses.tabs.info, t.courses.tabs.schedule, t.courses.tabs.applications, t.courses.tabs.members, t.courses.tabs.attendance, t.courses.tabs.dues,
-      t.courses.tabs.space, t.courses.tabs.calendar,
+      t.courses.tabs.info, t.courses.tabs.schedule, t.courses.tabs.calendar, t.courses.tabs.applications, t.courses.tabs.members, t.courses.tabs.attendance, t.courses.tabs.dues,
+      t.courses.tabs.space,
     ])
     await router.push('/panel/courses/c1/applications')
     await flushPromises()

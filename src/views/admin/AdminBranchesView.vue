@@ -24,9 +24,8 @@ import { oneOf, withParam } from '@/admin/query'
 import { usePage } from '@/composables/usePage'
 import { usePageTitle } from '@/composables/usePageTitle'
 import { t } from '@/i18n'
-import ActiveChips from '@/components/ui/ActiveChips.vue'
-import FilterFields from '@/components/ui/FilterFields.vue'
-import { clearTarget, fieldChips } from '@/components/ui/filterFields'
+import ListTools from '@/components/ui/ListTools.vue'
+import { clearTarget } from '@/components/ui/filterFields'
 import type { FilterField } from '@/components/ui/filterFields'
 
 const TYPES: readonly CourseType[] = ['SPORTS', 'ART', 'MUSIC', 'CRAFTS_HOBBIES', 'EDUCATION']
@@ -125,7 +124,12 @@ const customColumns = computed<DataColumn[]>(() => [
   { key: 'actions', label: b.value.promote.open },
 ])
 
-/** The select filters, written once: FilterFields draws the groups, the chips and "clear" come from the same list. */
+/** Branş listesi or the "Diğer" names: the first select. */
+const viewField = computed<FilterField>(() => ({
+  key: 'view', id: 'br-view', name: b.value.tabsLabel, value: view.value, view: true, test: 'view',
+  options: [{ value: 'list', label: b.value.tabList }, { value: 'custom', label: b.value.tabCustom }], set: (v) => show(v === 'custom' ? 'custom' : 'list'),
+}))
+/** The select filters, written once for ListTools. */
 const filterFields = computed<FilterField[]>(() => [
   {
     key: 'type',
@@ -137,10 +141,6 @@ const filterFields = computed<FilterField[]>(() => [
     set: (v) => setType(v),
   },
 ])
-const chips = computed(() => fieldChips(filterFields.value, undefined))
-function removeChip(key: string): void {
-  filterFields.value.find((f) => f.key === key)?.set('')
-}
 function clearFilters(): void {
   void router.push(clearTarget(route.path, route.query, ['type']))
 }
@@ -148,10 +148,7 @@ function clearFilters(): void {
 
 <template>
   <h1>{{ b.title }}</h1>
-  <div class="chips seg-row" role="group" :aria-label="b.tabsLabel">
-    <button type="button" class="chip" :aria-pressed="view === 'list'" data-test="tab-list" @click="show('list')">{{ b.tabList }}</button>
-    <button type="button" class="chip" :aria-pressed="view === 'custom'" data-test="tab-custom" @click="show('custom')">{{ b.tabCustom }}</button>
-  </div>
+  <ListTools id="adm-br" :fields="view === 'custom' ? [viewField, ...filterFields] : [viewField]" @clear="clearFilters" />
 
   <!-- The list -->
   <template v-if="view === 'list'">
@@ -215,10 +212,6 @@ function clearFilters(): void {
     <PageMessage kind="success" :message="promoteNotice" />
     <PageMessage kind="error" :message="promoting ? null : treeError" />
     <PromoteBranchForm v-if="promoting && tree" :item="promoting" :tree="tree" @done="promoted" @cancel="promoting = null" />
-    <form class="filters" role="search" @submit.prevent>
-    <FilterFields :fields="filterFields" />
-  </form>
-  <ActiveChips :chips="chips" @remove="removeChip" @clear="clearFilters" />
     <SkeletonRows v-if="customLoading && !custom" :rows="5" />
     <ErrorState v-else-if="customError" :message="customError" @retry="loadCustom" />
     <template v-else-if="custom">
@@ -236,8 +229,6 @@ function clearFilters(): void {
 
 <style scoped>
 h2 { margin-top: var(--s5); }
-.seg-row { display: flex; gap: var(--s2); margin: var(--s4) 0; }
-.filters { margin: var(--s4) 0; }
 .tree { display: grid; gap: var(--s3); }
 .node { padding: var(--s3) var(--s4); }
 .node .node { padding: var(--s2) 0; }

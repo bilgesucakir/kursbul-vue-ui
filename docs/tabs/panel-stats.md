@@ -29,7 +29,7 @@ The page follows the mock the owner approved on 2026-12-23 ([docs/mocks/istatist
 ```
 
 - **Every card keeps its title and sub line** (`StatCard`). While loading it shows a skeleton, on failure its own "Tekrar dene", and when the answer has nothing to draw it says **"Yeterli veri yok"** under the title (owner 2026-12-24). The old one-sentence "new kurum" page is gone: a new kurum sees every card with its title and "Yeterli veri yok".
-- **Address:** `?period=7|30|90|365` (the four chips of the mock; default 30, left out of the address; 180 is no longer offered and falls back to 30) and `?course=<id>` (drafts are not offered). A chip has `aria-pressed`; changing a chip or the course reloads every part. The year is summed by month (the card is then "Aylık başvurular"), the rest by week.
+- **Address:** `?period=7|30|90|365` (a select; default 30, left out of the address; 180 is no longer offered and falls back to 30) and `?course=<id>` (drafts are not offered). Changing the period or the course reloads every part. The year is summed by month (the card is then "Aylık başvurular"), the rest by week.
 - **Tiles:** seen in search, page opened and applications come from the funnel `total`, with the change against `previousTotal` (a percent for views, a plain difference for applications; nothing when the period before was 0; green up, red down). "Kabul edildi" is `acceptedEver` from the applications part.
 - **Görüntülenme ve başvuru:** the mock's four steps; "Kabul edildi" is the accepted count of the period's applications. Every bar is sized against "Aramada görüldü"; the share between two steps is text.
 - **Weekly bars:** `BarChart` (own SVG, full card width): y axis, thinned date labels, the number on top of every bar up to 14 bars, the last bucket in `--d3-type-music`, a tooltip on hover and focus, arrow keys move between bars, and a spoken summary. The separate week table was dropped for the mock; the numbers stay on the bars and in the tooltips.
@@ -57,3 +57,5 @@ The page follows the mock the owner approved on 2026-12-23 ([docs/mocks/istatist
 ## Excel (2026-12-26)
 
 "Excel’e aktar" (green) on the title row downloads the period on the page: `GET /providers/{id}/exports/stats.xlsx?from=&to=` (API doc 24). The file always has every course; when a course is chosen on the page, the message says so. Counts only, so there is no KVKK tick. 429 has its own words (30 files an hour).
+
+**Owner 2026-12-27:** the period and the course are two selects at the left, like the filters of every list. The Excel file of this page is the only one with charts (API doc 24 section 4a).

@@ -15,11 +15,17 @@ import type {
   DuesCourseView,
   DuesMultiPeriodRequest,
   DuesRecord,
+  DuesRecordPage,
   DuesRecordRequest,
+  DuesRecordSort,
   DuesReminder,
   DuesReminderRequest,
-  DuesStatusRow,
+  DuesStatusPage,
+  DuesStatusSort,
+  DuesStudentsView,
   DuesTotals,
+  DuesWindow,
+  DuesWindowRequest,
   Paged,
 } from './types'
 
@@ -73,8 +79,11 @@ export interface DuesHistoryParams {
 
 export interface DuesStatusParams {
   courseId?: string
+  /** Part of the student name. */
+  q?: string
   /** Only the students whose period of today is not recorded. */
   overdueOnly?: boolean
+  sort?: DuesStatusSort
   /** 0-based, as the API counts. */
   page?: number
   size?: number
@@ -84,19 +93,52 @@ export interface DuesStatusParams {
 export function duesStatusQuery(params: DuesStatusParams): string {
   const q = new URLSearchParams()
   if (params.courseId) q.set('courseId', params.courseId)
+  if (params.q) q.set('q', params.q)
   if (params.overdueOnly) q.set('overdueOnly', 'true')
+  if (params.sort) q.set('sort', params.sort)
+  q.set('page', String(params.page ?? 0))
+  q.set('size', String(params.size ?? LIST_SIZE))
+  return q.toString()
+}
+
+export interface DuesRecordsParams {
+  courseId?: string
+  /** Part of the student name. */
+  q?: string
+  /** The payment date, both days included; each side may be left out. `from` after `to` is 400 INVALID_PERIOD. */
+  from?: string
+  to?: string
+  sort?: DuesRecordSort
+  /** 0-based, as the API counts. */
+  page?: number
+  size?: number
+}
+
+/** The query of the list of payments. Empty filters are left out. */
+export function duesRecordsQuery(params: DuesRecordsParams): string {
+  const q = new URLSearchParams()
+  if (params.courseId) q.set('courseId', params.courseId)
+  if (params.q) q.set('q', params.q)
+  if (params.from) q.set('from', params.from)
+  if (params.to) q.set('to', params.to)
+  if (params.sort) q.set('sort', params.sort)
   q.set('page', String(params.page ?? 0))
   q.set('size', String(params.size ?? LIST_SIZE))
   return q.toString()
 }
 
 export const duesApi = {
-  /** The paid-until view: one row per student and course with aidat, sorted by course then name (a read, never gated). */
+  /** The list of payments: one row per record that is not cancelled, with the sum over every match (a read, never gated). */
+  records: (providerId: string, params: DuesRecordsParams = {}) => api<DuesRecordPage>(`${providerBase(providerId)}/dues/records?${duesRecordsQuery(params)}`),
+  /** The paid-until view: one row per student and course with aidat (a read, never gated). */
   status: (providerId: string, params: DuesStatusParams = {}) =>
-    api<Paged<DuesStatusRow>>(`${providerBase(providerId)}/dues/status?${duesStatusQuery(params)}`),
+    api<DuesStatusPage>(`${providerBase(providerId)}/dues/status?${duesStatusQuery(params)}`),
   /** The records of the period that holds `period` (a day; default today; ignored for ONE_TIME) and the students with no record. A course that became free answers 200 with `courseFree: true` (old records only). */
   course: (providerId: string, courseId: string, period?: string | null) =>
     api<DuesCourseView>(`${base(providerId, courseId)}${period ? `?${new URLSearchParams({ period }).toString()}` : ''}`),
+  /** The students of a course with their own periods, paid or not. `period` only for PER_TERM and PER_SESSION (a day; default today). */
+  students: (providerId: string, courseId: string, period?: string | null) =>
+    api<DuesStudentsView>(`${base(providerId, courseId)}/students${period ? `?${new URLSearchParams({ period }).toString()}` : ''}`),
   /** 201. 409 DUES_ALREADY_RECORDED; 400 STUDENT_NOT_ENROLLED, DUES_PERIOD_REQUIRED, DUES_PERIOD_INVALID, DUES_PAID_ON_INVALID. */
   record: (providerId: string, courseId: string, body: DuesRecordRequest) => api<DuesRecord>(base(providerId, courseId), { method: 'POST', body }),
   /** One period for many students (at most 200); a student that already has a record is skipped and listed. */
@@ -120,6 +162,11 @@ export const duesApi = {
     api<DuesReminder>(`${base(providerId, courseId)}/reminder`, { method: 'PUT', body }),
   /** 204: turns the reminder off. */
   removeReminder: (providerId: string, courseId: string) => api<void>(`${base(providerId, courseId)}/reminder`, { method: 'DELETE' }),
+  /** The days in which the fee of a one-time course is expected (doc 33 section 18). 400 DUES_WINDOW_ONE_TIME_ONLY / VALIDATION_FAILED, 403 PLAN_FEATURE_NOT_INCLUDED. */
+  saveWindow: (providerId: string, courseId: string, body: DuesWindowRequest) =>
+    api<DuesWindow>(`${base(providerId, courseId)}/payment-window`, { method: 'PUT', body }),
+  /** 204: removes the payment dates. */
+  removeWindow: (providerId: string, courseId: string) => api<void>(`${base(providerId, courseId)}/payment-window`, { method: 'DELETE' }),
   /** The records of one student across the courses of the kurum, cancelled ones too, newest period first. */
   history: (providerId: string, studentId: string, params: DuesHistoryParams = {}) =>
     api<Paged<DuesRecord>>(

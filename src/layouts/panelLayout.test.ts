@@ -28,11 +28,12 @@ async function mountAt(path: string) {
 beforeEach(() => vi.clearAllMocks())
 
 describe('the panel side menu', () => {
-  it('lists Genel bakış, Kurum, Kurslar, Öğrenciler, ... in that order, and ends with Bildirimler', async () => {
+  it('lists Genel bakış, Kurum, Kurslar, Öğrenciler, ... in that order, and ends with Bildirimler and Yardım', async () => {
     const w = await mountAt('/panel')
     const top = w.findAll('.menu > ul > li > a').map((a) => a.text())
     expect(top.slice(0, 4)).toEqual([t.panel.overview, t.panel.providerSection, t.panel.courses, t.panel.students])
-    expect(top[top.length - 1]).toBe(t.notifications.title)
+    expect(top.slice(-2)).toEqual([t.notifications.title, t.help.title])
+    expect(w.findAll('.menu a').at(-1)!.attributes('href')).toBe('/panel/help')
   })
 
   it('links Bildirimler to the panel copy of the notifications page', async () => {

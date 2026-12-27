@@ -77,7 +77,7 @@ describe('Başvurularım in the address', () => {
 describe('the kurum list in the address', () => {
   it('defaults to all applications, newest first', () => {
     const f = parseProviderFilters({})
-    expect(f).toEqual({ course: '', status: 'ALL', sort: 'NEWEST', page: 1 })
+    expect(f).toEqual({ course: '', q: '', status: 'ALL', sort: 'NEWEST', page: 1 })
     expect(toProviderListParams(f)).toMatchObject({ courseId: undefined, status: undefined, sort: 'NEWEST', page: 0, size: 20 })
     expect(toProviderListParams(f).unseen).toBeFalsy()
     const n = parseProviderFilters({ status: 'NEW' })
@@ -96,20 +96,20 @@ describe('the kurum list in the address', () => {
     expect(providerFilterQuery(f)).toEqual({}) // ALL is the default, the address stays clean
   })
 
-  it('round-trips course, status, sort and page through the address', () => {
-    const f = parseProviderFilters({ course: 'c1', status: 'IN_REVIEW', sort: 'NAME_ASC', page: '2' })
-    expect(f).toEqual({ course: 'c1', status: 'IN_REVIEW', sort: 'NAME_ASC', page: 2 })
-    expect(providerFilterQuery(f)).toEqual({ course: 'c1', status: 'IN_REVIEW', sort: 'NAME_ASC', page: '2' })
+  it('round-trips course, name search, status, sort and page through the address', () => {
+    const f = parseProviderFilters({ course: 'c1', q: 'ayşe', status: 'IN_REVIEW', sort: 'NAME_ASC', page: '2' })
+    expect(f).toEqual({ course: 'c1', q: 'ayşe', status: 'IN_REVIEW', sort: 'NAME_ASC', page: 2 })
+    expect(providerFilterQuery(f)).toEqual({ course: 'c1', q: 'ayşe', status: 'IN_REVIEW', sort: 'NAME_ASC', page: '2' })
     expect(parseProviderFilters(providerFilterQuery(f))).toEqual(f)
-    expect(toProviderListParams(f)).toEqual({ courseId: 'c1', status: 'IN_REVIEW', unseen: undefined, sort: 'NAME_ASC', page: 1, size: 20 })
+    expect(toProviderListParams(f)).toEqual({ courseId: 'c1', status: 'IN_REVIEW', unseen: undefined, q: 'ayşe', sort: 'NAME_ASC', page: 1, size: 20 })
     expect(toProviderListParams(f, false).courseId).toBeUndefined()
     expect(isNarrowed(f)).toBe(true)
   })
 
   it('an unknown sort or status falls back to the defaults, and a sort equal to the default is left out', () => {
-    expect(parseProviderFilters({ status: 'x', sort: 'NAME' })).toEqual({ course: '', status: 'ALL', sort: 'NEWEST', page: 1 })
-    expect(providerFilterQuery({ course: '', status: 'ALL', sort: 'OLDEST', page: 1 })).toEqual({ sort: 'OLDEST' })
-    expect(providerFilterQuery({ course: '', status: 'NEW', sort: 'OLDEST', page: 1 })).toEqual({ status: 'NEW' })
+    expect(parseProviderFilters({ status: 'x', sort: 'NAME' })).toEqual({ course: '', q: '', status: 'ALL', sort: 'NEWEST', page: 1 })
+    expect(providerFilterQuery({ course: '', q: '', status: 'ALL', sort: 'OLDEST', page: 1 })).toEqual({ sort: 'OLDEST' })
+    expect(providerFilterQuery({ course: '', q: '', status: 'NEW', sort: 'OLDEST', page: 1 })).toEqual({ status: 'NEW' })
   })
 })
 

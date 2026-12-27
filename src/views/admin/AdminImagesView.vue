@@ -21,9 +21,8 @@ import { usePage } from '@/composables/usePage'
 import { usePageTitle } from '@/composables/usePageTitle'
 import { formatDateTime } from '@/format'
 import { t } from '@/i18n'
-import ActiveChips from '@/components/ui/ActiveChips.vue'
-import FilterFields from '@/components/ui/FilterFields.vue'
-import { clearTarget, fieldChips } from '@/components/ui/filterFields'
+import ListTools from '@/components/ui/ListTools.vue'
+import { clearTarget } from '@/components/ui/filterFields'
 import type { FilterField } from '@/components/ui/filterFields'
 
 const KINDS: readonly ImageKind[] = ['PROVIDER_LOGO', 'COURSE_PHOTO', 'LOCATION_PHOTO']
@@ -95,7 +94,7 @@ function kindWord(k: string): string {
   return t.adminCatalog.images.kinds[k] ?? k
 }
 
-/** The select filters, written once: FilterFields draws the groups, the chips and "clear" come from the same list. */
+/** The select filters, written once for ListTools. */
 const filterFields = computed<FilterField[]>(() => [
   {
     key: 'kind',
@@ -107,10 +106,6 @@ const filterFields = computed<FilterField[]>(() => [
     set: (v) => setParam('kind', v),
   },
 ])
-const chips = computed(() => fieldChips(filterFields.value, undefined))
-function removeChip(key: string): void {
-  filterFields.value.find((f) => f.key === key)?.set('')
-}
 function clearFilters(): void {
   void router.push(clearTarget(route.path, route.query, ['kind']))
 }
@@ -119,10 +114,7 @@ function clearFilters(): void {
 <template>
   <h1>{{ t.adminCatalog.images.title }}</h1>
   <PageMessage kind="success" :message="notice" />
-  <form class="filters" role="search" :aria-label="t.adminCatalog.images.filterLabel" @submit.prevent>
-    <FilterFields :fields="filterFields" />
-  </form>
-  <ActiveChips :chips="chips" @remove="removeChip" @clear="clearFilters" />
+  <ListTools id="adm-img" :fields="filterFields" @clear="clearFilters" />
   <p v-if="providerId" class="muted" data-test="for-provider">
     {{ t.adminCatalog.images.forProvider }}
     <button type="button" class="quiet small" @click="setParam('providerId', undefined)">{{ t.adminCatalog.clearFilter }}</button>
@@ -158,7 +150,6 @@ function clearFilters(): void {
 </template>
 
 <style scoped>
-.filters { margin: var(--s4) 0; }
 .grid { list-style: none; margin: var(--s4) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--w-thumb) * 2), 1fr)); gap: var(--s4); }
 .tile { padding: var(--s3); display: flex; flex-direction: column; gap: var(--s2); }
 .tile p { margin: 0; }

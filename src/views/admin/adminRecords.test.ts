@@ -144,8 +144,7 @@ describe('Hesaplar list', () => {
   it('searches by name through the address', async () => {
     api.accounts.mockResolvedValue(paged([]))
     const { w, router } = await mountAt('/admin/accounts', AdminAccountsView)
-    await w.find('[data-test=filter-q]').setValue('Ayşe')
-    await w.find('[data-test=search-submit]').trigger('submit')
+    await w.find('#acc-q').setValue('Ayşe')
     await w.find('form[role=search]').trigger('submit')
     await flushPromises()
     expect(router.currentRoute.value.query.q).toBe('Ayşe')

@@ -115,7 +115,7 @@ Sign in as a kurum owner or staff member. Have at least one location saved (3.7)
 | 4.17 | Menu → **Taslağa al** on a published course; then → **Arşivle** (dialog) | Draft again; after archiving the form is read only, with a note, and **Kopyala** still works |
 | 4.18 | Menu → **Sil** on a course without applications, then on one that has applications | The first is deleted and you return to the list; the second says in words that it has applications and offers archiving |
 | 4.19 | Two browsers: edit the same course in both, save in A, then save in B | B shows "Bu kurs siz düzenlerken değişti." with **Son hâlini yükle**; what B typed stays visible; after loading, B's changes are listed and **Değişikliklerimi geri getir** puts them back |
-| 4.20 | List: status links with counts, no sort select, "İndirimli" next to a discounted course, "açık / kapalı" for published courses | The address holds `?status=`; reload and back keep it |
+| 4.20 | List: the Durum select with counts, **Sırala**, the name search, "İndirimli" next to a discounted course, "açık / kapalı" for published courses | The address holds `?status=&sort=&q=`; reload and back keep them |
 | 4.21 | Staff member (3.10): add, edit, publish and delete a course | Everything works (staff can do the same as the owner for courses) |
 | 4.22 | Phone (375 px): list, a course, the schedule rows, the discount section | No sideways scrolling of the page; list rows stack with their labels; the save bar does not cover the last field |
 | 4.23 | Keyboard only: the **Diğer işlemler** menu (Enter opens, Tab through, Esc closes), the delete dialog, radio groups | Reachable, visible focus, Esc returns focus to the button |
@@ -199,22 +199,22 @@ Sign in as a kurum owner (and later as staff). Have a published course with a we
 
 | # | Test | Expected |
 |---|---|---|
-| 8.1 | Open the course page | The tabs read Bilgiler, Program ve ücret, Başvurular, Üyeler, **Yoklama**, Kurs alanı; Yoklama is marked on all three of its pages |
+| 8.1 | Open the course page | The tabs read Bilgiler, Program ve ücret, Takvim, Başvurular, Üyeler, **Yoklama**, Kurs alanı; Yoklama is marked on all three of its pages |
 | 8.2 | Yoklama on a course with no yoklama | "Henüz yoklama alınmamış", the reason, and **Yoklama al** (also at the top) |
-| 8.3 | **Yoklama al** | The date and time are now, on the Turkish clock; under them the lesson-time buttons (today's lessons first, then the most recent past ones); the students enrolled today are listed unticked, the passive one with the word "Pasif"; "Gelen 0  Gelmeyen 3" at the bottom |
-| 8.4 | Tick two students | The count follows ("Gelen 2  Gelmeyen 1") at once; the unticked one shows **Not** with "Sağlık bilgisi yazmayın."; ticked ones show no Not field |
-| 8.5 | **Hepsini işaretle**, then **Hiçbirini** | All ticked then none; the notes typed earlier come back for unticked rows |
-| 8.6 | Click a lesson-time button for a past lesson | Date and time change; the list reloads (the student whose enrolment starts later is not there for a past date); ticks of students still on the list stay |
-| 8.7 | Set the date by hand to a day before any enrolment | "Bu günde kayıtlı öğrenci yok", a link to the Üyeler tab, and **Kaydet** is disabled |
-| 8.8 | Set the date three days ahead, then **Kaydet** | "Yoklama en çok bir gün sonrası için alınabilir." under the time; nothing is saved. Tomorrow at the same time is accepted |
-| 8.9 | Back to now, tick two, write a note for the third ("hasta"), **Kaydet** | The yoklama's page opens with "Yoklama kaydedildi."; the same ticks and the note are there |
+| 8.3 | **Yoklama al** on a course with a schedule | "Hangi dersin yoklaması?" with this week's lessons, the last one that has begun chosen; a later one says "Henüz başlamadı" and cannot be picked; the students enrolled that day are listed unticked, the passive one with the word "Pasif" |
+| 8.4 | Tick two students | The count follows ("Gelen 2  Gelmeyen 1") at once; every row has its note field beside the name |
+| 8.5 | Tick **Hepsini işaretle** in the header, then untick it | All ticked, then none; the notes stay |
+| 8.6 | Pick an older lesson | The list reloads (the student whose enrolment starts later is not there); ticks of students still on the list stay |
+| 8.7 | **Programda olmayan ders**, a day before any enrolment | "Bu günde kayıtlı öğrenci yok", a link to the Üyeler tab, and **Kaydet** is disabled; no day after today can be chosen |
+| 8.8 | Go back a week with the arrow, then with the list of weeks; pick a lesson; try to go past this week | The list follows the lesson; the arrow to the next week is off on this week. A lesson that has a yoklama says "Yoklama alındı, aç" and opens it |
+| 8.9 | Tick two, write a note for the third ("hasta"), **Kaydet** | The yoklama's page opens with "Yoklama kaydedildi."; the same ticks and the note are there |
 | 8.10 | The list (Yoklama tab) | The yoklama is on top: long Turkish date, time, "Gelen 2  Gelmeyen 1", "Oluşturan: ..." with your name; no dot between the counts |
 | 8.11 | Take a second yoklama at the same minute, then **Kaydet** | The message about the same time under the time field, with the link "Aynı saatteki yoklamayı aç" that opens the first one |
 | 8.12 | Take a second yoklama for the same day at another time | Saved; the list has two rows for that day, newest first |
-| 8.13 | Open one, tick the absent student, change the time by a few minutes, **Kaydet** | "Yoklama kaydedildi."; the list shows the new counts and "Düzenleyen" with your name |
+| 8.13 | Open one, tick the absent student, **Dersi değiştir** and pick another lesson, **Kaydet** | "Yoklama kaydedildi."; the list shows the new counts and "Düzenleyen" with your name |
 | 8.14 | Open the same yoklama in a second browser, save a change there, then save a change in the first | "Bu yoklamayı başka biri değiştirmiş. Son hâli yüklendi; değişikliklerinizi yeniden yapın." and the latest list is shown |
 | 8.15 | **Sil** | A dialog names the date and time, says "Bu işlem geri alınamaz."; Vazgeç keeps it; confirming returns to the list with "Yoklama silindi." |
-| 8.16 | List with many yoklamas, then a date range | Pages of 20 with the address holding `?page=`; `?from=&to=` follow the fields; reload and Back keep them; a range with the start after the end is refused under the field; "Filtreleri temizle" resets |
+| 8.16 | List with many yoklamas, then a date range | Pages of 20 with the address holding `?page=`; `?from=&to=` follow the fields; reload and Back keep them; "Filtreleri temizle" resets |
 | 8.17 | **Excel'e aktar** with the KVKK box unticked | A message under the box; nothing is downloaded |
 | 8.18 | Tick it, pick this month, **İndir** | A file `kursbul-<course>-yoklama-<from>-<to>.xlsx` is saved; the page says it was downloaded; F12, Network: the request has no token in its address (the Authorization header is used) |
 | 8.19 | Open the file in **Excel** (and in Numbers or LibreOffice if you have them) | Sheet Yoklama with Tarih, Saat, Öğrenci, Durum (Geldi / Gelmedi) and Not, one row per student per yoklama, oldest first; sheet Bilgi with the KVKK warning; Turkish letters are right |
@@ -229,10 +229,10 @@ Sign in as a kurum owner (and later as staff). Have a published course with a we
 | 8.28 | Dark and light mode on the list, the tick list and the Excel form | Text readable; the pressed lesson button, the notes and the messages are clear |
 | 8.29 | English: all of the above | No "Kurum" and no Turkish leftovers; "Present" and "Absent" counts; the file stays Turkish |
 | 8.30 * | A student page → **Yoklama** (a student who has been in a few yoklamas in two courses) | The summary shows the number of lessons, Geldi and Gelmedi (Geldi + Gelmedi = lessons); the list shows the newest first with the date and time, the course, a pill and the note; each row opens that yoklama |
-| 8.31 * | The same section: choose a course, then a date range, **Filtrele**; **Filtreleri temizle** | The summary and the list follow (the summary counts everything that matches, not only the page); more than 10 marks give **Önceki** / **Sonraki**, and the aidat history above keeps its own page |
+| 8.31 * | The same section: choose a course, then a date range; **Filtreleri temizle** | The summary and the list follow (the summary counts everything that matches, not only the page); more than 10 marks give **Önceki** / **Sonraki**, and the aidat history above keeps its own page |
 | 8.32 * | A student with no yoklama; a passive student with old yoklamas | The first says "Bu öğrenci için kayıtlı yoklama yok."; the passive one still shows the history |
-| 8.33 * | A course's **Yoklama** tab: pick a student, **Filtrele** | The address holds `?student=`; only the yoklamas with that student are listed, each with Geldi / Gelmedi, and the line of numbers shows; **Filtreleri temizle** removes it |
-| 8.34 * | **Yoklama al** at a time that already has a yoklama | The message under the time field, and the link **Aynı saatteki yoklamayı aç** opens exactly that yoklama (also when the day has more than 100 yoklamas, or when you move an open yoklama onto another one's time) |
+| 8.33 * | A course's **Yoklama** tab: pick a student | The address holds `?student=`; only the yoklamas with that student are listed, each with Geldi / Gelmedi, and the line of numbers shows; **Filtreleri temizle** removes it |
+| 8.34 * | **Yoklama al** for a lesson somebody else has just taken (page left open) | The message under the lessons, and the link **Aynı saatteki yoklamayı aç** opens exactly that yoklama (also when the day has more than 100 yoklamas, or when you move an open yoklama onto another one's time) |
 | 8.35 * | Open a yoklama, tick a student as present and write a note ("15 dakika geç"), **Kaydet**, reload | The note stays; edit it and save again: the new text stays. A note over 500 characters is refused under the field, also on a present student |
 | 8.36 * | The student page after 8.35 | The note shows on that mark |
 | 8.37 * | The English page of 8.30 to 8.35 | No "Kurum"; "Came" and "Missed"; no Turkish leftovers |
@@ -244,36 +244,34 @@ Sign in as a kurum owner (and later as staff). Have, if you can, one published c
 
 | # | Test | Expected |
 |---|---|---|
-| 9.1 | Open the monthly course | The tabs read Bilgiler, Program ve ücret, Başvurular, Üyeler, Yoklama, **Aidat**, Kurs alanı; Aidat is marked on both of its pages. The panel menu has **Aidat** after Öğrenciler |
-| 9.2 | Open the **Aidat** tab of the monthly course | A short line that only records are kept; the picker with **Önceki**, a month and a year select and **Sonraki**; under it this month in words ("Aralık 2026"); "0 öğrenci kayıtlı, toplam 0 TL"; the students listed as **Kaydı yok** with their price ("Ücret 1.200 TL", "Ücret 900 TL (kişisel ücret)") |
-| 9.3 | **Ödendi** on a student | A small form: "Kaydedilecek tutar: 1.200 TL", **Farklı tutar gir**, the paid-on date (today), a note with "Sağlık bilgisi yazmayın.", **Kaydet**, **Vazgeç**. **Vazgeç** writes nothing |
-| 9.4 | **Kaydet** | "Ad Soyad için kayıt eklendi." at the top; the student moves to the recorded block with **Ödendi**, "1.200 TL", the paid-on date; the header line reads "1 öğrenci kayıtlı, toplam 1.200 TL"; no "farklı tutar" mark |
-| 9.5 | **Ödendi** on the student with a personal price | The amount to record is 900 TL (not the course price, never the İndirim price even if the course has one) |
-| 9.6 | **Ödendi**, **Farklı tutar gir**, type `1250,50`, **Kaydet** (then the same with `1250.50` on another student) | Both save as "1.250,50 TL"; the row shows the small "farklı tutar" mark; hover or long press names the price at the time. A letter in the amount, or an amount of 0, is refused under the field |
-| 9.7 | Set the paid-on date after today, then **Kaydet** | Refused under the field; nothing is saved |
-| 9.8 | **Önceki** and **Sonraki**; pick another month in the select; reload; use Back | The address holds `?period=`; the words follow; reload and Back keep the period; **Sonraki** stops about two years ahead |
-| 9.9 | **Yalnızca kaydı olmayanlar** | Only the students with **Kaydı yok** stay |
-| 9.10 | Tick two students, then **Seçilenleri ödendi olarak kaydet** | "n öğrenci seçili" in a bar at the bottom; after saving "2 kayıt eklendi."; both are recorded with their own price |
-| 9.11 | Record one student, then in a second browser tab tick that same student (before reloading it) and use the bulk button | The student is listed under "Atlanan öğrenciler" with "Bu dönem için zaten kayıt var."; nothing is duplicated |
-| 9.12 | **Birkaç dönem** on a student: first period this month, "Kaç dönem" 3, **Art arda ekle**, take one out with **Çıkar**, **Kaydet** | "Ad Soyad için 2 dönem kaydedildi."; going to the following months shows the records there. Trying a period that already has a record: a message in the form and nothing is saved (all or nothing) |
-| 9.13 | In **Birkaç dönem** try to add more than 36 periods (set the first period back a few years first) | "En çok 36 dönem seçebilirsiniz."; periods more than two years ahead are not added |
+| 9.1 | Open the monthly course | The tabs read Bilgiler, Program ve ücret, Takvim, Başvurular, Üyeler, Yoklama, **Aidat**, Kurs alanı; Aidat is marked on both of its pages. The panel menu has **Aidat** after Öğrenciler |
+| 9.2 | Open the **Aidat** tab of the monthly course | **Ödeme hatırlatması** is its own card; under it a table: a line per student with the price, six months as columns, **Ödendi** in green (opens the payment), **Ödenmedi** in red with a box; "Bu dönem: n ödendi, m ödenmedi"; the arrows show older and coming months; **Yalnızca ödenmeyenler** keeps who has an unpaid month on screen; the pager is under the table |
+| 9.3 | Tick two months of one student and one of another | Amount (their own price) and an optional note open in each row; the bar at the bottom counts students, periods and the sum; nothing is saved yet; **Vazgeç** clears the ticks |
+| 9.4 | Type a note, choose the payment date, **Kaydet** | "2 öğrencinin 3 dönemlik ödemesi kaydedildi."; the months turn green; the bar is gone |
+| 9.5 | Tick a month of the student with a personal price | The amount is 900 TL (not the course price, never the İndirim price) |
+| 9.6 | Change the amount to `1250,50`, then `1250.50`, then a letter | The first two save as "1.250,50 TL"; the letter is refused under the field and nothing is saved |
+| 9.7 | Set the payment date after today, then **Kaydet** | Refused under the field; nothing is saved |
+| 9.8 | **Gelecek dönemler**, tick next month, **Kaydet** | Saved as an early payment; the menu page does not list that month as unpaid before it begins |
+| 9.9 | **Yalnızca ödenmeyenler**, then the name search | Only students with an unpaid period up to today; the search finds "Işık" with "isik"-style capitals; ticks survive both |
+| 9.10 | **Hepsini seç** at the top right, then untick it | Every unpaid period on screen is ticked (not the ones marked Gelecek), then cleared. With more than 20 students it reads **Bu sayfadakileri seç** and leaves the other pages alone |
+| 9.11 | Tick a month, save the same month in a second browser tab, then **Kaydet** in the first | The list is read again, that month is green, nothing is duplicated; other students are saved |
 | 9.14 | Click a recorded row | The record page: student (a link), course, period in words, amount, paid-on day, note, **Ödendi**, who recorded it and when. A record with a different amount says what the price was |
-| 9.15 | **Düzelt**: change the amount, the day and the note | "Kayıt düzeltildi."; the details show the new values; "Son düzenleyen" appears |
+| 9.15 | **Düzelt**: change the amount, the day and the note | "Ödeme düzeltildi."; the details show the new values; "Son düzenleyen" appears |
 | 9.16 | Open the same record in a second browser, change it there, then **Düzelt** in the first | "Bu kaydı başka biri değiştirmiş. Son hâli yüklendi; değişikliklerinizi yeniden yapın." and the latest values |
 | 9.17 | **İptal et** with an empty reason | "İptal nedenini yazın."; no dialog |
-| 9.18 | **İptal et** with a reason | A dialog: "Kayıt iptal edilsin mi?", "Kayıt iptal edilir; geçmişte görünmeye devam eder."; **Vazgeç** cancels nothing; confirming shows "Kayıt iptal edildi.", the status **İptal edildi** with the reason, and no forms. There is no Sil anywhere |
-| 9.19 | Back to the list after a cancel | The record is still there, grey, **İptal edildi**, and not in the header total; the student is also listed as **Kaydı yok** again and can be recorded again for that period |
+| 9.18 | **İptal et** with a reason | A dialog: "Ödeme iptal edilsin mi?", "Ödeme iptal edilir; geçmişte görünmeye devam eder."; **Vazgeç** cancels nothing; confirming shows "Kayıt iptal edildi.", the status **İptal edildi** with the reason, and no forms. There is no Sil anywhere |
+| 9.19 | Back to the list after a cancel | The month is an unpaid box again and can be saved again; the payment stays in the history of the student, grey, **İptal edildi** |
 | 9.20 | **Excel'e aktar** with the box unticked, then ticked, this month | A message under the box first; then a file `kursbul-<course>-aidat-<from>-<to>.xlsx` is saved and the page says so; F12, Network: no token in the address |
-| 9.21 | Open the file in **Excel** (and Numbers or LibreOffice if you have them) | Sheet Aidat with Dönem ("Aralık 2026"), Öğrenci, Kurs, Tutar (a number cell), Farklı tutar (Evet / Hayır), Ödeme tarihi, Not, Durum (Kayıtlı / İptal edildi), İptal nedeni; the cancelled row is marked; sheet Bilgi with the KVKK warning, the scope, the range, the count and the total (cancelled ones not counted); Turkish letters are right |
+| 9.21 | Open the file in **Excel** (and Numbers or LibreOffice if you have them) | It opens on the sheet Aidat: Dönem, Öğrenci, Kurs, Tutar (a number), Ödeme tarihi, **Ödeme durumu** (Zamanında / Geç), Not, Durum; filter arrows on every column; no charts; then Öğrenci ve ay, Özet, Bilgi with the KVKK warning |
 | 9.22 | Export with an empty end date; a range over a year; the start after the end | One day only; the other two are refused under the fields before asking the server |
-| 9.23 | **Yıllık** course | The picker names the first month of the twelve ("Mart 2026 - Şubat 2027"), **Önceki** and **Sonraki** move a whole year; students that started in different months show their own twelve months; recording one stores that student's own year |
-| 9.24 | **Dönemlik** course | A start date and a "Dönem adı" field; recording with the name "Güz dönemi" shows "Güz dönemi (14 Eylül 2026)" on the record |
-| 9.25 | **Ders başına** course | A lesson date; recording and the list follow that date |
-| 9.26 | **Tek seferlik** course | No picker, only a note that the price is one time; the records say "Tek seferlik"; no **Birkaç dönem** |
+| 9.23 | **Yıllık** course | One column per year; each cell says the student's own twelve months ("Mart 2026 - Şubat 2027") |
+| 9.24 | **Dönemlik** course | A start date and a "Dönem adı" field above the list; saving with "Güz dönemi" shows "Güz dönemi (14 Eylül 2026)" on the payment |
+| 9.25 | **Ders başına** course | A lesson date above the list; one column for that date |
+| 9.26 | **Tek seferlik** course | No date; one column, "Tek seferlik". **Ödeme tarihleri** is a card with a switch: choose a range that ended yesterday, **Kaydet**; a student who has not paid is in Ödenmeyenler, and a payment entered today has Ödeme durumu **Geç** |
 | 9.27 | The free course | The tab says "Bu kurs ücretsiz" with a link to Program ve ücret; no list, no buttons |
-| 9.28 | Panel menu **Aidat** (`/panel/dues`) | A table with Dönem, Kayıt sayısı, Toplam for this year to today and a "Genel toplam" row (no charts); the cancelled record is not in it; amounts like "3.600,50 TL" |
-| 9.29 | Change the dates and the course, **Göster**; reload; Back | The address holds `from`, `to` and `courseId`; the table follows; a start after the end is refused under the field; a range over about five years or before 2000 shows the API's message in words |
-| 9.30 | The list of paid courses on that page | Only courses with a price, each opens that course's Aidat tab; the free course is not listed |
+| 9.28 | Panel menu **Aidat** (`/panel/dues`) | **Ödenmeyenler**: a student per row with the unpaid period, the last paid one and the price; under the table, at the left of the pager, the number of students and the sum; an info box says where payments are entered. Per-term students are listed until a term is entered. Nothing can be entered here |
+| 9.29 | **Aidat gir** at the top, then **Aidat gir** in a row | The first asks for the course (or goes straight there when there is one); the second opens the course tab with that student first, in a frame |
+| 9.30 | The select next to Tüm kurslar → **Ödemeler**: change Kurs, the payment dates and **Sırala**, search a name; reload; Back | One row per payment, changes at once; the address holds the choices; the line under the table gives the count and sum of everything that matches, not only the page |
 | 9.31 | **Excel'e aktar** on the menu page | "Tüm kurslar"; the same KVKK tick; the file has the records of all courses |
 | 9.32 | Student page of a student with records | Under **Aidat**: course (a link to the record), period in words, amount, paid-on day, status; newest first; cancelled ones grey; a student with none says "Bu öğrenci için aidat kaydı yok." |
 | 9.33 | **Plan notice:** with a Starter plan (or the free period over, enforcement on) open the Aidat tab, a record and `/panel/dues` | The list, the record, the totals, the history and the Excel file all work; a calm notice names the plan; no **Ödendi**, **Birkaç dönem**, checkboxes, bulk bar, **Düzelt** or **İptal et** |
@@ -282,17 +280,10 @@ Sign in as a kurum owner (and later as staff). Have, if you can, one published c
 | 9.36 | Keyboard only: the picker, **Ödendi** and its form, a checkbox (Space), the bulk button, **Düzelt**, **İptal et** with the dialog, the Excel form | Every control reachable in a sensible order, visible focus, Esc closes the dialog and returns focus; a screen reader says the period, the status words and the "farklı tutar" mark |
 | 9.37 | Dark and light mode on the tab, the forms, the record and the table | Text readable; the grey cancelled rows, the "farklı tutar" mark and the messages are clear |
 | 9.38 | English: all of the above | No "Kurum" and no Turkish leftovers; "Paid", "No record", "Cancelled"; the file stays Turkish; the word "receipt" or "invoice" appears nowhere |
-| 9.39 * | The **Aidat** tab of a course that became free (price removed after it had records) | The note "Bu kurs ücretsiz" and the old records, newest first (cancelled ones grey); no **Ödendi**, no checkboxes, no period picker; no error message |
+| 9.39 * | The **Aidat** tab of a course that became free (price removed after it had records) | The note "Bu kurs ücretsiz" and the old records, newest first (cancelled ones grey); nothing to tick; no error message |
 | 9.40 * | The Aidat tab of a course that was always free | The note and "Bu kurs için kayıtlı aidat yok." |
-| 9.41 * | A **Dönemlik** course: **Birkaç dönem** with two terms; name the first "Güz dönemi", leave the second empty; **Kaydet** | Two records; the first shows "Güz dönemi", the second only its date |
-| 9.42 * | The same with no name | Both records are saved with dates only (no error) |
-| 9.43 * | A **Aylık** course: **Birkaç dönem** | No name fields are offered |
-| 9.44 * | **Aidat** menu page with records in two courses | A table "Kurslara göre" lists each course, its count and total; the figures add up to the "Genel toplam"; a course name opens its Aidat tab. With a course filter chosen the table is not shown |
-| 9.45 * | **Aidat** menu page → **Ödeme durumu** | One row per active student of a course with aidat: name, course, "Şu güne kadar ödendi" and **Gecikti** or **Ödendi**; a student paid in advance shows a later date and **Gecikti** if this month is not recorded; a per-term course shows "–" and the note about it |
-| 9.46 * | Choose the chip **Gecikenler**, then pick a course (the select is on the right of the chips); then **Zamanında ödenenler**; then **Hepsi** | Gecikenler: only students with no record for this period (`?overdue=1&statusCourse=`); Zamanında ödenenler: the ones that are not overdue (`?paid=1`); one chip is always selected; reload and back keep it; the totals above do not reload |
-| 9.47 * | Record the missing month for an overdue student, come back | The student is no longer listed as overdue; "Geciken öğrenci yok." when nobody is |
-| 9.48 * | A passive student and a student whose enrolment ended | Not listed |
-| 9.49 * | The wording of the whole **Ödeme durumu** block | Plain "siz" Turkish; it says Kursbul takes no payment; nothing reads like a debt, a fee or a reminder |
+| 9.44 * | A monthly course with reminder days 1 to 5: save a payment dated the 12th | In Ödemeler the column **Ödeme durumu** says **Geç**; one dated the 3rd has no mark. Without reminder days it is late only after the month ended |
+| 9.48 * | A passive student and a student whose enrolment ended | Not listed under Ödenmeyenler |
 | 9.50 * | English, phone (375 px), dark mode of 9.39 to 9.49 | No "Kurum"; "Overdue", "Paid until"; tables do not break the page |
 
 ## 10. Malzeme (UI 12d)
@@ -309,6 +300,7 @@ Sign in as a kurum owner (then as staff). Have a Pro plan (or enforcement off), 
 | 10.6 | **Ver** as **Geri alınacak** with an expected day, then as **Geri alınmayacak** | A gift has no expected-day field; the item page shows the open loans and the history in words ("Ece Yılmaz için 2 adet verildi (geri alınacak)") |
 | 10.7 | **Ver** to a whole course (pick a course with students, quantity 1) | Every student of the course gets a loan; a course with no students says so under the course |
 | 10.8 | Open the student page of one of them | The Malzeme section says "Şu an elinde: n adet" and lists the open loans with **Geri al**; **Geri al** returns to the student page afterwards |
+| 10.8a | Tab **Verilenler**; then press the number under Öğrencilerde of one item in the first tab | Every item that is out: who has it, how many, since when, expected back, **Gecikti** when late; the number opens the tab for that item only; Durum, Sırala and the search work at once and stay in the address |
 | 10.9 | **Geri al** with part of the quantity as **Sağlam**, then the rest as **Kayıp** | The condition is required (no default); the first lowers what is out and raises Depoda; **Kayıp** lowers Toplam, and the screen said so before saving |
 | 10.10 | Give an item with an expected day in the past (type the day by hand), then open **Geciken iadeler** and the list | The list has "Geciken iadeler: n"; Geciken iadeler shows the student, the item, the day and **Geri al**; the item page marks the loan **Gecikti**; with none overdue the line is gone |
 | 10.11 | Try **Sil** on an item with pieces out, then on one with none | No **Sil** button while pieces are out; with none the dialog names the item; if a loan exists in history the page explains and points to Sayımı düzelt |
@@ -492,7 +484,7 @@ Needs the API branch `feat/aidat-reminders`. Not browser-checked yet.
 
 | # | Test | Expected |
 |---|---|---|
-| 16a.1 | Course Aidat tab of a monthly, paid course | Quiet **Ödeme hatırlatması** section: "Kapalı" and **Aç**, with the one help line |
+| 16a.1 | Course Aidat tab of a monthly, paid course | A card **Ödeme hatırlatması** with a switch (off), with the one help line |
 | 16a.2 | **Aç**, pick 3 and 10, **Kaydet** | "Hatırlatma kaydedildi."; "Her ayın [3] – [10] arası" with **Kapat**; reload keeps it |
 | 16a.3 | Pick a start day after the end day, **Kaydet** | A message under the selects; nothing is sent |
 | 16a.4 | **Kapat** | "Hatırlatma kapatıldı."; back to "Kapalı" |
@@ -520,7 +512,7 @@ Automatic tests pass; not tried by Claude signed in on the live site.
 | 18.1 * | **İstatistikler** → "Excel’e aktar" | `istatistikler-<gün-ay-yıl>.xlsx` downloads at once, with the period of the page and every course; first sheet "Özet" |
 | 18.2 * | **Başvurular** → "Excel’e aktar" | The form asks for the course; "İndir" waits until one is chosen; without the KVKK tick it says to tick the box |
 | 18.3 * | A course → **Başvurular** → "Excel’e aktar" | The same without the course question; the file name has the course |
-| 18.4 * | Yoklama, Aidat and Malzeme exports | Same look, "Özet" first, the day of the download in the name |
+| 18.4 * | Yoklama, Aidat and Malzeme exports | The lists come first as Excel tables (filter arrows on every column), then Özet, then Bilgi; no charts; Malzeme opens on "Kimde ne var"; the day of the download in the name |
 | 18.5 * | In Excel: choose a course or a month in a yellow box on "Özet" | The numbers, tables and charts of that sheet change |
 
 ## Not testable yet
