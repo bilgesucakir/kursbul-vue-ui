@@ -261,7 +261,7 @@ describe('Kurs ara: filters live in the address', () => {
     expect(w.find('label.sort').exists()).toBe(false)
     expect(w.text()).not.toContain('Sırala')
     const sort = w.get('[data-test="sort"]')
-    expect(sort.findAll('option').map((o) => o.text())).toEqual(['Ücret (artan)', 'Ücret (azalan)', 'En yeni', 'En eski', 'A–Z', 'Z–A'])
+    expect(sort.findAll('option').map((o) => o.text())).toEqual(['Ücret: artan', 'Ücret: azalan', 'En yeni', 'En eski', 'Ad: A–Z', 'Ad: Z–A'])
     await sort.setValue('PRICE_DESC')
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ sort: 'PRICE_DESC' })

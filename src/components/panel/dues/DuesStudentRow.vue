@@ -2,10 +2,11 @@
 /**
  * One student in the payment table of a course (owner, 2026-12-27): a <tbody> with one line, the name and price first and then a cell per period column.
  * A paid period says "Ödendi" and links to its payment, an unpaid one is ticked to enter it. As soon as something is ticked a second line opens with the
- * amount (the student's price, can be changed) and a note. Nothing is sent from here: the tab saves all students together.
+ * amount (the student's price, can be changed), the day it was paid (today, can be changed) and a note. Nothing is sent from here: the tab saves all students together.
  */
 import { computed } from 'vue'
 import type { BillingPeriod, DuesStudent, DuesStudentPeriod } from '@/api/types'
+import DateField from '@/components/ui/DateField.vue'
 import FormField from '@/components/ui/FormField.vue'
 import StatusText from '@/components/ui/StatusText.vue'
 import { formatDay, formatLira } from '@/format'
@@ -26,7 +27,7 @@ const props = defineProps<{
   canWrite: boolean
   highlighted?: boolean
 }>()
-const emit = defineEmits<{ toggle: [key: string, on: boolean]; amount: [value: string]; note: [value: string] }>()
+const emit = defineEmits<{ toggle: [key: string, on: boolean]; amount: [value: string]; paidOn: [value: string]; note: [value: string] }>()
 
 const name = computed(() => `${props.student.firstName} ${props.student.lastName}`)
 const picked = (p: DuesStudentPeriod) => props.draft?.periods.includes(periodKey(p)) === true
@@ -70,6 +71,9 @@ const open = computed(() => (props.draft?.periods.length ?? 0) > 0)
           <FormField class="amount" :label="draft.periods.length > 1 ? t.dues.entry.amountEach : t.dues.entry.amount" :error="draft.amountError" v-slot="f">
             <input :id="f.id" :value="draft.amount" type="text" inputmode="decimal" autocomplete="off" :aria-invalid="f.invalid" :aria-describedby="f.describedby" data-test="amount" @input="emit('amount', ($event.target as HTMLInputElement).value)" />
           </FormField>
+          <FormField class="day" :label="t.dues.entry.paidOn" :error="draft.paidOnError" v-slot="f">
+            <DateField :model-value="draft.paidOn" :id="f.id" :max="today" :invalid="!!f.invalid" :describedby="f.describedby" data-test="paid-on" @update:model-value="emit('paidOn', $event)" />
+          </FormField>
           <FormField class="note" :label="draft.periods.length > 1 ? t.dues.entry.noteEach : t.dues.entry.note" optional :error="draft.noteError" v-slot="f">
             <input :id="f.id" :value="draft.note" type="text" autocomplete="off" :placeholder="t.dues.entry.noteHint" :aria-invalid="f.invalid" :aria-describedby="f.describedby" data-test="note" @input="emit('note', ($event.target as HTMLInputElement).value)" />
           </FormField>
@@ -99,9 +103,9 @@ label.cell { cursor: pointer; }
 .student.picked > .edit > td { border-radius: 0 0 var(--radius) var(--radius); }
 /* the student the link came for: the whole row in a soft tint, no coloured edge */
 .student.highlighted:not(.picked) > tr:first-child > :is(th, td) { background: var(--primary-soft); }
-.fields { display: grid; grid-template-columns: var(--w-col-s) minmax(0, 1fr); gap: var(--s3); }
+.fields { display: grid; grid-template-columns: var(--w-col-s) var(--w-field-date) minmax(0, 1fr); gap: var(--s3); }
 .fields :deep(.form-field) { margin-bottom: 0; }
-.fields input { width: 100%; background-color: var(--surface); } /* the picked row has the colour of a field */
+.fields input, .fields :deep(.picker) { width: 100%; background-color: var(--surface); } /* the picked row has the colour of a field */
 .problem { margin: var(--s2) 0 0; color: var(--error); font-weight: var(--fw-label); font-size: var(--fs-small); }
 @media (max-width: 599px) {
   .fields { grid-template-columns: minmax(0, 1fr); }

@@ -147,7 +147,7 @@ describe('the list', () => {
     expect((w.find('[data-test=sort]').element as HTMLSelectElement).value).toBe('NAME_ASC')
     // no visible "Sırala": the select keeps its name for screen readers only
     expect(w.get('label.visually-hidden[for=chat-sort]').text()).toBe(t.chat.sortLabel)
-    expect(w.findAll('[data-test=sort] option').map((o) => o.text())).toEqual(['En yeni', 'En eski', 'İsme göre (A–Z)', 'İsme göre (Z–A)'])
+    expect(w.findAll('[data-test=sort] option').map((o) => o.text())).toEqual(['En yeni', 'En eski', 'Ad: A–Z', 'Ad: Z–A'])
     expect(w.find('[data-test=conversation] a').attributes('href')).toBe('/panel/messages/cv1?sort=NAME_ASC')
 
     await w.find('[data-test=sort]').setValue('OLDEST')

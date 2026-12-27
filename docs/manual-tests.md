@@ -246,8 +246,8 @@ Sign in as a kurum owner (and later as staff). Have, if you can, one published c
 |---|---|---|
 | 9.1 | Open the monthly course | The tabs read Bilgiler, Program ve ücret, Takvim, Başvurular, Üyeler, Yoklama, **Aidat**, Kurs alanı; Aidat is marked on both of its pages. The panel menu has **Aidat** after Öğrenciler |
 | 9.2 | Open the **Aidat** tab of the monthly course | **Ödeme hatırlatması** is its own card; under it a table: a line per student with the price, six months as columns, **Ödendi** in green (opens the payment), **Ödenmedi** in red with a box; "Bu dönem: n ödendi, m ödenmedi"; the arrows show older and coming months; **Yalnızca ödenmeyenler** keeps who has an unpaid month on screen; the pager is under the table |
-| 9.3 | Tick two months of one student and one of another | Amount (their own price) and an optional note open in each row; the bar at the bottom counts students, periods and the sum; nothing is saved yet; **Vazgeç** clears the ticks |
-| 9.4 | Type a note, choose the payment date, **Kaydet** | "2 öğrencinin 3 dönemlik ödemesi kaydedildi."; the months turn green; the bar is gone |
+| 9.3 | Tick two months of one student and one of another | Amount (their own price), the payment date (today) and an optional note open in each row; the bar at the bottom counts students, periods and the sum; nothing is saved yet; **Vazgeç** clears the ticks |
+| 9.4 | Type a note, choose another payment date for one of the two students, **Kaydet** | "2 öğrencinin 3 dönemlik ödemesi kaydedildi."; the months turn green, each student's with their own date; the bar is gone |
 | 9.5 | Tick a month of the student with a personal price | The amount is 900 TL (not the course price, never the İndirim price) |
 | 9.6 | Change the amount to `1250,50`, then `1250.50`, then a letter | The first two save as "1.250,50 TL"; the letter is refused under the field and nothing is saved |
 | 9.7 | Set the payment date after today, then **Kaydet** | Refused under the field; nothing is saved |

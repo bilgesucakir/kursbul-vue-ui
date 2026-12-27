@@ -13,8 +13,11 @@ export interface DuesDraft {
   periods: string[]
   amount: string
   note: string
+  /** The day this student paid, for all of their ticked periods. */
+  paidOn: string
   amountError: string
   noteError: string
+  paidOnError: string
   /** Why the last save of this student failed. */
   error: string
 }

@@ -191,14 +191,24 @@ describe('the Aidat tab of a course', () => {
     expect(w.get('[data-test=selected]').text()).toBe('2 öğrenci, 3 dönem, toplam 3.300 TL')
     await row(w, '1').get('[data-test=note]').setValue('  elden verdi ')
     await row(w, '2').get('[data-test=amount]').setValue('850,50')
-    picker(w, '[data-test=paid-on]').set('2026-12-05')
+    picker(row(w, '1'), '[data-test=paid-on]').set('2026-12-05') // each student has their own day; the other one stays on today
     await save(w)
     expect(duesApi.multiPeriod).toHaveBeenCalledTimes(2)
     expect(duesApi.multiPeriod).toHaveBeenCalledWith('p1', 'c1', { studentId: '1', periods: ['2026-11-01', '2026-12-01'], paidOn: '2026-12-05', note: 'elden verdi' })
-    expect(duesApi.multiPeriod).toHaveBeenCalledWith('p1', 'c1', { studentId: '2', periods: ['2026-12-01'], amount: 850.5, paidOn: '2026-12-05', note: undefined })
+    expect(duesApi.multiPeriod).toHaveBeenCalledWith('p1', 'c1', { studentId: '2', periods: ['2026-12-01'], amount: 850.5, paidOn: '2026-12-08', note: undefined })
     expect(w.text()).toContain('2 öğrencinin 3 dönemlik ödemesi kaydedildi.')
     expect(duesApi.students).toHaveBeenCalledTimes(2) // the list is read again
     expect(w.find('[data-test=save-bar]').exists()).toBe(false)
+  })
+
+  it('one student alone can be ticked and saved; the payment date is asked in that row only', async () => {
+    const { w } = await mountTab(BASE, CourseDuesTab)
+    await tick(w, '2', 1)
+    expect(w.findAll('[data-test=paid-on]')).toHaveLength(1)
+    expect(row(w, '2').find('[data-test=paid-on]').exists()).toBe(true)
+    await save(w)
+    expect(duesApi.multiPeriod).toHaveBeenCalledTimes(1)
+    expect(duesApi.multiPeriod).toHaveBeenCalledWith('p1', 'c1', { studentId: '2', periods: ['2026-12-01'], paidOn: '2026-12-08', note: undefined })
   })
 
   it('"Hepsini seç" ticks the unpaid periods on screen, never the coming ones, and clears them again', async () => {

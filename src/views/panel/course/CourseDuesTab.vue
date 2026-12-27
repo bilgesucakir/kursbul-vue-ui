@@ -2,7 +2,7 @@
 /**
  * Aidat tab of one course (docs/tabs/panel-dues.md, API doc 33 section 8c): the one place where payments are entered (owner, 2026-12-27; the menu page
  * Aidat only shows them and sends people here with ?student=). A table: one line per student, one column per period (six at a time, arrows for the others). Tick what was paid,
- * change the amount or add a note, and one Kaydet at the bottom saves every student and period together. A month course can tick one month for
+ * change the amount or the payment date, add a note, and one Kaydet at the bottom saves every student and period together. A month course can tick one month for
  * everybody; a term or lesson course first picks the date (?period=). Kursbul only records: nothing is charged, nothing is a debt.
  * Reads and the Excel file work on every plan; saving needs the plan feature DUES. A free course only lists its old payments.
  */
@@ -22,10 +22,8 @@ import type { FilterField } from '@/components/ui/filterFields'
 import SortSelect from '@/components/ui/SortSelect.vue'
 import NoticeBar from '@/components/panel/NoticeBar.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
-import DateField from '@/components/ui/DateField.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
-import FormField from '@/components/ui/FormField.vue'
 import PagerNav from '@/components/ui/PagerNav.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import { vStack } from '@/components/ui/stack'
@@ -193,7 +191,7 @@ function toggle(s: DuesStudent, key: string, on: boolean): void {
     drafts.value = rest
     return
   }
-  const fresh = { amount: s.amount !== null ? formatAmountInput(s.amount) : '', note: '', amountError: '', noteError: '' }
+  const fresh = { amount: s.amount !== null ? formatAmountInput(s.amount) : '', note: '', paidOn: today.value, amountError: '', noteError: '', paidOnError: '' }
   drafts.value = { ...drafts.value, [s.studentId]: { ...(old ?? fresh), periods, error: '' } }
 }
 function edit(id: string, part: Partial<DuesDraft>): void {
@@ -212,7 +210,6 @@ function prune(): void {
 }
 const dropAll = (): void => {
   drafts.value = {}
-  paidOnError.value = ''
 }
 
 /** "Hepsini seç" ticks only what is on screen: this page of students, these periods, unpaid and not still ahead (owner, 2026-12-27). */
@@ -231,26 +228,23 @@ function selectAll(on: boolean): void {
 
 // ---- the one Kaydet ----
 
-const paidOn = ref(turkishNow().date)
-const paidOnError = ref('')
 const saving = ref(false)
 
 function check(): boolean {
   let ok = true
-  const problem = checkPaidOn(paidOn.value, today.value)
-  paidOnError.value = problem ? paidOnText(problem) : ''
-  if (problem) ok = false
   for (const s of students.value) {
     const d = drafts.value[s.studentId]
     if (!d) continue
     const a = decideAmount(true, d.amount, s.amount)
+    const day = checkPaidOn(d.paidOn, today.value)
     const next = {
       amountError: a.error ? amountText(a.error) : '',
       noteError: noteTooLong(d.note) ? t.dues.fields.noteTooLong(NOTE_MAX) : '',
+      paidOnError: day ? paidOnText(day) : '',
       error: d.periods.length > MAX_PERIODS ? t.dues.entry.tooMany : '',
     }
     edit(s.studentId, next)
-    if (next.amountError || next.noteError || next.error) ok = false
+    if (next.amountError || next.noteError || next.paidOnError || next.error) ok = false
   }
   return ok
 }
@@ -274,7 +268,7 @@ async function save(): Promise<void> {
   for (const s of students.value.filter((x) => drafts.value[x.studentId])) {
     const d = drafts.value[s.studentId]!
     const { amount, different } = decideAmount(true, d.amount, s.amount)
-    const rest = { ...(different ? { amount } : {}), paidOn: paidOn.value, note: noteToSend(d.note) }
+    const rest = { ...(different ? { amount } : {}), paidOn: d.paidOn, note: noteToSend(d.note) }
     const name = billing.value === 'PER_TERM' ? termName.value.trim() : ''
     try {
       if (billing.value === 'ONE_TIME') await duesApi.record(id, cid, { studentId: s.studentId, ...rest })
@@ -413,6 +407,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
             :highlighted="s.studentId === wanted"
             @toggle="(key, on) => toggle(s, key, on)"
             @amount="(v) => edit(s.studentId, { amount: v, amountError: '' })"
+            @paid-on="(v) => edit(s.studentId, { paidOn: v, paidOnError: '' })"
             @note="(v) => edit(s.studentId, { note: v, noteError: '' })"
           />
         </table>
@@ -428,9 +423,6 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 
         <form v-if="canWrite && sum.students" class="save-bar" novalidate data-test="save-bar" @submit.prevent="save">
           <p class="count" role="status" data-test="selected">{{ t.dues.entry.selected(sum.students, sum.periods, formatLira(sum.total)) }}</p>
-          <FormField :label="t.dues.entry.paidOn" :error="paidOnError" width="date" v-slot="f">
-            <DateField v-model="paidOn" :id="f.id" :max="today" :invalid="!!f.invalid" :describedby="f.describedby" data-test="paid-on" />
-          </FormField>
           <button type="button" class="btn quiet" :disabled="saving" data-test="drop" @click="dropAll">{{ t.dues.entry.cancel }}</button>
           <button type="submit" class="btn" :disabled="saving" data-test="save"><AppIcon name="check" />{{ saving ? t.dues.entry.saving : t.dues.entry.save }}</button>
         </form>
@@ -461,6 +453,8 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 .months .btn { padding-inline: var(--s2); }
 .range { font-weight: var(--fw-strong); text-align: center; }
 .entry .table-frame { padding: 0; }
+/* the frame scrolls sideways and would cut off the open calendar of a row */
+.entry .table-frame:has([aria-haspopup='dialog'][aria-expanded='true']) { overflow: visible; }
 @media not all and (max-width: 599px) { .entry-table :deep(:is(th, td)) { padding-inline: var(--s2); } }
 .rows { margin: 0; }
 .rows li.cancelled .name, .rows li.cancelled .amount { color: var(--muted); }
@@ -475,8 +469,6 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
   padding: var(--s3) var(--s4); background: var(--raised); border-radius: var(--card-radius); box-shadow: var(--shadow-pop);
 }
 .count { flex: 1 1 var(--w-col-s); font-weight: var(--fw-label); }
-.save-bar :deep(.form-field) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s3); width: auto; margin-bottom: 0; }
-.save-bar :deep(.form-field-label) { margin: 0; white-space: nowrap; }
 @media (max-width: 599px) {
   .foot { grid-template-columns: minmax(0, 1fr); }
   .foot :deep(.pager) { justify-self: center; }
