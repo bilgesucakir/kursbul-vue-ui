@@ -7,7 +7,7 @@ import {
   normalizePeriod,
   periodAllowed,
   periodEnd,
-  periodWords,
+  endMonths, movedEnd, periodWords, startMonths, termRange,
   pickerKind,
 } from './duesPeriod'
 
@@ -70,6 +70,24 @@ describe('periods in words', () => {
     expect(periodWords('PER_TERM', '2026-09-14', '  ')).toBe('14 Eylül 2026')
     expect(periodWords('PER_TERM', '2026-09-14', null)).toBe('14 Eylül 2026')
     expect(periodWords('PER_SESSION', '2026-09-14', 'ignored')).toBe('14 Eylül 2026')
+  })
+
+  it('says a term by its months', () => {
+    expect(periodWords('PER_TERM', '2026-03-01', null, '2026-05-31')).toBe('Mart – Mayıs 2026')
+    expect(periodWords('PER_TERM', '2026-09-01', null, '2027-01-31')).toBe('Eylül 2026 – Ocak 2027')
+    expect(periodWords('PER_TERM', '2026-03-01', null, '2026-03-31')).toBe('Mart 2026')
+    expect(periodWords('PER_TERM', '2026-03-10', 'Bahar', '2026-05-31')).toBe('Bahar (10 Mart 2026 – 31 Mayıs 2026)')
+  })
+
+  it('keeps a term in whole months the API takes', () => {
+    const today = '2026-12-27'
+    expect(termRange('2026-03-10', '2026-05-02', today)).toEqual({ start: '2026-03-01', end: '2026-05-31' })
+    expect(termRange('2026-03-10', '2026-01-31', today)).toEqual({ start: '2026-03-01', end: '2026-03-31' })
+    expect(termRange('nonsense', '', today)).toEqual({ start: '2026-12-01', end: '2026-12-31' })
+    expect(movedEnd('2026-09-01', '2027-01-31', '2026-10-01')).toBe('2027-02-28')
+    expect(startMonths('2020-01-01', today)[0]).toBe('2020-01-01')
+    expect(startMonths('2026-12-01', today)).toHaveLength(49)
+    expect(endMonths('2026-12-01').at(-1)).toBe('2028-11-30')
   })
 
   it('shows ONE_TIME, null or the stored 2000-01-01, as Tek seferlik', () => {

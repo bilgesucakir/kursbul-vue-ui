@@ -55,7 +55,7 @@ const canWrite = computed(() => plan.canWrite.value)
 const showPlanNotice = computed(() => plan.planBlocked.value && canManageStudents(currentProvider.role.value))
 const cancelled = computed(() => record.value?.status === 'CANCELLED')
 const name = computed(() => (record.value ? `${record.value.firstName} ${record.value.lastName}` : ''))
-const words = computed(() => (record.value ? periodWords(record.value.billingPeriod, record.value.periodStart, record.value.periodLabel) : ''))
+const words = computed(() => (record.value ? periodWords(record.value.billingPeriod, record.value.periodStart, record.value.periodLabel, record.value.periodEnd) : ''))
 /** Back to the list of the course. */
 const backTo = computed(() => {
   const r = record.value

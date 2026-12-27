@@ -32,7 +32,7 @@ Entitlement `EQUIPMENT` (Pro, also in its free month; not Starter, not even in i
 
 ## 2. The list `/panel/equipment`
 
-- A table: **Malzeme**, **Toplam**, **Öğrencilerde**, **Depoda**, and the actions of the row. The name links to the item; the number under **Öğrencilerde** opens Verilenler for that item.
+- A table: **Malzeme**, **Toplam**, **Öğrencilerde**, **Depoda**, and the actions of the row. The name links to the item; the numbers are plain text (owner 2026-12-27).
 - **Row actions** (each in its own place, so they line up from row to row: Geri al, Ver, Adet artır): **Ver** only while Depoda is above 0 (otherwise its place stays empty; the 0 under Depoda says why, owner 2026-12-27); **Geri al** only while Öğrencilerde is above 0 (it opens the item page at the open loans, `#open`); **Adet artır**.
 - **Buttons at the top:** one primary, **Malzeme ekle**, and the secondary **Excel'den yükle**.
 - **Geciken iadeler: n** line with a link, only when n is above 0 (one row is asked for from `GET /equipment/loans/overdue`, the count is `totalElements`).
@@ -116,4 +116,4 @@ Every code of doc 34 section 8 has Turkish and English text in `t.errors.byCode`
 
 **Review fixes (2026-12-12):** the search box and **Ara** (and **Temizle**) stay on one row; the box shrinks instead of the button wrapping.
 
-**Owner 2026-12-27 (one layout for every table):** Malzemeler or Verilenler is the first select of the filter line, not two chips (`?tab=loans`).
+**Owner 2026-12-27 (two tables):** Malzemeler and Verilenler are two tables, shown one at a time. The switch (`.seg`, like Duyurular / Etkinlikler) has its own row above the filters, not in the filter line (`?tab=loans`).

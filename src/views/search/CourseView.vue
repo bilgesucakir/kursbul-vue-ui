@@ -556,7 +556,9 @@ h1 { margin: 0; font-size: var(--d3-fs-h1); font-weight: 900; letter-spacing: va
 .venue-name { margin: 0 0 var(--s1); font-size: var(--fs-item); }
 .address { display: grid; gap: 0; color: var(--muted); }
 .address .text { margin: 0; }
-.venue-map { margin-top: var(--s4); border-radius: var(--d3-radius-card); overflow: hidden; }
+.venue-map { margin-top: var(--s4); }
+/* only the map is rounded: rounding the whole block cut the corner off its heading */
+.venue-map :deep(.map) { border-radius: var(--d3-radius-card); overflow: hidden; }
 .transit { margin-top: var(--s4); }
 .stop { display: grid; gap: 0; padding: var(--s1) 0; }
 .stop-main { display: flex; align-items: center; gap: var(--s2); min-width: 0; }

@@ -32,7 +32,7 @@ const emit = defineEmits<{ toggle: [key: string, on: boolean]; amount: [value: s
 const name = computed(() => `${props.student.firstName} ${props.student.lastName}`)
 const picked = (p: DuesStudentPeriod) => props.draft?.periods.includes(periodKey(p)) === true
 const cells = computed(() => props.columns.map((key) => ({ key, periods: props.student.periods.filter((p) => columnKey(props.billing, p) === key) })))
-const words = (p: DuesStudentPeriod) => periodWords(props.billing, p.start, p.paid?.periodLabel)
+const words = (p: DuesStudentPeriod) => periodWords(props.billing, p.start, p.paid?.periodLabel, p.end)
 const state = (p: DuesStudentPeriod) => (isFuture(p, props.today) ? t.dues.entry.coming : t.dues.entry.unpaid)
 const open = computed(() => (props.draft?.periods.length ?? 0) > 0)
 </script>
@@ -75,7 +75,7 @@ const open = computed(() => (props.draft?.periods.length ?? 0) > 0)
             <DateField :model-value="draft.paidOn" :id="f.id" :max="today" :invalid="!!f.invalid" :describedby="f.describedby" data-test="paid-on" @update:model-value="emit('paidOn', $event)" />
           </FormField>
           <FormField class="note" :label="draft.periods.length > 1 ? t.dues.entry.noteEach : t.dues.entry.note" optional :error="draft.noteError" v-slot="f">
-            <input :id="f.id" :value="draft.note" type="text" autocomplete="off" :placeholder="t.dues.entry.noteHint" :aria-invalid="f.invalid" :aria-describedby="f.describedby" data-test="note" @input="emit('note', ($event.target as HTMLInputElement).value)" />
+            <input :id="f.id" :value="draft.note" type="text" autocomplete="off" :aria-invalid="f.invalid" :aria-describedby="f.describedby" data-test="note" @input="emit('note', ($event.target as HTMLInputElement).value)" />
           </FormField>
         </div>
         <p v-if="draft.error" class="problem" role="alert" data-test="row-error">{{ draft.error }}</p>
@@ -97,10 +97,6 @@ label.cell { cursor: pointer; }
 .cell.paid:hover { text-decoration: underline; }
 .cell.on { color: var(--primary-text); }
 .student.picked > tr > :is(th, td) { background: var(--field); }
-/* the line and its fields are one block */
-.student.picked > tr:first-child > th { border-radius: var(--radius) 0 0; }
-.student.picked > tr:first-child > td:last-child { border-radius: 0 var(--radius) 0 0; }
-.student.picked > .edit > td { border-radius: 0 0 var(--radius) var(--radius); }
 /* the student the link came for: the whole row in a soft tint, no coloured edge */
 .student.highlighted:not(.picked) > tr:first-child > :is(th, td) { background: var(--primary-soft); }
 .fields { display: grid; grid-template-columns: var(--w-col-s) var(--w-field-date) minmax(0, 1fr); gap: var(--s3); }

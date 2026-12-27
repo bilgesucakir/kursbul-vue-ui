@@ -30,6 +30,14 @@ export function formatMonth(iso: string): string {
   return new Intl.DateTimeFormat(lang.value === 'en' ? 'en-GB' : 'tr-TR', { month: 'long', year: 'numeric' }).format(d)
 }
 
+/** Two whole months: "Mart – Mayıs 2026", "Eylül 2026 – Ocak 2027", one month "Mart 2026". Empty when a day is not a day. */
+export function formatMonths(start: string, end: string): string {
+  const [from, to] = [formatMonth(start), formatMonth(end)]
+  if (!from || !to) return ''
+  if (from === to) return from
+  return `${start.slice(0, 4) === end.slice(0, 4) ? from.slice(0, from.lastIndexOf(' ')) : from} – ${to}`
+}
+
 /** "1.200 TL", "1.080,50 TL": the amount in Turkish lira, no decimals when it is a whole number, two when it is not. */
 export function formatLira(amount: number): string {
   const decimals = Number.isInteger(amount) ? 0 : 2

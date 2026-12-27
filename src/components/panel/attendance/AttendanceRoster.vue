@@ -32,7 +32,7 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked
   <section :aria-labelledby="`${uid}-title`" class="roster">
     <h3 :id="`${uid}-title`">{{ t.attendance.form.rosterTitle }}</h3>
     <p class="muted lesson-line" data-test="chosen-lesson">{{ lesson }}</p>
-    <p v-if="!disabled" :id="`${uid}-hint`" class="hint" data-test="note-hint">{{ t.attendance.form.tickHint }} {{ t.attendance.form.noteHint }}</p>
+    <p v-if="!disabled" :id="`${uid}-hint`" class="hint" data-test="note-hint">{{ t.attendance.form.tickHint }}</p>
 
     <div class="table-frame">
       <table class="rows roster-table">

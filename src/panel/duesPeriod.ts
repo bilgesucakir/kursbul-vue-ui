@@ -1,11 +1,11 @@
 /**
  * Periods of Aidat (API doc 33 section 1). The period follows the billing period of the course: a month (MONTHLY), twelve
- * months from the student's own first month (YEARLY), a start date with an optional label (PER_TERM), a lesson date
+ * months from the student's own first month (YEARLY), the months the kurum picks (PER_TERM), a lesson date
  * (PER_SESSION) or none (ONE_TIME). All values are "yyyy-MM-dd" days; the screens never do date maths on a Date in the
  * browser's time zone. Pure functions: `today` is always a parameter.
  */
 import type { BillingPeriod } from '@/api/types'
-import { formatDay, formatMonth } from '@/format'
+import { formatDay, formatMonth, formatMonths } from '@/format'
 import { t } from '@/i18n'
 
 /** At most this many periods in one request (POST multi-period). */
@@ -113,15 +113,44 @@ export function periodAllowed(billing: BillingPeriod | null, period: string, tod
 }
 
 /**
- * A period in words: "Aralık 2026"; a year "Mart 2026 - Şubat 2027"; a term "Güz dönemi (14 Eylül 2026)" or only the date
+ * A period in words: "Aralık 2026"; a year "Mart 2026 - Şubat 2027"; a term "Mart – Mayıs 2026", an old one without an end "Güz dönemi (14 Eylül 2026)" or only the date
  * ("Dönemlik" when no term is entered yet); a lesson "14 Eylül 2026"; ONE_TIME (stored as 2000-01-01, null in the API) "Tek seferlik".
  */
-export function periodWords(billing: BillingPeriod | null, start: string | null, label?: string | null): string {
+export function periodWords(billing: BillingPeriod | null, start: string | null, label?: string | null, end?: string | null): string {
   if (billing === 'PER_TERM' && !start) return t.courses.billings.PER_TERM! // no term entered yet
   if (billing === 'ONE_TIME' || !start) return t.dues.oneTime
   if (billing === 'MONTHLY') return formatMonth(start)
   if (billing === 'YEARLY') return `${formatMonth(start)} - ${formatMonth(addMonths(start, 11))}`
-  const day = formatDay(start)
+  const day = billing === 'PER_TERM' && end && end !== start ? termWords(start, end) : formatDay(start)
   if (billing === 'PER_TERM' && label?.trim()) return `${label.trim()} (${day})`
   return day
+}
+
+/** Whole months by their names, other terms by their days. */
+const termWords = (start: string, end: string): string =>
+  start === monthStart(start) && end === endOfMonth(end) ? formatMonths(start, end) : `${formatDay(start)} – ${formatDay(end)}`
+
+/** A term is at most this many months long (the API refuses a longer one). */
+const TERM_MONTHS = 24
+/** How far back a term can begin in the list. */
+const TERM_MONTHS_BACK = 24
+
+/** The first and last day of the chosen term, as whole months: what the address says, else the month of today. */
+export function termRange(from: string, to: string, today: string): { start: string; end: string } {
+  const start = periodAllowed('PER_TERM', monthStart(from), today) ? monthStart(from) : monthStart(today)
+  const end = endOfMonth(to)
+  return { start, end: end >= start && end < addMonths(start, TERM_MONTHS) ? end : endOfMonth(start) }
+}
+
+/** The months a term can begin in, oldest first; the chosen one is always there. */
+export function startMonths(chosen: string, today: string): string[] {
+  const list = Array.from({ length: TERM_MONTHS_BACK + MONTHS_AHEAD + 1 }, (_, i) => addMonths(today, i - TERM_MONTHS_BACK))
+  return list.includes(chosen) ? list : [chosen, ...list].sort()
+}
+/** The months a term can end in, by their last day. */
+export const endMonths = (start: string): string[] => Array.from({ length: TERM_MONTHS }, (_, i) => endOfMonth(addMonths(start, i)))
+/** The end after the start moved: the term keeps its length. */
+export function movedEnd(oldStart: string, end: string, start: string): string {
+  const at = endMonths(oldStart).indexOf(end)
+  return endOfMonth(addMonths(start, Math.max(0, at)))
 }

@@ -305,14 +305,15 @@ table.rows th, table.data th, table.table-lined th {
   padding: var(--s3) var(--s4) var(--s2); white-space: nowrap; background: none; border: 0;
 }
 :is(table.rows, table.data, table.table-lined) thead th { padding-block: var(--s2); background: var(--primary-soft); color: var(--ink); font-weight: var(--fw-strong); }
-:is(table.rows, table.data, table.table-lined) thead th:first-child { border-radius: var(--radius) 0 0 var(--radius); }
-:is(table.rows, table.data, table.table-lined) thead th:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
-:is(table.rows, table.data, table.table-lined) thead th:only-child { border-radius: var(--radius); }
+/* The table is one piece: only its outer corners are round, so the header and a tinted row meet without gaps. */
+:is(table.rows, table.data, table.table-lined) thead th:first-child { border-radius: var(--radius) 0 0; }
+:is(table.rows, table.data, table.table-lined) thead th:last-child { border-radius: 0 var(--radius) 0 0; }
+:is(table.rows, table.data, table.table-lined) thead th:only-child { border-radius: var(--radius) var(--radius) 0 0; }
 table.rows td, table.data td, table.table-lined td { padding: var(--s3) var(--s4); vertical-align: middle; border: 0; }
 /* td and th: a row that starts with a <th scope=row> lights up as a whole too (owner, 2026-12-27) */
 :is(table.rows, table.data, table.table-lined) tbody tr:hover > :is(td, th) { background: var(--sunk); }
-:is(table.rows, table.data, table.table-lined) tbody tr > :is(td, th):first-child { border-radius: var(--radius) 0 0 var(--radius); }
-:is(table.rows, table.data, table.table-lined) tbody tr > :is(td, th):last-child { border-radius: 0 var(--radius) var(--radius) 0; }
+:is(table.rows, table.data, table.table-lined) tbody:last-child > tr:last-child > :is(td, th):first-child { border-end-start-radius: var(--radius); }
+:is(table.rows, table.data, table.table-lined) tbody:last-child > tr:last-child > :is(td, th):last-child { border-end-end-radius: var(--radius); }
 .table-frame { background: var(--card-bg); border-radius: var(--card-radius); padding: var(--s2); overflow-x: auto; }
 /* Phone card of a row (owner, 2026-12-18; stack.ts marks the cells):
    - the first cell is the card TITLE, with no column label; its second line (.muted, .line, .sub) is small text under the name
