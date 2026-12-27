@@ -37,17 +37,17 @@ Aidat                                                   [Excel'e aktar]
         < Önceki dönemler  Temmuz 2026 – Aralık 2026  Sonraki dönemler >
 Öğrenci        Temmuz    Ağustos   Eylül     Ekim      Kasım        Aralık 2026
 Ayşe Yılmaz    Ödendi    Ödendi    Ödendi    Ödendi    [ ] Ödenmedi [x] Seçildi
-1.200 TL       Tutar [1200]   Not (isteğe bağlı) [            ]
+1.200 TL       Tutar [1200]   Ödeme tarihi [27 Aralık 2026]   Not (isteğe bağlı) [      ]
                                   < 1 >
 
-2 öğrenci, 3 dönem, toplam 3.600 TL    Ödeme tarihi [27 Aralık 2026]   Vazgeç  [Kaydet]
+2 öğrenci, 3 dönem, toplam 3.600 TL    Vazgeç  [Kaydet]
 ```
 
 - **A table** (owner, 2026-12-27; before, every student was a block of chips): one line per student, one column per period. **Ödendi** links to its record, **Ödenmedi** has a tick box, a coming period says **Gelecek** (it can be paid early), "–" means the student was not in the course then. Data: `GET .../dues/students` (doc 33 section 8c).
 - **Columns:** fixed groups of six from the oldest period (`SHOWN_COLUMNS`; ten periods are six and four), opened on the group with today's period; **Önceki dönemler** and **Sonraki dönemler** sit right beside the range they move, and unpaid periods in earlier groups are counted under the table. YEARLY: a column per year in which the student's own twelve months start, with the months in the cell. PER_TERM and PER_SESSION have no calendar: a date (in `?period=`) and, for a term, a name; that date is the one column. ONE_TIME has the column "Tek seferlik". On a phone each student is a card.
-- **Ticking** opens the amount (filled with the student's own price; the same for every ticked period of that student) and a note. An amount that was not changed is not sent, so the API fills it. It takes "1250,50", "1250.50", "1.250,50", "1.800".
-- **Hepsini seç** (a box at the right of the intro line) ticks every unpaid period on screen, not the coming ones; unticked, it clears them. It never reaches another page of the list or other periods; with more pages it reads **Bu sayfadakileri seç**. A student's amount and note are saved with each of their chosen periods.
-- **One Kaydet** in a bar that stays in view: students, periods and the sum, the payment date (default today, not after today). One `POST /multi-period` per student (all or nothing for that student; ONE_TIME uses `POST /dues`). A student that is refused stays ticked with the reason in the row and the others are saved; an error that is not about the student (plan, connection) stops the run. A period somebody else entered meanwhile is no longer ticked after the reload.
+- **Ticking** opens the amount (filled with the student's own price; the same for every ticked period of that student), the payment date and a note. **Ödeme tarihi** is per student (owner, 2026-12-27; before, one date for everybody): default today, not after today, the same for all ticked periods of that student. One student alone can be ticked and saved. An amount that was not changed is not sent, so the API fills it. It takes "1250,50", "1250.50", "1.250,50", "1.800".
+- **Hepsini seç** (a box at the right of the intro line) ticks every unpaid period on screen, not the coming ones; unticked, it clears them. It never reaches another page of the list or other periods; with more pages it reads **Bu sayfadakileri seç**. A student's amount, payment date and note are saved with each of their chosen periods.
+- **One Kaydet** in a bar that stays in view: students, periods and the sum. One `POST /multi-period` per student (all or nothing for that student; ONE_TIME uses `POST /dues`). A student that is refused stays ticked with the reason in the row and the others are saved; an error that is not about the student (plan, connection) stops the run. A period somebody else entered meanwhile is no longer ticked after the reload.
 - **Yalnızca ödenmeyenler** keeps the students with an unpaid period in the columns on screen. It and the search work on the loaded list; the pages too, and what is ticked on another page stays ticked.
 - **Free courses:** the tab says "Bu kurs ücretsiz" and lists the old payments (`GET .../dues`); nothing can be entered.
 - **Excel'e aktar:** the shared form (`ExportForm.vue`): from (default the first of this month), optional to, the KVKK tick, **İndir**.
