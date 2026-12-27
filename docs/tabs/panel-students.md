@@ -122,6 +122,6 @@ Yoklama           Kız Voleybol Okulu   [Yoklama]   (one link per course)
 
 **Unsaved changes (2026-12-26):** leaving the form with changes that are not saved asks "Kaydedilmemiş değişiklikler var" (Çık / Vazgeç); closing the tab shows the browser's own question. After a save or a delete it does not ask (`useUnsavedGuard`).
 
-**List tools (owner 2026-12-27):** Durum, Kurs and Kaynak at the left and work at once, Sırala at the right, the name search over the full width on the next row. One **Filtreleri temizle**; the chips that repeated the chosen filters are gone. The whole row is highlighted on hover.
+**List tools (owner 2026-12-27):** Durum, Kurs and Kaynak at the left and work at once, Sırala at the right of the same line (the selects narrow to fit), the name search over the full width on the next row. One **Filtreleri temizle**; the chips that repeated the chosen filters are gone. The whole row is highlighted on hover.
 
 **Owner 2026-12-27, Üyeler tab:** "Bu kursun öğrencileri" is a table with Durum, Kaynak, Sırala, a name search and pages of 20; the age is in brackets after the name.

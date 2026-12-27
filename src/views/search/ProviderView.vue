@@ -193,16 +193,6 @@ const hasProfile = computed(() => !!p.value && (ages.value !== '' || !!p.value.a
               <p class="text about">{{ p.description }}</p>
             </section>
 
-            <section class="pane courses" aria-labelledby="courses-title">
-              <h2 id="courses-title" ref="coursesTitle" class="h c2">{{ t.providerPage.courses }}</h2>
-              <p v-if="p.courses.length === 0" data-test="no-courses">{{ t.providerPage.noCourses }}</p>
-              <ul v-else class="list">
-                <CourseRowD3 v-for="c in pageCourses" :key="c.id" :card="c" :level="3" @failed="show('error', $event)" @changed="clear" />
-              </ul>
-              <PagerNav v-if="coursePages > 1" class="course-pager" :total-pages="coursePages" :page="coursePage" data-test="course-pager" @update:page="goCoursePage" />
-              <p v-if="p.publishedCourseCount > p.courses.length" class="muted">{{ t.providerPage.firstOnly(p.courses.length) }}</p>
-            </section>
-
             <section v-if="hasProfile" class="pane" aria-labelledby="profile-title">
               <h2 id="profile-title" class="h c3">{{ t.providerPage.profileTitle }}</h2>
               <dl class="infos">
@@ -255,6 +245,17 @@ const hasProfile = computed(() => !!p.value && (ages.value !== '' || !!p.value.a
               <p v-if="p.disabilityApproach" class="text">{{ t.provider.info.approaches[p.disabilityApproach] }}</p>
               <p v-if="disabilityTypes" class="text">{{ disabilityTypes }}</p>
               <p v-if="p.disabilityNotes" class="text"><strong>{{ t.providerPage.disabilityNotes }}:</strong> {{ p.disabilityNotes }}</p>
+            </section>
+
+            <!-- Last: the list has pages, so nothing sits under it (owner, 2026-12-27) -->
+            <section class="pane courses" aria-labelledby="courses-title">
+              <h2 id="courses-title" ref="coursesTitle" class="h c2">{{ t.providerPage.courses }}</h2>
+              <p v-if="p.courses.length === 0" data-test="no-courses">{{ t.providerPage.noCourses }}</p>
+              <ul v-else class="list">
+                <CourseRowD3 v-for="c in pageCourses" :key="c.id" :card="c" :level="3" @failed="show('error', $event)" @changed="clear" />
+              </ul>
+              <PagerNav v-if="coursePages > 1" class="course-pager" :total-pages="coursePages" :page="coursePage" data-test="course-pager" @update:page="goCoursePage" />
+              <p v-if="p.publishedCourseCount > p.courses.length" class="muted">{{ t.providerPage.firstOnly(p.courses.length) }}</p>
             </section>
           </div>
         </div>

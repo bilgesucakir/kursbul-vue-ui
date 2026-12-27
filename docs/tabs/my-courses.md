@@ -6,7 +6,7 @@ Routes: `/my-courses`, `/my-courses/join` (join with a code), one course's space
 
 ## 1. Kurslarım (built)
 
-- The list (web round 2): each course is a card with the info at the left (the course name links to the **public course page**, then "Demo · <kurum>", "<kişi> için") and **Kurs alanına git ›** at the right, vertically centred, going to `/my-courses/:courseId`. The header and the content share one width (`--w-panel`); the empty state sits on a `.surface`.
+- The list (web round 2; again since 2026-12-27, after a time with two cards side by side): one course per row, each a card with the info at the left (the course name links to the **public course page**, then "Demo · <kurum>", "<kişi> için") and **Kurs alanına git ›** at the right, vertically centred, going to `/my-courses/:courseId`. The header and the content share one width (`--w-panel`); the empty state sits on a `.surface`.
 - Top: **Yaklaşan etkinlikler**, the first 5 of the combined upcoming events (course, title, date and time in Istanbul time, place). Hidden when there are none.
 - **Davet kodu ile katıl** button (see section 3).
 - **Onay bekleyen katılımlar:** the account's PENDING joins (`GET course-joins?status=PENDING`): course, provider, "X için", an "Onay bekleniyor" pill and **Geri çek** (asks first, `POST .../withdraw`). Rejected, withdrawn and expired joins are not listed.
