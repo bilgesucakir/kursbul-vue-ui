@@ -270,13 +270,10 @@ h1 { margin: 0; font-size: var(--d3-fs-h1); font-weight: 900; letter-spacing: va
 .info .muted { color: inherit; opacity: 0.8; }
 .pending-h { --c: var(--d3-type-music); }
 
-/* course cards: two per row on wide screens, a top bar and an icon in the course type's colour */
-.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); /* two even columns: one course is half the list width, never a thin strip; one column on phones */ gap: var(--s4); margin: 0; padding: 0; list-style: none; }
-.card-c { --c: var(--d3-action); display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1); min-width: 0; padding: var(--s5); border-radius: var(--d3-radius-card); background: var(--surface); border-top: var(--d3-h-bar) solid var(--c); }
-/* a single course fills the whole list width, laid out in a row: type and text at the left, the button at the right (owner, 2026-12-19) */
-.card-c:only-child { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s5); align-items: center; }
-.card-c:only-child > :not(.space-link) { grid-column: 1; }
-.card-c:only-child .space-link { grid-column: 2; grid-row: 1 / span 4; align-self: center; margin: 0; padding-inline: var(--s5); }
+/* one course per row: type and text at the left, the button at the right; a top bar and an icon in the course type's colour (owner, 2026-12-27) */
+.cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); margin: 0; padding: 0; list-style: none; }
+.card-c { --c: var(--d3-action); display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s5); align-items: center; justify-items: start; row-gap: var(--s1); min-width: 0; padding: var(--s5); border-radius: var(--d3-radius-card); background: var(--surface); border-top: var(--d3-h-bar) solid var(--c); }
+.card-c > :not(.space-link) { grid-column: 1; }
 .type-sports { --c: var(--d3-type-sports); }
 .type-art { --c: var(--d3-type-art); }
 .type-music { --c: var(--d3-type-music); }
@@ -294,7 +291,7 @@ h1 { margin: 0; font-size: var(--d3-fs-h1); font-weight: 900; letter-spacing: va
 .provider-link { position: relative; z-index: 1; color: inherit; text-decoration: none; font-weight: 700; }
 .provider-link:hover { color: var(--primary-text); text-decoration: underline; }
 .small { font-size: var(--fs-small); }
-.space-link { margin-top: auto; align-self: stretch; justify-content: center; min-height: var(--d3-h-seg); margin-block-start: var(--s4); border-radius: var(--radius-pill); background: var(--d3-action); color: var(--d3-on-action); font-weight: 800; }
+.space-link { grid-column: 2; grid-row: 1 / span 4; justify-content: center; min-height: var(--d3-h-seg); padding-inline: var(--s5); border-radius: var(--radius-pill); background: var(--d3-action); color: var(--d3-on-action); font-weight: 800; }
 .space-link:hover { background: var(--d3-action-hover); color: var(--d3-on-action); }
 
 /* upcoming: a date block and the event */
@@ -317,8 +314,7 @@ h1 { margin: 0; font-size: var(--d3-fs-h1); font-weight: 900; letter-spacing: va
 @media (max-width: 599px) {
   h1 { font-size: var(--d3-fs-h1-phone); }
   .pane, .card-c { padding: var(--s4); }
-  .cards { grid-template-columns: minmax(0, 1fr); }
-  .card-c:only-child { display: flex; }
-  .card-c:only-child .space-link { align-self: stretch; margin-top: var(--s4); }
+  .card-c { display: flex; flex-direction: column; align-items: flex-start; }
+  .space-link { align-self: stretch; margin-top: var(--s4); }
 }
 </style>
