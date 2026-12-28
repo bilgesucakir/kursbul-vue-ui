@@ -85,10 +85,10 @@ async function mountAt(path: string, component: typeof MyCoursesView | typeof My
 }
 
 describe('Kurslarım', () => {
-  it('lists the courses with a link to each space, the provider, and asks for the first page', async () => {
+  it('lists the courses with a link to each space, the provider, and reads every row', async () => {
     vi.mocked(spaceMemberApi.myCourses).mockResolvedValue(paged([course()]) as never)
     const { w } = await mountAt('/my-courses', MyCoursesView)
-    expect(spaceMemberApi.myCourses).toHaveBeenCalledWith('acc-1', { page: 0, size: LIST_SIZE })
+    expect(spaceMemberApi.myCourses).toHaveBeenCalledWith('acc-1', { page: 0, size: 100 })
     const cards = w.findAll('[data-test=course]')
     expect(cards).toHaveLength(1)
     expect(cards[0]!.find('[data-test=course-link]').attributes('href')).toBe('/courses/c1')
@@ -102,19 +102,33 @@ describe('Kurslarım', () => {
   })
 
   it('shows the pages, opens another one from the address and falls back to the last page that exists', async () => {
-    vi.mocked(spaceMemberApi.myCourses).mockImplementation((async (_id: string, p: { page: number }) =>
-      p.page < 3 ? paged([course({ applicationId: `ap${p.page}`, courseName: `Kurs ${p.page + 1}` })], 3) : paged([], 3)) as never)
+    const many = Array.from({ length: LIST_SIZE * 2 + 1 }, (_, i) => course({ applicationId: `ap${i}`, courseName: `Kurs ${i + 1}` }))
+    vi.mocked(spaceMemberApi.myCourses).mockResolvedValue(paged(many) as never)
     const { w, router } = await mountAt('/my-courses?page=2', MyCoursesView)
-    expect(spaceMemberApi.myCourses).toHaveBeenLastCalledWith('acc-1', { page: 1, size: LIST_SIZE })
-    expect(w.find('[data-test=course]').text()).toContain('Kurs 2')
+    expect(w.find('[data-test=course]').text()).toContain(`Kurs ${LIST_SIZE + 1}`)
     expect(w.findComponent(PagerNav).props('totalPages')).toBe(3)
-    await router.push('/my-courses?page=3')
-    await flushPromises()
-    expect(w.find('[data-test=course]').text()).toContain('Kurs 3')
     await router.push('/my-courses?page=9')
     await flushPromises()
     expect(router.currentRoute.value.query.page).toBe('3')
-    expect(w.find('[data-test=course]').text()).toContain('Kurs 3')
+    expect(w.findAll('[data-test=course]')).toHaveLength(1)
+    // a filter goes back to the first page
+    await w.get('[data-test=own-sort]').setValue('OLDEST')
+    await flushPromises()
+    expect(router.currentRoute.value.query.page).toBeUndefined()
+    expect(w.find('[data-test=course]').text()).toContain(`Kurs ${LIST_SIZE * 2 + 1}`)
+  })
+
+  it('offers only filters with a choice, and says so when nothing fits', async () => {
+    vi.mocked(spaceMemberApi.myCourses).mockResolvedValue(paged([course(), course({ applicationId: 'ap2', courseName: 'Gitar', courseType: 'MUSIC' })]) as never)
+    const { w } = await mountAt('/my-courses', MyCoursesView)
+    expect(w.find('[data-test=own-type]').exists()).toBe(true)
+    expect(w.find('[data-test=own-student]').exists()).toBe(false)
+    expect(w.find('[data-test=own-provider]').exists()).toBe(false)
+    await w.get('[data-test=q]').setValue('satranç')
+    await w.get('[data-test=search]').trigger('submit')
+    expect(w.find('[data-test=empty-filter]').text()).toContain('Aramaya ya da filtrelere uyan kurs yok.')
+    await w.get('[data-test=empty-filter] button').trigger('click')
+    expect(w.findAll('[data-test=course]')).toHaveLength(2)
   })
 
   it('says "X için" only when the applicant is not the account itself; two children are two cards', async () => {

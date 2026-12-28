@@ -13,7 +13,6 @@ import {
   providerFilterQuery,
   statusKind,
   steps,
-  toMyListParams,
   toProviderListParams,
   userActions,
 } from './status'
@@ -66,11 +65,10 @@ describe('Başvurularım in the address', () => {
     expect(parseMyFilters({ status: 'ACCEPTED', page: '3' })).toEqual({ status: 'ACCEPTED', page: 3 })
     expect(parseMyFilters({ status: 'DROP TABLE', page: '-2' })).toEqual({ status: null, page: 1 })
   })
-  it('writes only what is not the default, and the API page is 0-based', () => {
+  it('writes only what is not the default', () => {
     expect(myFilterQuery({ status: null, page: 1 })).toEqual({})
     expect(myFilterQuery({ status: 'IN_REVIEW', page: 2 })).toEqual({ status: 'IN_REVIEW', page: '2' })
     expect(myFilterQuery({ status: 'IN_REVIEW', page: 2 }, false)).toEqual({ status: 'IN_REVIEW' })
-    expect(toMyListParams({ status: 'IN_REVIEW', page: 2 })).toEqual({ status: 'IN_REVIEW', page: 1, size: 20 })
   })
 })
 

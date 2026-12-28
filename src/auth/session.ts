@@ -23,6 +23,8 @@ const state = reactive({
   /** For the initials on the account button; null until the account is read. */
   firstName: null as string | null,
   lastName: null as string | null,
+  /** The legal texts changed since the account accepted them: /legal-update comes before every other page. */
+  legalUpdateRequired: false,
   accessToken: null as string | null,
   /** epoch ms */
   expiresAt: 0,
@@ -65,6 +67,7 @@ function clear(): void {
   state.accountType = null
   state.firstName = null
   state.lastName = null
+  state.legalUpdateRequired = false
   state.accessToken = null
   state.expiresAt = 0
   refreshTokenMemo = null
@@ -86,6 +89,7 @@ function loadAccount(): Promise<void> {
         state.accountType = account.accountType
         state.firstName = account.firstName
         state.lastName = account.lastName
+        state.legalUpdateRequired = account.legalUpdateRequired === true
       }
     } catch {
       // not fatal; the next ensureAccount() tries again
@@ -190,6 +194,11 @@ export const session = {
   start(r: AuthResponse): void {
     setFromAuth(r)
     void loadAccount()
+  },
+
+  /** After the new legal texts were accepted. */
+  legalAccepted(): void {
+    state.legalUpdateRequired = false
   },
 
   markVerified(): void {

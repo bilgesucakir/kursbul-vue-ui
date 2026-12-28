@@ -16,7 +16,7 @@ vi.mock('@/api/applications', () => ({ providerApplicationApi: { list: vi.fn() }
 vi.mock('@/api/chat', () => ({ providerChatApi: { list: vi.fn() } }))
 vi.mock('@/api/courses', () => ({ courseApi: { list: vi.fn() } }))
 vi.mock('@/api/providers', () => ({ providerApi: { locations: vi.fn(), membership: vi.fn() } }))
-vi.mock('@/api/stats', () => ({ statsApi: { funnel: vi.fn(), overview: vi.fn(), applications: vi.fn(), whoApplies: vi.fn(), demand: vi.fn(), export: vi.fn() } }))
+vi.mock('@/api/stats', () => ({ statsApi: { funnel: vi.fn(), overview: vi.fn(), applications: vi.fn(), whoApplies: vi.fn(), demand: vi.fn(), export: vi.fn(), summary: vi.fn() } }))
 
 setLang('tr')
 
@@ -193,6 +193,7 @@ describe('İstatistikler', () => {
   it('downloads the period on the page as Excel, and says that the file has every course when one is chosen', async () => {
     statsMocks()
     vi.mocked(statsApi.export).mockResolvedValue('istatistikler-26-12-2026.xlsx')
+    vi.mocked(statsApi.summary).mockResolvedValue('ozet-rapor.pdf')
     const { w } = await mountAt('/panel/stats?period=90&course=3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b', StatsView)
     await w.find('[data-test=export]').trigger('click')
     await flushPromises()
@@ -200,6 +201,10 @@ describe('İstatistikler', () => {
     expect(provider).toBe('p1')
     expect((Date.parse(q.to) - Date.parse(q.from)) / 86_400_000).toBe(89)
     expect(w.text()).toContain(t.stats.export.doneAllCourses('istatistikler-26-12-2026.xlsx'))
+    await w.find('[data-test=export-pdf]').trigger('click')
+    await flushPromises()
+    expect(vi.mocked(statsApi.summary).mock.calls[0]).toEqual([provider, q])
+    expect(w.text()).toContain('ozet-rapor.pdf')
   })
 
   it('says so when the hourly download limit is reached, and the button works again', async () => {

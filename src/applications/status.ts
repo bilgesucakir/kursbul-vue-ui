@@ -5,7 +5,7 @@
 import { LIST_SIZE } from '@/pageSize'
 import type { StatusKind } from '@/components/ui/StatusText.vue'
 import type { ApplicationDetail, ApplicationSort, ApplicationStatus, ApplicationStep } from '@/api/types'
-import type { AccountApplicationListParams, ProviderApplicationListParams } from '@/api/applications'
+import type { ProviderApplicationListParams } from '@/api/applications'
 
 export const APPLICATION_STATUSES: ApplicationStatus[] = [
   'SUBMITTED', 'IN_REVIEW', 'TRYOUT_PENDING', 'ACCEPTED', 'REJECTED', 'WITHDRAWN', 'LEFT', 'REMOVED', 'COURSE_DELETED',
@@ -97,12 +97,6 @@ export function myFilterQuery(f: MyFilters, withPage = true): Record<string, str
   if (withPage && f.page > 1) q.page = String(f.page)
   return q
 }
-
-export const toMyListParams = (f: MyFilters): AccountApplicationListParams => ({
-  status: f.status ?? undefined,
-  page: f.page - 1,
-  size: APPLICATION_PAGE_SIZE,
-})
 
 // ---- the kurum's list in the address (?course=&status=&sort=&page=) ----
 

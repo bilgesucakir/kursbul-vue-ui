@@ -133,4 +133,7 @@ export const statsApi = {
   /** Downloads the .xlsx of the period (every course, counts only, no person) and returns the file name. 400 EXPORT_RANGE_INVALID, 429. */
   export: (providerId: string, q: StatsQuery) =>
     downloadFile(`/api/v1/providers/${enc(providerId)}/exports/stats.xlsx?${query(q, {}, false)}`, 'istatistikler.xlsx'),
+  /** The summary report of the period as .pdf (every course, no person); plan feature REPORT_PDF. Same errors as the Excel. */
+  summary: (providerId: string, q: StatsQuery) =>
+    downloadFile(`/api/v1/providers/${enc(providerId)}/exports/summary.pdf?${query(q, {}, false)}`, 'ozet-rapor.pdf'),
 }
