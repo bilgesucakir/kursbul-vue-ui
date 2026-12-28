@@ -53,6 +53,8 @@ const loans = ref<EquipmentLoan[]>([])
 const totalPages = ref(0)
 const state = ref<'loading' | 'ready' | 'error'>('loading')
 const loadError = ref<string | null>(null)
+/** Not one loan, open or closed. The list opens on the open ones, so an empty list alone does not say it. */
+const none = ref(false)
 let token = 0
 async function load(): Promise<void> {
   if (firstQuery(route.query.tab) !== 'loans') return // already on the way to another page
@@ -63,7 +65,9 @@ async function load(): Promise<void> {
       itemId: item.value || undefined, q: q.value || undefined, status: status.value === 'LATE' ? 'OPEN' : status.value, overdueOnly: status.value === 'LATE',
       sort: sort.value, page: page.value - 1, size: LIST_SIZE,
     })
+    const nothing = res.items.length === 0 && !filtered.value && (await equipmentApi.allLoans(props.providerId, { status: 'ALL', size: 1 })).items.length === 0
     if (mine !== token) return
+    none.value = nothing
     loans.value = res.items
     totalPages.value = totalPagesOf(res)
     state.value = 'ready'
@@ -113,7 +117,9 @@ const fields = computed<FilterField[]>(() => [
 </script>
 
 <template>
+  <!-- nothing was ever given out: nothing to filter (owner 2026-12-27) -->
   <ListTools
+    v-if="!none"
     id="loans"
     :fields="fields"
     :active="status !== 'OPEN'"
@@ -126,7 +132,7 @@ const fields = computed<FilterField[]>(() => [
 
   <SkeletonRows v-if="state === 'loading'" :rows="5" />
   <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
-  <p v-else-if="loans.length === 0" class="surface muted" data-test="loans-empty">{{ filtered ? t.equipment.loans.emptyFilter : t.equipment.loans.empty }}</p>
+  <p v-else-if="loans.length === 0" class="surface muted" data-test="loans-empty">{{ none ? t.equipment.loans.none : filtered ? t.equipment.loans.emptyFilter : t.equipment.loans.empty }}</p>
   <template v-else>
     <div class="table-frame">
       <table v-stack class="rows" data-test="loans">

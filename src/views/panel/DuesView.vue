@@ -137,6 +137,8 @@ async function load(): Promise<void> {
   }
 }
 const empty = computed(() => (tab.value === 'payments' ? payments.value : unpaid.value).length === 0)
+/** Nothing in the list, nothing to filter: only the choice of the list stays (owner 2026-12-27). */
+const bare = computed(() => state.value === 'ready' && empty.value && !filtered.value)
 const emptyText = computed(() => {
   if (coursesReady.value && courses.value.length === 0 && !filtered.value && tab.value === 'unpaid') return t.dues.page.coursesNone
   if (filtered.value) return t.dues.page.emptyFilter
@@ -147,8 +149,6 @@ const emptyText = computed(() => {
 
 const courses = ref<CourseSummary[]>([])
 const coursesReady = ref(false)
-/** A lesson has no fixed calendar, so nobody can be "unpaid" for it: said under the list instead of leaving it a riddle. */
-const hasOpenEnded = computed(() => courses.value.some((c) => c.billingPeriod === 'PER_SESSION'))
 
 async function loadCourses(): Promise<void> {
   const id = pid.value
@@ -223,8 +223,8 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
     </section>
 
     <div class="list-tools">
-      <FilterFold id="dues-fold" class="list-filters" :open="foldOpen">
-        <div class="field">
+      <FilterFold id="dues-fold" class="list-filters" :open="foldOpen || bare">
+        <div v-if="!bare" class="field">
           <label class="visually-hidden" for="dues-course">{{ t.dues.page.course }}</label>
           <select id="dues-course" :value="courseId" data-test="course" @change="go({ course: ($event.target as HTMLSelectElement).value })">
             <option value="">{{ t.dues.page.allCourses }}</option>
@@ -237,14 +237,14 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
             <option v-for="l in lists" :key="l.value" :value="l.value">{{ l.label }}</option>
           </select>
         </div>
-        <div v-if="tab === 'payments'" class="field">
+        <div v-if="tab === 'payments' && !bare" class="field">
           <label class="visually-hidden" for="dues-range">{{ t.dues.page.paidRange }}</label>
           <DateRangeField id="dues-range" :model-value="range" :placeholder="t.dues.page.paidRange" data-test="range" @update:model-value="go($event)" />
         </div>
         <ActiveChips clear-only :chips="filtered ? [{ key: 'any', label: '' }] : []" @clear="go({ course: '', from: '', to: '', q: '' })" />
-        <SortSelect id="dues-sort" :label="t.dues.page.sortLabel" :value="sort" :options="sortOptions" data-test="sort" @change="setSort" />
+        <SortSelect v-if="!bare" id="dues-sort" :label="t.dues.page.sortLabel" :value="sort" :options="sortOptions" data-test="sort" @change="setSort" />
       </FilterFold>
-      <ListSearch id="dues-q" :value="q" :label="t.dues.page.searchLabel" :placeholder="t.dues.page.searchPlaceholder" :button="t.dues.page.search" @search="(v) => go({ q: v })">
+      <ListSearch v-if="!bare" id="dues-q" :value="q" :label="t.dues.page.searchLabel" :placeholder="t.dues.page.searchPlaceholder" :button="t.dues.page.search" @search="(v) => go({ q: v })">
         <FilterToggle :filled="foldFilled" :expanded="foldOpen" controls="dues-fold" @click="foldOpen = !foldOpen" />
       </ListSearch>
     </div>
@@ -270,9 +270,15 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
             <tr v-for="r in unpaid" :key="r.enrolmentId" data-test="unpaid-row">
               <td class="name"><RouterLink :to="studentPath(r.studentId)" class="link">{{ fullName(r) }}</RouterLink></td>
               <td class="course"><RouterLink :to="coursePath(r.courseId)">{{ r.courseName }}</RouterLink></td>
-              <td><span class="pill bad">{{ periodWords(r.billingPeriod, r.currentPeriodStart) }}</span></td>
+              <td>
+                <span class="pill bad">{{ r.unpaidLessons ? t.dues.page.lessons(r.unpaidLessons) : periodWords(r.billingPeriod, r.currentPeriodStart) }}</span>
+                <span v-if="r.unpaidSince" class="sub" data-test="since">{{ t.dues.page.unpaidSince(formatDay(r.unpaidSince)) }}</span>
+              </td>
               <td class="muted">{{ lastPaid(r) }}</td>
-              <td class="num">{{ formatLira(r.amount) }}</td>
+              <td class="num">
+                {{ formatLira(r.openAmount ?? r.amount) }}
+                <span v-if="(r.unpaidLessons ?? 0) > 1" class="sub">{{ r.unpaidLessons }} × {{ formatLira(r.amount) }}</span>
+              </td>
               <td v-if="canWrite" class="act">
                 <RouterLink :to="enterPath(r.courseId, r.studentId)" class="btn secondary" :aria-label="t.dues.page.enterFor(fullName(r), r.courseName)" data-test="enter-row">{{ t.dues.page.enter }}</RouterLink>
               </td>
@@ -315,11 +321,11 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
         <PagerNav :total-pages="totalPages" />
       </div>
     </template>
-    <p v-if="tab === 'unpaid' && hasOpenEnded && state === 'ready'" class="muted open-ended" data-test="open-ended">{{ t.dues.page.openEnded }}</p>
   </div>
 </template>
 
 <style scoped>
+.sub { display: block; color: var(--muted); font-size: var(--fs-small); }
 .dues-page { width: 100%; } /* the whole panel content width, like the other panel pages */
 /* Under the table, outside its card: the sums as plain text at the left, the pages in the middle of the same line (owner, 2026-12-27) */
 .foot { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--s2) var(--s4); margin-top: var(--s3); }
@@ -343,5 +349,4 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 .choose h2 { margin: 0; font-size: var(--fs-item); }
 .choose ul { list-style: none; margin: 0; padding: 0; }
 .choose .chip { text-decoration: none; }
-.open-ended { margin: var(--gap-block) 0 0; font-size: var(--fs-small); }
 </style>

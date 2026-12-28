@@ -177,7 +177,8 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
     <NoticeBar :notice="notice" />
     <AttendancePlanNotice v-if="showPlanNotice" />
 
-    <ListTools id="att" :fields="students.length || student ? studentFields : []" :active="!!(from || to)" @clear="go('', '')">
+    <!-- no yoklama, no date range to choose (owner 2026-12-27) -->
+    <ListTools v-if="items.length || filtered" id="att" :fields="students.length || student ? studentFields : []" :active="!!(from || to)" @clear="go('', '')">
       <div class="field">
         <label class="visually-hidden" for="att-range">{{ t.attendance.list.range }}</label>
         <DateRangeField id="att-range" v-model="range" :placeholder="t.attendance.list.range" />

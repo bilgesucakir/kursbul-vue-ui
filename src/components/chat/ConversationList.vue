@@ -41,7 +41,7 @@ const onSort = (v: string): void => emit('update:sort', v as ConversationSort)
   <section class="list" :class="{ quiet: isProvider }" :aria-label="t.chat.listLabel">
     <h2 class="list-title">{{ t.chat.listLabel }}</h2>
     <!-- no visible "Sırala": the icon and the options say it. At the left, because nothing else is in the row (owner, 2026-12-27) -->
-    <div v-if="isProvider" class="sort">
+    <div v-if="isProvider && items.length" class="sort">
       <SortSelect id="chat-sort" :label="t.chat.sortLabel" :value="sort" :options="SORTS.map((s) => ({ value: s, label: t.chat.sort[s] }))" data-test="sort" @change="onSort" />
     </div>
 

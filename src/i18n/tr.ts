@@ -2973,7 +2973,8 @@ export const tr = {
       emptyPayments: 'Henüz ödeme girilmedi.',
       emptyFilter: 'Filtrelere uyan sonuç yok.',
       coursesNone: 'Ücretli kursunuz yok. Ücretsiz kurslarda aidat tutulmaz.',
-      openEnded: 'Ders başı ücretli kursların belirli bir ödeme günü olmadığı için öğrencileri burada görünmez. Onların ödemesini kursun Aidat sekmesinden girebilirsiniz.',
+      lessons: (n: number) => `${n} ders`,
+      unpaidSince: (day: string) => `İlk ödenmeyen: ${day}`,
       info: 'Bu sayfada ödemeleri görüntüleyebilirsiniz. Ödeme girmek için kursun Aidat sekmesini açın.',
     },
     history: {
@@ -3050,6 +3051,7 @@ export const tr = {
       status: 'Durum',
       takeBackFor: (item: string, student: string) => `${student} öğrencisinden ${item} geri al`,
       empty: 'Şu an öğrencide malzeme yok.',
+      none: 'Malzeme yok',
       emptyFilter: 'Filtrelere uyan sonuç yok.',
     },
     list: {
@@ -3068,8 +3070,7 @@ export const tr = {
       increase: 'Adet artır',
       increaseFor: (name: string) => `${name} için adet artır`,
       overdue: (n: number) => `Geciken iadeler: ${n}`,
-      emptyTitle: 'Henüz malzeme yok',
-      emptyText: 'Eklediğiniz malzemelerin adedi burada görünür.',
+      emptyTitle: 'Malzeme yok',
       emptyFilterTitle: 'Aramanıza uygun malzeme yok',
       emptyFilterText: 'Başka bir ad deneyin ya da aramayı temizleyin.',
     },

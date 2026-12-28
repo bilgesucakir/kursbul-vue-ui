@@ -361,7 +361,8 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
       <DuesReminderSection v-if="showReminder && courseId" :provider-id="pid" :course-id="courseId" :reminder="data.reminder" :can-write="canWrite" @changed="onReminder" @notice="show" />
       <DuesWindowSection v-if="showWindow && courseId" :provider-id="pid" :course-id="courseId" :value="data.paymentWindow" :can-write="canWrite" @changed="onWindow" @notice="show" />
 
-      <DuesPeriodPicker v-if="picksDate" class="surface pick" :billing="billing" :period="chosen ?? today" :end="term?.end ?? null" :today="today" @change="goPeriod" />
+      <!-- without a student there is nothing to pay for, so no day either; a chosen one can be changed back (owner 2026-12-27) -->
+      <DuesPeriodPicker v-if="picksDate && (students.length || route.query.period)" class="surface pick" :billing="billing" :period="chosen ?? today" :end="term?.end ?? null" :today="today" @change="goPeriod" />
 
       <EmptyState v-if="students.length === 0" :level="3" :title="t.dues.entry.emptyTitle" :text="t.dues.entry.emptyText">
         <RouterLink :to="`/panel/courses/${encodeURIComponent(course.id)}/members`" class="btn secondary">{{ t.dues.membersLink }}</RouterLink>

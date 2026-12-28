@@ -2966,7 +2966,8 @@ export const en: Strings = {
       emptyPayments: 'No payments have been entered yet.',
       emptyFilter: 'Nothing matches the filters.',
       coursesNone: 'You have no paid courses. Free courses have no dues.',
-      openEnded: 'Courses paid per lesson have no fixed payment day, so their students are not listed here. Enter their payments on the Dues tab of the course.',
+      lessons: (n: number) => (n === 1 ? '1 lesson' : `${n} lessons`),
+      unpaidSince: (day: string) => `First unpaid: ${day}`,
       info: 'This page shows payments. To enter one, open the Dues tab of the course.',
     },
     history: {
@@ -3043,6 +3044,7 @@ export const en: Strings = {
       status: 'Status',
       takeBackFor: (item: string, student: string) => `Take back ${item} from ${student}`,
       empty: 'No equipment is with students right now.',
+      none: 'No equipment',
       emptyFilter: 'Nothing matches the filters.',
     },
     list: {
@@ -3061,8 +3063,7 @@ export const en: Strings = {
       increase: 'Add quantity',
       increaseFor: (name: string) => `Add quantity to ${name}`,
       overdue: (n: number) => `Overdue returns: ${n}`,
-      emptyTitle: 'No equipment yet',
-      emptyText: 'The equipment you add shows up here.',
+      emptyTitle: 'No equipment',
       emptyFilterTitle: 'No equipment matches your search',
       emptyFilterText: 'Try another name or clear the search.',
     },
