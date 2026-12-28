@@ -733,7 +733,7 @@ export const en: Strings = {
       ] as { title: string; text: string }[],
     },
     /** /kurumlar-icin (ProvidersHomeView): what a course provider can do, beside the home page for people who look for a course. */
-    switch: { label: 'How will you use Kursbul?', user: 'I want a course', provider: 'I offer courses' },
+    switch: { label: 'How will you use Kursbul?', user: 'Looking for a course', provider: 'Offering courses' },
     providers: {
       link: 'For providers',
       titleA: 'Run your courses', titleB: 'with', titleC: 'ease',
