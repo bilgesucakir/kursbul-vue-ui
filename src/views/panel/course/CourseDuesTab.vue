@@ -3,7 +3,7 @@
  * Aidat tab of one course (docs/tabs/panel-dues.md, API doc 33 section 8c): the one place where payments are entered (owner, 2026-12-27; the menu page
  * Aidat only shows them and sends people here with ?student=). A table: one line per student, one column per period (six at a time, arrows for the others). Tick what was paid,
  * change the amount or the payment date, add a note, and one Kaydet at the bottom saves every student and period together. A month course can tick one month for
- * everybody; a term course first picks its months (?period=&end=), a lesson course the date. Kursbul only records: nothing is charged, nothing is a debt.
+ * everybody; a term course picks its months (?period=&end=) and a lesson course its date in the filter line. Kursbul only records: nothing is charged, nothing is a debt.
  * Reads and the Excel file work on every plan; saving needs the plan feature DUES. A free course only lists its old payments.
  */
 import { computed, onMounted, ref, watch } from 'vue'
@@ -11,7 +11,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '@/api/client'
 import { duesApi } from '@/api/dues'
 import type { DuesRecord, DuesReminder, DuesStudent, DuesStudentsView, DuesWindow } from '@/api/types'
-import DuesPeriodPicker from '@/components/panel/dues/DuesPeriodPicker.vue'
+import DuesLessonDate from '@/components/panel/dues/DuesLessonDate.vue'
 import DuesPlanNotice from '@/components/panel/dues/DuesPlanNotice.vue'
 import DuesReminderSection from '@/components/panel/dues/DuesReminder.vue'
 import DuesWindowSection from '@/components/panel/dues/DuesWindow.vue'
@@ -29,7 +29,7 @@ import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import { vStack } from '@/components/ui/stack'
 import StatusText from '@/components/ui/StatusText.vue'
 import { useNotice } from '@/composables/useNotice'
-import { formatDay, formatLira } from '@/format'
+import { formatDay, formatLira, formatMonth } from '@/format'
 import { errorMessage, t } from '@/i18n'
 import { LIST_SIZE } from '@/pageSize'
 import { turkishNow } from '@/panel/attendanceTime'
@@ -39,7 +39,7 @@ import { columnKey, columnsOf, currentPeriod, draftSum, columnGroups, currentGro
 import type { DuesDraft } from '@/panel/duesEntry'
 import { checkPaidOn, decideAmount, formatAmountInput, NOTE_MAX, noteToSend, noteTooLong } from '@/panel/duesForm'
 import { duesErrorMessage } from '@/panel/duesErrors'
-import { MAX_PERIODS, normalizePeriod, periodWords, pickerKind, termRange } from '@/panel/duesPeriod'
+import { endMonths, MAX_PERIODS, movedEnd, normalizePeriod, periodWords, pickerKind, startMonths, termRange } from '@/panel/duesPeriod'
 import { canManageStudents } from '@/panel/permissions'
 import { useDuesPlan } from '@/panel/studentPlan'
 import { amountText, paidOnText } from '@/panel/useDuesFields'
@@ -112,6 +112,7 @@ async function load(quiet = false): Promise<void> {
 }
 onMounted(() => void load())
 watch([pid, courseId, isFree], () => {
+  data.value = null
   drafts.value = {}
   void load()
 })
@@ -120,6 +121,23 @@ watch(() => [one(route.query.period), one(route.query.end)].join(), () => {
   void load()
 })
 const goPeriod = (period: string, end: string | null): void => void router.push({ path: base.value, query: end ? { period, end } : { period } })
+/** Which months (per term), as filters after the first one: always set, so they are views, not a narrowing (owner 2026-12-28). */
+const termFields = computed<FilterField[]>(() => {
+  const range = term.value
+  if (!range) return []
+  const months = (prefix: string, days: string[]) => days.map((d) => ({ value: d, label: t.filterUi.named(prefix, formatMonth(d)) }))
+  return [
+    {
+      key: 'period', id: 'dues-term-start', name: t.dues.period.termStart, value: range.start, view: true, test: 'term-start',
+      options: months(t.dues.period.start, startMonths(range.start, today.value)), set: (v) => goPeriod(v, movedEnd(range.start, range.end, v)),
+    },
+    {
+      key: 'end', id: 'dues-term-end', name: t.dues.period.termEnd, value: range.end, view: true, test: 'term-end',
+      options: months(t.dues.period.end, endMonths(range.start)), set: (v) => goPeriod(range.start, v),
+    },
+  ]
+})
+const picksLesson = computed(() => billing.value === 'PER_SESSION')
 function onReminder(r: DuesReminder): void {
   if (data.value) data.value = { ...data.value, reminder: r }
 }
@@ -138,6 +156,7 @@ const showFields = computed<FilterField[]>(() => [
     key: 'show', id: 'dues-entry-show', name: t.dues.entry.show, value: onlyUnpaid.value ? 'unpaid' : '', test: 'only-unpaid', allLabel: t.dues.entry.allStudents,
     options: [{ value: 'unpaid', label: t.dues.entry.onlyUnpaid }], set: (v) => (onlyUnpaid.value = v === 'unpaid'),
   },
+  ...termFields.value,
 ])
 function clearFilters(): void {
   onlyUnpaid.value = false
@@ -333,7 +352,8 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
       <RouterLink :to="`/panel/courses/${encodeURIComponent(course.id)}/schedule`" class="btn secondary">{{ t.dues.free.link }}</RouterLink>
     </section>
 
-    <SkeletonRows v-if="state === 'loading'" :rows="5" />
+    <!-- another month or day keeps the tools on screen (and the funnel of a phone open): only the table waits -->
+    <SkeletonRows v-if="state === 'loading' && !data" :rows="5" />
     <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load()" />
 
     <template v-else-if="data && readOnlyFree">
@@ -361,18 +381,22 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
       <DuesReminderSection v-if="showReminder && courseId" :provider-id="pid" :course-id="courseId" :reminder="data.reminder" :can-write="canWrite" @changed="onReminder" @notice="show" />
       <DuesWindowSection v-if="showWindow && courseId" :provider-id="pid" :course-id="courseId" :value="data.paymentWindow" :can-write="canWrite" @changed="onWindow" @notice="show" />
 
-      <!-- without a student there is nothing to pay for, so no day either; a chosen one can be changed back (owner 2026-12-27) -->
-      <DuesPeriodPicker v-if="picksDate && (students.length || route.query.period)" class="surface pick" :billing="billing" :period="chosen ?? today" :end="term?.end ?? null" :today="today" @change="goPeriod" />
-
-      <EmptyState v-if="students.length === 0" :level="3" :title="t.dues.entry.emptyTitle" :text="t.dues.entry.emptyText">
-        <RouterLink :to="`/panel/courses/${encodeURIComponent(course.id)}/members`" class="btn secondary">{{ t.dues.membersLink }}</RouterLink>
-      </EmptyState>
+      <template v-if="students.length === 0">
+        <!-- without a student there is nothing to pay for, so no day either; a chosen one can be changed back (owner 2026-12-27) -->
+        <ListTools v-if="picksDate && route.query.period" id="dues-entry" :fields="termFields">
+          <template v-if="picksLesson" #after><DuesLessonDate :day="chosen ?? today" :today="today" @change="(v) => goPeriod(v, null)" /></template>
+        </ListTools>
+        <SkeletonRows v-if="state === 'loading'" :rows="3" />
+        <EmptyState v-else :level="3" :title="t.dues.entry.emptyTitle" :text="t.dues.entry.emptyText">
+          <RouterLink :to="`/panel/courses/${encodeURIComponent(course.id)}/members`" class="btn secondary">{{ t.dues.membersLink }}</RouterLink>
+        </EmptyState>
+      </template>
       <section v-else class="surface entry" aria-labelledby="dues-entry" data-test="entry">
         <h3 id="dues-entry" class="visually-hidden">{{ t.dues.title }}</h3>
         <div v-if="canWrite" class="top">
           <p class="intro">{{ t.dues.entry.intro }}</p>
           <label class="all">
-            <input type="checkbox" :checked="allPicked" :indeterminate="pickedCount > 0 && !allPicked" :disabled="selectable.length === 0" data-test="select-all" @change="selectAll(($event.target as HTMLInputElement).checked)" />
+            <input type="checkbox" :checked="allPicked" :indeterminate="pickedCount > 0 && !allPicked" :disabled="selectable.length === 0 || state === 'loading'" data-test="select-all" @change="selectAll(($event.target as HTMLInputElement).checked)" />
             {{ totalPages > 1 ? t.dues.entry.selectPage : t.dues.entry.selectAll }}
           </label>
         </div>
@@ -384,9 +408,11 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
           @search="(v) => (search = v)"
           @clear="clearFilters"
         >
+          <template v-if="picksLesson" #after><DuesLessonDate :day="chosen ?? today" :today="today" @change="(v) => goPeriod(v, null)" /></template>
           <template #sort><SortSelect id="dues-entry-sort" :label="t.students.list.sortLabel" :value="sort" :options="sortOptions" data-test="sort" @change="(v) => (sort = v)" /></template>
         </ListTools>
-        <p v-if="rows.length === 0" class="muted" data-test="empty">{{ t.dues.entry.emptyFilter }}</p>
+        <SkeletonRows v-if="state === 'loading'" :rows="5" />
+        <p v-else-if="rows.length === 0" class="muted" data-test="empty">{{ t.dues.entry.emptyFilter }}</p>
         <template v-else>
         <div v-if="groups.length > 1" class="months" role="group" :aria-label="t.dues.entry.columns">
           <button type="button" class="btn quiet" :aria-label="t.dues.entry.earlier" :disabled="group === 0" data-test="earlier" @click="moved = group - 1"><AppIcon name="chevron-left" /><span class="word">{{ t.dues.entry.earlier }}</span></button>
@@ -421,7 +447,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
         </table>
         </div>
         </template>
-        <div class="foot">
+        <div v-if="state === 'ready'" class="foot">
           <div class="sums">
             <p role="status" data-test="status">{{ status }}</p>
             <p v-if="earlierUnpaid" data-test="earlier-unpaid">{{ t.dues.entry.earlierUnpaid(earlierUnpaid) }}</p>
@@ -442,7 +468,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 <style scoped>
 .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3) var(--s4); margin-bottom: var(--gap-block); }
 .head h2 { margin: 0; font-size: var(--fs-item); }
-.free, .pick { margin-bottom: var(--gap-block); }
+.free { margin-bottom: var(--gap-block); }
 .free h3 { margin: 0 0 var(--s1); font-size: var(--fs-item); }
 .free p { margin: 0 0 var(--s2); }
 .entry { display: grid; gap: var(--s3); }

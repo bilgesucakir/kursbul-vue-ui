@@ -32,7 +32,7 @@ import SortSelect from '@/components/ui/SortSelect.vue'
 import { vStack } from '@/components/ui/stack'
 import { useNotice } from '@/composables/useNotice'
 import { usePage } from '@/composables/usePage'
-import { formatDay, formatLira } from '@/format'
+import { formatDay, formatDayShort, formatLira } from '@/format'
 import { errorMessage, t } from '@/i18n'
 import { LIST_SIZE } from '@/pageSize'
 import { currentProvider } from '@/panel/currentProvider'
@@ -271,8 +271,8 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
               <td class="name"><RouterLink :to="studentPath(r.studentId)" class="link">{{ fullName(r) }}</RouterLink></td>
               <td class="course"><RouterLink :to="coursePath(r.courseId)">{{ r.courseName }}</RouterLink></td>
               <td>
-                <span class="pill bad">{{ r.unpaidLessons ? t.dues.page.lessons(r.unpaidLessons) : periodWords(r.billingPeriod, r.currentPeriodStart) }}</span>
-                <span v-if="r.unpaidSince" class="sub" data-test="since">{{ t.dues.page.unpaidSince(formatDay(r.unpaidSince)) }}</span>
+                <span class="pill bad">{{ r.unpaidSince ? t.dues.page.lessonOf(formatDayShort(r.unpaidSince)) : periodWords(r.billingPeriod, r.currentPeriodStart) }}</span>
+                <span v-if="r.unpaidSince && (r.unpaidLessons ?? 0) > 1" class="sub" data-test="more-lessons">{{ t.dues.page.moreLessons(r.unpaidLessons! - 1) }}</span>
               </td>
               <td class="muted">{{ lastPaid(r) }}</td>
               <td class="num">

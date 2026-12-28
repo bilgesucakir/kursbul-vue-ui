@@ -54,7 +54,7 @@ const restItems = computed<MenuItem[]>(() => ([
   { to: '/panel/stats', label: t.panel.stats, icon: 'info', tone: 'music' },
   // Üyelik straight under the panel, not under Kurum (owner 2026-12-23), for Başlangıç and Pro alike
   { to: '/panel/membership', label: t.panel.membership, icon: 'check', tone: 'crafts' },
-  { to: '/panel/notifications', label: t.notifications.title, icon: 'bell', tone: 'art' },
+  // No Bildirimler here: the bell in the header opens it, on phones too (owner 2026-12-28)
   // The user guide, last (owner 2026-12-27)
   { to: '/panel/help', label: t.help.title, icon: 'type-education', tone: 'education' },
 ] as MenuItem[]).filter((i) => !i.page || !planAccess.pageHidden(i.page)))

@@ -21,10 +21,12 @@ const props = withDefaults(
     id?: string
     invalid?: boolean
     placeholder?: string
+    /** Said before the chosen day ("Ders: 14 Eylül 2026"), where no visible label stands beside the field (List tools). */
+    prefix?: string
     describedby?: string
     disabled?: boolean
   }>(),
-  { min: '', max: '', id: undefined, invalid: false, placeholder: undefined, describedby: undefined, disabled: false },
+  { min: '', max: '', id: undefined, invalid: false, placeholder: undefined, prefix: undefined, describedby: undefined, disabled: false },
 )
 
 const wrap = ref<HTMLElement | null>(null)
@@ -34,7 +36,10 @@ const { open } = usePopover(wrap)
 const popId = useId()
 
 const focused = ref('')
-const label = computed(() => (model.value ? formatDay(model.value) : ''))
+const label = computed(() => {
+  const day = model.value ? formatDay(model.value) : ''
+  return day && props.prefix ? t.filterUi.named(props.prefix, day) : day
+})
 
 watch(open, (isOpen) => {
   if (!isOpen) return

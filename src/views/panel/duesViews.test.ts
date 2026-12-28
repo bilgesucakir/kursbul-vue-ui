@@ -316,6 +316,48 @@ describe('the Aidat tab of a course', () => {
     expect(duesApi.students).toHaveBeenLastCalledWith('p1', 'c1', '2026-10-01', '2026-10-31')
   })
 
+  it('PER_TERM: the two months are the 2nd and 3rd filter, say what they are, and stay when nothing matches', async () => {
+    vi.mocked(duesApi.students).mockResolvedValue(view({ billingPeriod: 'PER_TERM', students: [student('1', { periods: [period('2026-09-01', null, '2027-01-31')] })] }) as never)
+    const { w } = await mountTab(`${BASE}?period=2026-09-01&end=2027-01-31`, CourseDuesTab, { billingPeriod: 'PER_TERM' })
+    const line = () => w.get('[data-test=entry] .list-filters').findAll('select').map((s) => s.attributes('data-test') ?? s.attributes('id'))
+    expect(line().slice(0, 3)).toEqual(['only-unpaid', 'term-start', 'term-end'])
+    expect(line()).toHaveLength(4) // Sırala last
+    const start = w.get('[data-test=term-start]')
+    expect((start.element as HTMLSelectElement).selectedOptions[0]!.text).toBe('Başlangıç: Eylül 2026')
+    expect(w.get(`label[for=${start.attributes('id')}]`).text()).toBe('Başlangıç ayı')
+    expect(w.find('[data-test=clear-filters]').exists()).toBe(false) // a term is always chosen, so it is nothing to clear
+    await w.get('#dues-entry-q').setValue('zzz')
+    await w.get('form[role=search]').trigger('submit')
+    expect(w.find('[data-test=empty]').exists()).toBe(true)
+    expect(w.find('[data-test=term-end]').exists()).toBe(true)
+  })
+
+  it('another month keeps the tools on screen while the table loads', async () => {
+    const answer = view({ billingPeriod: 'PER_TERM', students: [student('1', { periods: [period('2026-09-01', null, '2026-09-30')] })] }) as never
+    vi.mocked(duesApi.students).mockResolvedValue(answer)
+    const { w } = await mountTab(`${BASE}?period=2026-09-01&end=2026-09-30`, CourseDuesTab, { billingPeriod: 'PER_TERM' })
+    let finish = (_: never): void => {}
+    vi.mocked(duesApi.students).mockReturnValue(new Promise<never>((r) => (finish = r)) as never)
+    await w.get('[data-test=term-start]').setValue('2026-10-01')
+    await flushPromises()
+    expect(w.find('[data-test=term-start]').exists()).toBe(true)
+    expect(w.find('[data-test=entry-table]').exists()).toBe(false)
+    finish(answer)
+    await flushPromises()
+    expect(w.find('[data-test=entry-table]').exists()).toBe(true)
+  })
+
+  it.each([['PER_TERM', 'term-start'], ['PER_SESSION', 'period-date']])('%s without a student shows no period, unless one is in the address', async (billingPeriod, control) => {
+    vi.mocked(duesApi.students).mockResolvedValue(view({ billingPeriod, students: [] } as never) as never)
+    const { w } = await mountTab(BASE, CourseDuesTab, { billingPeriod } as never)
+    expect(w.text()).toContain(t.dues.entry.emptyTitle)
+    expect(w.find('.list-tools').exists()).toBe(false)
+    w.unmount()
+    const { w: chosen } = await mountTab(`${BASE}?period=2026-09-01`, CourseDuesTab, { billingPeriod } as never)
+    expect(chosen.find(`.list-filters [data-test=${control}]`).exists()).toBe(true)
+    expect(chosen.text()).toContain(t.dues.entry.emptyTitle)
+  })
+
   it('PER_TERM opens on the term that is running, when payments were entered for it', async () => {
     const paid = { duesId: 'd1', amount: 500, paidOn: '2026-10-01', periodLabel: null }
     vi.mocked(duesApi.students).mockResolvedValue(view({ billingPeriod: 'PER_TERM', students: [student('1', { periods: [period('2026-10-01', paid as never, '2026-12-31')] })] }) as never)
@@ -326,6 +368,9 @@ describe('the Aidat tab of a course', () => {
   it('PER_SESSION asks for the lesson date', async () => {
     vi.mocked(duesApi.students).mockResolvedValue(view({ billingPeriod: 'PER_SESSION', students: [student('1', { periods: [period('2026-09-14', null, '2026-09-14')] })] }) as never)
     const { w, router } = await mountTab(`${BASE}?period=2026-09-14`, CourseDuesTab, { billingPeriod: 'PER_SESSION' })
+    const day = w.get('.list-filters [data-test=period-date]')
+    expect(day.text()).toBe('Ders: 14 Eylül 2026')
+    expect(w.get('label[for=dues-lesson]').text()).toBe('Ders tarihi')
     picker(w, '[data-test=period-date]').set('2026-10-05')
     await flushPromises()
     expect(router.currentRoute.value.query.period).toBe('2026-10-05')
@@ -335,7 +380,7 @@ describe('the Aidat tab of a course', () => {
     vi.mocked(duesApi.students).mockResolvedValue(view({ billingPeriod: 'ONE_TIME', students: [student('1', { periods: [period(null)] })] }) as never)
     const { w } = await mountTab(BASE, CourseDuesTab, { billingPeriod: 'ONE_TIME' })
     expect(w.get('[data-test=entry-table] thead').text()).toContain('Tek seferlik')
-    expect(w.find('[data-test=period-picker]').exists()).toBe(false)
+    for (const id of ['term-start', 'term-end', 'period-date']) expect(w.find(`[data-test=${id}]`).exists()).toBe(false)
     await tick(w, '1', 0)
     await save(w)
     expect(duesApi.record).toHaveBeenCalledWith('p1', 'c1', { studentId: '1', paidOn: '2026-12-08', note: undefined })
@@ -706,11 +751,16 @@ describe('the Aidat page', () => {
     expect(w.get('.table-frame').element.compareDocumentPosition(w.get('[data-test=sums]').element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy() // under the table
   })
 
-  it('a per-lesson student shows how many lessons are open, since when, and the whole open amount', async () => {
-    const { w } = await openPage(undefined, undefined, { ...pageOf([statusRow({ billingPeriod: 'PER_SESSION', currentPeriodStart: null, currentPeriodEnd: null, amount: 20, unpaidLessons: 3, unpaidSince: '2026-12-01', openAmount: 60 })]), overdueStudentCount: 1, overdueAmount: 60 })
-    expect(w.text()).toContain('3 ders')
-    expect(w.get('[data-test="since"]').text()).toContain('İlk ödenmeyen: 1 Aralık')
+  it('a per-lesson student shows the first unpaid lesson, how many more there are, and the whole open amount', async () => {
+    const lessons = (n: number) => ({ ...pageOf([statusRow({ billingPeriod: 'PER_SESSION', currentPeriodStart: null, currentPeriodEnd: null, amount: 20, unpaidLessons: n, unpaidSince: '2026-12-06', openAmount: 20 * n })]), overdueStudentCount: 1, overdueAmount: 20 * n })
+    const { w } = await openPage(undefined, undefined, lessons(3))
+    expect(w.get('[data-test=unpaid-row] .pill').text()).toBe('06.12.2026 dersi')
+    expect(w.get('[data-test=more-lessons]').text()).toBe('ve 2 ders daha')
     expect(w.text()).toContain('3 × ')
+    w.unmount()
+    const { w: single } = await openPage(undefined, undefined, lessons(1))
+    expect(single.get('[data-test=unpaid-row] .pill').text()).toBe('06.12.2026 dersi')
+    expect(single.find('[data-test=more-lessons]').exists()).toBe(false)
   })
 
   it('an empty list has only the choice of the list; a search that finds nothing keeps the tools', async () => {
