@@ -106,17 +106,18 @@ function choose(next: { period?: PeriodKey; course?: string }): void {
 // ---- the tiles ----
 // ---- Excel'e aktar: the period on the page, every course; counts only, so no KVKK tick and no form ----
 const { notice, show, focusTitle } = useNotice()
-const exporting = ref(false)
-async function exportStats(): Promise<void> {
+const exporting = ref<'excel' | 'pdf' | null>(null)
+/** Excel has every number, the PDF is the summary report (not in Başlangıç). */
+async function exportStats(kind: 'excel' | 'pdf'): Promise<void> {
   if (exporting.value || !pid.value) return
-  exporting.value = true
+  exporting.value = kind
   try {
-    const name = await statsApi.export(pid.value, query.value)
+    const name = await (kind === 'pdf' ? statsApi.summary : statsApi.export)(pid.value, query.value)
     show('success', course.value ? t.stats.export.doneAllCourses(name) : t.stats.export.done(name))
   } catch (e) {
     show('error', e instanceof ApiError && e.status === 429 ? t.stats.export.rateLimited : errorMessage(e))
   } finally {
-    exporting.value = false
+    exporting.value = null
   }
   void focusTitle()
 }
@@ -203,8 +204,11 @@ const accessibilityLine = computed(() => {
 <template>
   <div class="stats-page">
     <PageHeader :title="t.stats.title">
-      <button type="button" class="btn excel" :disabled="exporting" data-test="export" @click="exportStats">
-        <AppIcon name="download" />{{ exporting ? t.stats.export.downloading : t.stats.export.open }}
+      <button type="button" class="btn excel" :disabled="exporting !== null" data-test="export" @click="exportStats('excel')">
+        <AppIcon name="download" />{{ exporting === 'excel' ? t.stats.export.downloading : t.stats.export.open }}
+      </button>
+      <button v-if="!planAccess.hides('REPORT_PDF')" type="button" class="btn excel" :disabled="exporting !== null" data-test="export-pdf" @click="exportStats('pdf')">
+        <AppIcon name="download" />{{ exporting === 'pdf' ? t.stats.export.downloading : t.stats.export.pdf }}
       </button>
     </PageHeader>
     <NoticeBar :notice="notice" />

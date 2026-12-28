@@ -12,7 +12,9 @@ import { ApiError } from '@/api/client'
 import { searchApi } from '@/api/search'
 import type { PublicPlace, PublicProvider } from '@/api/types'
 import MessageEntry from '@/components/entry/MessageEntry.vue'
+import CopyLinkButton from '@/components/entry/CopyLinkButton.vue'
 import ReportLink from '@/components/entry/ReportLink.vue'
+import { directionsUrl } from '@/components/map/directions'
 import VenueMap from '@/components/map/VenueMap.vue'
 import { transitIcon } from '@/components/map/transitIcon'
 import CourseRowD3 from '@/components/search/CourseRowD3.vue'
@@ -175,6 +177,7 @@ const hasProfile = computed(() => !!p.value && (ages.value !== '' || !!p.value.a
                 <MessageEntry :provider-id="p.id" icon />
                 <ReportLink target-type="PROVIDER" :target-id="p.id" @sent="reported" />
               </div>
+              <CopyLinkButton class="copy-link" @failed="show('error', $event)" />
             </div>
             <section v-if="hasContact || website || social.length" class="reach" aria-labelledby="contact-title">
               <h2 id="contact-title">{{ t.providerPage.contact }}</h2>
@@ -213,6 +216,7 @@ const hasProfile = computed(() => !!p.value && (ages.value !== '' || !!p.value.a
                     <span v-if="v.exact?.addressLine" class="text">{{ v.exact.addressLine }}</span>
                     <span class="text muted">{{ placeText(v.place) }}</span>
                     <span v-if="v.primary" class="muted">{{ t.providerPage.primary }}</span>
+                    <a v-if="v.exact && v.exact.latitude !== null && v.exact.longitude !== null" class="way" :href="directionsUrl(v.exact.latitude, v.exact.longitude)" target="_blank" rel="noopener noreferrer" :aria-label="t.visit.directionsTo(v.exact.label || p.name)" data-test="directions"><AppIcon name="external" />{{ t.visit.directions }}</a>
                     <ul v-if="v.transitStops.length" class="plain transit" :aria-label="t.providerPage.transit">
                       <li v-for="s in v.transitStops" :key="`${s.mode}-${s.stopName}`" class="stop">
                         <AppIcon :name="transitIcon(s.mode)" :label="t.course.transitMode[s.mode]" class="stop-icon" />
@@ -333,6 +337,8 @@ h1 { margin: 0; font-size: var(--d3-fs-h1); font-weight: 900; letter-spacing: va
 /* ---- the contact card ---- */
 .decide { display: block; }
 .acts { display: grid; gap: var(--s2); }
+.acts :deep(.copy-link.btn) { font-weight: var(--fw-regular); }
+.way { color: var(--primary-text); display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--target); font-weight: 700; justify-self: start; }
 .acts :deep(.btn) { min-height: var(--d3-h-seg); }
 /* "Mesaj gönder" (green) and "Şikayet et" side by side, not bold, so both fit (owner, 2026-12-18) */
 .acts :deep(.btn.contact) { width: 100%; background: var(--d3-type-sports); color: var(--d3-on-type); }

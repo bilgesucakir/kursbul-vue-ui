@@ -4,7 +4,7 @@ import type { RouteRecordRaw } from 'vue-router'
 import { nextTick, ref } from 'vue'
 import { session } from '@/auth/session'
 import { pendingSignup } from '@/auth/pendingSignup'
-import { loginLocation } from '@/auth/returnPath'
+import { loginLocation, safeReturnPath } from '@/auth/returnPath'
 import { twoFactorChallenge } from '@/auth/twoFactor'
 import { legalDocs } from '@/legal/legalDocs'
 
@@ -67,6 +67,8 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/VerifyEmailView.vue'),
     meta: { ...auth, allowUnverified: true },
   },
+  // New versions of the legal texts: a signed-in person accepts them before any other page (the guard sends them here)
+  { path: '/legal-update', name: 'legalUpdate', component: () => import('@/views/LegalUpdateView.vue'), meta: auth },
 
   // Where Apple sign-in for the Android app lands if the app did not open (an App Link normally opens the app); no menu entry
   { path: '/auth/apple/android', name: 'appleAndroidReturn', component: () => import('@/views/AppleAndroidReturnView.vue'), meta: open },
@@ -231,6 +233,8 @@ export const router = createRouter({
   scrollBehavior: (to, from, saved) => saved ?? (to.path === from.path ? false : { top: 0 }),
 })
 
+const openDuringLegalUpdate = (name: unknown): boolean => typeof name === 'string' && (name.startsWith('legal-') || ['support', 'supportEn', 'appleAndroidReturn'].includes(name))
+
 router.beforeEach(async (to) => {
   navigating.value = true
   const loggedIn = session.isAuthenticated.value
@@ -241,6 +245,15 @@ router.beforeEach(async (to) => {
     // Likewise the code page: no held challenge (a reload drops it, it is memory only) means sign in again.
     if (to.name === 'loginTwoFactor' && !twoFactorChallenge.has()) return '/login'
     return true
+  }
+  // New legal texts first. The texts themselves, Destek and the page an app returns to stay open.
+  if (loggedIn && session.isVerified.value) {
+    if (!to.meta.public) await session.ensureAccount()
+    if (to.name === 'legalUpdate') return session.state.legalUpdateRequired ? true : '/'
+    if (session.state.legalUpdateRequired && !openDuringLegalUpdate(to.name)) {
+      const back = safeReturnPath(to.fullPath)
+      return { path: '/legal-update', query: back && back !== '/' ? { redirect: back } : {} }
+    }
   }
   if (to.meta.public) return true
   // A signed-out person is sent to sign-in and back to this page afterwards (only a path inside the site is kept)

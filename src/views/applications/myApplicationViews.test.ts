@@ -73,30 +73,49 @@ describe('Başvurularım', () => {
     expect(w.find('[data-test=empty] a').text()).toBe('Kurs ara')
   })
 
-  it('takes the status from the address and puts it back there from the tabs', async () => {
-    vi.mocked(applicationApi.list).mockResolvedValue(paged([row({ status: 'WITHDRAWN' })]) as never)
+  it('takes the status from the address: the pills are links, the rows are the ones with that status', async () => {
+    vi.mocked(applicationApi.list).mockResolvedValue(paged([row({ status: 'WITHDRAWN' }), row({ id: 'a2', courseName: 'Gitar' })]) as never)
     const { w } = await mountList('/applications?status=WITHDRAWN')
-    expect(applicationApi.list).toHaveBeenCalledWith('a1', expect.objectContaining({ status: 'WITHDRAWN' }))
+    expect(w.findAll('[data-test=row]').map((r) => r.find('[data-test=row-link]').text())).toEqual(['Voleybol'])
     const link = w.findAll('a').find((a) => a.text().includes(t.status.left))
     expect(link?.attributes('href')).toContain('status=LEFT')
   })
 
-  it('phone filter: the funnel opens the status pills, is filled with a status and a chip takes it back to Tümü', async () => {
+  it('phones: the status is a select that writes the address; a status without rows says so', async () => {
     vi.mocked(applicationApi.list).mockResolvedValue(paged([row({ status: 'WITHDRAWN' })]) as never)
-    const { w } = await mountList()
-    const toggle = w.get('[data-test=filter-toggle]')
-    expect(toggle.attributes('data-filled')).toBe('false')
-    expect(w.find('[data-test=status-chip]').exists()).toBe(false)
-    expect(w.get('#app-status-pills').classes()).not.toContain('pills-open')
-    await toggle.trigger('click')
-    expect(w.get('#app-status-pills').classes()).toContain('pills-open')
-    expect(toggle.attributes('aria-expanded')).toBe('true')
+    const { w, router } = await mountList()
+    await w.get('[data-test=own-status]').setValue('LEFT')
+    await flushPromises()
+    expect(router.currentRoute.value.query.status).toBe('LEFT')
+    expect(w.find('[data-test=empty-filter]').text()).toContain('Bu durumda başvurunuz yok.')
+    await w.get('[data-test=clear-filters]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query.status).toBeUndefined()
+    expect(w.findAll('[data-test=row]')).toHaveLength(1)
+  })
 
-    const { w: w2 } = await mountList('/applications?status=WITHDRAWN')
-    expect(w2.get('[data-test=filter-toggle]').attributes('data-filled')).toBe('true')
-    const chip = w2.get('[data-test=status-chip]')
-    expect(chip.text()).toContain(t.status.withdrawn)
-    expect(chip.attributes('href')).not.toContain('status=')
+  it('searches, filters and sorts over every row; nothing of it goes into the address', async () => {
+    vi.mocked(applicationApi.list).mockResolvedValue(paged([
+      row(), row({ id: 'a2', courseName: 'Gitar', courseType: 'MUSIC', applicantFirstName: 'Can' }), row({ id: 'a3', courseName: 'Yüzme', providerName: 'Işık Spor' }),
+    ]) as never)
+    const { w, router } = await mountList()
+    const names = () => w.findAll('[data-test=row-link]').map((r) => r.text())
+    await w.get('[data-test=own-sort]').setValue('NAME_ASC')
+    expect(names()).toEqual(['Gitar', 'Voleybol', 'Yüzme'])
+    await w.get('[data-test=own-student]').setValue('Elif Kaya')
+    expect(names()).toEqual(['Voleybol', 'Yüzme'])
+    await w.get('[data-test=q]').setValue('isik yuzme')
+    await w.get('[data-test=search]').trigger('submit')
+    expect(names()).toEqual(['Yüzme'])
+    expect(router.currentRoute.value.fullPath).toBe('/applications')
+    expect(applicationApi.list).toHaveBeenCalledTimes(1)
+  })
+
+  it('has no tools and no status pills while there is no application at all', async () => {
+    vi.mocked(applicationApi.list).mockResolvedValue(paged([]) as never)
+    const { w } = await mountList()
+    expect(w.find('[data-test=own-sort]').exists()).toBe(false)
+    expect(w.find('.pills').exists()).toBe(false)
   })
 
   it('reads the tryout date and place for a row that waits for one', async () => {

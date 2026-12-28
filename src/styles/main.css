@@ -576,6 +576,7 @@ main:focus { outline: none; }
 @media (max-width: 599px) {
   .list-filters > .field:has(> select), .list-filters > .sort-select.sort-select { min-width: 0; max-width: 100%; } /* the grid of the fold decides the width */
   .list-filters > .field > select, .list-filters > .sort-select.sort-select > select { max-width: 100%; }
+  .list-filters > .field > select { padding-inline: var(--s3) calc(var(--s3) + var(--s4)); } /* two side by side: "Tüm öğrenciler" fits */
   .list-filters > .sort-select { grid-column: 1 / -1; width: 100%; } /* its texts are long: a line of its own */
   .list-filters > .sort-select select { flex: 1; }
   .list-tools > .list-search { order: -1; }

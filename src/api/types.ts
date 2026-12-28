@@ -77,6 +77,8 @@ export interface Account {
   homeNeighborhoodId: number | null
   /** Language of the emails the account gets. */
   language: 'TR' | 'EN'
+  /** The terms or the privacy notice have a newer version than the account accepted: they must be accepted first. */
+  legalUpdateRequired?: boolean
   createdAt: string
 }
 

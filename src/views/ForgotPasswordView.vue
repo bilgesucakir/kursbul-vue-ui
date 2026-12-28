@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { authApi } from '@/api/auth'
+import { ApiError } from '@/api/client'
 import AuthFrame from '@/components/AuthFrame.vue'
 import PageMessage from '@/components/ui/PageMessage.vue'
-import { PASSWORD_MAX, PASSWORD_MIN } from '@/constants'
+import { useCooldown } from '@/composables/useCooldown'
+import { PASSWORD_MAX, PASSWORD_MIN, RESEND_COOLDOWN_SECONDS } from '@/constants'
 import { errorMessage, t } from '@/i18n'
 import { checkEmail, checkNewPassword } from '@/validation'
 
@@ -15,6 +17,7 @@ const error = ref<string | null>(null)
 const info = ref<string | null>(null)
 const busy = ref(false)
 const errs = ref<{ email?: string | null; code?: string | null; password?: string | null }>({})
+const { seconds: wait, start: startWait } = useCooldown()
 
 async function request(): Promise<void> {
   error.value = null
@@ -26,8 +29,28 @@ async function request(): Promise<void> {
     // Same message whether or not the account exists.
     info.value = t.forgot.requestDone
     step.value = 'confirm'
+    startWait(RESEND_COOLDOWN_SECONDS)
   } catch (e) {
     error.value = errorMessage(e)
+  } finally {
+    busy.value = false
+  }
+}
+
+/** "Kodu tekrar gönder" on the second step: the same request with the address in the form. */
+async function resend(): Promise<void> {
+  error.value = null
+  info.value = null
+  errs.value = { email: checkEmail(email.value) }
+  if (errs.value.email || busy.value) return
+  busy.value = true
+  try {
+    await authApi.requestPasswordReset(email.value.trim())
+    info.value = t.forgot.resent
+    startWait(RESEND_COOLDOWN_SECONDS)
+  } catch (e) {
+    error.value = errorMessage(e)
+    if (e instanceof ApiError && e.code === 'CODE_COOLDOWN') startWait(e.retryAfter ?? RESEND_COOLDOWN_SECONDS)
   } finally {
     busy.value = false
   }
@@ -107,6 +130,7 @@ async function confirm(): Promise<void> {
         <p id="pw-rule" class="hint" :class="{ 'field-error': errs.password }">{{ t.register.passwordRule }}</p>
       </label>
       <button class="btn block" type="submit" :disabled="busy">{{ t.forgot.confirmSubmit }}</button>
+      <button class="btn secondary block" type="button" :disabled="busy || wait > 0" data-test="resend" @click="resend">{{ wait > 0 ? t.forgot.resendIn(wait) : t.forgot.resend }}</button>
     </form>
 
     <PageMessage v-else kind="success" :message="t.forgot.done" />

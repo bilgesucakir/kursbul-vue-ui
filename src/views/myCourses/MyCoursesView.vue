@@ -1,17 +1,18 @@
 <script setup lang="ts">
 /**
  * Kurslarım (docs/tabs/my-courses.md, API docs 19 and 20): the next events, then the courses the account is accepted to,
- * in pages like the other lists, one card per accepted application (a parent with two children in one course sees two cards). "X için" only when the
+ * with search, filters and Sırala over all of them (src/search/ownLists.ts) and pages like the other lists, one card per accepted application (a parent with two children in one course sees two cards). "X için" only when the
  * applicant is not the account's own person.
  */
 import CourtLines from '@/components/ui/CourtLines.vue'
-import { computed, onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { computed, onMounted, ref } from 'vue'
+import { allRows } from '@/api/allRows'
 import { accountApi } from '@/api/auth'
 import { courseJoinUserApi } from '@/api/courseJoins'
 import type { MyCourseJoin } from '@/api/courseJoins'
 import { spaceMemberApi } from '@/api/courseSpace'
 import type { CourseEvent, MyCourse } from '@/api/courseSpace'
+import OwnListTools from '@/components/search/OwnListTools.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import type { IconName } from '@/components/ui/AppIcon.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
@@ -23,12 +24,11 @@ import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import { flashText, takeFlash } from '@/auth/flash'
 import { session } from '@/auth/session'
 import { useNotice } from '@/composables/useNotice'
-import { usePage } from '@/composables/usePage'
+import { useOwnList } from '@/composables/useOwnList'
 import { usePageTitle } from '@/composables/usePageTitle'
 import { joinErrorMessage } from '@/join/joinForm'
 import { formatEventRange, isForOther, personName } from '@/space/display'
 import { errorMessage, lang, t } from '@/i18n'
-import { LIST_SIZE } from '@/pageSize'
 
 usePageTitle(() => t.pages.myCourses)
 const { notice, show, clear } = useNotice()
@@ -37,11 +37,10 @@ const { notice, show, clear } = useNotice()
 const flashKey = takeFlash()
 const flash = flashKey ? flashText(flashKey) : null
 
-const route = useRoute()
-const router = useRouter()
-const page = usePage()
-const totalPages = ref(1)
 const courses = ref<MyCourse[]>([])
+const { query, choices, found, shown, totalPages, clear: clearTools } = useOwnList(courses, (c) => ({
+  type: c.courseType, course: c.courseName, provider: c.providerName, student: personName(c.applicantFirstName, c.applicantLastName),
+}))
 const events = ref<CourseEvent[]>([])
 const pending = ref<MyCourseJoin[]>([])
 const state = ref<'loading' | 'ready' | 'error'>('loading')
@@ -71,16 +70,9 @@ async function load(): Promise<void> {
   state.value = 'loading'
   try {
     // The name of the account decides "X için"; it is read once and shared by the session store.
-    const [list] = await Promise.all([spaceMemberApi.myCourses(accountId, { page: page.value - 1, size: LIST_SIZE }), loadOwnName(accountId)])
+    const [list] = await Promise.all([allRows((page, size) => spaceMemberApi.myCourses(accountId, { page, size })), loadOwnName(accountId)])
     if (mine !== token) return
-    if (!list.items.length && page.value > 1) {
-      // A page past the end (a course was left): the last page that exists
-      const last = Math.min(Math.max(list.totalPages, 1), page.value - 1)
-      await router.replace({ path: route.path, query: { ...route.query, page: last > 1 ? String(last) : undefined } })
-      return
-    }
-    courses.value = list.items
-    totalPages.value = Math.max(list.totalPages, 1)
+    courses.value = list
     state.value = 'ready'
     // Joins waiting for the kurum's answer: also a bonus
     try {
@@ -103,7 +95,6 @@ async function load(): Promise<void> {
   }
 }
 onMounted(load)
-watch(page, () => void load())
 
 const forWhom = (c: MyCourse): string =>
   isForOther(c, own.value.first, own.value.last) ? t.myCourses.forOther(personName(c.applicantFirstName, c.applicantLastName)) : ''
@@ -169,8 +160,14 @@ function eventDay(iso: string): { day: string; month: string } {
               <RouterLink to="/courses" class="btn">{{ t.myCourses.emptyAction }}</RouterLink>
             </EmptyState>
           </div>
-          <ul v-else-if="courses.length" class="cards" :aria-label="t.myCourses.listLabel">
-            <li v-for="c in courses" :key="rowKey(c)" :class="['card-c', `type-${c.courseType.toLowerCase()}`]" data-test="course">
+          <div v-else-if="courses.length" class="pane tools"><OwnListTools id="my-courses" v-model="query" :choices="choices" @clear="clearTools" /></div>
+          <div v-if="courses.length && !found.length" class="pane">
+            <EmptyState :title="t.ownLists.emptyCourses" data-test="empty-filter">
+              <button type="button" class="btn secondary" @click="clearTools">{{ t.ownLists.clear }}</button>
+            </EmptyState>
+          </div>
+          <ul v-if="shown.length" class="cards" :aria-label="t.myCourses.listLabel">
+            <li v-for="c in shown" :key="rowKey(c)" :class="['card-c', `type-${c.courseType.toLowerCase()}`]" data-test="course">
               <div class="card-top">
                 <span class="type-dot" aria-hidden="true"><AppIcon :name="typeIcon(c.courseType)" /></span>
                 <span class="type-name">{{ t.courses.types[c.courseType] }}</span>
@@ -181,7 +178,7 @@ function eventDay(iso: string): { day: string; month: string } {
               <RouterLink :to="`/my-courses/${encodeURIComponent(c.courseId)}`" class="btn space-link" data-test="space-link">{{ t.myCourses.goToSpace }}<AppIcon name="chevron-right" /></RouterLink>
             </li>
           </ul>
-          <PagerNav v-if="courses.length" :total-pages="totalPages" />
+          <PagerNav v-if="found.length" :total-pages="totalPages" />
         </div>
 
         <aside class="side">
@@ -260,6 +257,8 @@ h1 { margin: 0; font-size: var(--d3-fs-h1); font-weight: 900; letter-spacing: va
 .main, .side { min-width: 0; }
 .side { display: grid; gap: var(--s4); }
 .pane { min-width: 0; padding: var(--s5); border-radius: var(--d3-radius-card); background: var(--surface); }
+.tools { margin-bottom: var(--s4); padding-block: var(--s4); }
+.tools :deep(.list-tools) { margin-bottom: 0; }
 .h { display: flex; align-items: center; gap: var(--s3); margin: 0 0 var(--s4); font-size: var(--d3-fs-lead); font-weight: 900; }
 .h::before { content: ''; flex: none; width: var(--s2); height: 1.3em; border-radius: var(--s1); background: var(--c, var(--d3-action)); }
 .info { background: var(--d3-type-education); color: var(--d3-on-type); }

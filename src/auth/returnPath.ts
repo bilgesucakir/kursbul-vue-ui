@@ -3,7 +3,7 @@
  * Only a path inside this site is accepted (never another address, never the sign-in pages themselves), so the sign-in page
  * can not be used to send people elsewhere. No token or personal data ever goes into it.
  */
-const AUTH_PATHS = ['/login', '/register', '/forgot-password', '/social-signup', '/verify-email']
+const AUTH_PATHS = ['/login', '/register', '/forgot-password', '/social-signup', '/verify-email', '/legal-update']
 
 export function safeReturnPath(raw: unknown): string | null {
   const v = Array.isArray(raw) ? raw[0] : raw

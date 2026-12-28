@@ -11,8 +11,10 @@ import { ApiError } from '@/api/client'
 import { searchApi } from '@/api/search'
 import type { ContactTapKind, PublicCourse } from '@/api/types'
 import MessageEntry from '@/components/entry/MessageEntry.vue'
+import CopyLinkButton from '@/components/entry/CopyLinkButton.vue'
 import ReportLink from '@/components/entry/ReportLink.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import { directionsUrl } from '@/components/map/directions'
 import VenueMap from '@/components/map/VenueMap.vue'
 import { transitIcon } from '@/components/map/transitIcon'
 import PriceText from '@/components/search/PriceText.vue'
@@ -306,6 +308,7 @@ onBeforeUnmount(() => seen?.disconnect())
                 <MessageEntry :provider-id="c.provider.id" :course-id="c.id" icon />
                 <ReportLink target-type="COURSE" :target-id="c.id" @sent="reported" />
               </div>
+              <CopyLinkButton class="copy-link" @failed="show('error', $event)" />
             </div>
             <div v-if="hasContact" class="reach" aria-labelledby="contact-title" role="group">
               <h2 id="contact-title">{{ t.course.contact }}</h2>
@@ -409,6 +412,7 @@ onBeforeUnmount(() => seen?.disconnect())
                 <p v-if="c.exactVenue?.addressLine" class="text" data-test="address">{{ c.exactVenue.addressLine }}</p>
                 <p v-if="placeLines.length" class="text" data-test="area">{{ placeLines.join(', ') }}</p>
               </div>
+              <a v-if="venuePoints[0]" class="way" :href="directionsUrl(venuePoints[0].lat, venuePoints[0].lng)" target="_blank" rel="noopener noreferrer" :aria-label="t.visit.directionsTo(venuePoints[0].label || c.name)" data-test="directions"><AppIcon name="external" />{{ t.visit.directions }}</a>
               <p v-if="c.locationMode === 'VENUE' && !c.exactVenue" class="muted" data-test="only-district">{{ t.course.placeOnlyDistrict }}</p>
 
               <VenueMap v-if="hasMap" class="venue-map" :points="venuePoints" :title="t.course.mapTitle" />
@@ -595,6 +599,8 @@ h1 { margin: 0; font-size: var(--d3-fs-h1); font-weight: 900; letter-spacing: va
 .acts .btn-row.fill { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s2); }
 .acts .btn-row.fill:has(> :only-child) { grid-template-columns: minmax(0, 1fr); } /* a kurum account has only Şikayet et: no empty second column */
 .acts .btn-row.fill :deep(.btn) { font-weight: var(--fw-regular); padding-inline: var(--s2); gap: var(--s1); white-space: nowrap; }
+.acts :deep(.copy-link.btn) { font-weight: var(--fw-regular); }
+.way { color: var(--primary-text); display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--target); font-weight: 700; }
 .reach { margin-top: var(--s5); display: grid; gap: var(--s2); }
 .reach h2 { margin: 0; font-size: var(--fs-small); font-weight: 800; color: var(--muted); }
 .tap { display: flex; align-items: center; gap: var(--s3); min-height: var(--target); padding: var(--s1) var(--s3) var(--s1) var(--s1); border-radius: var(--radius-pill); background: var(--field); color: var(--ink); font-weight: 700; overflow-wrap: anywhere; }

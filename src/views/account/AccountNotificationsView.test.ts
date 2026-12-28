@@ -27,11 +27,11 @@ function mountView(accountType: Account['accountType'] = 'USER') {
 }
 
 const pref = (type: string, channel: string, enabled: boolean) => ({ type, channel, enabled })
-// The API lists every type on both channels; the page shows only the EMAIL switches that do something.
+// The API lists every type on both channels; the page shows the EMAIL switches that do something and one PUSH switch.
 const all = [
   pref('APPLICATION_STATUS', 'EMAIL', true), pref('APPLICATION_STATUS', 'PUSH', true),
   pref('TRYOUT_INVITE', 'EMAIL', false), pref('NEW_APPLICATION', 'EMAIL', true),
-  pref('NEW_MESSAGE', 'EMAIL', true), pref('NEW_ANNOUNCEMENT', 'EMAIL', true), pref('NEW_COURSE_MATCH', 'EMAIL', false),
+  pref('NEW_MESSAGE', 'EMAIL', true), pref('NEW_ANNOUNCEMENT', 'EMAIL', true), pref('NEW_COURSE_MATCH', 'EMAIL', false), pref('NEW_COURSE_MATCH', 'PUSH', false),
   pref('DUES_REMINDER', 'EMAIL', true), pref('DUES_REMINDER', 'PUSH', true),
 ]
 
@@ -43,25 +43,27 @@ beforeEach(() => {
 })
 
 describe('Bildirimler (account)', () => {
-  it('shows the four email switches of a user as tick boxes with their state, and the notes', async () => {
+  it('shows the four email switches and the weekly phone notice of a user as tick boxes with their state, and the notes', async () => {
     const w = await mountAndWait()
     const labels = w.findAll('label.check')
-    expect(labels).toHaveLength(4)
+    expect(labels).toHaveLength(5)
     expect(w.find('[data-test=switch-APPLICATION_STATUS] input').element).toHaveProperty('checked', true)
     expect(w.find('[data-test=switch-TRYOUT_INVITE] input').element).toHaveProperty('checked', false)
     expect(w.find('[data-test=switch-NEW_MESSAGE]').exists()).toBe(true)
     expect(w.find('[data-test=switch-NEW_APPLICATION]').exists()).toBe(false)
     expect(w.text()).toContain('Uygulama içi bildirimler her zaman gelir.')
     expect(w.text()).toContain('Güvenlik e-postaları')
-    expect(w.text()).not.toContain('Telefon bildirimleri')
-    expect(labels.map((l) => l.text())).toEqual(['Başvuru durum değişiklikleri', 'Seçmeler', 'Yeni mesaj', 'Aidat hatırlatmaları'])
+    expect(w.text()).toContain('Telefon bildirimleri')
+    expect(w.find('[data-test=switch-NEW_COURSE_MATCH] input').element).toHaveProperty('checked', false)
+    expect(labels.map((l) => l.text())).toEqual(['Başvuru durum değişiklikleri', 'Seçmeler', 'Yeni mesaj', 'Aidat hatırlatmaları', 'İlgilendiğim branşlarda yeni kurslar'])
   })
 
-  it('sends only the listed email switches, with the change made', async () => {
+  it('sends only the listed switches, with the changes made', async () => {
     const w = await mountAndWait()
     expect(w.find('[data-test=save]').attributes('disabled')).toBeDefined()
     await w.find('[data-test=switch-TRYOUT_INVITE] input').setValue(true)
     await w.find('[data-test=switch-APPLICATION_STATUS] input').setValue(false)
+    await w.find('[data-test=switch-NEW_COURSE_MATCH] input').setValue(true)
     await w.find('form').trigger('submit')
     await flushPromises()
     expect(notificationApi.savePreferences).toHaveBeenCalledTimes(1)
@@ -70,6 +72,7 @@ describe('Bildirimler (account)', () => {
       { type: 'TRYOUT_INVITE', channel: 'EMAIL', enabled: true },
       { type: 'NEW_MESSAGE', channel: 'EMAIL', enabled: true },
       { type: 'DUES_REMINDER', channel: 'EMAIL', enabled: true },
+      { type: 'NEW_COURSE_MATCH', channel: 'PUSH', enabled: true },
     ])
     expect(notify).toHaveBeenLastCalledWith({ kind: 'success', text: 'Bildirim ayarlarınız kaydedildi.' })
   })

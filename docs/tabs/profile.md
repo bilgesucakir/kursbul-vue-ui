@@ -6,9 +6,9 @@ Route `/account` with sub-pages. API: doc 17 (accounts), doc 13 (auth).
 
 | Sub-page | Route | What |
 |---|---|---|
-| Profil | `/account` | name, phone, birth date, home place |
+| Profil | `/account` | name, phone, birth date (read only), **İlgilendiğiniz konum** (city, district, neighbourhood; users only; city and district go together), **E-posta dili** |
 | İlgi alanları | `/account/interests` | **USER accounts only** (the tab is not shown to a provider manager; opening the address gives a calm note and no API call). Branches the person follows, for "a new course opened" notices later. See below |
-| Bildirimler | `/account/notifications` | the email switches that work today (see [notifications.md](notifications.md) section 3) |
+| Bildirimler | `/account/notifications` | the email switches that work today and the weekly phone notice (see [notifications.md](notifications.md) section 3) |
 | Engellenen kurumlar | `/account/blocked` | **USER accounts only.** The kurums blocked in chat, with **Engeli kaldır** (section below) |
 | Güvenlik | `/account/security` | change password (hint only "Şifre değişince tüm cihazlardaki oturumlar kapanır."), change email, sessions, log out everywhere. **E-posta:** the page shows only an empty "Yeni e-posta adresi" (never prefilled, `autocomplete="off"`, own field name) and "Kod gönder"; pressing it opens a dialog (`ReauthDialog`) asking the current password (accounts without one: a code is mailed to the current address first, and the dialog asks for it); then the code to the new address is asked on the page |
 | Giriş yöntemleri | `/account/logins` | linked Google / Apple, link and unlink (`ConfirmDialog undoable`); a narrow section (`--w-auth`) so the Google and Apple buttons fit, "E-posta ve şifre" in normal text |

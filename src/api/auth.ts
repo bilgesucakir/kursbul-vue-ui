@@ -58,6 +58,9 @@ export const accountApi = {
     api(`/api/v1/accounts/${enc(accountId)}/email-verification/confirm`, { method: 'POST', body: { code } }),
   resendEmailCode: (accountId: string) =>
     api(`/api/v1/accounts/${enc(accountId)}/email-verification/resend`, { method: 'POST' }),
+  /** Accepts the current terms and privacy notice (204). 409 LEGAL_VERSION_OUTDATED when a version is not the current one. */
+  acceptLegal: (accountId: string, body: { termsVersion: string; privacyVersion: string }) =>
+    api(`/api/v1/accounts/${enc(accountId)}/consents`, { method: 'POST', body }),
   updateProfile: (accountId: string, body: UpdateProfileRequest) =>
     api<Account>(`/api/v1/accounts/${enc(accountId)}/profile`, { method: 'PUT', body }),
 
