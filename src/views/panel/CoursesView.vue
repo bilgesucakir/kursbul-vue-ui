@@ -129,7 +129,7 @@ function kindLine(c: CourseSummary): string {
 }
 const kind = (c: CourseSummary) => (c.status === 'PUBLISHED' ? 'published' : c.status === 'ARCHIVED' ? 'archived' : 'draft')
 const apps = (c: CourseSummary) => (c.status !== 'PUBLISHED' ? '–' : c.acceptingApplications ? t.courses.appsOpen : t.courses.appsClosed)
-const noCourses = computed(() => total.value === 0 && status.value === null && !q.value)
+const noCourses = computed(() => state.value === 'ready' && total.value === 0 && status.value === null && !q.value)
 </script>
 
 <template>

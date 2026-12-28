@@ -72,6 +72,8 @@ const UPCOMING_ALL = 100
 
 const announcements = ref<Announcement[]>([])
 const events = ref<CourseEvent[]>([])
+/** Without an event there is nothing to filter (owner 2026-12-27). */
+const showWhen = computed(() => events.value.length > 0 || when.value !== 'all')
 const state = ref<'loading' | 'ready' | 'error'>('loading')
 const loadError = ref<string | null>(null)
 const page = ref(0)
@@ -339,8 +341,8 @@ const readText = (r: number | undefined, a: number | undefined): string => {
         <h3 id="space-title" class="hdot tone-ok">{{ t.panelSpace.events }}</h3>
         <!-- Tümü / Yaklaşan / Geçmiş as one select at the right, before Etkinlik ekle (owner 2026-12-24) -->
         <div class="title-actions">
-          <label class="visually-hidden" for="space-when">{{ t.panelSpace.event.timeLabel }}</label>
-          <select id="space-when" class="when" :value="when" data-test="when-filter" @change="onWhen">
+          <label v-if="showWhen" class="visually-hidden" for="space-when">{{ t.panelSpace.event.timeLabel }}</label>
+          <select v-if="showWhen" id="space-when" class="when" :value="when" data-test="when-filter" @change="onWhen">
             <option value="all">{{ t.panelSpace.event.all }}</option>
             <option value="upcoming">{{ t.panelSpace.event.upcoming }}</option>
             <option value="past">{{ t.panelSpace.event.past }}</option>

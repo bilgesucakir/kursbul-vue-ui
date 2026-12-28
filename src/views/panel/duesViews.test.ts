@@ -673,9 +673,10 @@ describe('the Aidat page', () => {
     { id: 'c2', name: 'Açık Atölye', free: true, billingPeriod: null, priceAmount: null },
     { id: 'c3', name: 'Yüzme', free: false, billingPeriod: 'YEARLY', priceAmount: 9000 },
   ]
-  async function openPage(path = '/panel/dues', list = courses) {
+  async function openPage(path = '/panel/dues', list = courses, status?: Record<string, unknown>) {
     vi.mocked(duesApi.totals).mockResolvedValue(totals() as never)
     vi.mocked(duesApi.status).mockResolvedValue({ ...pageOf([statusRow(), statusRow({ studentId: 's2', firstName: 'Can', lastName: 'Kaya', enrolmentId: 'e2' })]), overdueStudentCount: 2, overdueAmount: 2400, currency: 'TRY' } as never)
+    if (status) vi.mocked(duesApi.status).mockResolvedValue({ currency: 'TRY', ...status } as never)
     vi.mocked(duesApi.records).mockResolvedValue({ ...pageOf([rec({ paidLate: false }), rec({ id: 'd2', periodStart: '2026-11-01', paidLate: true }), rec({ id: 'd3', billingPeriod: 'PER_TERM', paidLate: null })]), totalAmount: 2400, currency: 'TRY' } as never)
     vi.mocked(courseApi.list).mockResolvedValue(pageOf(list) as never)
     const router = createRouter({
@@ -703,6 +704,23 @@ describe('the Aidat page', () => {
     expect(w.get('[data-test=info]').text()).toBe(t.dues.page.info)
     expect(w.find('[data-test=range]').exists()).toBe(false)
     expect(w.get('.table-frame').element.compareDocumentPosition(w.get('[data-test=sums]').element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy() // under the table
+  })
+
+  it('a per-lesson student shows how many lessons are open, since when, and the whole open amount', async () => {
+    const { w } = await openPage(undefined, undefined, { ...pageOf([statusRow({ billingPeriod: 'PER_SESSION', currentPeriodStart: null, currentPeriodEnd: null, amount: 20, unpaidLessons: 3, unpaidSince: '2026-12-01', openAmount: 60 })]), overdueStudentCount: 1, overdueAmount: 60 })
+    expect(w.text()).toContain('3 ders')
+    expect(w.get('[data-test="since"]').text()).toContain('İlk ödenmeyen: 1 Aralık')
+    expect(w.text()).toContain('3 × ')
+  })
+
+  it('an empty list has only the choice of the list; a search that finds nothing keeps the tools', async () => {
+    const none = { ...pageOf([]), overdueStudentCount: 0, overdueAmount: 0 }
+    const { w } = await openPage(undefined, undefined, none)
+    expect(w.find('#dues-list').exists()).toBe(true)
+    for (const id of ['#dues-course', '#dues-sort', '#dues-q']) expect(w.find(id).exists()).toBe(false)
+    w.unmount()
+    const { w: searched } = await openPage('/panel/dues?q=ada', undefined, none)
+    expect(searched.find('#dues-q').exists()).toBe(true)
   })
 
   it('lists per-term and one-time students too, with only the period, no due day beside it', async () => {

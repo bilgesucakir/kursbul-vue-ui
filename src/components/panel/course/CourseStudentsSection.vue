@@ -86,7 +86,9 @@ const sortOptions = computed(() => SORTS.map((s) => ({ value: s, label: t.studen
 <template>
   <section aria-labelledby="course-students">
     <h2 id="course-students" class="hdot tone-ok">{{ t.students.course.studentsTitle }}</h2>
+    <!-- nothing in the list, nothing to filter (owner 2026-12-27) -->
     <ListTools
+      v-if="state !== 'ready' || items.length || filtered"
       id="cs"
       :fields="fields"
       :search="{ value: filters.q, label: t.students.list.searchLabel, placeholder: t.students.list.searchPlaceholder, button: t.students.list.search }"

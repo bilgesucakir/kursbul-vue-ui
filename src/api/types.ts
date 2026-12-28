@@ -1142,7 +1142,7 @@ export interface DuesTotals {
   courses: DuesTotalsCourse[]
 }
 
-/** One student of a course with aidat (`GET /providers/{id}/dues/status`). `overdue` is null for PER_SESSION (no calendar rule); a per-term student is overdue until a term is entered. */
+/** One student of a course with aidat (`GET /providers/{id}/dues/status`). A per-lesson student is overdue while a past lesson has no payment; a per-term student is overdue until a term is entered. */
 export interface DuesStatusRow {
   courseId: string
   courseName: string
@@ -1164,6 +1164,11 @@ export interface DuesStatusRow {
   late: boolean
   /** What a new record is pre-filled with: the personal amount, else the price of the course. */
   amount: number
+  /** PER_SESSION only: how many past lessons have no payment, and the day of the first. */
+  unpaidLessons?: number | null
+  unpaidSince?: string | null
+  /** Everything unpaid: `amount`, for lessons times `unpaidLessons`; null when nothing is. */
+  openAmount?: number | null
 }
 
 /** The page of the paid-until view; the two sums are over every row with `overdue: true`, not only this page. */

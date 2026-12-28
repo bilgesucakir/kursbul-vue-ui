@@ -143,7 +143,9 @@ const filterId = (n: string): string => `app-filter-${n}`
   <div id="apps-export">
     <ApplicationsExport v-if="exportOpen" :provider-id="providerId" :course-id="courseId" :courses="exportCourses" :chosen="filters.course" @notice="onExportNotice" />
   </div>
+  <!-- nothing in the list, nothing to filter (owner 2026-12-27) -->
   <ListTools
+    v-if="!empty || narrowed"
     id="app"
     :fields="filterFields"
     :search="{ value: filters.q, label: t.panelApps.searchLabel, placeholder: t.panelApps.searchPlaceholder, button: t.panelApps.search }"

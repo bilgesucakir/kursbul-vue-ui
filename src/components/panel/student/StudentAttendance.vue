@@ -99,7 +99,7 @@ const to = (c: string, s: string) => `/panel/courses/${encodeURIComponent(c)}/at
     </div>
     <div class="surface">
 
-      <ListTools v-if="courses.length" id="stu-att" :fields="courseFields" :active="!!(applied.from || applied.to)" @clear="clear">
+      <ListTools v-if="courses.length && (data?.items.length || filtered)" id="stu-att" :fields="courseFields" :active="!!(applied.from || applied.to)" @clear="clear">
         <div class="field">
           <label class="visually-hidden" for="stu-att-range">{{ t.attendance.list.range }}</label>
           <DateRangeField id="stu-att-range" v-model="range" :placeholder="t.attendance.list.range" />

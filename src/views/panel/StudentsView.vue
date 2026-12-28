@@ -159,6 +159,8 @@ const setSource = (v: string): void => go({ ...filters.value, source: STUDENT_SO
 /** Only whether anything is set: the selects above already say what (ActiveChips `clear-only`). */
 const activeChips = computed(() => (filtered.value ? [{ key: 'any', label: '' }] : []))
 
+/** No student at all, not even a passive one: nothing to filter (owner 2026-12-27) */
+const none = computed(() => empty.value && !filtered.value && counts.value?.total === 0)
 const empty = computed(() => items.value.length === 0 && state.value === 'ready')
 </script>
 
@@ -178,7 +180,7 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
   <p v-if="pendingJoins > 0" class="alert info" role="note" data-test="pending-joins">{{ t.students.pendingJoins(pendingJoins) }}</p>
 
   <!-- Filters left, Sırala right, the search on its own full row (owner 2026-12-27). On phones the selects sit behind the funnel. -->
-  <div class="list-tools">
+  <div v-if="!none" class="list-tools">
     <FilterFold id="stu-fold" class="list-filters" :open="foldOpen">
       <div class="field">
         <label class="visually-hidden" for="stu-status">{{ t.students.list.statusLabel }}</label>

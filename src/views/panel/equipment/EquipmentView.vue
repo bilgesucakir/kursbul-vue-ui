@@ -137,7 +137,9 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
   </div>
   <EquipmentLoansTab v-if="tab === 'loans' && pid" :provider-id="pid" :can-write="canWrite" />
   <template v-else>
+  <!-- nothing in the list, nothing to filter, sort or give back (owner 2026-12-27) -->
   <ListTools
+    v-if="!empty || q"
     id="eq"
     :fields="[]"
     :search="{ value: q, label: t.equipment.list.searchLabel, placeholder: t.equipment.list.searchPlaceholder, button: t.equipment.list.search }"
@@ -150,7 +152,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 
   <SkeletonRows v-if="state === 'loading'" :rows="4" />
   <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
-  <EmptyState v-else-if="empty && !q" :title="t.equipment.list.emptyTitle" :text="t.equipment.list.emptyText">
+  <EmptyState v-else-if="empty && !q" :title="t.equipment.list.emptyTitle">
     <template v-if="canWrite">
       <div class="btn-row">
         <RouterLink to="/panel/equipment/new" class="btn"><AppIcon name="plus" />{{ t.equipment.list.add }}</RouterLink>
