@@ -1,13 +1,15 @@
 <script setup lang="ts">
 /**
- * Home (/), Design 3.0: what Kursbul is, in the user's words (the kurum panel is not shown here). Top to bottom: the navy hero with the big
+ * Home (/), Design 3.0: what Kursbul is, in the user's words (what a kurum can do is on /kurumlar-icin; HomeSwitch goes between the two). Top to bottom: the navy hero with the big
  * search and the course finder, the five course types, what a person can do, how applying works, where a course is and the stops near it,
  * and a closing block. The search sends to /courses?q=..., a type block to /courses?types=...; the address is built by the same code
  * as Kurs ara (src/search/filters.ts), so the two pages agree.
  */
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import HomeApps from '@/components/home/HomeApps.vue'
 import HomeArt from '@/components/home/HomeArt.vue'
+import HomeSwitch from '@/components/home/HomeSwitch.vue'
 import CourseFinder from '@/components/search/CourseFinder.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import type { IconName } from '@/components/ui/AppIcon.vue'
@@ -15,6 +17,7 @@ import CourtLines from '@/components/ui/CourtLines.vue'
 import PageMessage from '@/components/ui/PageMessage.vue'
 import { flashText, takeFlash } from '@/auth/flash'
 import { session } from '@/auth/session'
+import { APP_STORE_URL, GOOGLE_PLAY_URL } from '@/constants'
 import { t } from '@/i18n'
 import type { CourseType } from '@/api/types'
 import { COURSE_TYPES, MAX_QUERY_LENGTH, serializeSearch } from '@/search/filters'
@@ -75,6 +78,7 @@ const showAccountLinks = computed(() => session.isAuthenticated.value && !sessio
       <CourtLines class="court" />
       <div class="wrap hero-grid">
         <PageMessage class="flash" kind="success" :message="flash" />
+        <HomeSwitch class="switch" />
         <section class="hero" aria-labelledby="home-title">
           <h1 id="home-title" data-test="home-title">{{ t.landing.titleA }} <span class="mark">{{ t.landing.titleB }}</span> {{ t.landing.titleC }}</h1>
           <p class="lead" data-test="home-intro">{{ t.landing.introA }}</p>
@@ -176,6 +180,9 @@ const showAccountLinks = computed(() => session.isAuthenticated.value && !sessio
       </div>
     </section>
 
+    <!-- 5. The phone apps -->
+    <HomeApps :app-store="APP_STORE_URL" :google-play="GOOGLE_PLAY_URL" />
+
     <!-- 6. Closing -->
     <section class="section wrap closing" aria-labelledby="home-closing-title">
       <div>
@@ -220,6 +227,8 @@ h3 { margin: 0; font-weight: 900; letter-spacing: -0.02em; }
 .hero-band { padding-bottom: var(--s7); }
 .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) var(--d3-w-home-art); column-gap: var(--s7); align-items: center; }
 .flash { grid-column: 1 / -1; margin-top: var(--s4); }
+.flash:not(:empty) { margin-bottom: var(--s4); }
+.switch { grid-column: 1 / -1; }
 .hero { position: relative; padding: var(--s6) 0 0 var(--s6); margin: var(--s4) 0 var(--s5); }
 .hero::before, .hero::after { content: ''; position: absolute; left: 0; width: var(--d3-frame); border-left: var(--d3-frame-line) solid var(--d3-type-art); pointer-events: none; }
 .hero::before { top: 0; height: var(--d3-frame); border-top: var(--d3-frame-line) solid var(--d3-type-art); }

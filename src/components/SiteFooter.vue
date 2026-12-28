@@ -1,10 +1,9 @@
 <script setup lang="ts">
-/** The site footer: legal links, ©, support e-mail and, for a signed-out visitor, the TR/EN switch. On every page (public, panel, admin).
+/** The site footer: legal links, ©, Kurumlar için, Destek and, for a signed-out visitor, the TR/EN switch. On every page (public, panel, admin).
  *  A signed-in person sets the language (and the theme) in Profilim, Görünüm, so the switch is not shown to them (owner, 2026-12-18). */
 import { computed, onMounted } from 'vue'
 import LanguageSwitch from '@/components/LanguageSwitch.vue'
 import { session } from '@/auth/session'
-import { SUPPORT_EMAIL } from '@/constants'
 import { lang, t } from '@/i18n'
 import { legalLinks, safeUrl, sitePath } from '@/legal/legalLinks'
 
@@ -36,8 +35,9 @@ onMounted(() => {
       </ul>
       <p class="footer-line">
         <span>{{ t.footer.rights }}</span>
-        <!-- no "Destek:" in front of the address (owner, 2026-12-18); screen readers still hear it -->
-        <span><span class="visually-hidden">{{ t.footer.support }} </span><a :href="`mailto:${SUPPORT_EMAIL}`">{{ SUPPORT_EMAIL }}</a></span>
+        <RouterLink to="/kurumlar-icin" data-test="footer-providers">{{ t.landing.providers.link }}</RouterLink>
+        <!-- the support address is on the Destek page only (owner, 2026-12-28) -->
+        <RouterLink :to="lang === 'en' ? '/en/support' : '/destek'" data-test="footer-support">{{ t.support.link }}</RouterLink>
         <LanguageSwitch v-if="!session.isAuthenticated.value" data-test="footer-lang" />
       </p>
     </div>
@@ -47,14 +47,14 @@ onMounted(() => {
 <style scoped>
 /* A hairline above the footer (1px, in the field colour), no coloured band: it must not outweigh the header */
 .site-footer { border-top: 1px solid var(--field); padding-block: var(--s3); color: var(--muted); }
-/* One line: legal links on the left, © and support on the right; wraps on narrow screens */
+/* One line: legal links on the left, © and our own links on the right; wraps on narrow screens */
 .footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s5); }
 .footer-links { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s5); list-style: none; margin: 0; padding: 0; }
 .footer-links a, .footer-line a { display: inline-flex; align-items: center; min-height: var(--target); }
 .footer-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s5); margin: 0; }
 /* Phones: the three legal links share one row, in the small tag size with tight gaps */
 @media (max-width: 599px) {
-  /* phones: © at the left and the support address at the right, one row (owner, 2026-12-18) */
+  /* phones: ©, the links and the switch share one row */
   .footer-line { width: 100%; flex-wrap: nowrap; justify-content: space-between; gap: var(--s3); }
   .footer-links { flex-wrap: nowrap; justify-content: space-between; width: 100%; gap: var(--s1) var(--s3); font-size: var(--fs-tag); }
   .footer-inner { gap: var(--s1) var(--s3); }

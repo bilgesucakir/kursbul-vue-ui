@@ -8,7 +8,7 @@
 import CourtLines from '@/components/ui/CourtLines.vue'
 import { t } from '@/i18n'
 
-defineProps<{ title: string; lead?: string }>()
+defineProps<{ title: string; lead?: string; /** Kurum hesabı is chosen on the page: the line speaks to a kurum (owner, 2026-12-28) */ forProvider?: boolean }>()
 </script>
 
 <template>
@@ -17,7 +17,7 @@ defineProps<{ title: string; lead?: string }>()
       <CourtLines class="court" />
       <div class="col head">
         <RouterLink to="/" class="brand" :aria-label="t.brand" data-test="auth-wordmark">{{ t.brand.slice(0, -3) }}<span class="brand-accent">{{ t.brand.slice(-3) }}</span></RouterLink>
-        <p class="pitch" data-test="auth-pitch">{{ t.authLead.pitch }}</p>
+        <p class="pitch" data-test="auth-pitch">{{ forProvider ? t.authLead.pitchProvider : t.authLead.pitch }}</p>
       </div>
     </div>
     <div class="col body">

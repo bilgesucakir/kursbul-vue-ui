@@ -174,6 +174,9 @@ export const STATIC_HEADS: Record<string, SeoHead> = {
   '/courses': staticHead('/courses', `Kurs ara: spor, sanat, müzik ve hobi kursları · ${SITE_NAME}`,
     'Kursları ilçe, branş, yaş, gün ve ücrete göre arayın; haritada görün, kurum ve kurs sayfalarını inceleyip başvurun.',
     { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Kurs ara', url: `${SITE_ORIGIN}/courses`, inLanguage: 'tr' }),
+  '/kurumlar-icin': staticHead('/kurumlar-icin', `Kurumlar için: kurs, öğrenci, yoklama ve aidat takibi · ${SITE_NAME}`,
+    'Kurslarınızı yayınlayın, başvuruları alın, öğrencilerinizi, yoklamayı ve aidatları takip edin.'),
+  '/destek': staticHead('/destek', `Destek · ${SITE_NAME}`, 'Kursbul hakkında sık sorulan sorular ve destek adresi.'),
   '/yasal/kullanim-kosullari': staticHead('/yasal/kullanim-kosullari', `Kullanım koşulları · ${SITE_NAME}`, 'Kursbul kullanım koşulları.'),
   '/yasal/aydinlatma-metni': staticHead('/yasal/aydinlatma-metni', `Aydınlatma metni · ${SITE_NAME}`, 'Kursbul kişisel verilerin işlenmesine ilişkin aydınlatma metni.'),
   '/yasal/cerez-politikasi': staticHead('/yasal/cerez-politikasi', `Çerez politikası · ${SITE_NAME}`, 'Kursbul çerez politikası.'),
@@ -299,7 +302,7 @@ export interface SitemapEntry {
 }
 
 // The legal texts are public pages too (owner added the site to Google Search Console, 2026-12-20)
-export const STATIC_SITEMAP_PATHS = ['/', '/courses', '/yasal/kullanim-kosullari', '/yasal/aydinlatma-metni', '/yasal/cerez-politikasi']
+export const STATIC_SITEMAP_PATHS = ['/', '/courses', '/kurumlar-icin', '/destek', '/yasal/kullanim-kosullari', '/yasal/aydinlatma-metni', '/yasal/cerez-politikasi']
 
 export function sitemapEntries(courseIds: Iterable<string>, providerIds: Iterable<string>): SitemapEntry[] {
   const out: SitemapEntry[] = STATIC_SITEMAP_PATHS.map((path) => ({ path }))

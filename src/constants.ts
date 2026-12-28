@@ -18,6 +18,10 @@ export const APPLE_ALLOWED_HOST = 'kursbul.app'
 
 export const SUPPORT_EMAIL = 'support@kursbul.app'
 
+/** The apps in the stores. Empty until an app is published: its button on the home page is then not a link (HomeApps.vue). */
+export const APP_STORE_URL: string = ''
+export const GOOGLE_PLAY_URL: string = ''
+
 /** Coarse label the API shows in the session list (no user agent is parsed, no IP is stored). */
 export const DEVICE_LABEL = 'Web'
 

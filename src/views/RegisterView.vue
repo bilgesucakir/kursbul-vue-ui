@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { authApi } from '@/api/auth'
 import type { AccountType } from '@/api/types'
 import AccountTypeSelect from '@/components/AccountTypeSelect.vue'
@@ -19,7 +19,8 @@ const password = ref('')
 const firstName = ref('')
 const lastName = ref('')
 const birthDate = ref('')
-const accountType = ref<AccountType>('USER')
+// "Kurum hesabı aç" on /kurumlar-icin opens this page with the kurum account chosen; it can still be changed
+const accountType = ref<AccountType>(useRoute().query.account === 'provider' ? 'PROVIDER_MANAGER' : 'USER')
 const terms = ref(false)
 const privacy = ref(false)
 const error = ref<string | null>(null)
@@ -83,7 +84,7 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <AuthFrame :title="t.register.title">
+  <AuthFrame :title="t.register.title" :for-provider="accountType === 'PROVIDER_MANAGER'">
     <PageMessage kind="error" :message="error" />
     <form novalidate @submit.prevent="submit">
       <div class="names">
