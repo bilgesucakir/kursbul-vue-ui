@@ -187,9 +187,8 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
 
     <SkeletonRows v-if="state === 'loading'" :rows="4" />
     <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
-    <EmptyState v-else-if="empty && !filtered" :title="t.attendance.list.emptyTitle" :text="canTake ? t.attendance.list.emptyText : t.attendance.list.emptyReadOnly">
-      <RouterLink v-if="canTake" :to="`${base}/new`" class="btn"><AppIcon name="check-double" />{{ t.attendance.take }}</RouterLink>
-    </EmptyState>
+    <!-- no second "Yoklama al" here: it is in the title row (owner 2026-12-28) -->
+    <EmptyState v-else-if="empty && !filtered" :title="t.attendance.list.emptyTitle" :text="canTake ? t.attendance.list.emptyText : t.attendance.list.emptyReadOnly" />
     <EmptyState v-else-if="empty" :title="t.attendance.list.emptyFilterTitle" :text="t.attendance.list.emptyFilterText" />
     <template v-else>
       <dl v-if="student && summary" class="summary" data-test="student-summary" :aria-label="t.attendance.list.studentSummary">

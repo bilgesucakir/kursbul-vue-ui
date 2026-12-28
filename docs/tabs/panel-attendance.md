@@ -36,7 +36,7 @@ Tarih                Geldi   Gelmedi   Yoklamayı alan
 
 - Newest first, 20 a page (`PagerNav`, `?page=`), the date range in the address (`?from=&to=`; both days included). The range works as soon as both days are chosen (owner 2026-12-27: no Filtrele button).
 - Each row: the date as a long Turkish date (the link to the yoklama), the time `HH:mm` (seconds only when they are not zero), the numbers under **Geldi** and **Gelmedi**, who took it and, when it was corrected later by someone, who edited it. A deleted account shows "silinmiş hesap".
-- Empty: "Henüz yoklama alınmamış", why, and **Yoklama al** (not for a person without the plan; they read "Bu kurs için kayıtlı yoklama yok."). Empty with a filter: "Bu tarihlerde yoklama yok".
+- Empty: "Henüz yoklama alınmamış", and why; **Yoklama al** is only in the title row (owner 2026-12-28; a person without the plan has no button and reads "Bu kurs için kayıtlı yoklama yok."). Empty with a filter: "Bu tarihlerde yoklama yok".
 - **Student filter (2026-12-10):** a select "Öğrenci" (the course's students with an open enrolment, at most 100) next to the date range, kept as `?student=`. With a student only the yoklamas that hold a mark of that student are listed, each with a pill Geldi / Gelmedi (`studentPresent`), and a line of numbers (yoklama, Geldi, Gelmedi) from `.../attendance/summary?studentId=&from=&to=` shows. Not a name search: the person picks from the list.
 
 ## 3. Yoklama al `/attendance/new`

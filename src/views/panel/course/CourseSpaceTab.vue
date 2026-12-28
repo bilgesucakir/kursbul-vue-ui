@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Kurs alanı tab of one course (docs/tabs/panel-courses.md, API doc 20): announcements (write, pin, edit, delete) and events
- * (upcoming / past). Members read them. The view and the event time live in the address (?view=events&past=1). Everything is
+ * (upcoming / past). Members read them. The view, the event time and who has seen an announcement live in the address (?view=events&past=1, ?seen=1). Everything is
  * read only on an archived course. Announcements are open on every plan; writing events needs COURSE_SPACE_EVENTS.
  */
 import { LIST_SIZE } from '@/pageSize'
@@ -51,6 +51,10 @@ const when = computed<'all' | 'upcoming' | 'past'>(() =>
   view.value !== 'events' ? 'all' : route.query.past === '1' ? 'past' : route.query.upcoming === '1' ? 'upcoming' : 'all',
 )
 const past = computed(() => when.value === 'past')
+/** Tümü (default), Herkes gördü (?seen=1) or Görmeyen var (?seen=0) (owner 2026-12-28). */
+const seen = computed<'all' | 'everyone' | 'missing'>(() =>
+  view.value === 'events' ? 'all' : route.query.seen === '1' ? 'everyone' : route.query.seen === '0' ? 'missing' : 'all',
+)
 const isStaff = computed(() => canEditProvider(currentProvider.role.value))
 const canWriteAnnouncements = computed(() => isStaff.value && !archived.value)
 const planBlocked = computed(() => plan.planBlocked.value)
@@ -65,8 +69,12 @@ function onWhen(e: Event): void {
   const v = (e.target as HTMLSelectElement).value
   go(v === 'past' ? { view: 'events', past: '1' } : v === 'upcoming' ? { view: 'events', upcoming: '1' } : { view: 'events' })
 }
-/** Tümü reads every upcoming one at once (a course has few) and pages through the past ones. */
-const UPCOMING_ALL = 100
+function onSeen(e: Event): void {
+  const v = (e.target as HTMLSelectElement).value
+  go(v === 'everyone' ? { seen: '1' } : v === 'missing' ? { seen: '0' } : {})
+}
+/** The largest page: Tümü of the events reads every upcoming one at once (a course has few) and pages through the past ones; the seen filter reads all announcements. */
+const READ_ALL = 100
 
 // ---- lists ----
 
@@ -74,6 +82,11 @@ const announcements = ref<Announcement[]>([])
 const events = ref<CourseEvent[]>([])
 /** Without an event there is nothing to filter (owner 2026-12-27). */
 const showWhen = computed(() => events.value.length > 0 || when.value !== 'all')
+/** The course has an announcement, filtered away or not. */
+const hasAnnouncements = ref(false)
+const showSeen = computed(() => hasAnnouncements.value || (seen.value !== 'all' && state.value !== 'ready'))
+/** Every announcement the seen filter lets through; the pages are cut from it here. */
+let matches: Announcement[] = []
 const state = ref<'loading' | 'ready' | 'error'>('loading')
 const loadError = ref<string | null>(null)
 const page = ref(0)
@@ -83,15 +96,34 @@ let token = 0
 
 const hasMore = computed(() => page.value + 1 < totalPages.value)
 
+/** The API cannot filter by who has seen it: read every page and filter here. One without a member yet belongs to neither answer. */
+async function fetchSeen(id: string, cid: string, n: number) {
+  if (n === 0) {
+    const mine = token
+    const want = seen.value
+    const all: Announcement[] = []
+    for (let p = 0, pages = 1; p < pages; p++) {
+      const res = await spaceStaffApi.announcements(id, cid, { page: p, size: READ_ALL })
+      if (mine !== token) return null
+      all.push(...res.items)
+      pages = res.totalPages
+    }
+    hasAnnouncements.value = all.length > 0
+    matches = all.filter((a) => !!a.audienceCount && a.readCount !== undefined && (a.readCount >= a.audienceCount) === (want === 'everyone'))
+  }
+  return { items: matches.slice(n * PAGE_SIZE, (n + 1) * PAGE_SIZE), page: n, totalPages: Math.ceil(matches.length / PAGE_SIZE) }
+}
+
 async function fetchPage(n: number) {
   const id = pid.value
   const cid = courseId.value
   if (!id || !cid) return null
+  if (seen.value !== 'all') return fetchSeen(id, cid, n)
   if (view.value !== 'events') return spaceStaffApi.announcements(id, cid, { page: n, size: PAGE_SIZE })
   if (when.value !== 'all') return spaceStaffApi.events(id, cid, past.value, { page: n, size: PAGE_SIZE })
   const older = await spaceStaffApi.events(id, cid, true, { page: n, size: PAGE_SIZE })
   if (n > 0) return older
-  const soon = await spaceStaffApi.events(id, cid, false, { page: 0, size: UPCOMING_ALL })
+  const soon = await spaceStaffApi.events(id, cid, false, { page: 0, size: READ_ALL })
   return { ...older, items: [...soon.items, ...older.items] }
 }
 
@@ -102,6 +134,7 @@ function put(res: { items: unknown[]; page: number; totalPages: number }, append
   } else {
     const items = res.items as Announcement[]
     announcements.value = append ? [...announcements.value, ...items] : items
+    if (seen.value === 'all') hasAnnouncements.value = announcements.value.length > 0
   }
   page.value = res.page
   totalPages.value = res.totalPages
@@ -141,7 +174,7 @@ async function more(): Promise<void> {
 
 onMounted(() => void load())
 watch([() => route.fullPath, pid, courseId, eventsHidden], () => void load())
-watch([view, when], () => {
+watch([view, when, seen], () => {
   closeForm()
   clear()
 })
@@ -290,8 +323,14 @@ const readText = (r: number | undefined, a: number | undefined): string => {
 
     <!-- announcements -->
     <section v-if="view === 'announcements'" aria-labelledby="space-title">
-      <div class="title-row">
-        <h3 id="space-title" class="hdot tone-wait">{{ t.panelSpace.announcements }}</h3>
+      <h3 id="space-title" class="title hdot tone-wait">{{ t.panelSpace.announcements }}</h3>
+      <div class="tools">
+        <label v-if="showSeen" class="visually-hidden" for="space-seen">{{ t.panelSpace.announcement.seenLabel }}</label>
+        <select v-if="showSeen" id="space-seen" :value="seen" data-test="seen-filter" @change="onSeen">
+          <option value="all">{{ t.panelSpace.announcement.seenAll }}</option>
+          <option value="everyone">{{ t.panelSpace.announcement.seenEveryone }}</option>
+          <option value="missing">{{ t.panelSpace.announcement.seenMissing }}</option>
+        </select>
         <button v-if="canWriteAnnouncements && !(formOpen?.id === null && formOpen.kind === 'announcement')" type="button" class="btn" data-test="new-announcement" @click="newAnnouncement"><AppIcon name="plus" />{{ t.panelSpace.announcement.write }}</button>
       </div>
       <div class="surface space-card" data-test="space-card">
@@ -302,7 +341,8 @@ const readText = (r: number | undefined, a: number | undefined): string => {
       <SkeletonRows v-if="state === 'loading'" :rows="3" />
       <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load()" />
       <template v-else>
-        <EmptyState v-if="announcements.length === 0" :level="3" :title="t.panelSpace.announcement.emptyTitle" :text="t.panelSpace.announcement.emptyText" data-test="empty" />
+        <p v-if="announcements.length === 0 && hasAnnouncements" class="muted none" data-test="empty-filter">{{ t.panelSpace.announcement.emptyFilter }}</p>
+        <EmptyState v-else-if="announcements.length === 0" :level="3" :title="t.panelSpace.announcement.emptyTitle" :text="t.panelSpace.announcement.emptyText" data-test="empty" />
         <ul v-else class="items" :aria-label="t.panelSpace.announcements">
           <li v-for="a in announcements" :key="a.id" class="item tbar tone-wait" :data-test="`announcement-${a.id}`">
             <AnnouncementForm
@@ -337,18 +377,15 @@ const readText = (r: number | undefined, a: number | undefined): string => {
 
     <!-- events -->
     <section v-else aria-labelledby="space-title">
-      <div class="title-row">
-        <h3 id="space-title" class="hdot tone-ok">{{ t.panelSpace.events }}</h3>
-        <!-- Tümü / Yaklaşan / Geçmiş as one select at the right, before Etkinlik ekle (owner 2026-12-24) -->
-        <div class="title-actions">
-          <label v-if="showWhen" class="visually-hidden" for="space-when">{{ t.panelSpace.event.timeLabel }}</label>
-          <select v-if="showWhen" id="space-when" class="when" :value="when" data-test="when-filter" @change="onWhen">
-            <option value="all">{{ t.panelSpace.event.all }}</option>
-            <option value="upcoming">{{ t.panelSpace.event.upcoming }}</option>
-            <option value="past">{{ t.panelSpace.event.past }}</option>
-          </select>
-          <button v-if="canWriteEvents && !(formOpen?.id === null && formOpen.kind === 'event')" type="button" class="btn" data-test="new-event" @click="newEvent"><AppIcon name="plus" />{{ t.panelSpace.event.add }}</button>
-        </div>
+      <h3 id="space-title" class="title hdot tone-ok">{{ t.panelSpace.events }}</h3>
+      <div class="tools">
+        <label v-if="showWhen" class="visually-hidden" for="space-when">{{ t.panelSpace.event.timeLabel }}</label>
+        <select v-if="showWhen" id="space-when" :value="when" data-test="when-filter" @change="onWhen">
+          <option value="all">{{ t.panelSpace.event.all }}</option>
+          <option value="upcoming">{{ t.panelSpace.event.upcoming }}</option>
+          <option value="past">{{ t.panelSpace.event.past }}</option>
+        </select>
+        <button v-if="canWriteEvents && !(formOpen?.id === null && formOpen.kind === 'event')" type="button" class="btn" data-test="new-event" @click="newEvent"><AppIcon name="plus" />{{ t.panelSpace.event.add }}</button>
       </div>
       <div class="surface space-card" data-test="space-card">
 
@@ -415,11 +452,13 @@ const readText = (r: number | undefined, a: number | undefined): string => {
 <style scoped>
 .head { margin: 0 0 var(--s3); font-size: var(--fs-section); font-weight: var(--fw-title); }
 .views { margin-bottom: var(--gap-block); }
-/* The title on the left and the add button on the right, one line above the card (DESIGN.md 4: a title with its action sits above the box) */
-.title-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); margin-bottom: var(--s2); }
-.title-row h3 { margin: 0; font-size: var(--fs-item); }
-.title-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin-left: auto; }
-.title-actions .when { display: inline-flex; align-items: center; box-sizing: border-box; width: auto; height: var(--btn-h); min-height: var(--btn-h); margin: 0; padding-block: 0; line-height: 1.5; border: 0; } /* the same box, padding and line height as the button beside it */ /* the same height as Etkinlik ekle */
+/* The title alone, then one row above the card: the filter at the left, the add button at the right, as wide as its words (owner 2026-12-28) */
+.title { margin: 0 0 var(--s2); font-size: var(--fs-item); }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin-bottom: var(--s3); }
+.tools:not(:has(select, button)) { display: none; }
+.tools .btn { flex: none; margin-left: auto; }
+.tools select { display: inline-flex; align-items: center; box-sizing: border-box; width: auto; max-width: 100%; height: var(--btn-h); min-height: var(--btn-h); margin: 0; padding-block: 0; line-height: 1.5; border: 0; } /* the same height as the button beside it */
+.none { margin: 0; }
 .space-card { margin-bottom: var(--gap-block); }
 /* The filter chips (Yaklaşan / Geçmiş) sit under the section heading, above the card */
 .bar { margin-bottom: var(--s3); }

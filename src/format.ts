@@ -22,6 +22,12 @@ export function formatDay(iso: string): string {
   return new Intl.DateTimeFormat(lang.value === 'en' ? 'en-GB' : 'tr-TR', { dateStyle: 'long' }).format(d)
 }
 
+/** A date-only value as "07.12.2026", the same in both languages. Empty for an unreadable value. */
+export function formatDayShort(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso)
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : ''
+}
+
 /** The month of a date-only value ("Ocak 2027"). Empty for an unreadable value. */
 export function formatMonth(iso: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso)

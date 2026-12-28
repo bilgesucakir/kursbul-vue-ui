@@ -191,13 +191,14 @@ describe('the Yoklama list', () => {
     expect(router.currentRoute.value.query).toEqual({ from: '2026-03-20', to: '2026-03-25' })
   })
 
-  it('says why it is empty and offers Yoklama al', async () => {
+  it('says why it is empty; the one Yoklama al is in the title row', async () => {
     spyList([])
     const { w } = await mountTab(BASE, CourseAttendanceTab)
     expect(w.text()).toContain(t.attendance.list.emptyTitle)
     const cta = w.findAll('a').filter((a) => a.text() === t.attendance.take)
-    expect(cta.length).toBeGreaterThan(0)
-    expect(cta.every((a) => a.attributes('href') === `${BASE}/new`)).toBe(true)
+    expect(cta).toHaveLength(1)
+    expect(cta[0]!.attributes('href')).toBe(`${BASE}/new`)
+    expect(w.get('.head').find('[data-test=take]').exists()).toBe(true)
   })
 
   it('says nothing was found in a filtered range, with a way to clear it', async () => {
