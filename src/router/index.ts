@@ -73,6 +73,7 @@ const routes: RouteRecordRaw[] = [
 
   // Public site
   { path: '/', name: 'home', component: () => import('@/views/HomeView.vue'), meta: { ...open, design3: true } },
+  { path: '/kurumlar-icin', name: 'providersHome', component: () => import('@/views/ProvidersHomeView.vue'), meta: { ...open, design3: true } },
   { path: '/courses', name: 'courses', component: () => import('@/views/search/CoursesView.vue'), meta: { ...open, design3: true } },
   { path: '/courses/:id', name: 'course', component: () => import('@/views/search/CourseView.vue'), meta: { ...open, design3: true } },
   // Başvur: signed-out people go to sign-in and come back (the guard); a manager gets a calm note instead of the form (the view)
@@ -114,6 +115,10 @@ const routes: RouteRecordRaw[] = [
       meta: { ...open, design3: true },
     }),
   ),
+
+  // Destek: the address decides the language, as for the legal texts; the Support URL of the App Store
+  { path: '/destek', name: 'support', component: () => import('@/views/SupportView.vue'), props: { lang: 'tr' }, meta: { ...open, design3: true } },
+  { path: '/en/support', name: 'supportEn', component: () => import('@/views/SupportView.vue'), props: { lang: 'en' }, meta: { ...open, design3: true } },
 
   // Admin panel (docs/admin-panel.md): every menu tab has its route; the tabs not built yet show the shared "Yakında" page
   { path: '/admin', name: 'admin', component: () => import('@/views/admin/AdminOverviewView.vue'), meta: admin },

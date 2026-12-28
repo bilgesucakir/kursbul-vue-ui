@@ -13,7 +13,7 @@ Goal: Google and Bing can find and show the public pages: home `/`, course searc
 
 ## How the worker routes
 
-- `GET /sitemap.xml`: all published courses and all kurums from `GET /api/v1/courses/search` and `GET /api/v1/providers/search` (50 per page, at most 20 pages each, so 40 API calls per refresh), plus `/` and `/courses`. The API gives no update date, so there is no `<lastmod>`. If the API fails the sitemap still lists what was read (at least home and `/courses`).
+- `GET /sitemap.xml`: all published courses and all kurums from `GET /api/v1/courses/search` and `GET /api/v1/providers/search` (50 per page, at most 20 pages each, so 40 API calls per refresh), plus the fixed pages (`STATIC_SITEMAP_PATHS`: `/`, `/courses`, `/kurumlar-icin`, `/destek`, the legal texts). The API gives no update date, so there is no `<lastmod>`. If the API fails the sitemap still lists what was read (at least home and `/courses`).
 - `GET /courses/<uuid>` and `GET /providers/<uuid>` (exact; `/courses/<id>/apply` and non-UUID paths are not touched): the worker fetches the public course or kurum, and rewrites the title, meta description, `og:*` and `twitter:*` tags, and adds the canonical link, `og:url`, `og:image` (first photo / logo, https only) and one JSON-LD block (`Course` with provider; `EducationalOrganization` with locality). No phone, email or street address goes into the page head. If the API says not found, is slow (3 s timeout) or errors, the plain `index.html` is served and the app shows its own page.
 - Anything else the worker is reached for is passed to `env.ASSETS.fetch(request)` unchanged. Only GET and HEAD are handled.
 

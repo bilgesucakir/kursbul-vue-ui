@@ -214,7 +214,7 @@ The web adapts to phones even though native apps exist (owner, 2026-12-18). Two 
 | Date, range and time pickers | open as a sheet at the foot of the screen, never off the right edge | `main.css` Phones block (`.picker-wrap > .pop`) |
 | Dialogs | width `min(form, screen − 2 × s4)` | `ConfirmDialog` |
 | Tab row | one row that scrolls sideways (touch and keyboard), the current tab scrolled into view, a fade at the edge that has more | `TabNav` |
-| Footer | the three legal links on one row in small text; the language switch only for signed-out visitors | `SiteFooter` |
+| Footer | the three legal links on one row in small text; then ©, Kurumlar için and Destek on one row (the support address is only on the Destek page); the language switch only for signed-out visitors | `SiteFooter` |
 | Messages | the list and the thread are two screens, with a back link; an open conversation drops the big page title; "Engelle" is compact at the right of the name row | `MessagesView`, `MessageThread` |
 | Page header, section heading | less space under a page title and between a section heading and its card | `tokens.css` (`--gap-page-head`, `--gap-sec-head`) |
 | Tap targets | 44px on touch screens: `--target`, `--chip-h`, segmented buttons; a link standing alone under a form is as tall as a button | `tokens.css`, `main.css` |

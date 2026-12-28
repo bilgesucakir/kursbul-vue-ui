@@ -79,7 +79,7 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <AuthFrame :title="t.social.title" :lead="t.authLead.social">
+  <AuthFrame :title="t.social.title" :lead="t.authLead.social" :for-provider="accountType === 'PROVIDER_MANAGER'">
     <PageMessage kind="error" :message="error" />
     <form novalidate @submit.prevent="submit">
       <p class="muted email-line">{{ email }}</p>
