@@ -91,8 +91,7 @@ async function submit(): Promise<void> {
         </p>
         <fieldset v-if="isUser" class="group" data-test="home">
           <legend>{{ t.account.profile.homeTitle }}</legend>
-          <p class="hint muted">{{ t.account.profile.homeHint }}</p>
-          <AreaSelect v-model:city-id="cityId" v-model:district-id="districtId" v-model:neighborhood-id="hoodId" with-neighborhood :district-error="districtError"
+          <AreaSelect v-model:city-id="cityId" v-model:district-id="districtId" v-model:neighborhood-id="hoodId" with-neighborhood :hint="t.account.profile.homeHint" :district-error="districtError"
             :city-label="t.account.profile.homeCity" :district-label="t.account.profile.homeDistrict" :neighborhood-label="t.account.profile.homeNeighborhood" />
         </fieldset>
         <FormField :label="t.account.profile.language" :hint="t.account.profile.languageHint" width="short" v-slot="f">

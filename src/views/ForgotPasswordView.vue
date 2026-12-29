@@ -90,7 +90,6 @@ async function confirm(): Promise<void> {
         <p v-if="errs.email" id="err-email" class="hint field-error">{{ errs.email }}</p>
       </label>
       <button class="btn block" type="submit" :disabled="busy">{{ t.forgot.requestSubmit }}</button>
-      <button class="btn quiet block" type="button" @click="step = 'confirm'">{{ t.forgot.confirmTitle }}</button>
     </form>
 
     <form v-else-if="step === 'confirm'" novalidate @submit.prevent="confirm">

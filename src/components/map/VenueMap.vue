@@ -2,7 +2,7 @@
 /**
  * A read-only map of one or more venues on a public page (a course page, a kurum page). The same MapLibre code and the same OpenFreeMap
  * basemap as the search map and the location form (loadMap.ts, mapStyle.ts); no pin dragging, no popup, only the zoom buttons.
- * A click on a pin (or Enter on it) opens the way there in Google Maps, in a new tab; the page has the same as a "Yol tarifi" link next to the address.
+ * A click on a pin does nothing: the page has a "Yol tarifi" link next to the address (owner 2026-12-29).
  * Only exact points are given here: a venue that shows only its district has no point on the page (API doc 04), so it is never drawn.
  * When the map cannot start (no WebGL, no network, the style does not load), nothing is shown at all (the address text on the page says the same).
  * `title` is the heading above the map (it sits above the map, never inside it); the page decides where this block goes.
@@ -10,7 +10,6 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { Map as MlMap, Marker } from 'maplibre-gl'
 import { t } from '@/i18n'
-import { directionsUrl } from './directions'
 import { loadMapLibre } from './loadMap'
 import { mapStyleUrl } from './mapStyle'
 
@@ -58,16 +57,8 @@ async function start(): Promise<void> {
     for (const p of props.points) {
       const marker = new ml.Marker()
       const el = marker.getElement()
-      const open = (): void => void window.open(directionsUrl(p.lat, p.lng), '_blank', 'noopener,noreferrer')
-      el.classList.add('venue-pin')
-      el.setAttribute('role', 'link')
-      el.setAttribute('tabindex', '0')
-      el.setAttribute('title', t.visit.directions)
-      el.setAttribute('aria-label', t.visit.directionsTo(p.label || t.provider.locations.pinLabel))
-      el.addEventListener('click', open)
-      el.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') open()
-      })
+      el.setAttribute('role', 'img')
+      el.setAttribute('aria-label', p.label || t.provider.locations.pinLabel)
       marker.setLngLat([p.lng, p.lat]).addTo(map)
       markers.push(marker)
     }
@@ -102,6 +93,4 @@ onBeforeUnmount(() => {
 .venue-map { margin-bottom: var(--s4); }
 .venue-map h2 { margin-bottom: var(--s3); }
 .map { width: 100%; height: var(--h-map); border-radius: var(--card-radius); background: var(--inset-bg); overflow: hidden; }
-.map :deep(.venue-pin) { cursor: pointer; }
-.map :deep(.venue-pin:focus-visible) { outline: var(--ring) solid var(--focus); outline-offset: var(--ring-offset); }
 </style>

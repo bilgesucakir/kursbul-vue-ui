@@ -58,6 +58,6 @@ The page follows the mock the owner approved on 2026-12-23 ([docs/mocks/istatist
 
 "Excel’e aktar" (green) on the title row downloads the period on the page: `GET /providers/{id}/exports/stats.xlsx?from=&to=` (API doc 24). The file always has every course; when a course is chosen on the page, the message says so. Counts only, so there is no KVKK tick. 429 has its own words (30 files an hour).
 
-**PDF rapor (2026-12-28):** beside Excel, `GET /providers/{id}/exports/summary.pdf?from=&to=`, the summary of the same period; hidden in Başlangıç (`REPORT_PDF`).
+**PDF indir (2026-12-28):** beside Excel, `GET /providers/{id}/exports/summary.pdf?from=&to=`, the summary of the same period; hidden in Başlangıç (`REPORT_PDF`).
 
 **Owner 2026-12-27:** the period and the course are two selects at the left, like the filters of every list. The Excel file of this page is the only one with charts (API doc 24 section 4a).
