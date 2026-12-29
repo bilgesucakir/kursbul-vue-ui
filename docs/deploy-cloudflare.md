@@ -51,6 +51,7 @@ Cloudflare builds every branch and pull request too and runs `npx wrangler previ
 | Symptom | Likely cause |
 |---|---|
 | Console: "Refused to load / connect ... Content Security Policy" | The CSP in `public/_headers` blocks something the app loads. Read the blocked URL in the message, decide if it is legitimate, and adjust `_headers` (do not add `'unsafe-inline'` for scripts). |
+| Page blank during or just after a deploy | For a minute or two a new `/assets` file can be missing and is answered with `index.html`. `/assets/*` is therefore `no-cache` (asked again each time, never `immutable`), and `public/load-repair.js` loads the page again, at most 3 times in 10 minutes. Do not put `/assets/*` in `run_worker_first`: every file would then count toward the daily limit of the worker; files from the asset layer are free. |
 | Console: CORS error calling the API | The API's `CORS_ALLOWED_ORIGINS` must be exactly `https://kursbul.app` (no trailing slash, no `www`). Check also that `VITE_API_BASE_URL` was set as a **build** variable. |
 | Requests go to `kursbul.app/api/...` and return 404 | `VITE_API_BASE_URL` was empty at build time. Set it and rebuild. |
 | 404 on reload of `/login` | `not_found_handling` is not `single-page-application` in the deployed `wrangler.jsonc`. |

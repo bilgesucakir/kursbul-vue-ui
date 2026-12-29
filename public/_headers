@@ -5,8 +5,10 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(self)
   Strict-Transport-Security: max-age=31536000; includeSubDomains
 
+# Kept, but asked again each time (a short "not changed" answer). Never "immutable": during a deploy a missing file is answered with index.html,
+# and a browser would keep that for a year. These requests go to the asset layer, not to the worker, so they are free and not in the daily limit.
 /assets/*
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: no-cache
 
 /
   Cache-Control: no-cache

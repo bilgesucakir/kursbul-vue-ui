@@ -291,8 +291,10 @@ router.afterEach((to, from, failure) => {
 
 // After a deploy, an open tab still asks for the old page files, which no longer exist.
 // Load the page fresh instead (the sign-in survives in sessionStorage). Not on the first
-// navigation, so a real outage cannot cause a reload loop.
+// navigation: there public/load-repair.js tries again, a few times only, so a real outage cannot cause a reload loop.
 router.onError((error, to, from) => {
   navigating.value = false
-  if (from !== START_LOCATION && isStaleChunkError(error)) window.location.assign(to.fullPath)
+  if (!isStaleChunkError(error)) return
+  if (from === START_LOCATION) window.dispatchEvent(new Event('kursbul:load-failed'))
+  else window.location.assign(to.fullPath)
 })
