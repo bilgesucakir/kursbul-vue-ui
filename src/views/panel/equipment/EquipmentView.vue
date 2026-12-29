@@ -152,14 +152,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
 
   <SkeletonRows v-if="state === 'loading'" :rows="4" />
   <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
-  <EmptyState v-else-if="empty && !q" :title="t.equipment.list.emptyTitle">
-    <template v-if="canWrite">
-      <div class="btn-row">
-        <RouterLink to="/panel/equipment/new" class="btn"><AppIcon name="plus" />{{ t.equipment.list.add }}</RouterLink>
-        <RouterLink to="/panel/equipment/import" class="btn excel"><AppIcon name="upload" />{{ t.equipment.list.upload }}</RouterLink>
-      </div>
-    </template>
-  </EmptyState>
+  <EmptyState v-else-if="empty && !q" :title="t.equipment.list.emptyTitle" />
   <EmptyState v-else-if="empty" :title="t.equipment.list.emptyFilterTitle" :text="t.equipment.list.emptyFilterText" />
   <template v-else>
     <div class="table-frame">
@@ -203,7 +196,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
   </template>
   </template>
 
-  <ExportForm v-if="pid" class="export" no-dates :texts="t.equipment.export" :run="runExport" @notice="onExportNotice" />
+  <ExportForm v-if="pid" class="export" no-dates :blocked="tab === 'items' && state === 'ready' && items.length === 0 && !q" :texts="t.equipment.export" :run="runExport" @notice="onExportNotice" />
 </template>
 
 <style scoped>

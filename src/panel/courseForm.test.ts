@@ -57,7 +57,39 @@ describe('money and discount arithmetic', () => {
     expect(parseDecimal2('1200')).toBe(120000)
     expect(parseDecimal2('1200,5')).toBe(120050)
     expect(parseDecimal2('12.34')).toBe(1234)
+    expect(parseDecimal2('1.200')).toBe(120000)
+    expect(parseDecimal2('1.200,50')).toBe(120050)
     for (const bad of ['', 'abc', '1,234', '1.2.3', '-5', '123456789']) expect(parseDecimal2(bad)).toBeNull()
+  })
+
+  it('every number says what is wrong with it: nothing above 0, too large, too many decimals', () => {
+    const v = t.courses.v
+    const errors = (o: object) => validateCourse(Object.assign(valid(), { free: 'no', billingPeriod: 'MONTHLY', priceAmount: '1200' }, o))
+    for (const s of ['', '0', '0,00', '-5', 'abc', '1,2,3']) expect(errors({ priceAmount: s }).price, s).toBe(v.priceRequired)
+    for (const s of ['1000000,01', '1000000000', '10000000000', '1.000.000.000', '1000001']) expect(errors({ priceAmount: s }).price, s).toBe('Tutar en çok 1.000.000 TL olabilir.')
+    for (const s of ['12,345', '0,001']) expect(errors({ priceAmount: s }).price, s).toBe(v.amountDecimals)
+    for (const s of ['1', '0,5', '1.200', '1.200,50', '1000000', '1.000.000', '1500 TL']) expect(errors({ priceAmount: s }).price, s).toBeUndefined()
+
+    const discount = (discountChoice: string, discountValue: string) => errors({ discountChoice, discountValue }).discountValue
+    expect(discount('AMOUNT', '')).toBe(v.amountRequired)
+    expect(discount('AMOUNT', '0')).toBe(v.priceRequired)
+    expect(discount('AMOUNT', '10000000000')).toBe(v.amountTooLarge(1_000_000))
+    expect(discount('AMOUNT', '1200')).toBe(v.amountBelowPrice)
+    expect(discount('PERCENT', '10,555')).toBe(v.amountDecimals)
+    for (const s of ['0', '-1', '100', '10000000000']) expect(discount('PERCENT', s), s).toBe(v.percentRange)
+
+    for (const s of ['0', '-1', '201', '1,5']) expect(errors({ instructorCount: s }).instructorCount, s).toBe(t.validation.wholeNumber(1, 200))
+    for (const s of ['', '1', '200']) expect(errors({ instructorCount: s }).instructorCount, s).toBeUndefined()
+    for (const s of ['0', '-1', '100001']) expect(errors({ capacity: s }).capacity, s).toBe(t.validation.wholeNumber(1, 100000))
+  })
+
+  it('the approximate cost is text, but its amount is checked', () => {
+    const cost = (equipmentCostNote: string) =>
+      validateCourse(Object.assign(valid(), { equipmentNeeded: 'yes', equipmentProvided: true, equipmentCostNote })).equipmentCostNote
+    for (const s of ['', '3000', '3.000 TL', 'Satın almak için yaklaşık 3000 TL.', '1.500-2.000 TL', 'Fiyatı değişir']) expect(cost(s), s).toBeUndefined()
+    for (const s of ['0', '0 TL', '-5']) expect(cost(s), s).toBe(t.courses.v.priceRequired)
+    for (const s of ['1000000000', '1 000 000 000 TL', 'Yaklaşık 1.000.000.000 TL']) expect(cost(s), s).toBe(t.courses.v.amountTooLarge(1_000_000))
+    expect(cost('10,555')).toBe(t.courses.v.amountDecimals)
   })
 
   it('percent: rounds half up like the API; amount: price minus amount', () => {

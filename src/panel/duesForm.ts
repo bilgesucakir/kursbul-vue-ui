@@ -25,6 +25,7 @@ function groupsOk(digits: string, sep: string): boolean {
 export function parseAmount(text: string): AmountResult {
   const s = text.trim().replace(/\s+/g, '').replace(/(tl|₺)$/i, '')
   if (!s) return { ok: false, reason: 'empty' }
+  if (/^-[0-9.,]+$/.test(s)) return { ok: false, reason: 'range' }
   if (!/^[0-9.,]+$/.test(s)) return { ok: false, reason: 'invalid' }
   const lastDot = s.lastIndexOf('.')
   const lastComma = s.lastIndexOf(',')

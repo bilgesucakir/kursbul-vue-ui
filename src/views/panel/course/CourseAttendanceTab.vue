@@ -167,7 +167,7 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
     <div class="head">
       <h2>{{ t.attendance.tab }}</h2>
       <div class="btn-row">
-        <button type="button" class="btn excel" :aria-expanded="exportOpen" aria-controls="att-export-box" data-test="export-toggle" @click="exportOpen = !exportOpen">
+        <button type="button" class="btn excel" :disabled="empty && !filtered" :aria-expanded="exportOpen" aria-controls="att-export-box" data-test="export-toggle" @click="exportOpen = !exportOpen">
           <AppIcon name="download" />{{ t.attendance.export.open }}
         </button>
         <RouterLink v-if="canTake" :to="`${base}/new`" class="btn" data-test="take"><AppIcon name="check-double" />{{ t.attendance.take }}</RouterLink>
@@ -223,7 +223,7 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
     <PagerNav v-if="state === 'ready' && !empty" :total-pages="totalPages" />
 
     <div id="att-export-box">
-      <AttendanceExport v-if="exportOpen" :provider-id="pid" :course-id="course.id" :from="from" :to="to" @notice="onExportNotice" />
+      <AttendanceExport v-if="exportOpen && (!empty || filtered)" :provider-id="pid" :course-id="course.id" :from="from" :to="to" @notice="onExportNotice" />
     </div>
   </div>
 </template>

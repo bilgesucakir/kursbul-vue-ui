@@ -320,6 +320,7 @@ export function parsePersonalAmount(input: string): AmountResult {
   const raw = input.replace(/\s|TL|₺/gi, '')
   if (!raw) return { value: null, error: null }
   const bad: AmountResult = { value: null, error: t.students.errors.amountInvalid }
+  if (/^-[\d.,]+$/.test(raw)) return { value: null, error: t.students.errors.amountRange }
   if (!/^[\d.,]+$/.test(raw)) return bad
 
   const lastComma = raw.lastIndexOf(',')

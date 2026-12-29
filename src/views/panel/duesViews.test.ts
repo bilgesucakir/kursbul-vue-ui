@@ -24,7 +24,7 @@ vi.mock('@/api/courses', () => ({ courseApi: { list: vi.fn() } }))
 vi.mock('@/api/dues', () => ({
   duesApi: {
     course: vi.fn(), students: vi.fn(), records: vi.fn(), record: vi.fn(), bulk: vi.fn(), multiPeriod: vi.fn(), get: vi.fn(), correct: vi.fn(), cancel: vi.fn(), history: vi.fn(),
-    totals: vi.fn(), status: vi.fn(), exportCourse: vi.fn(), exportAll: vi.fn(), reminder: vi.fn(), saveReminder: vi.fn(), removeReminder: vi.fn(), saveWindow: vi.fn(), removeWindow: vi.fn(),
+    totals: vi.fn(), status: vi.fn(), exportCourse: vi.fn(), exportAll: vi.fn(), anyRecord: vi.fn(), reminder: vi.fn(), saveReminder: vi.fn(), removeReminder: vi.fn(), saveWindow: vi.fn(), removeWindow: vi.fn(),
   },
 }))
 
@@ -109,6 +109,7 @@ beforeEach(() => {
   plan(true)
   vi.mocked(duesApi.students).mockResolvedValue(view() as never)
   vi.mocked(duesApi.multiPeriod).mockResolvedValue([] as never)
+  vi.mocked(duesApi.anyRecord).mockResolvedValue(true)
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -410,6 +411,18 @@ describe('the Aidat tab of a course', () => {
   })
 
   describe('Excel', () => {
+    it('is off while the course has no payment, and on again after the first one', async () => {
+      vi.mocked(duesApi.anyRecord).mockResolvedValue(false)
+      const { w } = await mountTab(BASE, CourseDuesTab)
+      expect(w.find('[data-test=export-toggle]').attributes('disabled')).toBeDefined()
+      expect(duesApi.anyRecord).toHaveBeenCalledWith('p1', 'c1')
+      vi.mocked(duesApi.anyRecord).mockResolvedValue(true)
+      vi.mocked(duesApi.students).mockResolvedValue(view() as never) // the list is read again after the save
+      await tick(w, '1', 0)
+      await save(w)
+      expect(w.find('[data-test=export-toggle]').attributes('disabled')).toBeUndefined()
+    })
+
     it('downloads the course file for the range after the KVKK tick', async () => {
       vi.mocked(duesApi.exportCourse).mockResolvedValue('kursbul-voleybol-aidat-2026-12-01-2026-12-08.xlsx')
       const { w } = await mountTab(BASE, CourseDuesTab)
@@ -839,6 +852,15 @@ describe('the Aidat page', () => {
     expect(w.find('[data-test=enter]').exists()).toBe(false)
     expect(w.find('[data-test=enter-row]').exists()).toBe(false)
     expect(w.find('[data-test=unpaid-row]').exists()).toBe(true)
+  })
+
+  it('the download is off without any payment, and stays on when that is not known', async () => {
+    vi.mocked(duesApi.anyRecord).mockResolvedValue(false)
+    const { w } = await openPage()
+    expect(w.find('[data-test=export-toggle]').attributes('disabled')).toBeDefined()
+    vi.mocked(duesApi.anyRecord).mockRejectedValue(new Error('x'))
+    const { w: unknown } = await openPage()
+    expect(unknown.find('[data-test=export-toggle]').attributes('disabled')).toBeUndefined()
   })
 
   it('downloads the file of all courses after the KVKK tick', async () => {

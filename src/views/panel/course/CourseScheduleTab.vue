@@ -67,7 +67,7 @@ function setEquipment(v: Tri): void {
         <div class="surface">
           <ScheduleEditor :form="form" :errors="errors" />
           <FormField class="capacity" :label="t.courses.capacity" :hint="t.courses.capacityHint" :error="errors.capacity" optional width="num" v-slot="f">
-            <input :id="f.id" v-model="form.capacity" type="text" inputmode="numeric" maxlength="6" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
+            <input :id="f.id" v-model="form.capacity" type="text" inputmode="numeric" maxlength="7" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
           </FormField>
         </div>
       </section>

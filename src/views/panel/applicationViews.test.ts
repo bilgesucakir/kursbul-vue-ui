@@ -87,6 +87,14 @@ describe('Başvurular: Excel', () => {
     expect(providerApplicationApi.exportCourse).toHaveBeenCalledWith('p1', 'c1')
   })
 
+  it('is off without any application, but not when only a filter finds nothing', async () => {
+    vi.mocked(providerApplicationApi.list).mockResolvedValue(paged([]) as never)
+    const { w } = await mountList()
+    expect(w.find('[data-test=export-toggle]').attributes('disabled')).toBeDefined()
+    const { w: filtered } = await mountList('/panel/applications?course=c1')
+    expect(filtered.find('[data-test=export-toggle]').attributes('disabled')).toBeUndefined()
+  })
+
   it('starts with the course the list is filtered by', async () => {
     vi.mocked(providerApplicationApi.list).mockResolvedValue(paged([row()]) as never)
     const { w } = await mountList('/panel/applications?course=c1')

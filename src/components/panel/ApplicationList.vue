@@ -130,18 +130,18 @@ const filterId = (n: string): string => `app-filter-${n}`
 
 <template>
   <PageHeader v-if="title" :title="title">
-    <button type="button" class="btn excel" :aria-expanded="exportOpen" aria-controls="apps-export" data-test="export-toggle" @click="exportOpen = !exportOpen">
+    <button type="button" class="btn excel" :disabled="empty && !narrowed" :aria-expanded="exportOpen" aria-controls="apps-export" data-test="export-toggle" @click="exportOpen = !exportOpen">
       <AppIcon name="download" />{{ t.panelApps.export.open }}
     </button>
   </PageHeader>
   <div v-else class="fold-bar">
-    <button type="button" class="btn excel" :aria-expanded="exportOpen" aria-controls="apps-export" data-test="export-toggle" @click="exportOpen = !exportOpen">
+    <button type="button" class="btn excel" :disabled="empty && !narrowed" :aria-expanded="exportOpen" aria-controls="apps-export" data-test="export-toggle" @click="exportOpen = !exportOpen">
       <AppIcon name="download" />{{ t.panelApps.export.open }}
     </button>
   </div>
   <NoticeBar :notice="notice" />
   <div id="apps-export">
-    <ApplicationsExport v-if="exportOpen" :provider-id="providerId" :course-id="courseId" :courses="exportCourses" :chosen="filters.course" @notice="onExportNotice" />
+    <ApplicationsExport v-if="exportOpen && (!empty || narrowed)" :provider-id="providerId" :course-id="courseId" :courses="exportCourses" :chosen="filters.course" @notice="onExportNotice" />
   </div>
   <!-- nothing in the list, nothing to filter (owner 2026-12-27) -->
   <ListTools

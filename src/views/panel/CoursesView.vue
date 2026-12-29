@@ -158,9 +158,7 @@ const noCourses = computed(() => state.value === 'ready' && total.value === 0 &&
 
   <SkeletonRows v-if="state === 'loading'" :rows="4" />
   <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
-  <EmptyState v-else-if="items.length === 0 && noCourses" :title="t.courses.emptyTitle" :text="t.courses.emptyText">
-    <RouterLink v-if="canAdd" to="/panel/courses/new" class="btn"><AppIcon name="plus" />{{ t.courses.add }}</RouterLink>
-  </EmptyState>
+  <EmptyState v-else-if="items.length === 0 && noCourses" :title="t.courses.emptyTitle" :text="t.courses.emptyText" />
   <EmptyState v-else-if="items.length === 0" :title="q ? t.courses.emptySearchTitle : t.courses.emptyFilterTitle" :text="q ? t.courses.emptySearchText : t.courses.emptyFilterText">
     <button type="button" class="btn secondary" data-test="show-all" @click="go({ status: null, q: '' })">{{ t.courses.showAll }}</button>
   </EmptyState>

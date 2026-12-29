@@ -53,10 +53,13 @@ const monthly = computed(() => granularityFor(period.value) === 'MONTH')
 
 // ---- the course choice (drafts have no numbers) ----
 const courses = ref<CourseSummary[]>([])
+/** Nothing was ever published: no numbers, nothing to download. */
+const noCourses = ref(false)
 async function loadCourses(): Promise<void> {
   if (!pid.value) return
   try {
     courses.value = (await courseApi.list(pid.value, { size: 100, sort: 'NAME_ASC' })).items.filter((c) => c.status !== 'DRAFT')
+    noCourses.value = courses.value.length === 0
   } catch {
     courses.value = []
   }
@@ -204,10 +207,10 @@ const accessibilityLine = computed(() => {
 <template>
   <div class="stats-page">
     <PageHeader :title="t.stats.title">
-      <button type="button" class="btn excel" :disabled="exporting !== null" data-test="export" @click="exportStats('excel')">
+      <button type="button" class="btn excel" :disabled="exporting !== null || noCourses" data-test="export" @click="exportStats('excel')">
         <AppIcon name="download" />{{ exporting === 'excel' ? t.stats.export.downloading : t.stats.export.open }}
       </button>
-      <button v-if="!planAccess.hides('REPORT_PDF')" type="button" class="btn excel" :disabled="exporting !== null" data-test="export-pdf" @click="exportStats('pdf')">
+      <button v-if="!planAccess.hides('REPORT_PDF')" type="button" class="btn excel" :disabled="exporting !== null || noCourses" data-test="export-pdf" @click="exportStats('pdf')">
         <AppIcon name="download" />{{ exporting === 'pdf' ? t.stats.export.downloading : t.stats.export.pdf }}
       </button>
     </PageHeader>

@@ -3,7 +3,7 @@
  * Bildirimler (docs/tabs/notifications.md section 3, API doc 20): the EMAIL switches that do something today, as tick boxes
  * with their text. A user has the application status, the tryout invitation and new messages; a provider manager has new
  * applications, the application status and new messages. One Kaydet sends only these switches (PUT changes only what it lists).
- * In-app notifications always arrive and security emails are always sent. A user also has one PUSH switch, off until ticked: the weekly notice about
+ * In-app notifications always arrive and security emails are always sent. A user also has one PUSH switch, on until unticked: the weekly notice about
  * new courses in their interests (NEW_COURSE_MATCH), which arrives in the phone app.
  */
 import { computed, onMounted, ref } from 'vue'
@@ -34,7 +34,7 @@ const switches = computed<{ type: NotificationType; label: string }[]>(() =>
       ],
 )
 
-/** The PUSH switch of a user; it is off by default. */
+/** The PUSH switch of a user; on by default, like the emails (owner 2026-12-29). */
 const MATCH = 'NEW_COURSE_MATCH'
 const match = ref(false)
 const savedMatch = ref(false)
@@ -59,7 +59,7 @@ async function load(): Promise<void> {
       const p = res.preferences.find((x) => x.type === s.type && x.channel === 'EMAIL')
       state[s.type] = p ? p.enabled : true
     }
-    match.value = savedMatch.value = !isManager.value && (res.preferences.find((x) => x.type === MATCH && x.channel === 'PUSH')?.enabled ?? false)
+    match.value = savedMatch.value = !isManager.value && (res.preferences.find((x) => x.type === MATCH && x.channel === 'PUSH')?.enabled ?? true)
     on.value = { ...state }
     saved.value = { ...state }
     loaded.value = true

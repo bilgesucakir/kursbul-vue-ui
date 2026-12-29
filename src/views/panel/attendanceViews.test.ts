@@ -226,7 +226,7 @@ describe('the Yoklama list', () => {
       expect(w.find('[data-test=plan-notice]').exists()).toBe(true)
       expect(w.find('[data-test=take]').exists()).toBe(false)
       expect(w.find('[data-test=session-a1]').exists()).toBe(true)
-      expect(w.find('[data-test=export-toggle]').exists()).toBe(true)
+      expect(w.find('[data-test=export-toggle]').attributes('disabled')).toBeUndefined()
     })
 
     it('has no Yoklama al in the empty state either', async () => {
@@ -235,6 +235,7 @@ describe('the Yoklama list', () => {
       const { w } = await mountTab(BASE, CourseAttendanceTab)
       expect(w.findAll('a').filter((a) => a.text() === t.attendance.take)).toHaveLength(0)
       expect(w.text()).toContain(t.attendance.list.emptyReadOnly)
+      expect(w.find('[data-test=export-toggle]').attributes('disabled')).toBeDefined() // nothing to download
     })
 
     it('counts a kurum with enforcement off as Pro', async () => {
