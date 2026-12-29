@@ -14,6 +14,7 @@ describe('Şifremi unuttum: Kodu tekrar gönder', () => {
     vi.useFakeTimers()
     try {
       const w = mount(ForgotPasswordView, { global: { stubs: { RouterLink: true, AuthFrame: { template: '<div><slot /></div>' } } } })
+      expect(w.findAll('button')).toHaveLength(1) // only Kod gönder until a code is sent (owner 2026-12-29)
       await w.get('input[type=email]').setValue('a@b.co')
       await w.get('form').trigger('submit')
       await flushPromises()

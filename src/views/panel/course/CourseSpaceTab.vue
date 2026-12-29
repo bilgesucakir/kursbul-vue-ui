@@ -51,7 +51,7 @@ const when = computed<'all' | 'upcoming' | 'past'>(() =>
   view.value !== 'events' ? 'all' : route.query.past === '1' ? 'past' : route.query.upcoming === '1' ? 'upcoming' : 'all',
 )
 const past = computed(() => when.value === 'past')
-/** Tümü (default), Herkes gördü (?seen=1) or Görmeyen var (?seen=0) (owner 2026-12-28). */
+/** Tümü (default), Görüldü (everyone saw it, ?seen=1) or Görülmedi (?seen=0) (owner 2026-12-28). */
 const seen = computed<'all' | 'everyone' | 'missing'>(() =>
   view.value === 'events' ? 'all' : route.query.seen === '1' ? 'everyone' : route.query.seen === '0' ? 'missing' : 'all',
 )

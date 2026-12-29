@@ -21,8 +21,10 @@ const props = withDefaults(
     cityLabel: string
     districtLabel: string
     neighborhoodLabel?: string
+    /** Under the city; under the district once a city is chosen (owner 2026-12-29). */
+    hint?: string
   }>(),
-  { neighborhoodId: null, withNeighborhood: false, districtError: null, neighborhoodError: null, neighborhoodLabel: '' },
+  { neighborhoodId: null, withNeighborhood: false, districtError: null, neighborhoodError: null, neighborhoodLabel: '', hint: undefined },
 )
 const emit = defineEmits<{
   'update:cityId': [id: number | null]
@@ -101,13 +103,13 @@ const busy = computed(() => loading.value > 0)
       {{ loadError }}
       <button type="button" class="btn quiet" @click="loadCities().then(() => loadDistricts(props.cityId))">{{ t.ui.retry }}</button>
     </p>
-    <FormField :label="cityLabel" width="short" v-slot="f">
+    <FormField :label="cityLabel" :hint="cityId === null ? hint : undefined" width="short" v-slot="f">
       <select :id="f.id" v-model="city" :aria-busy="busy" :aria-describedby="f.describedby">
         <option value="">{{ busy && !cities.length ? t.provider.loading : t.provider.choose }}</option>
         <option v-for="c in cities" :key="c.id" :value="c.id">{{ c.name }}</option>
       </select>
     </FormField>
-    <FormField :label="districtLabel" :error="districtError" width="short" v-slot="f">
+    <FormField :label="districtLabel" :hint="cityId === null ? undefined : hint" :error="districtError" width="short" v-slot="f">
       <select :id="f.id" v-model="district" :disabled="cityId === null" :aria-describedby="f.describedby" :aria-invalid="f.invalid">
         <option value="">{{ busy && cityId !== null && !districts.length ? t.provider.loading : t.provider.choose }}</option>
         <option v-for="d in districts" :key="d.id" :value="d.id">{{ d.name }}</option>

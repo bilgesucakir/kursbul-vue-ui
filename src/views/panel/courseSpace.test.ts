@@ -105,7 +105,7 @@ describe('the Kurs alanı tab: announcements', () => {
   it('filters by who has seen it: reads every page, leaves out the ones without a member, keeps the choice in the address', async () => {
     const { w, router } = await mountTab()
     const filter = w.get('select[data-test=seen-filter]')
-    expect(filter.findAll('option').map((o) => o.text())).toEqual(['Tümü', 'Herkes gördü', 'Görmeyen var'])
+    expect(filter.findAll('option').map((o) => o.text())).toEqual(['Tümü', 'Görüldü', 'Görülmedi'])
     vi.mocked(spaceStaffApi.announcements).mockImplementation((async (_p: string, _c: string, q: { page: number }) =>
       q.page === 0 ? paged([ann(), ann({ id: 'a2', readCount: 0, audienceCount: 0 })], 2, 0) : paged([ann({ id: 'a3', readCount: 12 })], 2, 1)) as never)
     const ids = () => w.findAll('.items > li').map((li) => li.attributes('data-test'))
