@@ -175,6 +175,7 @@ describe('Kişisel ücret (the personal price form)', () => {
   it('refuses words, zero, too many decimals and more than 1 000 000', () => {
     for (const s of ['abc', '12x', '10,5555', '0.500', '1..2']) expect(parsePersonalAmount(s).error, s).toBe(t.students.errors.amountInvalid)
     expect(parsePersonalAmount('0').error).toBe(t.students.errors.amountRange)
+    expect(parsePersonalAmount('-5').error).toBe(t.students.errors.amountRange)
     expect(parsePersonalAmount('1000000,01').error).toBe(t.students.errors.amountRange)
     expect(parsePersonalAmount('1000000').value).toBe(1_000_000)
   })

@@ -134,9 +134,7 @@ const deleteTitle = computed(() => t.provider.locations.deleteTitle(toDelete.val
   <template v-else>
     <SkeletonRows v-if="status === 'loading'" :rows="3" />
     <ErrorState v-else-if="status === 'error'" :message="loadError" @retry="load" />
-    <EmptyState v-else-if="locations.length === 0" :title="t.provider.locations.emptyTitle" :text="t.provider.locations.emptyText">
-      <button type="button" class="btn" @click="openForm('new')"><AppIcon name="plus" />{{ t.provider.locations.add }}</button>
-    </EmptyState>
+    <EmptyState v-else-if="locations.length === 0" :title="t.provider.locations.emptyTitle" :text="t.provider.locations.emptyText" />
     <ul v-else class="rows surface" :aria-label="t.provider.locations.listLabel">
       <li v-for="l in locations" :key="l.id" class="row">
         <div class="grow">

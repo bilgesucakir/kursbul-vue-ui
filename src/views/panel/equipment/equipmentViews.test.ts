@@ -211,11 +211,13 @@ describe('/panel/equipment (the list)', () => {
     expect(router.currentRoute.value.query).toEqual({ tab: 'loans', sort: 'STUDENT_ASC' })
   })
 
-  it('says why it is empty and offers the next step', async () => {
+  it('says why it is empty; the add button is there once, above', async () => {
     vi.mocked(equipmentApi.list).mockResolvedValue(pageOf([]) as never)
     const { w } = await mountAt('/panel/equipment', '/panel/equipment', EquipmentView)
     expect(w.text()).toContain(t.equipment.list.emptyTitle)
-    expect(w.findAll('a').some((a) => a.attributes('href') === '/panel/equipment/new')).toBe(true)
+    expect(w.get('[data-test=export] button[type=submit]').attributes('disabled')).toBeDefined() // nothing to download
+    expect(w.findAll('a[href="/panel/equipment/new"]')).toHaveLength(1)
+    expect(w.findAll('a[href="/panel/equipment/import"]')).toHaveLength(1)
   })
 
   it('without the plan: a notice, no write buttons, the list and the Excel file stay', async () => {

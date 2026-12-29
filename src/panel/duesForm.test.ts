@@ -35,6 +35,7 @@ describe('reading an amount', () => {
 
   it('wants more than 0 and at most 1 000 000', () => {
     expect(parseAmount('0')).toEqual({ ok: false, reason: 'range' })
+    expect(parseAmount('-5')).toEqual({ ok: false, reason: 'range' })
     expect(parseAmount('1000000')).toEqual(ok(1_000_000))
     expect(parseAmount('1000000,01')).toEqual({ ok: false, reason: 'range' })
     expect(parseAmount('1.250.000')).toEqual({ ok: false, reason: 'range' })

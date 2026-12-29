@@ -40,6 +40,7 @@ import { periodWords } from '@/panel/duesPeriod'
 import { canManageStudents } from '@/panel/permissions'
 import { useDuesPlan } from '@/panel/studentPlan'
 import { useProviderId } from '@/panel/useProviderId'
+import { useNothingToExport } from '@/panel/nothingToExport'
 
 type Tab = 'unpaid' | 'payments'
 const UNPAID_SORTS: DuesStatusSort[] = ['PAID_UNTIL_ASC', 'PAID_UNTIL_DESC', 'NAME_ASC', 'NAME_DESC', 'COURSE_ASC', 'COURSE_DESC', 'AMOUNT_ASC', 'AMOUNT_DESC']
@@ -189,6 +190,7 @@ const lastPaid = (r: DuesStatusRow) => (r.lastPaidPeriodStart ? periodWords(r.bi
 // ---- Excel (all courses) ----
 
 const exportOpen = ref(false)
+const { nothing } = useNothingToExport(() => [pid.value], () => duesApi.anyRecord(pid.value!))
 const texts = computed(() => ({ ...t.dues.export, intro: t.dues.export.introAll }))
 const runExport = (f: string, tt: string | undefined) => duesApi.exportAll(pid.value!, { from: f, to: tt })
 function onExportNotice(kind: 'success' | 'error', text: string): void {
@@ -203,7 +205,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
       <button v-if="canWrite && courses.length" type="button" class="btn" :aria-expanded="courses.length > 1 ? chooserOpen : undefined" :aria-controls="courses.length > 1 ? 'dues-choose' : undefined" data-test="enter" @click="enter">
         <AppIcon name="plus" />{{ t.dues.page.enter }}
       </button>
-      <button type="button" class="btn excel" :aria-expanded="exportOpen" aria-controls="dues-all-export" data-test="export-toggle" @click="exportOpen = !exportOpen">
+      <button type="button" class="btn excel" :disabled="nothing" :aria-expanded="exportOpen" aria-controls="dues-all-export" data-test="export-toggle" @click="exportOpen = !exportOpen">
         <AppIcon name="download" />{{ t.dues.export.open }}
       </button>
     </PageHeader>
@@ -212,7 +214,7 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
     <DuesPlanNotice v-if="showPlanNotice" />
     <p v-if="canWrite" class="alert info info-box" role="note" data-test="info">{{ t.dues.page.info }}</p>
     <div id="dues-all-export">
-      <ExportForm v-if="exportOpen && pid" :texts="texts" :run="runExport" @notice="onExportNotice" />
+      <ExportForm v-if="exportOpen && pid && !nothing" :texts="texts" :run="runExport" @notice="onExportNotice" />
     </div>
 
     <section v-if="chooserOpen && courses.length > 1" id="dues-choose" class="surface choose" aria-labelledby="dues-choose-title" data-test="choose">

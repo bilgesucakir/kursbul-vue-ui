@@ -130,6 +130,9 @@ export function duesRecordsQuery(params: DuesRecordsParams): string {
 export const duesApi = {
   /** The list of payments: one row per record that is not cancelled, with the sum over every match (a read, never gated). */
   records: (providerId: string, params: DuesRecordsParams = {}) => api<DuesRecordPage>(`${providerBase(providerId)}/dues/records?${duesRecordsQuery(params)}`),
+  /** Whether there is any payment at all (cancelled ones too), of the kurum or of one course: what the Excel file is made of. */
+  anyRecord: async (providerId: string, courseId?: string): Promise<boolean> =>
+    (await api<DuesRecordPage>(`${providerBase(providerId)}/dues/records?${duesRecordsQuery({ courseId, size: 1 })}`)).totalElements > 0,
   /** The paid-until view: one row per student and course with aidat (a read, never gated). */
   status: (providerId: string, params: DuesStatusParams = {}) =>
     api<DuesStatusPage>(`${providerBase(providerId)}/dues/status?${duesStatusQuery(params)}`),

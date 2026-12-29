@@ -50,6 +50,8 @@ export const LIMITS = {
   slots: 21,
   capacity: 100000,
   instructorCount: 200,
+  /** The highest price and discount in TL, as for aidat (API doc 16). */
+  price: 1_000_000,
   instructorNames: 300,
 } as const
 
@@ -251,9 +253,36 @@ export function changeFree(form: CourseForm, free: Tri): void {
 
 // ---- numbers and money ----
 
-/** "1200", "1.200,50" is not accepted; "1200,5" and "1200.50" are. Returns hundredths, or null. At most 8 whole digits. */
+const MARKS = /\s|₺|TL/gi
+const amountLimit = (): string => t.courses.v.amountTooLarge(LIMITS.price)
+
+/** The amount with a dot before the decimals: "1.200,50 TL" is "1200.50". */
+function plain(raw: string): string {
+  const s = raw.replace(MARKS, '')
+  return /^[1-9]\d{0,2}(\.\d{3})+(,\d{1,2})?$/.test(s) ? s.replaceAll('.', '').replace(',', '.') : s.replaceAll(',', '.')
+}
+
+/** What is wrong with an amount in TL: nothing above 0, more than the limit, or more than two decimals. '' = fine. */
+function amountProblem(raw: string): string {
+  const m = /^(\d+)(?:\.(\d*))?$/.exec(plain(raw))
+  if (!m) return t.courses.v.priceRequired
+  if (Number(plain(raw)) > LIMITS.price) return amountLimit()
+  if ((m[2] ?? '').length > 2) return t.courses.v.amountDecimals
+  return parseDecimal2(raw) ? '' : t.courses.v.priceRequired
+}
+
+/**
+ * Yaklaşık maliyet is free text ("Satın almak için yaklaşık 3000 TL"): an amount alone follows `amountProblem`, one in a sentence
+ * may not be too large.
+ */
+function costProblem(note: string): string {
+  if (/^-?[\d.,]+$/.test(note.replace(MARKS, ''))) return amountProblem(note)
+  return (note.match(/\d[\d.]*/g) ?? []).some((n) => Number(n.replaceAll('.', '')) > LIMITS.price) ? amountLimit() : ''
+}
+
+/** "1200", "1200,5", "1200.50", "1.200" and "1.200,50" are read. Returns hundredths, or null. At most 8 whole digits. */
 export function parseDecimal2(raw: string): number | null {
-  const s = raw.trim().replace(',', '.')
+  const s = plain(raw)
   const m = /^(\d{1,8})(?:\.(\d{1,2}))?$/.exec(s)
   if (!m) return null
   return Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0') || '0')
@@ -399,8 +428,8 @@ export function validateCourse(f: CourseForm): CourseErrors {
   if (f.disabilityOtherText.length > LIMITS.disabilityOther) e.disabilityOtherText = t.validation.maxLength(LIMITS.disabilityOther)
   if (f.adaptationsText.length > LIMITS.adaptations) e.adaptationsText = t.validation.maxLength(LIMITS.adaptations)
   if (f.healthWarnings.length > LIMITS.healthWarnings) e.healthWarnings = t.validation.maxLength(LIMITS.healthWarnings)
-  if (f.instructorCount.trim() !== '' && whole(f.instructorCount, 0, LIMITS.instructorCount) === null) {
-    e.instructorCount = t.validation.wholeNumber(0, LIMITS.instructorCount)
+  if (f.instructorCount.trim() !== '' && whole(f.instructorCount, 1, LIMITS.instructorCount) === null) {
+    e.instructorCount = t.validation.wholeNumber(1, LIMITS.instructorCount)
   }
   if (f.instructorNames.length > LIMITS.instructorNames) e.instructorNames = t.validation.maxLength(LIMITS.instructorNames)
 
@@ -415,8 +444,8 @@ export function validateCourse(f: CourseForm): CourseErrors {
 
   if (!f.free) e.free = t.courses.v.freeRequired
   if (f.free === 'no') {
-    const p = parseDecimal2(f.priceAmount)
-    if (p === null || p <= 0) e.price = t.courses.v.priceRequired
+    const problem = amountProblem(f.priceAmount)
+    if (problem) e.price = problem
     if (!f.billingPeriod) e.billingPeriod = t.courses.v.billingRequired
   }
   if (f.priceNotes.length > LIMITS.priceNotes) e.priceNotes = t.validation.maxLength(LIMITS.priceNotes)
@@ -424,13 +453,13 @@ export function validateCourse(f: CourseForm): CourseErrors {
   if (f.free === 'no' && f.discountChoice !== 'NONE') {
     const v = parseDecimal2(f.discountValue)
     const p = parseDecimal2(f.priceAmount)
-    if (v === null || v <= 0) {
-      e.discountValue = f.discountChoice === 'PERCENT' ? t.courses.v.percentRange : t.courses.v.amountRequired
-    } else if (f.discountChoice === 'PERCENT' && (v < 100 || v > 9900)) {
-      e.discountValue = t.courses.v.percentRange
-    } else if (f.discountChoice === 'AMOUNT' && p !== null && v >= p) {
-      e.discountValue = t.courses.v.amountBelowPrice
-    }
+    const problem = amountProblem(f.discountValue)
+    if (!f.discountValue.trim()) e.discountValue = f.discountChoice === 'PERCENT' ? t.courses.v.percentRange : t.courses.v.amountRequired
+    else if (problem === t.courses.v.amountDecimals) e.discountValue = problem
+    else if (f.discountChoice === 'PERCENT') {
+      if (v === null || v < 100 || v > 9900) e.discountValue = t.courses.v.percentRange
+    } else if (problem) e.discountValue = problem
+    else if (p !== null && v !== null && v >= p) e.discountValue = t.courses.v.amountBelowPrice
   }
 
   if (!f.equipmentNeeded) e.equipment = t.courses.v.equipmentRequired
@@ -440,6 +469,10 @@ export function validateCourse(f: CourseForm): CourseErrors {
   }
   if (f.equipmentDescription.length > LIMITS.equipmentDescription) e.equipmentDescription = t.validation.maxLength(LIMITS.equipmentDescription)
   if (f.equipmentCostNote.length > LIMITS.equipmentCostNote) e.equipmentCostNote = t.validation.maxLength(LIMITS.equipmentCostNote)
+  else if (f.equipmentNeeded === 'yes' && f.equipmentCostNote.trim()) {
+    const problem = costProblem(f.equipmentCostNote)
+    if (problem) e.equipmentCostNote = problem
+  }
 
   if (!f.hasOtherFees) e.otherFees = t.courses.v.feesRequired
   else if (f.hasOtherFees === 'yes') {

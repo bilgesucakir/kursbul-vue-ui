@@ -207,6 +207,13 @@ describe('İstatistikler', () => {
     expect(w.text()).toContain('ozet-rapor.pdf')
   })
 
+  it('the downloads are off while no course was ever published', async () => {
+    vi.mocked(courseApi.list).mockResolvedValue({ items: [{ id: 'c9', name: 'Taslak', status: 'DRAFT' }], page: 0, size: 100, totalElements: 1, totalPages: 1 } as never)
+    const { w } = await mountAt('/panel/stats?period=90&course=3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b', StatsView)
+    expect(w.find('[data-test=export]').attributes('disabled')).toBeDefined()
+    expect(w.find('[data-test=export-pdf]').attributes('disabled')).toBeDefined()
+  })
+
   it('says so when the hourly download limit is reached, and the button works again', async () => {
     statsMocks()
     vi.mocked(statsApi.export).mockRejectedValue(new ApiError(429, 'RATE_LIMITED', ''))

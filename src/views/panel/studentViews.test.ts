@@ -33,7 +33,7 @@ vi.mock('@/api/courseJoins', () => ({
 }))
 vi.mock('@/api/providers', () => ({ providerApi: { membership: vi.fn() } }))
 vi.mock('@/api/dues', () => ({ duesApi: { history: vi.fn() } }))
-vi.mock('@/api/attendance', () => ({ attendanceApi: { exportAll: vi.fn() } }))
+vi.mock('@/api/attendance', () => ({ attendanceApi: { exportAll: vi.fn(), any: vi.fn() } }))
 vi.mock('@/api/equipment', () => ({ equipmentApi: { studentEquipment: vi.fn() } }))
 
 setLang('tr')
@@ -112,6 +112,7 @@ beforeEach(() => {
   vi.mocked(courseJoinApi.count).mockResolvedValue({ pending: 0 })
   vi.mocked(studentApi.counts).mockResolvedValue({ total: 7, byStatus: { ACTIVE: 5, PASSIVE: 2 } })
   vi.mocked(studentApi.attendance).mockResolvedValue({ summary: { sessionCount: 0, presentCount: 0, absentCount: 0 }, items: [], page: 0, size: 10, totalElements: 0, totalPages: 0 })
+  vi.mocked(attendanceApi.any).mockResolvedValue(true)
   vi.mocked(duesApi.history).mockResolvedValue(pageOf([]) as never)
   vi.mocked(equipmentApi.studentEquipment).mockResolvedValue({ heldNowQuantity: 0, loans: pageOf([]) } as never)
 })
@@ -133,6 +134,13 @@ describe('/panel/students (the list)', () => {
     expect(rows[1]!.text()).toContain(t.students.list.yes)
     expect(w.find('a[href="/panel/students/new"]').text()).toBe(t.students.add)
     expect(w.find('table.rows').exists()).toBe(true)
+  })
+
+  it('no student yet: the add button is there once, above', async () => {
+    vi.mocked(studentApi.list).mockResolvedValue(pageOf([]) as never)
+    const { w } = await mountAt('/panel/students', '/panel/students', StudentsView)
+    expect(w.text()).toContain(t.students.list.emptyTitle)
+    expect(w.findAll('a[href="/panel/students/new"]')).toHaveLength(1)
   })
 
   it('has a Durum column: Aktif, and Pasif in its own cell instead of next to the name; no initials circle', async () => {
@@ -194,6 +202,13 @@ describe('/panel/students (the list)', () => {
     const { w } = await mountAt('/panel/students', '/panel/students', StudentsView)
     expect(w.findAll('[data-test=status-filter] option').map((a) => a.text())).toEqual([t.filterUi.all(t.students.list.statusLabel), t.students.list.statuses.ACTIVE, t.students.list.statuses.PASSIVE])
     expect(w.find('.lead').exists()).toBe(false)
+  })
+
+  it('the Yoklama download is off while no yoklama was ever taken', async () => {
+    vi.mocked(studentApi.list).mockResolvedValue(pageOf([row()]) as never)
+    vi.mocked(attendanceApi.any).mockResolvedValue(false)
+    const { w } = await mountAt('/panel/students', '/panel/students', StudentsView)
+    expect(w.find('[data-test=export-toggle]').attributes('disabled')).toBeDefined()
   })
 
   it('offers the Yoklama Excel file of all courses, with an optional course, and sends the KVKK tick', async () => {

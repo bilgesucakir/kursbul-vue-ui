@@ -94,6 +94,8 @@ export const attendanceApi = {
     const q = attendanceSummaryQuery(params)
     return api<AttendanceCounts>(`${base(providerId, courseId)}/summary${q ? `?${q}` : ''}`)
   },
+  /** Whether the kurum has any yoklama at all, over every course. */
+  any: async (providerId: string): Promise<boolean> => (await api<{ sessions: number }>(`/api/v1/providers/${enc(providerId)}/attendance/count`)).sessions > 0,
   /** The same Excel file for every course of the kurum. Same errors as the course export. */
   exportAll: (providerId: string, params: AttendanceExportAllParams) =>
     downloadFile(attendanceExportAllPath(providerId, params), 'kursbul-yoklama.xlsx'),

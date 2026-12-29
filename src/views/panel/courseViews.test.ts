@@ -112,6 +112,14 @@ describe('/panel/courses', () => {
     expect(w.find('a[href="/panel/courses/new"]').text()).toBe(t.courses.add)
   })
 
+  it('no course yet: the add button is there once, above', async () => {
+    vi.mocked(courseApi.counts).mockResolvedValue({ total: 0, byStatus: { PUBLISHED: 0, DRAFT: 0, ARCHIVED: 0 } })
+    vi.mocked(courseApi.list).mockResolvedValue({ items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 })
+    const w = await mountList()
+    expect(w.text()).toContain(t.courses.emptyTitle)
+    expect(w.findAll('a[href="/panel/courses/new"]')).toHaveLength(1)
+  })
+
   it('shows the status filter as a select, the status as a pill and the table on a frame', async () => {
     vi.mocked(courseApi.list).mockResolvedValue({ items: [summary() as never], page: 0, size: 20, totalElements: 1, totalPages: 1 })
     const w = await mountList('/panel/courses?status=PUBLISHED')

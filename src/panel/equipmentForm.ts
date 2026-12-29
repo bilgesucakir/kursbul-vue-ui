@@ -42,6 +42,8 @@ export function parseCount(text: string): CountResult {
 
 /** The error text of a count field (`min` to `max`), or '' when it is fine. */
 function countError(text: string, min: number, max: number): string {
+  // below 0 or longer than a count can be: say the limits, not "write digits"
+  if (/^(-\d+|\d{10,})$/.test(text.trim())) return t.equipment.v.quantityRange(min, max)
   const r = parseCount(text)
   if (!r.ok) return r.reason === 'empty' ? t.equipment.v.quantityRequired : t.equipment.v.quantityInvalid
   return r.value < min || r.value > max ? t.equipment.v.quantityRange(min, max) : ''

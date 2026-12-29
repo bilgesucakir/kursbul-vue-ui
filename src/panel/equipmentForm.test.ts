@@ -65,6 +65,7 @@ describe('Malzeme ekle', () => {
     expect(validateItem({ name: 'x'.repeat(101), quantity: '1', note: '' }).name).toBe(t.equipment.v.nameTooLong(100))
     expect(validateItem({ name: 'Forma', quantity: '1000000', note: '' }).quantity).toBeUndefined()
     expect(validateItem({ name: 'Forma', quantity: '1000001', note: '' }).quantity).toBe(t.equipment.v.quantityRange(0, 1_000_000))
+    for (const quantity of ['-5', '10000000000']) expect(validateItem({ name: 'Forma', quantity, note: '' }).quantity, quantity).toBe(t.equipment.v.quantityRange(0, 1_000_000))
     expect(validateItem({ name: 'Forma', quantity: '2.5', note: '' }).quantity).toBe(t.equipment.v.quantityInvalid)
     expect(validateItem({ name: 'Forma', quantity: '1', note: 'x'.repeat(501) }).note).toBe(t.equipment.v.noteTooLong(500))
   })

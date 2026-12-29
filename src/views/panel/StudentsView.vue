@@ -6,6 +6,7 @@
  */
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { attendanceApi } from '@/api/attendance'
 import { courseApi } from '@/api/courses'
 import { courseJoinApi } from '@/api/courseJoins'
 import { studentApi } from '@/api/students'
@@ -42,6 +43,7 @@ import { currentProvider } from '@/panel/currentProvider'
 import { canManageStudents } from '@/panel/permissions'
 import { useStudentPlan } from '@/panel/studentPlan'
 import { useProviderId } from '@/panel/useProviderId'
+import { useNothingToExport } from '@/panel/nothingToExport'
 
 const route = useRoute()
 const router = useRouter()
@@ -74,6 +76,7 @@ const loadError = ref<string | null>(null)
 const courses = ref<CourseSummary[]>([])
 const pendingJoins = ref(0)
 const exportOpen = ref(false)
+const { nothing } = useNothingToExport(() => [pid.value], () => attendanceApi.any(pid.value!))
 function onExportNotice(kind: 'success' | 'error', text: string): void {
   show(kind, text)
 }
@@ -166,7 +169,7 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
 
 <template>
   <PageHeader :title="t.pages.panelStudents" :lead="summary">
-    <button type="button" class="btn excel" :aria-expanded="exportOpen" aria-controls="att-export-all" data-test="export-toggle" @click="exportOpen = !exportOpen">
+    <button type="button" class="btn excel" :disabled="nothing" :aria-expanded="exportOpen" aria-controls="att-export-all" data-test="export-toggle" @click="exportOpen = !exportOpen">
       <AppIcon name="download" />{{ t.attendance.exportAll.open }}
     </button>
     <RouterLink v-if="canAdd" to="/panel/students/new" class="btn"><AppIcon name="plus" />{{ t.students.add }}</RouterLink>
@@ -174,7 +177,7 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
 
   <NoticeBar :notice="notice" />
   <div id="att-export-all">
-    <AttendanceExportAll v-if="exportOpen && pid" :provider-id="pid" :courses="courses" @notice="onExportNotice" />
+    <AttendanceExportAll v-if="exportOpen && pid && !nothing" :provider-id="pid" :courses="courses" @notice="onExportNotice" />
   </div>
   <StudentPlanNotice v-if="showPlanNotice" />
   <p v-if="pendingJoins > 0" class="alert info" role="note" data-test="pending-joins">{{ t.students.pendingJoins(pendingJoins) }}</p>
@@ -212,9 +215,7 @@ const empty = computed(() => items.value.length === 0 && state.value === 'ready'
 
   <SkeletonRows v-if="state === 'loading'" :rows="4" />
   <ErrorState v-else-if="state === 'error'" :message="loadError" @retry="load" />
-  <EmptyState v-else-if="empty && !filtered" :title="t.students.list.emptyTitle" :text="t.students.list.emptyText">
-    <RouterLink v-if="canAdd" to="/panel/students/new" class="btn"><AppIcon name="plus" />{{ t.students.add }}</RouterLink>
-  </EmptyState>
+  <EmptyState v-else-if="empty && !filtered" :title="t.students.list.emptyTitle" :text="t.students.list.emptyText" />
   <EmptyState v-else-if="empty" :title="t.students.list.emptyFilterTitle" :text="t.students.list.emptyFilterText" />
   <template v-else>
     <div class="table-frame">

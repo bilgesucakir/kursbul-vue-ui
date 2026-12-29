@@ -44,6 +44,7 @@ import { canManageStudents } from '@/panel/permissions'
 import { useDuesPlan } from '@/panel/studentPlan'
 import { amountText, paidOnText } from '@/panel/useDuesFields'
 import { useProviderId } from '@/panel/useProviderId'
+import { useNothingToExport } from '@/panel/nothingToExport'
 
 const { course } = useCourseEditor()
 const route = useRoute()
@@ -323,6 +324,9 @@ async function save(): Promise<void> {
 // ---- Excel ----
 
 const exportOpen = ref(false)
+const { nothing, check: checkPayments } = useNothingToExport(() => [pid.value, courseId.value], () => duesApi.anyRecord(pid.value!, courseId.value!))
+/** The list is read again after every save. */
+watch(data, () => void checkPayments())
 const runExport = (from: string, to: string | undefined) => duesApi.exportCourse(pid.value!, courseId.value!, { from, to })
 function onExportNotice(kind: 'success' | 'error', text: string): void {
   show(kind, text)
@@ -334,12 +338,12 @@ function onExportNotice(kind: 'success' | 'error', text: string): void {
   <div v-if="course && pid" class="dues">
     <div class="head">
       <h2>{{ t.dues.title }}</h2>
-      <button type="button" class="btn excel" :aria-expanded="exportOpen" aria-controls="dues-export-box" data-test="export-toggle" @click="exportOpen = !exportOpen">
+      <button type="button" class="btn excel" :disabled="nothing" :aria-expanded="exportOpen" aria-controls="dues-export-box" data-test="export-toggle" @click="exportOpen = !exportOpen">
         <AppIcon name="download" />{{ t.dues.export.open }}
       </button>
     </div>
     <div id="dues-export-box">
-      <ExportForm v-if="exportOpen" :texts="t.dues.export" :run="runExport" @notice="onExportNotice" />
+      <ExportForm v-if="exportOpen && !nothing" :texts="t.dues.export" :run="runExport" @notice="onExportNotice" />
     </div>
 
     <NoticeBar :notice="notice" />
